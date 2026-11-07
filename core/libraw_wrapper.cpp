@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <functional>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -127,6 +128,11 @@ public:
 
   ProcessingParams current_params;
   std::array<float, 12> last_color_matrix;
+  std::array<float, 12> last_color_matrix_prophoto;
+  std::vector<float> last_highlight_mask;
+  size_t last_highlight_mask_width = 0;
+  size_t last_highlight_mask_height = 0;
+  LateralCaField last_lateral_ca_field;
 #endif
 
   //===============================================================
@@ -1472,6 +1478,100 @@ public:
               << mapped_pixels << " pixels." << std::endl;
   }
 
+  // Highlight detail stages:
+  //   4: RebuildAndMicroContrast
+  //   5: RebuildAndDetailToneMap
+  //   6: RebuildAndToneMap
+  void apply_highlight_detail_stages(
+      ImageBufferFloat &buf, int highlight_mode, float threshold,
+      const float *highlight_mask,
+      const std::function<void(const char *)> &_stage) {
+    float target_contrast = 0.04f;
+    if (highlight_mode > 5) {
+      accelerator->tone_mapping(buf, buf, 1.f);
+      _stage("tone_mapping");
+    } else if (highlight_mode > 4) {
+      if (!accelerator->apply_detail_preserving_tonemap_gpu(buf, buf)) {
+        apply_detail_preserving_tonemap(buf);
+      }
+      _stage("detail_preserving_tonemap");
+    }
+
+    if (highlight_mode > 3) {
+      // `threshold` arg is unused when a mask is supplied; pass the old
+      // value for safety in case the call ever falls back.
+      accelerator->enhance_micro_contrast(buf, buf, threshold + 0.3f, 8.f,
+                                          target_contrast, highlight_mask);
+      _stage("enhance_micro_contrast");
+    }
+  }
+
+  // Fuji SuperCCD honeycomb sensors require an additional geometric
+  // rotation/stretch step after demosaic to match the final orientation.
+  // Rotates `buf` (backed by `storage`) in place; returns true if a rotation
+  // was actually applied.
+  bool apply_fuji_rotate(AlignedFloatVec &storage, ImageBufferFloat &buf) {
+    auto &imgdata = processor.imgdata;
+    bool rotated = false;
+    if (imgdata.rawdata.ioparams.fuji_width > 0 && imgdata.params.use_fuji_rotate) {
+      const int shrink = imgdata.rawdata.ioparams.shrink;
+      int fuji_width = (imgdata.rawdata.ioparams.fuji_width - 1 + shrink) >> shrink;
+      if (fuji_width > 0) {
+        const double step = std::sqrt(0.5);
+        const size_t src_w = buf.width;
+        const size_t src_h = buf.height;
+        const int wide_i = static_cast<int>(fuji_width / step);
+        const int high_i = static_cast<int>((static_cast<int>(src_h) - fuji_width) / step);
+
+        if (wide_i > 1 && high_i > 1) {
+          const size_t wide = static_cast<size_t>(wide_i);
+          const size_t high = static_cast<size_t>(high_i);
+          AlignedFloatVec rotated_data(wide * high * 3, 0.0f);
+          float (*rot)[3] = reinterpret_cast<float(*)[3]>(rotated_data.data());
+
+          for (size_t row = 0; row < high; ++row) {
+            for (size_t col = 0; col < wide; ++col) {
+              const float r = static_cast<float>(
+                  fuji_width + (static_cast<double>(row) - static_cast<double>(col)) * step);
+              const float c = static_cast<float>(
+                  (static_cast<double>(row) + static_cast<double>(col)) * step);
+              const size_t ur = static_cast<size_t>(r);
+              const size_t uc = static_cast<size_t>(c);
+              if (ur >= src_h - 1 || uc >= src_w - 1) {
+                continue;
+              }
+
+              const float fr = r - static_cast<float>(ur);
+              const float fc = c - static_cast<float>(uc);
+              const float *p00 = buf.image[ur * src_w + uc];
+              const float *p01 = buf.image[ur * src_w + (uc + 1)];
+              const float *p10 = buf.image[(ur + 1) * src_w + uc];
+              const float *p11 = buf.image[(ur + 1) * src_w + (uc + 1)];
+              float *dst = rot[row * wide + col];
+
+              for (int ch = 0; ch < 3; ++ch) {
+                const float top = p00[ch] * (1.0f - fc) + p01[ch] * fc;
+                const float bottom = p10[ch] * (1.0f - fc) + p11[ch] * fc;
+                dst[ch] = top * (1.0f - fr) + bottom * fr;
+              }
+            }
+          }
+
+          storage.swap(rotated_data);
+          buf.width = wide;
+          buf.height = high;
+          buf.image =
+              reinterpret_cast<float(*)[3]>(storage.data());
+          rotated = true;
+          std::cout << "✅ Applied Fuji rotate: " << src_w << "x" << src_h
+                    << " -> " << buf.width << "x" << buf.height
+                    << std::endl;
+        }
+      }
+    }
+    return rotated;
+  }
+
   //===============================================================
   // Main RAW to RGB processing pipeline
   //===============================================================
@@ -1483,6 +1583,16 @@ public:
               << std::endl;
 
     auto &imgdata = processor.imgdata;
+
+    // Lateral CA shifts estimated on a tonemapped proxy copy (PV2).
+    const bool needs_proxy =
+        params.lateral_ca_correction && params.ca_estimate_source == 1;
+    if (needs_proxy && params.highlight_mode < 3) {
+      std::cerr << "❌ ca_estimate_source=Pv1Tonemapped requires "
+                   "highlight_mode >= 3"
+                << std::endl;
+      return false;
+    }
 
     // Initialize LibRaw and check for raw data
     if (!accelerator) {
@@ -1618,6 +1728,18 @@ public:
     std::memcpy(last_color_matrix.data(), camera_matrix.transform,
                 12 * sizeof(float));
 
+    // Camera -> ProPhoto matrix: exactly what convert_color_space applies
+    // when the output color space is ProPhotoRGB.
+    {
+      ColorTransformMatrix prophoto_matrix = compute_camera_transform(
+          imgdata.idata.make, imgdata.idata.model, ColorSpace::ProPhotoRGB);
+      if (!prophoto_matrix.valid) {
+        prophoto_matrix.set_default();
+      }
+      std::memcpy(last_color_matrix_prophoto.data(), prophoto_matrix.transform,
+                  12 * sizeof(float));
+    }
+
     if (params.preprocess) {
       std::cout << "📋 Preprocess flag is true. Skipping demosaic and "
                    "returning raw data."
@@ -1679,7 +1801,9 @@ public:
     // when tone_mapping is applied between the two stages.
     AlignedFloatVec highlight_mask_data;
     float *highlight_mask = nullptr;
-    if (params.highlight_mode > 3) {
+    if (params.highlight_mode > 3 ||
+        (params.highlight_mode > 2 &&
+         (params.return_highlight_mask || needs_proxy))) {
       highlight_mask_data.assign(rgb_buffer.width * rgb_buffer.height, 0.f);
       highlight_mask = highlight_mask_data.data();
     }
@@ -1694,87 +1818,27 @@ public:
       _stage("highlight_recovery");
     }
 
-    // Highlight detail stages:
-    //   4: RebuildAndMicroContrast
-    //   5: RebuildAndDetailToneMap
-    //   6: RebuildAndToneMap
-    float target_contrast = 0.04f;
-    if (params.highlight_mode > 5) {
-      accelerator->tone_mapping(rgb_buffer, rgb_buffer, 1.f);
-      _stage("tone_mapping");
-    } else if (params.highlight_mode > 4) {
-      if (!accelerator->apply_detail_preserving_tonemap_gpu(rgb_buffer,
-                                                            rgb_buffer)) {
-        apply_detail_preserving_tonemap(rgb_buffer);
-      }
-      _stage("detail_preserving_tonemap");
+    // Highlight detail stages (see apply_highlight_detail_stages).
+    // For ca_estimate_source == Pv1Tonemapped, a proxy copy goes through the
+    // RebuildAndDetailToneMap stages and is used only to estimate lateral CA.
+    AlignedFloatVec proxy_data;
+    ImageBufferFloat proxy_buffer;
+    const bool proxy_active = needs_proxy;
+    if (proxy_active) {
+      proxy_data.assign(rgb_buffer_image.begin(), rgb_buffer_image.end());
+      proxy_buffer = {reinterpret_cast<float(*)[3]>(proxy_data.data()),
+                      rgb_buffer.width, rgb_buffer.height, rgb_buffer.channels};
+      apply_highlight_detail_stages(proxy_buffer, 5, threshold, highlight_mask,
+                                    _stage);
     }
-
-    if (params.highlight_mode > 3) {
-      // `threshold` arg is unused when a mask is supplied; pass the old
-      // value for safety in case the call ever falls back.
-      accelerator->enhance_micro_contrast(rgb_buffer, rgb_buffer,
-                                          threshold + 0.3f, 8.f,
-                                          target_contrast, highlight_mask);
-      _stage("enhance_micro_contrast");
-    }
+    apply_highlight_detail_stages(rgb_buffer, params.highlight_mode, threshold,
+                                  highlight_mask, _stage);
 
     // Fuji SuperCCD honeycomb sensors require an additional geometric
     // rotation/stretch step after demosaic to match the final orientation.
-    if (imgdata.rawdata.ioparams.fuji_width > 0 && imgdata.params.use_fuji_rotate) {
-      const int shrink = imgdata.rawdata.ioparams.shrink;
-      int fuji_width = (imgdata.rawdata.ioparams.fuji_width - 1 + shrink) >> shrink;
-      if (fuji_width > 0) {
-        const double step = std::sqrt(0.5);
-        const size_t src_w = rgb_buffer.width;
-        const size_t src_h = rgb_buffer.height;
-        const int wide_i = static_cast<int>(fuji_width / step);
-        const int high_i = static_cast<int>((static_cast<int>(src_h) - fuji_width) / step);
-
-        if (wide_i > 1 && high_i > 1) {
-          const size_t wide = static_cast<size_t>(wide_i);
-          const size_t high = static_cast<size_t>(high_i);
-          AlignedFloatVec rotated_data(wide * high * 3, 0.0f);
-          float (*rot)[3] = reinterpret_cast<float(*)[3]>(rotated_data.data());
-
-          for (size_t row = 0; row < high; ++row) {
-            for (size_t col = 0; col < wide; ++col) {
-              const float r = static_cast<float>(
-                  fuji_width + (static_cast<double>(row) - static_cast<double>(col)) * step);
-              const float c = static_cast<float>(
-                  (static_cast<double>(row) + static_cast<double>(col)) * step);
-              const size_t ur = static_cast<size_t>(r);
-              const size_t uc = static_cast<size_t>(c);
-              if (ur >= src_h - 1 || uc >= src_w - 1) {
-                continue;
-              }
-
-              const float fr = r - static_cast<float>(ur);
-              const float fc = c - static_cast<float>(uc);
-              const float *p00 = rgb_buffer.image[ur * src_w + uc];
-              const float *p01 = rgb_buffer.image[ur * src_w + (uc + 1)];
-              const float *p10 = rgb_buffer.image[(ur + 1) * src_w + uc];
-              const float *p11 = rgb_buffer.image[(ur + 1) * src_w + (uc + 1)];
-              float *dst = rot[row * wide + col];
-
-              for (int ch = 0; ch < 3; ++ch) {
-                const float top = p00[ch] * (1.0f - fc) + p01[ch] * fc;
-                const float bottom = p10[ch] * (1.0f - fc) + p11[ch] * fc;
-                dst[ch] = top * (1.0f - fr) + bottom * fr;
-              }
-            }
-          }
-
-          rgb_buffer_image.swap(rotated_data);
-          rgb_buffer.width = wide;
-          rgb_buffer.height = high;
-          rgb_buffer.image =
-              reinterpret_cast<float(*)[3]>(rgb_buffer_image.data());
-          std::cout << "✅ Applied Fuji rotate: " << src_w << "x" << src_h
-                    << " -> " << rgb_buffer.width << "x" << rgb_buffer.height
-                    << std::endl;
-        }
-      }
+    const bool fuji_rotated = apply_fuji_rotate(rgb_buffer_image, rgb_buffer);
+    if (proxy_active) {
+      apply_fuji_rotate(proxy_data, proxy_buffer);
     }
 
     // Lateral chromatic aberration registration in post-demosaic dense RGB.
@@ -1786,15 +1850,41 @@ public:
                 << params.lateral_ca_cell_size
                 << " iter=" << params.lateral_ca_max_iterations
                 << " max_shift=" << params.lateral_ca_max_shift
-                << " pyramid=" << params.lateral_ca_pyramid_levels << ")"
+                << " pyramid=" << params.lateral_ca_pyramid_levels
+                << " estimate_source=" << params.ca_estimate_source << ")"
                 << std::endl;
-      accelerator->ca_register_lateral(rgb_buffer, rgb_buffer,
-                                       params.lateral_ca_cell_size,
-                                       params.lateral_ca_max_iterations,
-                                       params.lateral_ca_max_shift,
-                                       params.lateral_ca_min_confidence,
-                                       params.lateral_ca_pyramid_levels);
+      LateralCaField field;
+      const bool estimated = accelerator->ca_estimate_lateral(
+          proxy_active ? proxy_buffer : rgb_buffer, field,
+          params.lateral_ca_cell_size,
+          params.lateral_ca_max_iterations,
+          params.lateral_ca_max_shift,
+          params.lateral_ca_min_confidence,
+          params.lateral_ca_pyramid_levels);
+      if (estimated) {
+        accelerator->ca_apply_lateral(rgb_buffer, rgb_buffer, field);
+        last_lateral_ca_field = std::move(field);
+      }
       _stage("ca_register_lateral");
+    }
+    if (proxy_active) {
+      AlignedFloatVec().swap(proxy_data);
+      proxy_buffer = ImageBufferFloat{};
+    }
+
+    // Hand the highlight soft mask to the caller (pixel-indexed on the
+    // unrotated image, so it is not available after a Fuji rotation).
+    if (params.return_highlight_mask && highlight_mask) {
+      if (fuji_rotated) {
+        std::cout << "ℹ️ Highlight mask is unavailable for rotated SuperCCD "
+                     "output"
+                  << std::endl;
+      } else {
+        last_highlight_mask.assign(highlight_mask_data.begin(),
+                                   highlight_mask_data.end());
+        last_highlight_mask_width = rgb_buffer.width;
+        last_highlight_mask_height = rgb_buffer.height;
+      }
     }
 
     // Axial CA cleanup (guided filter).  Runs AFTER lateral registration so
@@ -2547,8 +2637,22 @@ public:
     rgb_buffer = ImageBufferFloat{};
     rgb_buffer_image.clear();
     last_color_matrix.fill(0.0f);
+    last_color_matrix_prophoto.fill(0.0f);
+    clear_decode_extras();
 #endif
   }
+
+#ifdef __arm64__
+  // Per-decode extras (highlight mask, lateral CA field); reset at the start
+  // of every process() so a decode without them reports none.
+  void clear_decode_extras() {
+    last_highlight_mask.clear();
+    last_highlight_mask.shrink_to_fit();
+    last_highlight_mask_width = 0;
+    last_highlight_mask_height = 0;
+    last_lateral_ca_field = LateralCaField{};
+  }
+#endif
 
   int load_file(const std::string &filename) {
     start_timer();
@@ -2591,6 +2695,9 @@ public:
 
   int process() {
     start_timer();
+#ifdef __arm64__
+    clear_decode_extras();
+#endif
 
     // CRITICAL: Ensure default parameters are initialized if not already set
 
@@ -2696,6 +2803,17 @@ public:
 
       // カラーマトリックス情報を設定
       result.color_matrix = last_color_matrix;
+      result.color_matrix_prophoto = last_color_matrix_prophoto;
+      result.highlight_mask = last_highlight_mask;
+      result.highlight_mask_width = last_highlight_mask_width;
+      result.highlight_mask_height = last_highlight_mask_height;
+      result.lateral_ca_map_w = last_lateral_ca_field.map_w;
+      result.lateral_ca_map_h = last_lateral_ca_field.map_h;
+      result.lateral_ca_clamp_shift = last_lateral_ca_field.clamp_shift;
+      result.lateral_ca_dx_r = last_lateral_ca_field.dx_r;
+      result.lateral_ca_dy_r = last_lateral_ca_field.dy_r;
+      result.lateral_ca_dx_b = last_lateral_ca_field.dx_b;
+      result.lateral_ca_dy_b = last_lateral_ca_field.dy_b;
 
       return result;
     }
@@ -2975,6 +3093,8 @@ ProcessedImageData LibRawWrapper::process_with_dict(
       params.lateral_ca_correction = p.second;
     else if (p.first == "axial_ca_correction")
       params.axial_ca_correction = p.second;
+    else if (p.first == "return_highlight_mask")
+      params.return_highlight_mask = p.second;
   }
 
   for (const auto &p : int_params) {
@@ -3005,6 +3125,8 @@ ProcessedImageData LibRawWrapper::process_with_dict(
       params.lateral_ca_max_iterations = p.second;
     else if (p.first == "lateral_ca_pyramid_levels")
       params.lateral_ca_pyramid_levels = p.second;
+    else if (p.first == "ca_estimate_source")
+      params.ca_estimate_source = p.second;
     else if (p.first == "axial_ca_radius")
       params.axial_ca_radius = p.second;
   }
@@ -3259,7 +3381,8 @@ LibRawWrapper::detail_preserving_tonemap_numpy(py::array_t<float> image) {
 py::array_t<float>
 LibRawWrapper::enhance_micro_contrast_numpy(py::array_t<float> image,
                                             float threshold, float strength,
-                                            float target_contrast) {
+                                            float target_contrast,
+                                            py::object mask) {
   py::buffer_info buf = image.request();
   if (buf.ndim != 3 || buf.shape[2] != 3) {
     throw std::invalid_argument(
@@ -3273,6 +3396,31 @@ LibRawWrapper::enhance_micro_contrast_numpy(py::array_t<float> image,
   const size_t width = buf.shape[1];
   const size_t channels = 3;
   const size_t num_pixels = height * width;
+
+  // Optional soft mask: C-contiguous float32 (H, W).  When given, the kernel
+  // blends by the mask instead of the hard threshold gate.
+  py::array mask_in;
+  const float *mask_ptr = nullptr;
+  if (!mask.is_none()) {
+    if (!py::isinstance<py::array>(mask)) {
+      throw std::invalid_argument(
+          "enhance_micro_contrast_numpy: mask must be a float32 numpy array");
+    }
+    mask_in = py::reinterpret_borrow<py::array>(mask);
+    if (!(mask_in.dtype().is(py::dtype::of<float>())) ||
+        !(mask_in.flags() & py::array::c_style)) {
+      throw std::invalid_argument(
+          "enhance_micro_contrast_numpy: mask must be C-contiguous float32");
+    }
+    py::buffer_info mb = mask_in.request();
+    if (mb.ndim != 2 || static_cast<size_t>(mb.shape[0]) != height ||
+        static_cast<size_t>(mb.shape[1]) != width) {
+      throw std::invalid_argument(
+          "enhance_micro_contrast_numpy: mask must have shape (H, W) matching "
+          "the image");
+    }
+    mask_ptr = static_cast<const float *>(mb.ptr);
+  }
 
   // Allocate output array
   py::array_t<float> output({height, width, channels});
@@ -3293,7 +3441,8 @@ LibRawWrapper::enhance_micro_contrast_numpy(py::array_t<float> image,
         "enhance_micro_contrast_numpy: accelerator not initialized");
   }
   pimpl->accelerator->enhance_micro_contrast(rgb_buffer, rgb_buffer, threshold,
-                                             strength, target_contrast);
+                                             strength, target_contrast,
+                                             mask_ptr);
 
   return output;
 }

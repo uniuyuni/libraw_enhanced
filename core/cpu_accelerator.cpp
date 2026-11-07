@@ -3524,13 +3524,14 @@ static void smooth_3x3_cells_weighted(std::vector<float>& m,
 
 } // namespace
 
-bool CPUAccelerator::ca_register_lateral(const ImageBufferFloat& rgb_input,
-                                         ImageBufferFloat& rgb_output,
+bool CPUAccelerator::ca_estimate_lateral(const ImageBufferFloat& rgb_input,
+                                         LateralCaField& field,
                                          int   cell_size,
                                          int   max_iterations,
                                          float max_shift,
                                          float min_confidence,
                                          int   pyramid_levels) {
+    field = LateralCaField{};
     if (!rgb_input.is_valid()) return false;
     if (cell_size < 16) cell_size = 16;
     if (max_iterations < 1) max_iterations = 1;
@@ -3540,7 +3541,6 @@ bool CPUAccelerator::ca_register_lateral(const ImageBufferFloat& rgb_input,
     const size_t H0 = rgb_input.height;
     const size_t N0 = W0 * H0;
     const float (*src)[3] = rgb_input.image;
-    float (*dst)[3]       = rgb_output.image;
 
     // Extract planar R, G, B at full resolution.
     std::vector<float> R0(N0), G0(N0), B0(N0);
@@ -3649,8 +3649,51 @@ bool CPUAccelerator::ca_register_lateral(const ImageBufferFloat& rgb_input,
               << " B dx[" << rxb[0] << "," << rxb[1] << "] dy[" << ryb[0]
               << "," << ryb[1] << "]" << std::endl;
 
+    field.width  = W0;
+    field.height = H0;
+    field.map_w  = map_w;
+    field.map_h  = map_h;
+    field.clamp_shift = max_shift * static_cast<float>(1 << (effective_levels - 1));
+    field.dx_r = std::move(dx_r);
+    field.dy_r = std::move(dy_r);
+    field.dx_b = std::move(dx_b);
+    field.dy_b = std::move(dy_b);
+    return true;
+}
+
+bool CPUAccelerator::ca_apply_lateral(const ImageBufferFloat& rgb_input,
+                                      ImageBufferFloat& rgb_output,
+                                      const LateralCaField& field) {
+    if (!rgb_input.is_valid() || !rgb_output.is_valid()) return false;
+    if (!field.valid()) return false;
+    if (field.width != rgb_input.width || field.height != rgb_input.height) return false;
+
+    const size_t W0 = rgb_input.width;
+    const size_t H0 = rgb_input.height;
+    const size_t N0 = W0 * H0;
+    const float (*src)[3] = rgb_input.image;
+    float (*dst)[3]       = rgb_output.image;
+
+    // Planar copies of the input first, so in-place (output == input) is safe.
+    std::vector<float> R0(N0), G0(N0), B0(N0);
+#ifdef _OPENMP
+    #pragma omp parallel for
+#endif
+    for (size_t i = 0; i < N0; i++) {
+        R0[i] = src[i][0];
+        G0[i] = src[i][1];
+        B0[i] = src[i][2];
+    }
+
+    const size_t map_w = field.map_w;
+    const size_t map_h = field.map_h;
+    const float clamp_shift = field.clamp_shift;
+    const std::vector<float>& dx_r = field.dx_r;
+    const std::vector<float>& dy_r = field.dy_r;
+    const std::vector<float>& dx_b = field.dx_b;
+    const std::vector<float>& dy_b = field.dy_b;
+
     // Apply per-pixel shifts to R and B (G untouched).
-    const float clamp_shift = max_shift * static_cast<float>(1 << (effective_levels - 1));
     const float cell_w0 = static_cast<float>(W0) / static_cast<float>(map_w);
     const float cell_h0 = static_cast<float>(H0) / static_cast<float>(map_h);
     auto sample_shift = [&](const std::vector<float>& dxm,
@@ -3706,6 +3749,21 @@ bool CPUAccelerator::ca_register_lateral(const ImageBufferFloat& rgb_input,
     }
 
     return true;
+}
+
+bool CPUAccelerator::ca_register_lateral(const ImageBufferFloat& rgb_input,
+                                         ImageBufferFloat& rgb_output,
+                                         int   cell_size,
+                                         int   max_iterations,
+                                         float max_shift,
+                                         float min_confidence,
+                                         int   pyramid_levels) {
+    LateralCaField field;
+    if (!ca_estimate_lateral(rgb_input, field, cell_size, max_iterations,
+                             max_shift, min_confidence, pyramid_levels)) {
+        return false;
+    }
+    return ca_apply_lateral(rgb_input, rgb_output, field);
 }
 
 //===================================================================

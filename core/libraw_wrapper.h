@@ -43,7 +43,23 @@ struct ProcessedImageData {
   ProcessingTimes timing_info;        // 追加: 処理時間情報
   std::array<float, 12> color_matrix; // 追加: カメラカラーマトリックス (3x4)
 
-  ProcessedImageData() { color_matrix.fill(0.0f); }
+  // Camera -> ProPhoto 3x4 matrix (row-major, 4th column = additive offset)
+  std::array<float, 12> color_matrix_prophoto;
+  // Highlight soft mask (H*W), empty when not requested/available
+  std::vector<float> highlight_mask;
+  size_t highlight_mask_width = 0;
+  size_t highlight_mask_height = 0;
+  // Lateral CA shift field (empty when lateral CA was not run)
+  size_t lateral_ca_map_w = 0;
+  size_t lateral_ca_map_h = 0;
+  float lateral_ca_clamp_shift = 0.f;
+  std::vector<float> lateral_ca_dx_r, lateral_ca_dy_r, lateral_ca_dx_b,
+      lateral_ca_dy_b;
+
+  ProcessedImageData() {
+    color_matrix.fill(0.0f);
+    color_matrix_prophoto.fill(0.0f);
+  }
 
   // データサイズの計算
   size_t get_data_size() const {
@@ -131,7 +147,8 @@ public:
   py::array_t<float>
   enhance_micro_contrast_numpy(py::array_t<float> image, float threshold = -1.f,
                                float strength = 8.f,
-                               float target_contrast = 0.06f);
+                               float target_contrast = 0.06f,
+                               py::object mask = py::none());
 
   py::array_t<float>
   defringe_numpy(py::array_t<float> image,

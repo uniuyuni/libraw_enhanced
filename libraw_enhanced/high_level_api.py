@@ -28,6 +28,7 @@ except ImportError as e:
 from .constants import (
     FBDDNoiseReduction,
     HighlightMode,
+    CaEstimateSource,
     ColorSpace,
     DemosaicAlgorithm,
     get_default_params,
@@ -63,6 +64,9 @@ class RawImage:
         self._image_info = None
         self._raw_data = None
         self._color_matrix: Optional[np.ndarray] = None
+        self._color_matrix_prophoto: Optional[np.ndarray] = None
+        self._highlight_mask: Optional[np.ndarray] = None
+        self._lateral_ca_field: Optional[Dict[str, Any]] = None
         self._last_params = get_default_params()
         
         if filepath is not None:
@@ -75,6 +79,9 @@ class RawImage:
         self._image_info = None
         self._raw_data = None
         self._color_matrix = None
+        self._color_matrix_prophoto = None
+        self._highlight_mask = None
+        self._lateral_ca_field = None
     
     def load_file(self, filepath: str):
         """
@@ -222,6 +229,8 @@ class RawImage:
                    lateral_ca_max_shift: float = 6.0,
                    lateral_ca_min_confidence: float = 0.02,
                    lateral_ca_pyramid_levels: int = 3,
+                   ca_estimate_source: CaEstimateSource = CaEstimateSource.Pipeline,
+                   return_highlight_mask: bool = False,
 
                    # Axial CA cleanup via cross-channel guided filter
                    axial_ca_correction: bool = False,
@@ -287,6 +296,18 @@ class RawImage:
                 previous auto-estimation mode has been retired (it produced
                 radial artifacts on real-world images).
             
+            # Lateral CA estimation
+            ca_estimate_source: Image used to estimate the lateral CA shifts
+                (CaEstimateSource). Pipeline (default) estimates on the image
+                at that point of the pipeline; Pv1Tonemapped estimates on a
+                copy with the RebuildAndDetailToneMap stages applied while
+                the shifts are still applied to the real image. Requires
+                highlight_mode >= Rebuild (ValueError otherwise, checked
+                before decoding even when lateral_ca_correction is off).
+            return_highlight_mask: Keep the highlight soft mask computed by
+                highlight recovery (highlight_mode >= Rebuild) and expose it
+                as `highlight_mask` after the call. Pixel output is unchanged.
+
             # User adjustments
             user_black: Custom black level (-1=auto)
             user_sat: Custom saturation level (-1=auto)
@@ -315,6 +336,15 @@ class RawImage:
         if not self._is_loaded:
             raise RuntimeError("No RAW file loaded. Call load_file() first.")
         
+        # 推定用コピーは再構築 (highlight_mode >= 3) の後で作るため、
+        # デコードを始める前に指定ミスを止める。
+        if (int(ca_estimate_source) == int(CaEstimateSource.Pv1Tonemapped)
+                and int(highlight_mode) < int(HighlightMode.Rebuild)):
+            raise ValueError(
+                "ca_estimate_source=Pv1Tonemapped には highlight_mode が "
+                "Rebuild (3) 以上である必要があります "
+                f"(highlight_mode={int(highlight_mode)})")
+
         # Build processing parameters from all rawpy-compatible parameters
         from .constants import DemosaicAlgorithm
         
@@ -394,6 +424,8 @@ class RawImage:
             'lateral_ca_max_shift': float(lateral_ca_max_shift),
             'lateral_ca_min_confidence': float(lateral_ca_min_confidence),
             'lateral_ca_pyramid_levels': int(lateral_ca_pyramid_levels),
+            'ca_estimate_source': int(ca_estimate_source),
+            'return_highlight_mask': bool(return_highlight_mask),
 
             # Axial CA cleanup via cross-channel guided filter
             'axial_ca_correction': bool(axial_ca_correction),
@@ -430,6 +462,9 @@ class RawImage:
             float_params, int_params, bool_params, string_params
         )
         self._last_params = params.copy()
+        self._color_matrix_prophoto = None
+        self._highlight_mask = None
+        self._lateral_ca_field = None
         
         # Save timing information for profiling
 
@@ -439,6 +474,13 @@ class RawImage:
         # Save camera color transformation matrix if available
         if hasattr(result_image, 'color_matrix'):
             self._color_matrix = np.array(result_image.color_matrix, dtype=np.float32)
+        if hasattr(result_image, 'color_matrix_prophoto'):
+            self._color_matrix_prophoto = np.array(
+                result_image.color_matrix_prophoto, dtype=np.float32)
+        if hasattr(result_image, 'highlight_mask'):
+            self._highlight_mask = result_image.highlight_mask
+        if hasattr(result_image, 'lateral_ca_field'):
+            self._lateral_ca_field = result_image.lateral_ca_field
         
         # Convert to NumPy array and return
         # (defringe is applied inside the C++ pipeline before quantization)
@@ -539,7 +581,8 @@ class RawImage:
                                image: np.ndarray,
                                threshold: float = -1.0,
                                strength: float = 8.0,
-                               target_contrast: float = 0.06) -> np.ndarray:
+                               target_contrast: float = 0.06,
+                               mask: Optional[np.ndarray] = None) -> np.ndarray:
         """
         マイクロコントラスト強調を実行し、新しい numpy 配列を返す。
         float32 の superwhite/HDR 値は 1.0 に丸めません。
@@ -549,6 +592,9 @@ class RawImage:
             threshold: 処理対象の閾値。-1 のとき maximum/data_maximum を自動使用。
             strength: 強調の強さ（デフォルト 8.0）
             target_contrast: 目標コントラスト値（デフォルト 0.06）
+            mask: ソフトマスク (H, W) float32。指定すると閾値の代わりにマスクで
+                効きをブレンドする (デコード中の処理と同じ判定)。
+                `highlight_mask` プロパティの値をそのまま渡せる。
 
         Returns:
             numpy.ndarray: 処理後の新しい (H, W, 3) float32 配列
@@ -559,8 +605,9 @@ class RawImage:
         if not self._is_loaded:
             raise RuntimeError("No RAW file loaded. Call load_file() first.")
         arr = np.ascontiguousarray(image, dtype=np.float32)
+        mask_arr = None if mask is None else np.ascontiguousarray(mask, dtype=np.float32)
         return self._wrapper.enhance_micro_contrast(arr, threshold, strength,
-                                                   target_contrast)
+                                                   target_contrast, mask_arr)
 
     def defringe(self,
                  image: np.ndarray,
@@ -767,6 +814,34 @@ class RawImage:
             numpy.ndarray: 3x4 layout matrix, or None if `postprocess()` has not been called.
         """
         return self._color_matrix
+
+    @property
+    def color_matrix_prophoto(self) -> Optional[np.ndarray]:
+        """
+        Camera RGB -> ProPhoto RGB matrix (3x4, row-major; the 4th column is an
+        additive offset). Exactly the matrix applied when output_color is
+        ProPhotoRGB. Available only after `postprocess()`.
+        """
+        return self._color_matrix_prophoto
+
+    @property
+    def highlight_mask(self) -> Optional[np.ndarray]:
+        """
+        Highlight soft mask (H, W) float32 of the last `postprocess()` call, or
+        None. Only available when `return_highlight_mask=True` and
+        highlight_mode >= Rebuild (and not for rotated Fuji SuperCCD output).
+        """
+        return self._highlight_mask
+
+    @property
+    def lateral_ca_field(self) -> Optional[Dict[str, Any]]:
+        """
+        Lateral CA shift field of the last `postprocess()` call, or None when
+        lateral CA was not run. Dict with map_w, map_h, clamp_shift and the
+        (map_h, map_w) float32 arrays dx_r, dy_r, dx_b, dy_b (level-0 pixel
+        units).
+        """
+        return self._lateral_ca_field
         
     @property
     def params(self) -> Dict[str, Any]:

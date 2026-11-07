@@ -38,6 +38,22 @@ class HighlightMode(IntEnum):
     RebuildAndToneMap = 6            # 再構築 + standard tone map + micro-contrast
 
 
+# Lateral CA estimation source
+class CaEstimateSource(IntEnum):
+    """倍率色収差 (lateral CA) の位置ずれを、どの画像で推定するか。
+
+    求めた位置ずれは、どちらの場合も実際の画像 (信号) に適用される。
+
+    Pipeline: その時点のパイプライン上の画像で推定する (既定)。
+    Pv1Tonemapped: 詳細保持トーンマップ (RebuildAndDetailToneMap の段) を掛けた
+        コピーで推定する。highlight_mode=3 (Rebuild) の信号に対し、
+        highlight_mode=5 と同じ位置ずれを使いたいときに指定する。
+        highlight_mode が 3 未満だと推定用コピーを作れないため、エラーになる。
+    """
+    Pipeline = 0
+    Pv1Tonemapped = 1
+
+
 # FBDD Noise Reduction
 class FBDDNoiseReduction(IntEnum):
     """FBDD ノイズ除去設定（rawpy互換）"""
@@ -273,6 +289,7 @@ __all__ = [
     # Enum classes
     'ColorSpace',
     'HighlightMode',
+    'CaEstimateSource',
     'FBDDNoiseReduction',
     'NoiseReduction', 
     'DemosaicAlgorithm',

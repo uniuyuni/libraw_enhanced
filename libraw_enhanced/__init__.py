@@ -128,6 +128,7 @@ def detail_preserving_tonemap(image, use_gpu_acceleration=True):
 from .constants import (
     ColorSpace,
     HighlightMode, 
+    CaEstimateSource,
     FBDDNoiseReduction,
     NoiseReduction,
     DemosaicAlgorithm
@@ -218,6 +219,7 @@ __all__ = [
     # Constants
     "ColorSpace",
     "HighlightMode",
+    "CaEstimateSource",
     "FBDDNoiseReduction", 
     "NoiseReduction",
     "DemosaicAlgorithm",

@@ -143,6 +143,23 @@ public:
                              float min_confidence = 0.02f,
                              int   pyramid_levels = 3);
 
+    // Estimation half of ca_register_lateral: fills `field` (shift maps for
+    // R and B relative to G).  Does not touch pixel data.
+    bool ca_estimate_lateral(const ImageBufferFloat& rgb_input,
+                             LateralCaField& field,
+                             int   cell_size      = 96,
+                             int   max_iterations = 3,
+                             float max_shift      = 6.0f,
+                             float min_confidence = 0.02f,
+                             int   pyramid_levels = 3);
+
+    // Application half: shifts R/B of `rgb_input` by `field` into
+    // `rgb_output` (G untouched).  In-place safe.  Returns false if the field
+    // is invalid or was estimated for a different image size.
+    bool ca_apply_lateral(const ImageBufferFloat& rgb_input,
+                          ImageBufferFloat& rgb_output,
+                          const LateralCaField& field);
+
     // Cross-channel guided filter for axial chromatic aberration removal.
     //
     // Axial (longitudinal) CA shows up as colored halos around bright/dark

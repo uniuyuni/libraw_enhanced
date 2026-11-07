@@ -1,7 +1,7 @@
 # LibRaw Enhanced
 
 Enhanced LibRaw Python wrapper with Apple Silicon Metal GPU acceleration.  
-Version **0.11.13**
+Version **0.12.0**
 
 ## License
 
@@ -120,11 +120,23 @@ Develops the RAW image and returns an `(H, W, 3)` NumPy array.
 | `lateral_ca_max_shift` | float | `6.0` | Maximum allowed shift in pixels |
 | `lateral_ca_min_confidence` | float | `0.02` | Minimum flow confidence threshold |
 | `lateral_ca_pyramid_levels` | int | `3` | Number of coarse-to-fine pyramid levels |
+| `ca_estimate_source` | `CaEstimateSource` | `Pipeline` | Image the lateral CA shifts are estimated on. `Pipeline`: the image at that point; `Pv1Tonemapped`: a copy with the detail tone-map stages applied (shifts are still applied to the real image; needs `highlight_mode >= 3`, else `ValueError`) |
+| `return_highlight_mask` | bool | `False` | Keep the highlight soft mask (needs `highlight_mode >= 3`) and expose it as `raw.highlight_mask` |
 | **Axial CA** | | | |
 | `axial_ca_correction` | bool | `False` | Guided-filter axial CA cleanup (runs after lateral CA) |
 | `axial_ca_radius` | int | `6` | Guided filter radius |
 | `axial_ca_epsilon` | float | `1e-4` | Guided filter regularisation |
 | `axial_ca_strength` | float | `0.3` | Axial CA correction strength |
+
+### Extras of the last `postprocess()` call
+
+Read-only properties, reset on every `postprocess()`:
+
+| Property | Value |
+|----------|-------|
+| `raw.color_matrix_prophoto` | `(3, 4)` float32 camera RGB -> ProPhoto matrix (4th column = additive offset); exactly what `output_color=ProPhotoRGB` applies |
+| `raw.highlight_mask` | `(H, W)` float32 highlight soft mask, or `None` (needs `return_highlight_mask=True`; unavailable for rotated Fuji SuperCCD output) |
+| `raw.lateral_ca_field` | dict `map_w`, `map_h`, `clamp_shift`, `dx_r`, `dy_r`, `dx_b`, `dy_b` (arrays `(map_h, map_w)` float32, level-0 pixel units), or `None` when lateral CA did not run |
 
 ### Standalone methods
 
@@ -137,9 +149,10 @@ with lre.imread('image.CR2') as raw:
     # Detail tone mapping (ACES-based local contrast)
     tonemapped = raw.tone_mapping(rgb, after_scale=1.0)
 
-    # Micro-contrast enhancement
+    # Micro-contrast enhancement (optional soft mask, float32 (H, W);
+    # when given it replaces the threshold gate, as inside the decoder)
     enhanced = raw.enhance_micro_contrast(
-        rgb, threshold=-1.0, strength=8.0, target_contrast=0.06
+        rgb, threshold=-1.0, strength=8.0, target_contrast=0.06, mask=None
     )
 
     # Defringe (also available standalone)

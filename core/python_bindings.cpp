@@ -152,6 +152,10 @@ PYBIND11_MODULE(_core, m) {
       // Metal-specific settings
       .def_readwrite("use_gpu_acceleration",
                      &ProcessingParams::use_gpu_acceleration)
+      .def_readwrite("ca_estimate_source",
+                     &ProcessingParams::ca_estimate_source)
+      .def_readwrite("return_highlight_mask",
+                     &ProcessingParams::return_highlight_mask)
       .def_readwrite("defringe", &ProcessingParams::defringe)
       .def_readwrite("defringe_green", &ProcessingParams::defringe_green)
       .def_readwrite("defringe_radius", &ProcessingParams::defringe_radius)
@@ -332,6 +336,46 @@ PYBIND11_MODULE(_core, m) {
             return py::array_t<float>({3, 4}, self.color_matrix.data(),
                                       py::cast(self));
           })
+      .def_property_readonly(
+          "color_matrix_prophoto",
+          [](ProcessedImageData &self) -> py::array_t<float> {
+            return py::array_t<float>({3, 4},
+                                      self.color_matrix_prophoto.data(),
+                                      py::cast(self));
+          })
+      .def_property_readonly(
+          "highlight_mask",
+          [](ProcessedImageData &self) -> py::object {
+            if (self.highlight_mask.empty() ||
+                self.highlight_mask.size() !=
+                    self.highlight_mask_width * self.highlight_mask_height) {
+              return py::none();
+            }
+            return py::array_t<float>(
+                {self.highlight_mask_height, self.highlight_mask_width},
+                self.highlight_mask.data());  // copies
+          })
+      .def_property_readonly(
+          "lateral_ca_field",
+          [](ProcessedImageData &self) -> py::object {
+            const size_t n = self.lateral_ca_map_w * self.lateral_ca_map_h;
+            if (n == 0 || self.lateral_ca_dx_r.size() != n) {
+              return py::none();
+            }
+            auto to_array = [&](const std::vector<float> &v) {
+              return py::array_t<float>(
+                  {self.lateral_ca_map_h, self.lateral_ca_map_w}, v.data());
+            };
+            py::dict d;
+            d["map_w"] = self.lateral_ca_map_w;
+            d["map_h"] = self.lateral_ca_map_h;
+            d["clamp_shift"] = self.lateral_ca_clamp_shift;
+            d["dx_r"] = to_array(self.lateral_ca_dx_r);
+            d["dy_r"] = to_array(self.lateral_ca_dy_r);
+            d["dx_b"] = to_array(self.lateral_ca_dx_b);
+            d["dy_b"] = to_array(self.lateral_ca_dy_b);
+            return d;
+          })
 #endif
       ;
 
@@ -391,9 +435,11 @@ PYBIND11_MODULE(_core, m) {
       .def("enhance_micro_contrast",
            &LibRawWrapper::enhance_micro_contrast_numpy, py::arg("image"),
            py::arg("threshold") = -1.f, py::arg("strength") = 8.f,
-           py::arg("target_contrast") = 0.06f,
+           py::arg("target_contrast") = 0.06f, py::arg("mask") = py::none(),
            "Enhance micro contrast on a (H,W,3) float32 numpy array. "
            "threshold<0 uses maximum/data_maximum automatically. "
+           "mask: optional C-contiguous float32 (H,W) soft mask; when given "
+           "the effect is blended by the mask instead of the threshold gate. "
            "Returns a new array.")
       .def("defringe",
            &LibRawWrapper::defringe_numpy, py::arg("image"),

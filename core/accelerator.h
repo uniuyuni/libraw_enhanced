@@ -79,6 +79,18 @@ struct ImageBufferFloat {
   }
 };
 
+// Lateral CA shift field (output of ca_estimate_lateral).  Maps are
+// map_h*map_w cells, shifts in level-0 pixel units, after smoothing.
+struct LateralCaField {
+  size_t width = 0, height = 0;   // image size the field was estimated on
+  size_t map_w = 0, map_h = 0;
+  float  clamp_shift = 0.f;
+  std::vector<float> dx_r, dy_r, dx_b, dy_b;
+  bool valid() const {
+    return width > 0 && map_w >= 2 && map_h >= 2 && dx_r.size() == map_w * map_h;
+  }
+};
+
 // Processing parameters for all components
 struct ProcessingParams {
   // Basic processing parameters
@@ -159,6 +171,13 @@ struct ProcessingParams {
   float lateral_ca_max_shift        = 6.0f;
   float lateral_ca_min_confidence   = 0.02f;
   int   lateral_ca_pyramid_levels   = 3;
+  // Which image the lateral CA shifts are estimated on.
+  //   0 = Pipeline: the image at that point of the pipeline.
+  //   1 = Pv1Tonemapped: a copy with the RebuildAndDetailToneMap stages
+  //       applied (shifts are still applied to the real image).
+  int   ca_estimate_source          = 0;
+  // Keep the highlight soft mask and return it with the image.
+  bool  return_highlight_mask       = false;
 
   // Axial CA cleanup via cross-channel guided filter (post-demosaic).
   // Default off; opt-in.  Runs AFTER lateral_ca_correction and BEFORE
@@ -358,6 +377,18 @@ public:
                            float max_shift      = 6.0f,
                            float min_confidence = 0.02f,
                            int   pyramid_levels = 3);
+
+  // Lateral CA split into estimation and application (CPU only).
+  bool ca_estimate_lateral(const ImageBufferFloat &rgb_input,
+                           LateralCaField &field,
+                           int   cell_size      = 96,
+                           int   max_iterations = 3,
+                           float max_shift      = 6.0f,
+                           float min_confidence = 0.02f,
+                           int   pyramid_levels = 3);
+  bool ca_apply_lateral(const ImageBufferFloat &rgb_input,
+                        ImageBufferFloat &rgb_output,
+                        const LateralCaField &field);
 
   // Axial CA cleanup via cross-channel guided filter.
   bool ca_axial_cleanup(const ImageBufferFloat &rgb_input,

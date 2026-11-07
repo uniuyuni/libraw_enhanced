@@ -500,6 +500,35 @@ bool Accelerator::ca_register_lateral(const ImageBufferFloat& rgb_input,
     return false;
 }
 
+bool Accelerator::ca_estimate_lateral(const ImageBufferFloat& rgb_input,
+                                      LateralCaField& field,
+                                      int   cell_size,
+                                      int   max_iterations,
+                                      float max_shift,
+                                      float min_confidence,
+                                      int   pyramid_levels) {
+    // CPU only (see the note in ca_register_lateral).
+    std::cout << "🔧 Running lateral CA estimation (CPU)" << std::endl;
+    if (pimpl_->cpu_accelerator->ca_estimate_lateral(rgb_input, field,
+                                                      cell_size, max_iterations,
+                                                      max_shift, min_confidence,
+                                                      pyramid_levels)) {
+        return true;
+    }
+    std::cout << "❌ Lateral CA estimation failed" << std::endl;
+    return false;
+}
+
+bool Accelerator::ca_apply_lateral(const ImageBufferFloat& rgb_input,
+                                   ImageBufferFloat& rgb_output,
+                                   const LateralCaField& field) {
+    if (pimpl_->cpu_accelerator->ca_apply_lateral(rgb_input, rgb_output, field)) {
+        return true;
+    }
+    std::cout << "❌ Lateral CA application failed" << std::endl;
+    return false;
+}
+
 bool Accelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
                                     ImageBufferFloat& rgb_output,
                                     int   radius,
