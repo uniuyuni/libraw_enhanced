@@ -471,54 +471,6 @@ bool Accelerator::apply_detail_preserving_tonemap_gpu(
     return false;
 }
 
-bool Accelerator::ca_register_lateral(const ImageBufferFloat& rgb_input,
-                                      ImageBufferFloat& rgb_output,
-                                      int   cell_size,
-                                      int   max_iterations,
-                                      float max_shift,
-                                      float min_confidence,
-                                      int   pyramid_levels) {
-    // NOTE: GPU implementation (GPUAccelerator::ca_register_lateral) is
-    // available but currently disabled because the per-cell LK kernel
-    // has insufficient parallelism on Apple Silicon (only ~4500 cells,
-    // each thread runs ~9000 iterations sequentially → low SIMD-group
-    // occupancy) and ran ~2x slower than the multi-threaded CPU path on
-    // X-T5-class images.  Switch to GPU here if/when the kernel is
-    // refactored to threadgroup-cooperative reduction.
-    //
-    // if (should_use_gpu()) {
-    //     if (pimpl_->gpu_accelerator->ca_register_lateral(...)) return true;
-    // }
-    std::cout << "🔧 Running lateral CA registration (CPU)" << std::endl;
-    if (pimpl_->cpu_accelerator->ca_register_lateral(rgb_input, rgb_output,
-                                                      cell_size, max_iterations,
-                                                      max_shift, min_confidence,
-                                                      pyramid_levels)) {
-        return true;
-    }
-    std::cout << "❌ Lateral CA registration failed" << std::endl;
-    return false;
-}
-
-bool Accelerator::ca_estimate_lateral(const ImageBufferFloat& rgb_input,
-                                      LateralCaField& field,
-                                      int   cell_size,
-                                      int   max_iterations,
-                                      float max_shift,
-                                      float min_confidence,
-                                      int   pyramid_levels) {
-    // CPU only (see the note in ca_register_lateral).
-    std::cout << "🔧 Running lateral CA estimation (CPU)" << std::endl;
-    if (pimpl_->cpu_accelerator->ca_estimate_lateral(rgb_input, field,
-                                                      cell_size, max_iterations,
-                                                      max_shift, min_confidence,
-                                                      pyramid_levels)) {
-        return true;
-    }
-    std::cout << "❌ Lateral CA estimation failed" << std::endl;
-    return false;
-}
-
 bool Accelerator::ca_apply_lateral(const ImageBufferFloat& rgb_input,
                                    ImageBufferFloat& rgb_output,
                                    const LateralCaField& field) {

@@ -28,7 +28,6 @@ except ImportError as e:
 from .constants import (
     FBDDNoiseReduction,
     HighlightMode,
-    CaEstimateSource,
     ColorSpace,
     DemosaicAlgorithm,
     get_default_params,
@@ -222,14 +221,8 @@ class RawImage:
                    defringe_green: bool = False,
                    defringe_green_strength: float = 0.3,
 
-                   # Lateral CA channel registration (post-demosaic, pyramidal LK)
+                   # Lateral CA correction (post-demosaic, LCA2)
                    lateral_ca_correction: bool = False,
-                   lateral_ca_cell_size: int = 96,
-                   lateral_ca_max_iterations: int = 3,
-                   lateral_ca_max_shift: float = 6.0,
-                   lateral_ca_min_confidence: float = 0.02,
-                   lateral_ca_pyramid_levels: int = 3,
-                   ca_estimate_source: CaEstimateSource = CaEstimateSource.Pipeline,
                    return_highlight_mask: bool = False,
 
                    # Axial CA cleanup via cross-channel guided filter
@@ -290,20 +283,28 @@ class RawImage:
             chromatic_aberration: Tuple of (red_scale, blue_scale) applied as
                 a radial scale to the R and B CFA planes before demosaic.
                 Defaults to (1.0, 1.0) → no correction.  Prefer
-                `lateral_ca_correction=True` (post-demosaic LK registration)
+                `lateral_ca_correction=True` (post-demosaic LCA2 correction)
                 for new code; this legacy path is kept only for backwards
                 compatibility with callers that hand-tuned values.  The
                 previous auto-estimation mode has been retired (it produced
                 radial artifacts on real-world images).
             
-            # Lateral CA estimation
-            ca_estimate_source: Image used to estimate the lateral CA shifts
-                (CaEstimateSource). Pipeline (default) estimates on the image
-                at that point of the pipeline; Pv1Tonemapped estimates on a
-                copy with the RebuildAndDetailToneMap stages applied while
-                the shifts are still applied to the real image. Requires
-                highlight_mode >= Rebuild (ValueError otherwise, checked
-                before decoding even when lateral_ca_correction is off).
+            # Lateral CA correction
+            lateral_ca_correction: Correct lateral (transverse) chromatic
+                aberration (LCA2). The R/B shifts relative to G are measured
+                per 128 px cell on the log-gradient magnitude, fitted with a
+                radial model (per-channel a1*r + a3*r^3 plus a translation and
+                a range-limited local residual grid) and applied by bilinear
+                resampling; G is untouched. The shifts are estimated right
+                after highlight reconstruction, before the highlight
+                tone-map / micro-contrast stages, so every highlight_mode
+                gets the same field from the same signal. Clipped pixels are
+                excluded (the highlight mask for highlight_mode >= Rebuild,
+                the saturation level below that). When the fit is poor
+                ("failed") or the correction would gain less than 0.05 px
+                ("skipped"), the image is left bit-identical to the
+                uncorrected one. Status and diagnostics are in
+                `lateral_ca_field` (keys `status`, `reason`, ...).
             return_highlight_mask: Keep the highlight soft mask computed by
                 highlight recovery (highlight_mode >= Rebuild) and expose it
                 as `highlight_mask` after the call. Pixel output is unchanged.
@@ -336,15 +337,6 @@ class RawImage:
         if not self._is_loaded:
             raise RuntimeError("No RAW file loaded. Call load_file() first.")
         
-        # 推定用コピーは再構築 (highlight_mode >= 3) の後で作るため、
-        # デコードを始める前に指定ミスを止める。
-        if (int(ca_estimate_source) == int(CaEstimateSource.Pv1Tonemapped)
-                and int(highlight_mode) < int(HighlightMode.Rebuild)):
-            raise ValueError(
-                "ca_estimate_source=Pv1Tonemapped には highlight_mode が "
-                "Rebuild (3) 以上である必要があります "
-                f"(highlight_mode={int(highlight_mode)})")
-
         # Build processing parameters from all rawpy-compatible parameters
         from .constants import DemosaicAlgorithm
         
@@ -417,14 +409,8 @@ class RawImage:
             'defringe_green': bool(defringe_green),
             'defringe_green_strength': float(defringe_green_strength),
 
-            # Lateral CA channel registration (post-demosaic, pyramidal LK)
+            # Lateral CA correction (post-demosaic, LCA2)
             'lateral_ca_correction': bool(lateral_ca_correction),
-            'lateral_ca_cell_size': int(lateral_ca_cell_size),
-            'lateral_ca_max_iterations': int(lateral_ca_max_iterations),
-            'lateral_ca_max_shift': float(lateral_ca_max_shift),
-            'lateral_ca_min_confidence': float(lateral_ca_min_confidence),
-            'lateral_ca_pyramid_levels': int(lateral_ca_pyramid_levels),
-            'ca_estimate_source': int(ca_estimate_source),
             'return_highlight_mask': bool(return_highlight_mask),
 
             # Axial CA cleanup via cross-channel guided filter
@@ -613,7 +599,11 @@ class RawImage:
                  image: np.ndarray,
                  radius: float = 10.0,
                  strength: float = 10.0,
-                 defringe_green: bool = False) -> np.ndarray:
+                 defringe_green: bool = False,
+                 *,
+                 edge_threshold: float = 0.1,
+                 chroma_threshold: float = 0.15,
+                 green_strength: float = 0.3) -> np.ndarray:
         """
         色収差フリンジ除去（linear RGB guide-green chroma-ratio suppression）。
 
@@ -643,7 +633,34 @@ class RawImage:
         if not self._is_loaded:
             raise RuntimeError("No RAW file loaded. Call load_file() first.")
         arr = np.ascontiguousarray(image, dtype=np.float32)
-        return self._wrapper.defringe(arr, radius, strength, defringe_green)
+        return self._wrapper.defringe(arr, radius, strength, defringe_green,
+                                      edge_threshold, chroma_threshold, green_strength)
+
+    def ca_axial_cleanup(self,
+                         image: np.ndarray,
+                         radius: int = 6,
+                         epsilon: float = 1e-4,
+                         strength: float = 0.3) -> np.ndarray:
+        """
+        軸上色収差の除去 (チャンネル間ガイデッドフィルタ)。新しい numpy 配列を返す。
+        デコード中の axial_ca_correction と同じ処理 (同じ GPU / CPU の振り分け) を単体で掛ける。
+
+        Args:
+            image: 入力画像 (H, W, 3) float32 linear RGB。HDR 値も可。
+            radius: フィルタ半径（ピクセル）。デフォルト 6
+            epsilon: 正則化項。デフォルト 1e-4
+            strength: 補正の強さ。デフォルト 0.3
+
+        Returns:
+            numpy.ndarray: 処理後の新しい (H, W, 3) float32 配列
+
+        Raises:
+            RuntimeError: RAW ファイルが読み込まれていない場合
+        """
+        if not self._is_loaded:
+            raise RuntimeError("No RAW file loaded. Call load_file() first.")
+        arr = np.ascontiguousarray(image, dtype=np.float32)
+        return self._wrapper.ca_axial_cleanup(arr, int(radius), float(epsilon), float(strength))
 
     def close(self):
         """リソースの解放"""
@@ -837,9 +854,19 @@ class RawImage:
     def lateral_ca_field(self) -> Optional[Dict[str, Any]]:
         """
         Lateral CA shift field of the last `postprocess()` call, or None when
-        lateral CA was not run. Dict with map_w, map_h, clamp_shift and the
-        (map_h, map_w) float32 arrays dx_r, dy_r, dx_b, dy_b (level-0 pixel
-        units).
+        lateral CA was not run. Dict with width, height (image size), map_w, map_h, clamp_shift and the
+        (map_h, map_w) float32 arrays dx_r, dy_r, dx_b, dy_b (pixels; node
+        (i, j) sits at ((i+0.5) W/map_w, (j+0.5) H/map_h); R(p + d) ~ G(p)).
+
+        It also carries the LCA2 estimate's status and diagnostics:
+        `status` ("ok" / "skipped" / "failed"), `reason`, `n_cells`,
+        `coef_r`/`coef_b` (a1, a3 in px), `shift_r`/`shift_b` (tx, ty in px),
+        `edge_shift`, `robust_residual`, `tangential_residual`, `edge_max`,
+        `scale`, `before`/`after`/`reduction` (outer-cell misalignment, R/B),
+        `grid_r`/`grid_b` (local residual grid, (gh, gw, 2)) and `cells`
+        (the per-cell measurements: x, y, dx_r, dy_r, w_r, dx_b, dy_b, w_b).
+        With "skipped" / "failed" the shift arrays are a zero 2x2 field and
+        the image is left untouched.
         """
         return self._lateral_ca_field
         

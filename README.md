@@ -1,7 +1,7 @@
 # LibRaw Enhanced
 
 Enhanced LibRaw Python wrapper with Apple Silicon Metal GPU acceleration.  
-Version **0.12.0**
+Version **0.13.0**
 
 ## License
 
@@ -17,13 +17,13 @@ repository-level `THIRD_PARTY_NOTICES.md` for attribution details.
 
 - rawpy-compatible API (`imread`, `postprocess`, context manager)
 - Apple Silicon Metal GPU acceleration for demosaicing, defringing, CA correction, tone mapping, and more
-- Pyramidal Lucas-Kanade lateral chromatic aberration (CA) correction (CPU)
+- Lateral chromatic aberration (CA) correction (LCA2, CPU): per-cell shifts measured on the log-gradient magnitude, fitted with a radial model; a poor fit or a negligible gain leaves the image untouched
 - Guided-filter axial CA correction (CPU + Metal GPU via MPS)
 - Edge-gated log-ratio defringe — purple/green fringe removal (CPU + Metal GPU, ~3.7× speedup)
 - Detail tone mapping (CPU + Metal GPU, ~3.7× speedup on 51 MP)
 - Micro-contrast enhancement (CPU + Metal GPU)
 - Full Bayer (linear, AMaZE) and X-Trans (1-pass, 3-pass) demosaicing on Metal GPU
-- Standalone post-processing methods that operate on float32 numpy arrays
+- Standalone post-processing methods that operate on float32 numpy arrays (tone mapping, micro-contrast, axial CA cleanup, defringe)
 
 ## Installation
 
@@ -114,15 +114,8 @@ Develops the RAW image and returns an `(H, W, 3)` NumPy array.
 | `defringe_green` | bool | `False` | Also correct green fringes. More conservative than before, but still best kept off unless needed |
 | `defringe_green_strength` | float | `0.3` | Green fringe correction strength |
 | **Lateral CA** | | | |
-| `lateral_ca_correction` | bool | `False` | Pyramidal LK sub-pixel lateral CA registration (post-demosaic) |
-| `lateral_ca_cell_size` | int | `96` | Cell size for flow estimation grid |
-| `lateral_ca_max_iterations` | int | `3` | LK solver iterations per pyramid level |
-| `lateral_ca_max_shift` | float | `6.0` | Maximum allowed shift in pixels |
-| `lateral_ca_min_confidence` | float | `0.02` | Minimum flow confidence threshold |
-| `lateral_ca_pyramid_levels` | int | `3` | Number of coarse-to-fine pyramid levels |
-| `ca_estimate_source` | `CaEstimateSource` | `Pipeline` | Image the lateral CA shifts are estimated on. `Pipeline`: the image at that point; `Pv1Tonemapped`: a copy with the detail tone-map stages applied (shifts are still applied to the real image; needs `highlight_mode >= 3`, else `ValueError`) |
-| `return_highlight_mask` | bool | `False` | Keep the highlight soft mask (needs `highlight_mode >= 3`) and expose it as `raw.highlight_mask` |
-| **Axial CA** | | | |
+| `lateral_ca_correction` | bool | `False` | LCA2 lateral CA correction (post-demosaic). Shifts are estimated right after highlight reconstruction, before the highlight tone-map / micro-contrast stages, so every `highlight_mode` gets the same field; clipped pixels are excluded. A "failed" fit or a "skipped" (gain < 0.05 px) correction leaves the image bit-identical to the uncorrected one |
+| `return_highlight_mask` | bool | `False` | Keep the highlight soft mask (`highlight_mode >= 3`) and expose it as `raw.highlight_mask` |
 | `axial_ca_correction` | bool | `False` | Guided-filter axial CA cleanup (runs after lateral CA) |
 | `axial_ca_radius` | int | `6` | Guided filter radius |
 | `axial_ca_epsilon` | float | `1e-4` | Guided filter regularisation |
@@ -136,7 +129,7 @@ Read-only properties, reset on every `postprocess()`:
 |----------|-------|
 | `raw.color_matrix_prophoto` | `(3, 4)` float32 camera RGB -> ProPhoto matrix (4th column = additive offset); exactly what `output_color=ProPhotoRGB` applies |
 | `raw.highlight_mask` | `(H, W)` float32 highlight soft mask, or `None` (needs `return_highlight_mask=True`; unavailable for rotated Fuji SuperCCD output) |
-| `raw.lateral_ca_field` | dict `map_w`, `map_h`, `clamp_shift`, `dx_r`, `dy_r`, `dx_b`, `dy_b` (arrays `(map_h, map_w)` float32, level-0 pixel units), or `None` when lateral CA did not run |
+| `raw.lateral_ca_field` | dict `map_w`, `map_h`, `clamp_shift`, `dx_r`, `dy_r`, `dx_b`, `dy_b` (arrays `(map_h, map_w)` float32, pixels), plus the LCA2 `status` (`ok` / `skipped` / `failed`), `reason` and diagnostics (see the docstring), or `None` when lateral CA did not run |
 
 ### Standalone methods
 
@@ -155,8 +148,16 @@ with lre.imread('image.CR2') as raw:
         rgb, threshold=-1.0, strength=8.0, target_contrast=0.06, mask=None
     )
 
-    # Defringe (also available standalone)
-    defringed = raw.defringe(rgb, radius=10.0, strength=10.0, defringe_green=False)
+    # Axial CA cleanup (same code path as the decode stage; returns a new array).
+    # Defaults equal the decoder's axial_ca_radius / epsilon / strength.
+    cleaned = raw.ca_axial_cleanup(rgb, radius=6, epsilon=1e-4, strength=0.3)
+
+    # Defringe (also available standalone).  Every parameter the decoder uses can be
+    # passed; the defaults equal the decoder's defringe_* defaults except defringe_green.
+    defringed = raw.defringe(
+        cleaned, radius=10.0, strength=10.0, defringe_green=False,
+        edge_threshold=0.1, chroma_threshold=0.15, green_strength=0.3,
+    )
 ```
 
 ### HDR / clipping notes
@@ -198,7 +199,7 @@ On Apple Silicon, enabling `use_gpu_acceleration=True` routes the following pipe
 | Color space conversion | `convert_color_space` | |
 | Gamma correction | `gamma_correct` | |
 
-Lateral CA correction currently runs on CPU (the Metal kernel `lateral_ca` exists but GPU dispatch is disabled pending further tuning).
+Lateral CA correction (estimation and application) runs on CPU, parallelised with OpenMP.
 
 ## ICC Profiles
 

@@ -1,4 +1,5 @@
 #include "libraw_wrapper.h"
+#include "lateral_ca_estimator.h"
 #include "metal/constants.h"
 #include <algorithm>
 #include <chrono>
@@ -1506,6 +1507,36 @@ public:
     }
   }
 
+  // True when apply_fuji_rotate() will change the image geometry.
+  bool fuji_rotate_applies() {
+    auto &imgdata = processor.imgdata;
+    return imgdata.rawdata.ioparams.fuji_width > 0 && imgdata.params.use_fuji_rotate;
+  }
+
+  // LCA2 lateral CA estimate on `buf` (camera RGB).  `mask` is the soft
+  // highlight mask or null; when null, `clip_level` > 0 marks pixels with any
+  // channel at/above it as clipped.  Fills `field` (zero field when no
+  // correction is warranted) and logs one summary line.
+  bool estimate_lateral_ca(const ImageBufferFloat &buf, const float *mask,
+                           float clip_level, LateralCaField &field) {
+    Lca2Source src;
+    src.rgb = buf.image;
+    src.width = buf.width;
+    src.height = buf.height;
+    src.highlight_mask = mask;
+    src.clip_level = clip_level;
+    if (!lca2_estimate(src, field)) {
+      std::cout << "❌ Lateral CA estimation failed (invalid input)" << std::endl;
+      return false;
+    }
+    const LateralCaInfo &i = field.info;
+    std::cout << "📷 LCA2 " << i.status << " cells=" << i.n_cells
+              << " residual=" << i.robust_residual << "px";
+    if (!i.reason.empty()) std::cout << " (" << i.reason << ")";
+    std::cout << std::endl;
+    return true;
+  }
+
   // Fuji SuperCCD honeycomb sensors require an additional geometric
   // rotation/stretch step after demosaic to match the final orientation.
   // Rotates `buf` (backed by `storage`) in place; returns true if a rotation
@@ -1583,16 +1614,6 @@ public:
               << std::endl;
 
     auto &imgdata = processor.imgdata;
-
-    // Lateral CA shifts estimated on a tonemapped proxy copy (PV2).
-    const bool needs_proxy =
-        params.lateral_ca_correction && params.ca_estimate_source == 1;
-    if (needs_proxy && params.highlight_mode < 3) {
-      std::cerr << "❌ ca_estimate_source=Pv1Tonemapped requires "
-                   "highlight_mode >= 3"
-                << std::endl;
-      return false;
-    }
 
     // Initialize LibRaw and check for raw data
     if (!accelerator) {
@@ -1793,17 +1814,20 @@ public:
     }
 
     // Soft highlight mask shared between recover_highlights and
-    // enhance_micro_contrast.  Only allocated when both stages can run,
-    // i.e. highlight_mode > 3 (the enhance stage gate).  The mask is built
-    // from the *pre-recovery* pixel values so it captures the original
-    // highlight extent regardless of any later tone-mapping compression;
-    // since it is indexed by pixel position the mapping stays valid even
-    // when tone_mapping is applied between the two stages.
+    // enhance_micro_contrast, also used to keep clipped pixels out of the
+    // lateral CA estimate and returned to the caller on request.  Only
+    // allocated when one of those can use it: highlight_mode > 3 (the enhance
+    // stage gate), or highlight_mode > 2 with return_highlight_mask /
+    // lateral_ca_correction.  The mask is built from the *pre-recovery* pixel
+    // values so it captures the original highlight extent regardless of any
+    // later tone-mapping compression; since it is indexed by pixel position
+    // the mapping stays valid even when tone_mapping is applied between the
+    // two stages.
     AlignedFloatVec highlight_mask_data;
     float *highlight_mask = nullptr;
     if (params.highlight_mode > 3 ||
         (params.highlight_mode > 2 &&
-         (params.return_highlight_mask || needs_proxy))) {
+         (params.return_highlight_mask || params.lateral_ca_correction))) {
       highlight_mask_data.assign(rgb_buffer.width * rgb_buffer.height, 0.f);
       highlight_mask = highlight_mask_data.data();
     }
@@ -1818,58 +1842,52 @@ public:
       _stage("highlight_recovery");
     }
 
-    // Highlight detail stages (see apply_highlight_detail_stages).
-    // For ca_estimate_source == Pv1Tonemapped, a proxy copy goes through the
-    // RebuildAndDetailToneMap stages and is used only to estimate lateral CA.
-    AlignedFloatVec proxy_data;
-    ImageBufferFloat proxy_buffer;
-    const bool proxy_active = needs_proxy;
-    if (proxy_active) {
-      proxy_data.assign(rgb_buffer_image.begin(), rgb_buffer_image.end());
-      proxy_buffer = {reinterpret_cast<float(*)[3]>(proxy_data.data()),
-                      rgb_buffer.width, rgb_buffer.height, rgb_buffer.channels};
-      apply_highlight_detail_stages(proxy_buffer, 5, threshold, highlight_mask,
-                                    _stage);
+    // Lateral CA estimation (LCA2).  It runs here, on the camera-RGB signal
+    // after highlight reconstruction and BEFORE the highlight tone-map /
+    // micro-contrast stages, so that every decode mode (PV1 and PV2) measures
+    // the same signal and gets the same shift field.  Clipped pixels are
+    // excluded: with highlight_mode >= 3 by the soft highlight mask, below
+    // that by the saturation level (`threshold`) the decoder already knows.
+    // The field is applied further down, at the old lateral CA position.
+    // (A rotated Fuji SuperCCD image changes size after this point, so for it
+    // the estimate is made later, on the rotated pipeline image, without the
+    // clipped-pixel exclusion.)
+    const bool fuji_will_rotate = fuji_rotate_applies();
+    LateralCaField lca_field;
+    bool lca_estimated = false;
+    if (params.lateral_ca_correction && !fuji_will_rotate) {
+      // Below highlight_mode 3 there is no mask: clipped = any channel at the
+      // saturation level.  Demosaic normalises by `maximum`, so a sensor-
+      // saturated pixel lands at data_maximum / maximum = 1 / threshold (at
+      // most 1.0).
+      const float clip_level = std::min(1.f, 1.f / std::max(threshold, 1e-6f));
+      lca_estimated = estimate_lateral_ca(rgb_buffer, highlight_mask, clip_level, lca_field);
+      _stage("ca_estimate_lateral");
     }
+
+    // Highlight detail stages (see apply_highlight_detail_stages).
     apply_highlight_detail_stages(rgb_buffer, params.highlight_mode, threshold,
                                   highlight_mask, _stage);
 
     // Fuji SuperCCD honeycomb sensors require an additional geometric
     // rotation/stretch step after demosaic to match the final orientation.
     const bool fuji_rotated = apply_fuji_rotate(rgb_buffer_image, rgb_buffer);
-    if (proxy_active) {
-      apply_fuji_rotate(proxy_data, proxy_buffer);
-    }
 
-    // Lateral chromatic aberration registration in post-demosaic dense RGB.
-    // Runs BEFORE defringe so the chroma cleanup step sees properly aligned
-    // R/G/B channels.  When this step does its job, the downstream defringe
-    // has much less residual lateral fringing to mop up.
+    // Lateral chromatic aberration correction: apply the LCA2 shift field in
+    // post-demosaic dense RGB.  Runs BEFORE defringe so the chroma cleanup
+    // step sees properly aligned R/G/B channels.  A skipped / failed estimate
+    // leaves the image untouched (zero field).
     if (params.lateral_ca_correction) {
-      std::cout << "🔧 Applying lateral CA registration (cell="
-                << params.lateral_ca_cell_size
-                << " iter=" << params.lateral_ca_max_iterations
-                << " max_shift=" << params.lateral_ca_max_shift
-                << " pyramid=" << params.lateral_ca_pyramid_levels
-                << " estimate_source=" << params.ca_estimate_source << ")"
-                << std::endl;
-      LateralCaField field;
-      const bool estimated = accelerator->ca_estimate_lateral(
-          proxy_active ? proxy_buffer : rgb_buffer, field,
-          params.lateral_ca_cell_size,
-          params.lateral_ca_max_iterations,
-          params.lateral_ca_max_shift,
-          params.lateral_ca_min_confidence,
-          params.lateral_ca_pyramid_levels);
-      if (estimated) {
-        accelerator->ca_apply_lateral(rgb_buffer, rgb_buffer, field);
-        last_lateral_ca_field = std::move(field);
+      if (fuji_rotated) {
+        lca_estimated = estimate_lateral_ca(rgb_buffer, nullptr, 0.f, lca_field);
       }
-      _stage("ca_register_lateral");
-    }
-    if (proxy_active) {
-      AlignedFloatVec().swap(proxy_data);
-      proxy_buffer = ImageBufferFloat{};
+      if (lca_estimated) {
+        if (lca_field.info.status == "ok") {
+          accelerator->ca_apply_lateral(rgb_buffer, rgb_buffer, lca_field);
+        }
+        last_lateral_ca_field = std::move(lca_field);
+      }
+      _stage("ca_apply_lateral");
     }
 
     // Hand the highlight soft mask to the caller (pixel-indexed on the
@@ -2814,6 +2832,7 @@ public:
       result.lateral_ca_dy_r = last_lateral_ca_field.dy_r;
       result.lateral_ca_dx_b = last_lateral_ca_field.dx_b;
       result.lateral_ca_dy_b = last_lateral_ca_field.dy_b;
+      result.lateral_ca_info = last_lateral_ca_field.info;
 
       return result;
     }
@@ -3119,14 +3138,6 @@ ProcessedImageData LibRawWrapper::process_with_dict(
       params.user_black = p.second;
     else if (p.first == "user_sat")
       params.user_sat = p.second;
-    else if (p.first == "lateral_ca_cell_size")
-      params.lateral_ca_cell_size = p.second;
-    else if (p.first == "lateral_ca_max_iterations")
-      params.lateral_ca_max_iterations = p.second;
-    else if (p.first == "lateral_ca_pyramid_levels")
-      params.lateral_ca_pyramid_levels = p.second;
-    else if (p.first == "ca_estimate_source")
-      params.ca_estimate_source = p.second;
     else if (p.first == "axial_ca_radius")
       params.axial_ca_radius = p.second;
   }
@@ -3158,10 +3169,6 @@ ProcessedImageData LibRawWrapper::process_with_dict(
       params.defringe_strength = p.second;
     else if (p.first == "defringe_green_strength")
       params.defringe_green_strength = p.second;
-    else if (p.first == "lateral_ca_max_shift")
-      params.lateral_ca_max_shift = p.second;
-    else if (p.first == "lateral_ca_min_confidence")
-      params.lateral_ca_min_confidence = p.second;
     else if (p.first == "axial_ca_epsilon")
       params.axial_ca_epsilon = p.second;
     else if (p.first == "axial_ca_strength")
@@ -3448,10 +3455,13 @@ LibRawWrapper::enhance_micro_contrast_numpy(py::array_t<float> image,
 }
 
 py::array_t<float>
-LibRawWrapper::defringe_numpy(py::array_t<float> image,
+LibRawWrapper::defringe_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image,
                               float radius,
                               float strength,
-                              bool defringe_green) {
+                              bool defringe_green,
+                              float edge_threshold,
+                              float chroma_threshold,
+                              float green_strength) {
   py::buffer_info buf = image.request();
   if (buf.ndim != 3 || buf.shape[2] != 3) {
     throw std::invalid_argument(
@@ -3484,7 +3494,44 @@ LibRawWrapper::defringe_numpy(py::array_t<float> image,
     throw std::runtime_error("defringe_numpy: accelerator not initialized");
   }
   pimpl->accelerator->defringe(rgb_in, rgb_out,
-                                radius, 0.1f, 0.15f, strength, defringe_green);
+                                radius, edge_threshold, chroma_threshold,
+                                strength, defringe_green, green_strength);
+  return output;
+}
+
+py::array_t<float>
+LibRawWrapper::ca_axial_cleanup_numpy(
+    py::array_t<float, py::array::c_style | py::array::forcecast> image,
+    int radius, float epsilon, float strength) {
+  py::buffer_info buf = image.request();
+  if (buf.ndim != 3 || buf.shape[2] != 3) {
+    throw std::invalid_argument(
+        "ca_axial_cleanup_numpy: image must be shape (H, W, 3) float32");
+  }
+
+  const size_t height   = buf.shape[0];
+  const size_t width    = buf.shape[1];
+  const size_t channels = 3;
+  const size_t N        = height * width;
+
+  // Allocate output and copy input.  The decode runs this stage in place
+  // (input buffer == output buffer), so do the same here.
+  py::array_t<float> output({height, width, channels});
+  py::buffer_info out_buf = output.request();
+  std::memcpy(out_buf.ptr, buf.ptr, N * channels * sizeof(float));
+
+  ImageBufferFloat rgb_buffer;
+  rgb_buffer.image    = reinterpret_cast<float(*)[3]>(out_buf.ptr);
+  rgb_buffer.width    = width;
+  rgb_buffer.height   = height;
+  rgb_buffer.channels = channels;
+
+  if (!pimpl->accelerator) {
+    throw std::runtime_error(
+        "ca_axial_cleanup_numpy: accelerator not initialized");
+  }
+  pimpl->accelerator->ca_axial_cleanup(rgb_buffer, rgb_buffer,
+                                       radius, epsilon, strength);
   return output;
 }
 

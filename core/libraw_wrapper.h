@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+#include "lateral_ca_info.h"
+
 namespace py = pybind11;
 
 namespace libraw_enhanced {
@@ -55,6 +57,8 @@ struct ProcessedImageData {
   float lateral_ca_clamp_shift = 0.f;
   std::vector<float> lateral_ca_dx_r, lateral_ca_dy_r, lateral_ca_dx_b,
       lateral_ca_dy_b;
+  // Status and diagnostics of the lateral CA estimate (status empty = not run)
+  LateralCaInfo lateral_ca_info;
 
   ProcessedImageData() {
     color_matrix.fill(0.0f);
@@ -151,10 +155,19 @@ public:
                                py::object mask = py::none());
 
   py::array_t<float>
-  defringe_numpy(py::array_t<float> image,
+  defringe_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image,
                  float radius           = 10.0f,
                  float strength         = 10.0f,
-                 bool defringe_green    = false);
+                 bool defringe_green    = false,
+                 float edge_threshold   = 0.1f,
+                 float chroma_threshold = 0.15f,
+                 float green_strength   = 0.3f);
+
+  py::array_t<float>
+  ca_axial_cleanup_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image,
+                         int radius     = 6,
+                         float epsilon  = 1e-4f,
+                         float strength = 0.3f);
 #endif
 
 private:

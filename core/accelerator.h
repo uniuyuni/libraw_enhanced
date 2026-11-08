@@ -14,6 +14,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "lateral_ca_info.h"
 
 namespace libraw_enhanced {
 
@@ -79,13 +80,15 @@ struct ImageBufferFloat {
   }
 };
 
-// Lateral CA shift field (output of ca_estimate_lateral).  Maps are
-// map_h*map_w cells, shifts in level-0 pixel units, after smoothing.
+// Lateral CA shift field (output of lca2_estimate).  Maps are map_h*map_w
+// nodes at ((i+0.5) W/map_w, (j+0.5) H/map_h), shifts in pixels.  The shift
+// convention is R(p + d) ~ G(p).
 struct LateralCaField {
   size_t width = 0, height = 0;   // image size the field was estimated on
   size_t map_w = 0, map_h = 0;
   float  clamp_shift = 0.f;
   std::vector<float> dx_r, dy_r, dx_b, dy_b;
+  LateralCaInfo info;             // status and diagnostics of the estimate
   bool valid() const {
     return width > 0 && map_w >= 2 && map_h >= 2 && dx_r.size() == map_w * map_h;
   }
@@ -162,20 +165,13 @@ struct ProcessingParams {
   float defringe_strength         = 10.0f;
   float defringe_green_strength   = 0.3f;  // Green-branch amount multiplier [0,1]
 
-  // Post-demosaic lateral CA channel registration (pyramidal Lucas-Kanade).
-  // Default off; explicit opt-in.  Runs BEFORE defringe so the chroma
-  // suppression step sees properly aligned R/G/B channels.
+  // Post-demosaic lateral CA correction (LCA2: radial model fitted on the
+  // log-gradient magnitude; see lateral_ca_estimator.h).  Default off;
+  // explicit opt-in.  The shifts are estimated right after highlight
+  // reconstruction (before any highlight tone mapping) and applied before
+  // defringe so the chroma suppression step sees properly aligned R/G/B
+  // channels.
   bool  lateral_ca_correction       = false;
-  int   lateral_ca_cell_size        = 96;
-  int   lateral_ca_max_iterations   = 3;
-  float lateral_ca_max_shift        = 6.0f;
-  float lateral_ca_min_confidence   = 0.02f;
-  int   lateral_ca_pyramid_levels   = 3;
-  // Which image the lateral CA shifts are estimated on.
-  //   0 = Pipeline: the image at that point of the pipeline.
-  //   1 = Pv1Tonemapped: a copy with the RebuildAndDetailToneMap stages
-  //       applied (shifts are still applied to the real image).
-  int   ca_estimate_source          = 0;
   // Keep the highlight soft mask and return it with the image.
   bool  return_highlight_mask       = false;
 
@@ -369,23 +365,7 @@ public:
                 bool  defringe_green       = false,
                 float green_strength_scale = 0.3f);
 
-  // Lateral CA registration (post-demosaic dense RGB).
-  bool ca_register_lateral(const ImageBufferFloat &rgb_input,
-                           ImageBufferFloat &rgb_output,
-                           int   cell_size      = 96,
-                           int   max_iterations = 3,
-                           float max_shift      = 6.0f,
-                           float min_confidence = 0.02f,
-                           int   pyramid_levels = 3);
-
-  // Lateral CA split into estimation and application (CPU only).
-  bool ca_estimate_lateral(const ImageBufferFloat &rgb_input,
-                           LateralCaField &field,
-                           int   cell_size      = 96,
-                           int   max_iterations = 3,
-                           float max_shift      = 6.0f,
-                           float min_confidence = 0.02f,
-                           int   pyramid_levels = 3);
+  // Lateral CA: apply a shift field produced by lca2_estimate (CPU only).
   bool ca_apply_lateral(const ImageBufferFloat &rgb_input,
                         ImageBufferFloat &rgb_output,
                         const LateralCaField &field);

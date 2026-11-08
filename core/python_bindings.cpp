@@ -152,8 +152,6 @@ PYBIND11_MODULE(_core, m) {
       // Metal-specific settings
       .def_readwrite("use_gpu_acceleration",
                      &ProcessingParams::use_gpu_acceleration)
-      .def_readwrite("ca_estimate_source",
-                     &ProcessingParams::ca_estimate_source)
       .def_readwrite("return_highlight_mask",
                      &ProcessingParams::return_highlight_mask)
       .def_readwrite("defringe", &ProcessingParams::defringe)
@@ -367,6 +365,8 @@ PYBIND11_MODULE(_core, m) {
                   {self.lateral_ca_map_h, self.lateral_ca_map_w}, v.data());
             };
             py::dict d;
+            d["width"] = self.width;      // image size the field was estimated on
+            d["height"] = self.height;
             d["map_w"] = self.lateral_ca_map_w;
             d["map_h"] = self.lateral_ca_map_h;
             d["clamp_shift"] = self.lateral_ca_clamp_shift;
@@ -374,6 +374,49 @@ PYBIND11_MODULE(_core, m) {
             d["dy_r"] = to_array(self.lateral_ca_dy_r);
             d["dx_b"] = to_array(self.lateral_ca_dx_b);
             d["dy_b"] = to_array(self.lateral_ca_dy_b);
+            // Status and diagnostics of the LCA2 estimate
+            const auto &i = self.lateral_ca_info;
+            auto vec = [](const std::vector<float> &v) {
+              return py::array_t<float>(v.size(), v.data());   // copies
+            };
+            auto pair = [](const std::array<double, 2> &a) {
+              return py::make_tuple(a[0], a[1]);
+            };
+            d["status"] = i.status;
+            d["reason"] = i.reason;
+            d["n_cells"] = i.n_cells;
+            d["coef_r"] = pair(i.coef_r);
+            d["coef_b"] = pair(i.coef_b);
+            d["shift_r"] = pair(i.shift_r);
+            d["shift_b"] = pair(i.shift_b);
+            d["edge_shift"] = pair(i.edge_shift);
+            d["robust_residual"] = i.robust_residual;
+            d["tangential_residual"] = i.tangential_residual;
+            d["edge_max"] = i.edge_max;
+            d["scale"] = pair(i.scale);
+            d["before"] = pair(i.before);
+            d["after"] = pair(i.after);
+            d["reduction"] = pair(i.reduction);
+            if (i.grid_h > 0) {
+              auto grid = [&](const std::vector<float> &g) {
+                return py::array_t<float>(
+                    {static_cast<size_t>(i.grid_h), static_cast<size_t>(i.grid_w),
+                     static_cast<size_t>(2)},
+                    g.data());
+              };
+              d["grid_r"] = grid(i.grid_r);
+              d["grid_b"] = grid(i.grid_b);
+            }
+            py::dict cells;
+            cells["x"] = vec(i.cell_x);
+            cells["y"] = vec(i.cell_y);
+            cells["dx_r"] = vec(i.cell_dx_r);
+            cells["dy_r"] = vec(i.cell_dy_r);
+            cells["w_r"] = vec(i.cell_w_r);
+            cells["dx_b"] = vec(i.cell_dx_b);
+            cells["dy_b"] = vec(i.cell_dy_b);
+            cells["w_b"] = vec(i.cell_w_b);
+            d["cells"] = cells;
             return d;
           })
 #endif
@@ -446,12 +489,30 @@ PYBIND11_MODULE(_core, m) {
            py::arg("radius") = 10.0f,
            py::arg("strength") = 10.0f,
            py::arg("defringe_green") = false,
+           py::arg("edge_threshold") = 0.1f,
+           py::arg("chroma_threshold") = 0.15f,
+           py::arg("green_strength") = 0.3f,
            "Remove chromatic aberration fringe on a linear (H,W,3) float32 numpy array.\n"
            "Uses guide-green local log(R/G), log(B/G) ratio suppression.\n"
            "Pipeline defringe runs before output color-space conversion and gamma.\n"
            "  radius: Gaussian blur radius in pixels (default 10.0)\n"
            "  strength: correction strength and detection sensitivity (default 10.0)\n"
            "  defringe_green: also correct green fringes (default false)\n"
+           "  edge_threshold: edge gate threshold (default 0.1)\n"
+           "  chroma_threshold: chroma gate threshold (default 0.15)\n"
+           "  green_strength: green fringe amount multiplier [0,1] (default 0.3)\n"
+           "Returns a new float32 array.")
+      .def("ca_axial_cleanup",
+           &LibRawWrapper::ca_axial_cleanup_numpy, py::arg("image"),
+           py::arg("radius") = 6,
+           py::arg("epsilon") = 1e-4f,
+           py::arg("strength") = 0.3f,
+           "Axial chromatic aberration cleanup (cross-channel guided filter) on a\n"
+           "linear (H,W,3) float32 numpy array. Same code path as the decode stage\n"
+           "(GPU when available, CPU otherwise).\n"
+           "  radius: guided filter radius in pixels (default 6)\n"
+           "  epsilon: guided filter regularisation (default 1e-4)\n"
+           "  strength: correction strength (default 0.3)\n"
            "Returns a new float32 array.")
 #endif
       ;

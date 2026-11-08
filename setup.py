@@ -362,6 +362,7 @@ def create_extension():
         'core/python_bindings.cpp',
         'core/libraw_wrapper.cpp',
         'core/camera_matrices.cpp',
+        'core/lateral_ca_estimator.cpp',   # LCA2 lateral CA estimator (portable C++, vDSP/vForce on Apple)
     ]
     
     # Apple プラットフォームでのみMetal統合ファイルを追加
