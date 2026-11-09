@@ -1,7 +1,7 @@
 # LibRaw Enhanced
 
 Enhanced LibRaw Python wrapper with Apple Silicon Metal GPU acceleration.  
-Version **0.13.0**
+Version **0.14.1**
 
 ## License
 
@@ -129,6 +129,7 @@ Read-only properties, reset on every `postprocess()`:
 |----------|-------|
 | `raw.color_matrix_prophoto` | `(3, 4)` float32 camera RGB -> ProPhoto matrix (4th column = additive offset); exactly what `output_color=ProPhotoRGB` applies |
 | `raw.highlight_mask` | `(H, W)` float32 highlight soft mask, or `None` (needs `return_highlight_mask=True`; unavailable for rotated Fuji SuperCCD output) |
+| `raw.chroma_reference_level` | float fixed reference level the decode used for axial CA cleanup / defringe (sensor saturation level through the highlight detail stages), or `None` when neither ran |
 | `raw.lateral_ca_field` | dict `map_w`, `map_h`, `clamp_shift`, `dx_r`, `dy_r`, `dx_b`, `dy_b` (arrays `(map_h, map_w)` float32, pixels), plus the LCA2 `status` (`ok` / `skipped` / `failed`), `reason` and diagnostics (see the docstring), or `None` when lateral CA did not run |
 
 ### Standalone methods
@@ -158,6 +159,25 @@ with lre.imread('image.CR2') as raw:
         cleaned, radius=10.0, strength=10.0, defringe_green=False,
         edge_threshold=0.1, chroma_threshold=0.15, green_strength=0.3,
     )
+
+    # Fixed normalisation references (standalone only; the decode stage keeps the defaults).
+    # By default both stages normalise by statistics of the image itself (global max G,
+    # global max Sobel edge, and defringe's scene-wide highlight gate), so one bright
+    # pixel changes the result everywhere and dark frames get no defringe.  A caller that
+    # knows the sensor's saturation level can pass fixed references instead:
+    #   reference_level > 0  replaces max(G) in ca_axial_cleanup and defringe; in defringe it
+    #                        also keeps the scene highlight gate open (local conditions stay)
+    #   edge_reference  > 0  replaces the global max Sobel edge in defringe (the edge is measured
+    #                        on sqrt(G / reference_level), so the two belong together)
+    # Values <= 0 (default) give exactly the previous standalone behaviour.
+    # The decode stage itself ALWAYS uses fixed references (never the image's own max):
+    # reference_level = sensor saturation level max(1, 1/threshold) carried through the
+    # highlight detail stages of the chosen highlight_mode (read it back with
+    # raw.chroma_reference_level after postprocess(), or compute it with
+    # raw.highlight_stage_saturation_level(highlight_mode)), edge_reference = 2.169
+    # (kDefringeEdgeReference), and the scene highlight gate is off.
+    cleaned = raw.ca_axial_cleanup(rgb, reference_level=1.4)
+    defringed = raw.defringe(cleaned, reference_level=1.4, edge_reference=0.9)
 ```
 
 ### HDR / clipping notes
@@ -171,6 +191,8 @@ with lre.imread('image.CR2') as raw:
 ### CA and defringe guidance
 
 Start with `defringe=True` and `defringe_green=False`. Enable `lateral_ca_correction` only when lateral color shifts are visible, and use `defringe_green=True` only for clear green fringes. Running every correction at once can hide the source of artifacts, especially on fine texture.
+
+Defringe pulls a detected pixel towards the colour expected at its own brightness: the colours on the two sides of the luminance edge are read 5 px (at most `radius`) away along the edge normal (linear 3x3 means), the pixel's G fixes where it sits between them (`a = (G - Ga) / (Gb - Ga)`), and the expected colour is the linear mix `(1 - a) A + a B`. A pixel whose log R/G, log B/G is already within 0.04 of that colour (a genuine blurred coloured edge such as a pink petal against white) is left alone; a fringe, which is not a mix of the two sides, moves towards it. Where brightness cannot place the pixel (the two sides are about equally bright: thin lines, flat areas) the expected colour is the mean of the two sides. The move only ever reduces R, B (purple) or G (green), is never stronger than the previous target (blurred ratio capped at G), and never adds saturation. Since 0.14.1 genuine pink / purple objects are no longer turned grey. Detection (where and how strongly) is unchanged. See `docs/chroma-correction-v2-design.md` section 10 of the ShadeWave repository.
 
 ### Platform detection
 

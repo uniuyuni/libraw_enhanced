@@ -1321,7 +1321,8 @@ bool GPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
                                        ImageBufferFloat& rgb_output,
                                        int   radius,
                                        float epsilon,
-                                       float strength) {
+                                       float strength,
+                                       float reference_level) {
 #ifdef __OBJC__
     if (!pimpl_->initialized) return false;
     if (!rgb_input.is_valid()) return false;
@@ -1349,7 +1350,9 @@ bool GPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
             if (g > max_g) max_g = g;
         }
     }
-    const float norm_ref = std::max(max_g, 1e-6f);
+    // reference_level > 0: caller-supplied fixed reference replaces max(G).
+    const float norm_ref = (reference_level > 0.f) ? reference_level
+                                                   : std::max(max_g, 1e-6f);
     const float inv_norm = 1.f / norm_ref;
 
     // ---------------------------------------------------------------
@@ -1644,6 +1647,7 @@ bool GPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
     }
 #else
     (void)rgb_input; (void)rgb_output; (void)radius; (void)epsilon; (void)strength;
+    (void)reference_level;
     return false;
 #endif
 }
@@ -1652,8 +1656,8 @@ bool GPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
 // Defringe — GPU port of CPUAccelerator::defringe via MPS Gaussian
 // blurs and custom Metal kernels.  Mirrors the multi-stage CPU
 // pipeline (setup → Sobel → normalise → 5× Gaussian → fringe_support →
-// Gaussian → line linkage → solo seeds → 2× Gaussian → main
-// correction → solo cleanup) one-to-one.
+// Gaussian → line linkage → solo seeds → 2× Gaussian → correction target →
+// main correction → solo cleanup) one-to-one.
 //===================================================================
 bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
                                ImageBufferFloat& rgb_output,
@@ -1662,7 +1666,9 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
                                float chroma_threshold,
                                float strength,
                                bool  defringe_green,
-                               float green_strength_scale) {
+                               float green_strength_scale,
+                               float reference_level,
+                               float edge_reference) {
 #ifdef __OBJC__
     if (!pimpl_->initialized) return false;
     if (!rgb_input.is_valid()) return false;
@@ -1688,12 +1694,14 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
             if (g > max_guide) max_guide = g;
         }
     }
-    max_guide = std::max(max_guide, 1e-6f);
+    // reference_level > 0: fixed reference replaces max(G) and keeps the
+    // scene highlight gate open (same as the CPU path).
+    max_guide = (reference_level > 0.f) ? reference_level : std::max(max_guide, 1e-6f);
     const float sensitivity     = std::clamp(std::sqrt(std::max(strength, 1.f)),
                                              1.f, 2.5f);
     const float inv_sensitivity = 1.f / sensitivity;
     const float mask_cutoff     = 0.02f * inv_sensitivity;
-    const float scene_highlight_gate = ({
+    const float scene_highlight_gate = (reference_level > 0.f) ? 1.f : ({
         const float lo = 0.55f, hi = 0.75f;
         const float t = std::clamp((max_guide - lo) / (hi - lo), 0.f, 1.f);
         t * t * (3.f - 2.f * t);
@@ -1714,6 +1722,7 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
     params.scene_highlight_gate  = scene_highlight_gate;
     params.enable_green_defringe = defringe_green ? 1u : 0u;
     params.ratio_eps             = ratio_eps;
+    params.radius                = radius;
 
     // ---------------------------------------------------------------
     // Pipelines.
@@ -1726,6 +1735,16 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
     id<MTLComputePipelineState> p_solo_seed    = get_pipeline("defringe", "defringe_solo_seed");
     id<MTLComputePipelineState> p_main         = get_pipeline("defringe", "defringe_main");
     id<MTLComputePipelineState> p_solo         = get_pipeline("defringe", "defringe_solo");
+    id<MTLComputePipelineState> p_gauss_h      = get_pipeline("defringe", "defringe_gauss_h");
+    id<MTLComputePipelineState> p_gauss_v      = get_pipeline("defringe", "defringe_gauss_v");
+    id<MTLComputePipelineState> p_gauss_ht     = get_pipeline("defringe", "defringe_gauss_h_tiled");
+    id<MTLComputePipelineState> p_gauss_vt     = get_pipeline("defringe", "defringe_gauss_v_tiled");
+    id<MTLComputePipelineState> p_tgt_box      = get_pipeline("defringe", "defringe_target_box");
+    id<MTLComputePipelineState> p_tgt          = get_pipeline("defringe", "defringe_target");
+    if (!p_gauss_h || !p_gauss_v || !p_gauss_ht || !p_gauss_vt || !p_tgt_box || !p_tgt) {
+        std::cerr << "❌ defringe target / gaussian pipeline(s) missing" << std::endl;
+        return false;
+    }
     if (!p_setup || !p_sobel || !p_edge_norm || !p_support_seed ||
         !p_line_link || !p_solo_seed || !p_main || !p_solo) {
         std::cerr << "❌ defringe pipeline(s) missing" << std::endl;
@@ -1830,12 +1849,49 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
 
         // MPS instances.
         const float sigma = std::max(radius / 3.f, 0.5f);
-        MPSImageGaussianBlur* gauss = [[MPSImageGaussianBlur alloc] initWithDevice:device sigma:sigma];
+        // Separable Gaussian with the CPU's exact kernel (taps ceil(3 sigma), normalised
+        // weights, clamped border) instead of MPSImageGaussianBlur, so GPU == CPU.
+        struct GaussKernel { std::vector<float> w; int ks; };
+        auto make_kernel = [](float sg) {
+            GaussKernel k;
+            k.ks = static_cast<int>(std::ceil(3.f * sg));
+            k.w.resize(2 * k.ks + 1);
+            float ksum = 0.f;
+            for (int i = -k.ks; i <= k.ks; i++) {
+                const float v = std::exp(-0.5f * (float)(i * i) / (sg * sg));
+                k.w[i + k.ks] = v;
+                ksum += v;
+            }
+            for (auto& v : k.w) v /= ksum;
+            return k;
+        };
+        const GaussKernel kern_main = make_kernel(sigma);
+        const GaussKernel kern_dir  = make_kernel(DEFRINGE_TARGET_DIR_SIGMA);
 
         const MTLSize threadgroup = MTLSizeMake(16, 16, 1);
         const MTLSize grid        = MTLSizeMake(W, H, 1);
         const vector_uint2 dims2  = { static_cast<uint32_t>(W),
                                        static_cast<uint32_t>(H) };
+
+        // tmp_tx receives the horizontal-pass result: any plane that is dead at that point
+        // (no extra plane is allocated).
+        auto encode_blur = [&](id<MTLCommandBuffer> cb, const GaussKernel& kn,
+                               id<MTLTexture> src_tx, id<MTLTexture> dst_tx, id<MTLTexture> tmp_tx) {
+            // Tiled kernels (threadgroup 16x16) while the half-width fits their tile.
+            const bool tiled = kn.ks <= 16;
+            for (int pass = 0; pass < 2; pass++) {
+                id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+                [e setComputePipelineState:(tiled ? (pass == 0 ? p_gauss_ht : p_gauss_vt)
+                                                  : (pass == 0 ? p_gauss_h : p_gauss_v))];
+                [e setTexture:(pass == 0 ? src_tx : tmp_tx) atIndex:0];
+                [e setTexture:(pass == 0 ? tmp_tx : dst_tx) atIndex:1];
+                [e setBytes:kn.w.data() length:kn.w.size() * sizeof(float) atIndex:0];
+                [e setBytes:&kn.ks length:sizeof(int) atIndex:1];
+                [e setBytes:&dims2 length:sizeof(dims2) atIndex:2];
+                [e dispatchThreads:grid threadsPerThreadgroup:threadgroup];
+                [e endEncoding];
+            }
+        };
 
         // =================================================================
         // Phase 1: setup + Sobel.  Submitted as one command buffer; the
@@ -1879,7 +1935,10 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
         // CPU max-reduce over edge_raw (Shared-storage buffer is directly
         // readable; OpenMP reduction handles the 40M float pass quickly).
         float max_edge = 1e-6f;
-        {
+        if (edge_reference > 0.f) {
+            // Fixed edge scale from the caller replaces the image-global max.
+            max_edge = edge_reference;
+        } else {
             const float* er =
                 (const float*)[[plane_buffers objectAtIndex:8] contents]; // tx_edge_raw backing
 #ifdef _OPENMP
@@ -1908,11 +1967,11 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
             [e endEncoding];
         }
         // Five reference Gaussian blurs.
-        [gauss encodeToCommandBuffer:cb2 sourceTexture:tx_guide_lin destinationTexture:tx_b_guide];
-        [gauss encodeToCommandBuffer:cb2 sourceTexture:tx_log_rg    destinationTexture:tx_b_log_rg];
-        [gauss encodeToCommandBuffer:cb2 sourceTexture:tx_log_bg    destinationTexture:tx_b_log_bg];
-        [gauss encodeToCommandBuffer:cb2 sourceTexture:tx_edge_norm destinationTexture:tx_b_edge];
-        [gauss encodeToCommandBuffer:cb2 sourceTexture:tx_edge_raw  destinationTexture:tx_b_edge_raw];
+        encode_blur(cb2, kern_main, tx_guide_lin, tx_b_guide, tx_solo_r);
+        encode_blur(cb2, kern_main, tx_log_rg, tx_b_log_rg, tx_solo_r);
+        encode_blur(cb2, kern_main, tx_log_bg, tx_b_log_bg, tx_solo_r);
+        encode_blur(cb2, kern_main, tx_edge_norm, tx_b_edge, tx_solo_r);
+        encode_blur(cb2, kern_main, tx_edge_raw, tx_b_edge_raw, tx_solo_r);
 
         // fringe_support seed.
         {
@@ -1933,7 +1992,7 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
             [e dispatchThreads:grid threadsPerThreadgroup:threadgroup];
             [e endEncoding];
         }
-        [gauss encodeToCommandBuffer:cb2 sourceTexture:tx_fringe destinationTexture:tx_b_fringe];
+        encode_blur(cb2, kern_main, tx_fringe, tx_b_fringe, tx_solo_r);
 
         // line_fringe_support.
         {
@@ -1967,8 +2026,55 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
             [e dispatchThreads:grid threadsPerThreadgroup:threadgroup];
             [e endEncoding];
         }
-        [gauss encodeToCommandBuffer:cb2 sourceTexture:tx_solo_r destinationTexture:tx_b_solo_r];
-        [gauss encodeToCommandBuffer:cb2 sourceTexture:tx_solo_b destinationTexture:tx_b_solo_b];
+        encode_blur(cb2, kern_main, tx_solo_r, tx_b_solo_r, tx_fringe);
+        encode_blur(cb2, kern_main, tx_solo_b, tx_b_solo_b, tx_fringe);
+
+        // Correction target (design 10.3, v2).  Planes that are dead by now are
+        // reused (no extra memory): guide_dir -> tx_edge, box R/G/B -> tx_guide_lin /
+        // tx_edge_raw / tx_solo_r, shifts d_rg / d_bg / delta -> tx_edge_norm /
+        // tx_fringe / tx_solo_b.
+        id<MTLTexture> tx_guide_dir = tx_edge;
+        id<MTLTexture> tx_box_r     = tx_guide_lin;
+        id<MTLTexture> tx_box_g     = tx_edge_raw;
+        id<MTLTexture> tx_box_b     = tx_solo_r;
+        id<MTLTexture> tx_d_rg      = tx_edge_norm;
+        id<MTLTexture> tx_d_bg      = tx_fringe;
+        id<MTLTexture> tx_d_g       = tx_solo_b;
+        encode_blur(cb2, kern_dir, tx_guide_sig, tx_guide_dir, tx_fringe);
+        {
+            id<MTLComputeCommandEncoder> e = [cb2 computeCommandEncoder];
+            [e setComputePipelineState:p_tgt_box];
+            [e setTexture:tx_R     atIndex:0];
+            [e setTexture:tx_G     atIndex:1];
+            [e setTexture:tx_B     atIndex:2];
+            [e setTexture:tx_box_r atIndex:3];
+            [e setTexture:tx_box_g atIndex:4];
+            [e setTexture:tx_box_b atIndex:5];
+            [e setBytes:&dims2 length:sizeof(dims2) atIndex:0];
+            [e dispatchThreads:grid threadsPerThreadgroup:threadgroup];
+            [e endEncoding];
+        }
+        {
+            id<MTLComputeCommandEncoder> e = [cb2 computeCommandEncoder];
+            [e setComputePipelineState:p_tgt];
+            [e setTexture:tx_R          atIndex:0];
+            [e setTexture:tx_G          atIndex:1];
+            [e setTexture:tx_B          atIndex:2];
+            [e setTexture:tx_log_rg     atIndex:3];
+            [e setTexture:tx_log_bg     atIndex:4];
+            [e setTexture:tx_b_log_rg   atIndex:5];
+            [e setTexture:tx_b_log_bg   atIndex:6];
+            [e setTexture:tx_guide_dir  atIndex:7];
+            [e setTexture:tx_box_r      atIndex:8];
+            [e setTexture:tx_box_g      atIndex:9];
+            [e setTexture:tx_box_b      atIndex:10];
+            [e setTexture:tx_d_rg       atIndex:11];
+            [e setTexture:tx_d_bg       atIndex:12];
+            [e setTexture:tx_d_g        atIndex:13];
+            [e setBytes:&params length:sizeof(params) atIndex:0];
+            [e dispatchThreads:grid threadsPerThreadgroup:threadgroup];
+            [e endEncoding];
+        }
 
         // Main correction kernel → writes to tx_mid (intermediate).
         {
@@ -1988,6 +2094,9 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
             [e setTexture:tx_b_fringe    atIndex:11];
             [e setTexture:tx_line        atIndex:12];
             [e setTexture:tx_mid         atIndex:13];
+            [e setTexture:tx_d_rg        atIndex:14];
+            [e setTexture:tx_d_bg        atIndex:15];
+            [e setTexture:tx_d_g         atIndex:16];
             [e setBytes:&params length:sizeof(params) atIndex:0];
             [e dispatchThreads:grid threadsPerThreadgroup:threadgroup];
             [e endEncoding];
@@ -2006,6 +2115,8 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
             [e setTexture:tx_b_solo_r   atIndex:6];
             [e setTexture:tx_b_solo_b   atIndex:7];
             [e setTexture:tx_dst        atIndex:8];
+            [e setTexture:tx_d_rg       atIndex:9];
+            [e setTexture:tx_d_bg       atIndex:10];
             [e setBytes:&params length:sizeof(params) atIndex:0];
             [e dispatchThreads:grid threadsPerThreadgroup:threadgroup];
             [e endEncoding];
@@ -2043,6 +2154,7 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
     (void)rgb_input; (void)rgb_output; (void)radius;
     (void)edge_threshold; (void)chroma_threshold;
     (void)strength; (void)defringe_green; (void)green_strength_scale;
+    (void)reference_level; (void)edge_reference;
     return false;
 #endif
 }

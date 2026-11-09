@@ -3594,7 +3594,8 @@ bool CPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
                                        ImageBufferFloat& rgb_output,
                                        int   radius,
                                        float epsilon,
-                                       float strength) {
+                                       float strength,
+                                       float reference_level) {
     if (!rgb_input.is_valid()) return false;
     if (radius < 1) radius = 1;
     strength = std::clamp(strength, 0.f, 1.f);
@@ -3622,9 +3623,11 @@ bool CPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
         const float g = src[i][1];
         if (g > max_g) max_g = g;
     }
-    // Use a slightly relaxed reference so a single saturated pixel does
-    // not dominate the normalisation.
-    const float norm_ref = std::max(max_g, 1e-6f);
+    // reference_level > 0: a fixed reference supplied by the caller replaces
+    // the image-global max(G), so the result does not depend on the single
+    // brightest pixel of the frame.
+    const float norm_ref = (reference_level > 0.f) ? reference_level
+                                                   : std::max(max_g, 1e-6f);
     const float inv_norm = 1.f / norm_ref;
 #ifdef _OPENMP
     #pragma omp parallel for
@@ -3738,7 +3741,9 @@ bool CPUAccelerator::defringe(
     float chroma_threshold,
     float strength,
     bool enable_green_defringe,
-    float green_strength_scale)
+    float green_strength_scale,
+    float reference_level,
+    float edge_reference)
 {
     green_strength_scale = std::clamp(green_strength_scale, 0.f, 1.f);
     if (!rgb_input.is_valid()) return false;
@@ -3760,7 +3765,9 @@ bool CPUAccelerator::defringe(
         const float guide = std::max(0.f, src[i][1]);
         if (guide > max_guide) max_guide = guide;
     }
-    max_guide = std::max(max_guide, 1e-6f);
+    // reference_level > 0: fixed reference from the caller replaces the
+    // image-global max(G) (and disables the scene-wide highlight gate below).
+    max_guide = (reference_level > 0.f) ? reference_level : std::max(max_guide, 1e-6f);
     const float ratio_eps = std::max(max_guide * 1e-4f, 1e-6f);
 
     std::vector<float> guide_linear(N), guide_signal(N), log_rg(N), log_bg(N);
@@ -3810,7 +3817,10 @@ bool CPUAccelerator::defringe(
                 if (mag > max_edge) max_edge = mag;
             }
         }
-        float edge_norm_factor = std::max(max_edge, 1e-6f);
+        // edge_reference > 0: fixed edge scale from the caller replaces the
+        // image-global max Sobel magnitude.
+        float edge_norm_factor = (edge_reference > 0.f) ? edge_reference
+                                                         : std::max(max_edge, 1e-6f);
         if (edge_norm_factor > 0.f) {
             float inv = 1.f / edge_norm_factor;
 #ifdef _OPENMP
@@ -3842,8 +3852,9 @@ bool CPUAccelerator::defringe(
     // buffer is shared across all gaussian_blur calls in this function
     // so we don't pay 8 × image-sized malloc/free at full resolution.
     std::vector<float> gaussian_tmp(N, 0.f);
-    auto gaussian_blur = [&](const std::vector<float>& in,
-                              std::vector<float>& out) {
+    auto gaussian_blur_with = [&](const std::vector<float>& in,
+                                   std::vector<float>& out,
+                                   const std::vector<float>& kern, int kks) {
         // Horizontal pass
 #ifdef _OPENMP
         #pragma omp parallel for collapse(2)
@@ -3851,9 +3862,9 @@ bool CPUAccelerator::defringe(
         for (size_t y = 0; y < H; y++) {
             for (size_t x = 0; x < W; x++) {
                 float acc = 0.f;
-                for (int k = -ks; k <= ks; k++) {
+                for (int k = -kks; k <= kks; k++) {
                     int xx = std::max(0, std::min((int)W - 1, (int)x + k));
-                    acc += kernel[k + ks] * in[y * W + xx];
+                    acc += kern[k + kks] * in[y * W + xx];
                 }
                 gaussian_tmp[y * W + x] = acc;
             }
@@ -3865,13 +3876,17 @@ bool CPUAccelerator::defringe(
         for (size_t y = 0; y < H; y++) {
             for (size_t x = 0; x < W; x++) {
                 float acc = 0.f;
-                for (int k = -ks; k <= ks; k++) {
+                for (int k = -kks; k <= kks; k++) {
                     int yy = std::max(0, std::min((int)H - 1, (int)y + k));
-                    acc += kernel[k + ks] * gaussian_tmp[yy * W + x];
+                    acc += kern[k + kks] * gaussian_tmp[yy * W + x];
                 }
                 out[y * W + x] = acc;
             }
         }
+    };
+    auto gaussian_blur = [&](const std::vector<float>& in,
+                              std::vector<float>& out) {
+        gaussian_blur_with(in, out, kernel, ks);
     };
 
     std::vector<float> blur_guide(N), blur_log_rg(N), blur_log_bg(N), blur_edge(N), blur_edge_raw(N);
@@ -3880,6 +3895,156 @@ bool CPUAccelerator::defringe(
     gaussian_blur(log_bg, blur_log_bg);
     gaussian_blur(edge, blur_edge);
     gaussian_blur(edge_raw, blur_edge_raw);
+
+    // ----------------------------------------------------------------
+    // Step 3b: Correction target (docs/chroma-correction-v2-design.md 10.3, v2).
+    // The detection above is untouched; only WHERE a detected pixel is pulled
+    // to changes.  The colour on each side of the luminance edge is read
+    // (linear 3x3 box means, SIDE_DIST px along the edge normal) and the pixel's
+    // brightness fixes where it sits between them:
+    //   a = clamp((G - Ga) / (Gb - Ga), 0, 1),  E = (1 - a) A + a B  (linear mix)
+    // A pixel whose log ratios (lr, lb) are within TOL of E's (er, eb) is a real
+    // blurred edge and stays; a fringe moves toward E.  Where brightness cannot
+    // place the pixel (the two sides are about equally bright: flat areas, thin
+    // lines) E is the mean of the two sides (a = 0.5); only where no edge
+    // direction exists (flat gradient) the old target (blurred ratio, capped at G)
+    // is kept.  Output: the final log-ratio shifts
+    //   tgt_d_rg / tgt_d_bg  (purple branch, <= 0)  and  tgt_delta (green branch,
+    //   >= 0: how much the G log is lowered).
+    // Constraints: never stronger than the old target, never adds saturation.
+    // ----------------------------------------------------------------
+    std::vector<float> tgt_d_rg(N, 0.f), tgt_d_bg(N, 0.f), tgt_delta(N, 0.f);
+    {
+        const float flat_grad = DEFRINGE_TARGET_FLAT_GRAD;
+        const float side_dist = std::min(DEFRINGE_TARGET_SIDE_DIST, radius);
+        const float dir_sigma = DEFRINGE_TARGET_DIR_SIGMA;
+        const int   dir_ks    = static_cast<int>(std::ceil(3.f * dir_sigma));
+        std::vector<float> dir_kernel(2 * dir_ks + 1);
+        {
+            float ksum = 0.f;
+            for (int k = -dir_ks; k <= dir_ks; k++) {
+                float v = std::exp(-0.5f * (float)(k * k) / (dir_sigma * dir_sigma));
+                dir_kernel[k + dir_ks] = v;
+                ksum += v;
+            }
+            for (auto& v : dir_kernel) v /= ksum;
+        }
+        std::vector<float> guide_dir(N), boxR(N), boxG(N), boxB(N);
+        gaussian_blur_with(guide_signal, guide_dir, dir_kernel, dir_ks);
+        // 3x3 box mean of the linear channels (negative -> 0, clamped at the border).
+        const int iW = static_cast<int>(W), iH = static_cast<int>(H);
+#ifdef _OPENMP
+        #pragma omp parallel for collapse(2)
+#endif
+        for (int y = 0; y < iH; y++) {
+            for (int x = 0; x < iW; x++) {
+                float sr = 0.f, sg = 0.f, sb = 0.f;
+                for (int dy = -1; dy <= 1; dy++) {
+                    const int yy = std::max(0, std::min(iH - 1, y + dy));
+                    for (int dx = -1; dx <= 1; dx++) {
+                        const int xx = std::max(0, std::min(iW - 1, x + dx));
+                        sr += std::max(src[yy * iW + xx][0], 0.f);
+                        sg += std::max(src[yy * iW + xx][1], 0.f);
+                        sb += std::max(src[yy * iW + xx][2], 0.f);
+                    }
+                }
+                boxR[y * iW + x] = sr * (1.f / 9.f);
+                boxG[y * iW + x] = sg * (1.f / 9.f);
+                boxB[y * iW + x] = sb * (1.f / 9.f);
+            }
+        }
+        auto bilinear = [&](const std::vector<float>& p, float fx, float fy) -> float {
+            fx = std::max(0.f, std::min((float)(iW - 1), fx));
+            fy = std::max(0.f, std::min((float)(iH - 1), fy));
+            const int x0 = static_cast<int>(std::floor(fx));
+            const int y0 = static_cast<int>(std::floor(fy));
+            const int x1 = std::min(x0 + 1, iW - 1);
+            const int y1 = std::min(y0 + 1, iH - 1);
+            const float tx = fx - (float)x0, ty = fy - (float)y0;
+            const float top = p[y0 * iW + x0] * (1.f - tx) + p[y0 * iW + x1] * tx;
+            const float bot = p[y1 * iW + x0] * (1.f - tx) + p[y1 * iW + x1] * tx;
+            return top * (1.f - ty) + bot * ty;
+        };
+#ifdef _OPENMP
+        #pragma omp parallel for collapse(2)
+#endif
+        for (int y = 0; y < iH; y++) {
+            for (int x = 0; x < iW; x++) {
+                const size_t i = (size_t)y * iW + x;
+                const float R = std::max(src[i][0], 0.f);
+                const float G = std::max(src[i][1], 0.f);
+                const float B = std::max(src[i][2], 0.f);
+                const float lr = log_rg[i], lb = log_bg[i];
+                // Old target (blurred ratio, capped at G) as log shifts.
+                const float rg_ref = std::exp(blur_log_rg[i]);
+                const float bg_ref = std::exp(blur_log_bg[i]);
+                const float tr_old = std::min(G, G * rg_ref);
+                const float tb_old = std::min(G, G * bg_ref);
+                float tg_old = G;
+                if (rg_ref > 1e-4f && bg_ref > 1e-4f) tg_old = 0.5f * (R / rg_ref + B / bg_ref);
+                const float o_r = std::min(std::log((tr_old + ratio_eps) / (R + ratio_eps)), 0.f);
+                const float o_b = std::min(std::log((tb_old + ratio_eps) / (B + ratio_eps)), 0.f);
+                const float o_g = std::max(std::log((G + ratio_eps) / (tg_old + ratio_eps)), 0.f);
+                float d_r = o_r, d_b = o_b, delta = o_g;
+
+                // Edge direction: Sobel of the blurred guide signal (clamped border).
+                auto Gd = [&](int dx, int dy) {
+                    const int xx = std::max(0, std::min(iW - 1, x + dx));
+                    const int yy = std::max(0, std::min(iH - 1, y + dy));
+                    return guide_dir[yy * iW + xx];
+                };
+                const float gx = -Gd(-1, -1) + Gd(1, -1) - 2.f * Gd(-1, 0) + 2.f * Gd(1, 0) - Gd(-1, 1) + Gd(1, 1);
+                const float gy = -Gd(-1, -1) - 2.f * Gd(0, -1) - Gd(1, -1) + Gd(-1, 1) + 2.f * Gd(0, 1) + Gd(1, 1);
+                const float mag = std::sqrt(gx * gx + gy * gy);
+                if (mag >= flat_grad) {
+                    const float nx = gx / mag, ny = gy / mag;
+                    const float ax = (float)x - side_dist * nx, ay = (float)y - side_dist * ny;
+                    const float bx = (float)x + side_dist * nx, by = (float)y + side_dist * ny;
+                    const float Ga = bilinear(boxG, ax, ay), Gb = bilinear(boxG, bx, by);
+                    const bool edge_ok = std::fabs(Gb - Ga) >
+                        DEFRINGE_TARGET_EDGE_MIN * std::max(std::max(Ga, Gb), ratio_eps);
+                    // The brightness fixes the mix position a.  Where it cannot (flat area,
+                    // thin line: the two sides are about equally bright) the expected colour
+                    // is the mean of the two sides (a = 0.5), so a pixel that matches its
+                    // surroundings stays and only a pixel off them moves.
+                    const float Ra = bilinear(boxR, ax, ay), Ba = bilinear(boxB, ax, ay);
+                    const float Rb = bilinear(boxR, bx, by), Bb = bilinear(boxB, bx, by);
+                    const float a = edge_ok ? std::max(0.f, std::min(1.f, (G - Ga) / (Gb - Ga))) : 0.5f;
+                    const float eR = (1.f - a) * Ra + a * Rb;
+                    const float eG = (1.f - a) * Ga + a * Gb;
+                    const float eB = (1.f - a) * Ba + a * Bb;
+                    const float er = std::log((eR + ratio_eps) / (eG + ratio_eps));
+                    const float eb = std::log((eB + ratio_eps) / (eG + ratio_eps));
+                    const float dist = std::hypot(lr - er, lb - eb);
+                    const float w = std::max(0.f, std::min(1.f,
+                        (dist - DEFRINGE_TARGET_TOL) / DEFRINGE_TARGET_TOL));
+                    // Purple branch: only reduce, never stronger than the old target.
+                    d_r = std::max(std::min(w * (er - lr), 0.f), o_r);
+                    d_b = std::max(std::min(w * (eb - lb), 0.f), o_b);
+                    // Green branch: G only goes down; G down moves both log ratios up equally.
+                    delta = std::min(std::max(w * 0.5f * ((er - lr) + (eb - lb)), 0.f), o_g);
+                }
+                // Never add saturation: |p + k d| <= |p|, i.e. k = clamp(-2 p.d / |d|^2, 0, 1).
+                {
+                    const float pd  = lr * d_r + lb * d_b;
+                    const float dd2 = d_r * d_r + d_b * d_b;
+                    const float k = (dd2 > 1e-12f) ? std::max(0.f, std::min(1.f, -2.f * pd / dd2)) : 0.f;
+                    d_r *= k;
+                    d_b *= k;
+                    delta = std::min(delta, std::max(-(lr + lb), 0.f));
+                }
+                tgt_d_rg[i] = d_r;
+                tgt_d_bg[i] = d_b;
+                tgt_delta[i] = delta;
+            }
+        }
+    }
+    // Value of a channel after moving its log ratio by d_log
+    // ((v + eps) / (G + eps) is the pixel's ratio, so this is exact: a shift of 0
+    // returns v).  Linear values, not clipped above 1 (HDR).
+    auto shifted_channel = [ratio_eps](float v, float d_log) {
+        return std::max(0.f, (std::max(v, 0.f) + ratio_eps) * std::exp(d_log) - ratio_eps);
+    };
 
     // ----------------------------------------------------------------
     // Step 4: Correct only narrow, balanced, edge-gated ratio anomalies.
@@ -3895,7 +4060,11 @@ bool CPUAccelerator::defringe(
     const float sensitivity = std::clamp(std::sqrt(std::max(strength, 1.0f)), 1.0f, 2.5f);
     const float inv_sensitivity = 1.0f / sensitivity;
     const float mask_cutoff = 0.02f * inv_sensitivity;
-    const float scene_highlight_gate = smoothstep(0.55f, 0.75f, max_guide);
+    // The scene-wide gate only exists to switch defringe off on dark frames
+    // when the reference is the image's own max(G).  With a fixed reference
+    // the local brightness conditions are enough, so the gate stays open.
+    const float scene_highlight_gate =
+        (reference_level > 0.f) ? 1.f : smoothstep(0.55f, 0.75f, max_guide);
     const char* debug_dir_env = std::getenv("LIBRAW_ENHANCED_DEFRINGE_DEBUG_DIR");
     const bool debug_defringe = debug_dir_env && debug_dir_env[0] != '\0';
     std::vector<float> dbg_seed_edge, dbg_seed_bright, dbg_seed_hue, dbg_seed_chroma, dbg_seed_warm;
@@ -4650,8 +4819,8 @@ bool CPUAccelerator::defringe(
                 }
                 if (debug_defringe) dbg_amount[i] = amount;
                 if (amount <= 1e-4f) continue;
-                const float target_r = std::min(g, g * std::exp(blur_log_rg[i]));
-                const float target_b = std::min(g, g * std::exp(blur_log_bg[i]));
+                const float target_r = shifted_channel(src[i][0], tgt_d_rg[i]);
+                const float target_b = shifted_channel(src[i][2], tgt_d_bg[i]);
 
                 if (correct_purple) {
                     float corrected_r = std::clamp(src[i][0] * (1.f - amount) + target_r * amount,
@@ -4700,14 +4869,9 @@ bool CPUAccelerator::defringe(
                     dst[i][1] = corrected_g;
                     dst[i][2] = corrected_b;
                 } else {
-                    float target_g = src[i][1];
-                    const float rg_ref = std::exp(blur_log_rg[i]);
-                    const float bg_ref = std::exp(blur_log_bg[i]);
-                    if (rg_ref > 1e-4f && bg_ref > 1e-4f) {
-                        const float g_from_r = std::max(src[i][0], 0.f) / rg_ref;
-                        const float g_from_b = std::max(src[i][2], 0.f) / bg_ref;
-                        target_g = 0.5f * (g_from_r + g_from_b);
-                    }
+                    // Target G from the log shift of design 10.3 (v2): G lowered by
+                    // tgt_delta in log space; a delta of 0 returns G.
+                    float target_g = std::max(0.f, (g + ratio_eps) * std::exp(-tgt_delta[i]) - ratio_eps);
                     // Anti-magenta hard floor.  If a purple/magenta fringe
                     // sits in the blur neighbourhood, blur_log_rg / blur_log_bg
                     // both become positive (R, B > G in the reference), so
@@ -4784,14 +4948,16 @@ bool CPUAccelerator::defringe(
                 if (solo_r_mask > mask_cutoff) {
                     const float amount = std::clamp(solo_r_mask * strength * 0.85f, 0.f, 0.85f);
                     if (debug_defringe) dbg_solo_r_amount[i] = amount;
-                    dst[i][0] = std::clamp(dst[i][0] * (1.f - amount) + target_r * amount,
+                    dst[i][0] = std::clamp(dst[i][0] * (1.f - amount) +
+                                           shifted_channel(src[i][0], tgt_d_rg[i]) * amount,
                                            0.f, dst[i][0]);
                     ++corrected_count;
                 }
                 if (solo_b_mask > mask_cutoff) {
                     const float amount = std::clamp(solo_b_mask * strength * 0.95f, 0.f, 0.90f);
                     if (debug_defringe) dbg_solo_b_amount[i] = amount;
-                    dst[i][2] = std::clamp(dst[i][2] * (1.f - amount) + target_b * amount,
+                    dst[i][2] = std::clamp(dst[i][2] * (1.f - amount) +
+                                           shifted_channel(src[i][2], tgt_d_bg[i]) * amount,
                                            0.f, dst[i][2]);
                     ++corrected_count;
                 }

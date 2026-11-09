@@ -435,14 +435,17 @@ bool Accelerator::defringe(const ImageBufferFloat& rgb_input,
                            float chroma_threshold,
                            float strength,
                            bool  defringe_green,
-                           float green_strength_scale) {
+                           float green_strength_scale,
+                           float reference_level,
+                           float edge_reference) {
     if (should_use_gpu()) {
         std::cout << "🎯 Trying GPU defringe..." << std::endl;
         if (pimpl_->gpu_accelerator->defringe(rgb_input, rgb_output,
                                               radius, edge_threshold,
                                               chroma_threshold, strength,
                                               defringe_green,
-                                              green_strength_scale)) {
+                                              green_strength_scale,
+                                              reference_level, edge_reference)) {
             return true;
         }
         std::cout << "⚠️  GPU defringe failed, falling back to CPU" << std::endl;
@@ -452,7 +455,8 @@ bool Accelerator::defringe(const ImageBufferFloat& rgb_input,
                                           radius, edge_threshold,
                                           chroma_threshold, strength,
                                           defringe_green,
-                                          green_strength_scale)) {
+                                          green_strength_scale,
+                                              reference_level, edge_reference)) {
         return true;
     }
     std::cout << "❌ Defringe failed" << std::endl;
@@ -485,11 +489,13 @@ bool Accelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
                                     ImageBufferFloat& rgb_output,
                                     int   radius,
                                     float epsilon,
-                                    float strength) {
+                                    float strength,
+                                    float reference_level) {
     if (should_use_gpu()) {
         std::cout << "🎯 Trying GPU axial CA cleanup..." << std::endl;
         if (pimpl_->gpu_accelerator->ca_axial_cleanup(rgb_input, rgb_output,
-                                                      radius, epsilon, strength)) {
+                                                      radius, epsilon, strength,
+                                                      reference_level)) {
             std::cout << "✅ GPU axial CA cleanup completed" << std::endl;
             return true;
         }
@@ -497,7 +503,8 @@ bool Accelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
     }
     std::cout << "🔧 Running axial CA cleanup (CPU)" << std::endl;
     if (pimpl_->cpu_accelerator->ca_axial_cleanup(rgb_input, rgb_output,
-                                                    radius, epsilon, strength)) {
+                                                    radius, epsilon, strength,
+                                                      reference_level)) {
         return true;
     }
     std::cout << "❌ Axial CA cleanup failed" << std::endl;

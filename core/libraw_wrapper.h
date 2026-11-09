@@ -59,6 +59,9 @@ struct ProcessedImageData {
       lateral_ca_dy_b;
   // Status and diagnostics of the lateral CA estimate (status empty = not run)
   LateralCaInfo lateral_ca_info;
+  // Fixed reference level the in-decode axial CA cleanup / defringe used
+  // (0 = neither ran).
+  float chroma_reference_level = 0.f;
 
   ProcessedImageData() {
     color_matrix.fill(0.0f);
@@ -142,6 +145,9 @@ public:
   // Standalone image processing methods (accept numpy float32 array, return new
   // array)
   float get_threshold() const;
+  // Saturation level after the highlight detail stages of `highlight_mode`
+  // (the fixed reference the in-decode axial CA cleanup / defringe use).
+  float highlight_stage_saturation_level(int highlight_mode) const;
   py::array_t<float> recover_highlights_numpy(py::array_t<float> image,
                                               float threshold = -1.f);
   py::array_t<float> tone_mapping_numpy(py::array_t<float> image,
@@ -161,13 +167,16 @@ public:
                  bool defringe_green    = false,
                  float edge_threshold   = 0.1f,
                  float chroma_threshold = 0.15f,
-                 float green_strength   = 0.3f);
+                 float green_strength   = 0.3f,
+                 float reference_level  = 0.f,
+                 float edge_reference   = 0.f);
 
   py::array_t<float>
   ca_axial_cleanup_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image,
                          int radius     = 6,
                          float epsilon  = 1e-4f,
-                         float strength = 0.3f);
+                         float strength = 0.3f,
+                         float reference_level = 0.f);
 #endif
 
 private:

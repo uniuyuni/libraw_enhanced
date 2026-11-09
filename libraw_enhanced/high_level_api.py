@@ -66,6 +66,7 @@ class RawImage:
         self._color_matrix_prophoto: Optional[np.ndarray] = None
         self._highlight_mask: Optional[np.ndarray] = None
         self._lateral_ca_field: Optional[Dict[str, Any]] = None
+        self._chroma_reference_level: Optional[float] = None
         self._last_params = get_default_params()
         
         if filepath is not None:
@@ -81,6 +82,7 @@ class RawImage:
         self._color_matrix_prophoto = None
         self._highlight_mask = None
         self._lateral_ca_field = None
+        self._chroma_reference_level = None
     
     def load_file(self, filepath: str):
         """
@@ -451,6 +453,7 @@ class RawImage:
         self._color_matrix_prophoto = None
         self._highlight_mask = None
         self._lateral_ca_field = None
+        self._chroma_reference_level = None
         
         # Save timing information for profiling
 
@@ -467,6 +470,8 @@ class RawImage:
             self._highlight_mask = result_image.highlight_mask
         if hasattr(result_image, 'lateral_ca_field'):
             self._lateral_ca_field = result_image.lateral_ca_field
+        if hasattr(result_image, 'chroma_reference_level'):
+            self._chroma_reference_level = result_image.chroma_reference_level
         
         # Convert to NumPy array and return
         # (defringe is applied inside the C++ pipeline before quantization)
@@ -512,6 +517,20 @@ class RawImage:
         if not self._is_loaded:
             raise RuntimeError("No RAW file loaded. Call load_file() first.")
         return self._wrapper.get_threshold()
+
+    def highlight_stage_saturation_level(self, highlight_mode: int = 5) -> float:
+        """
+        センサーの飽和値 max(1, 1/threshold) を、`highlight_mode` のハイライト詳細段
+        (方式 5: 詳細保持トーンマップ + マイクロコントラスト、方式 3 以下: 何もしない)
+        に通した値 (G)。デコードが軸上色収差・デフリンジに使う固定の基準と同じ定義で、
+        画像の中身には依らない。postprocess() の後に呼ぶこと (threshold が決まるため)。
+
+        Raises:
+            RuntimeError: RAW ファイルが読み込まれていない場合
+        """
+        if not self._is_loaded:
+            raise RuntimeError("No RAW file loaded. Call load_file() first.")
+        return self._wrapper.highlight_stage_saturation_level(int(highlight_mode))
 
     def get_output_geometry(self, half_size: bool = False) -> Dict[str, Any]:
         """
@@ -603,7 +622,9 @@ class RawImage:
                  *,
                  edge_threshold: float = 0.1,
                  chroma_threshold: float = 0.15,
-                 green_strength: float = 0.3) -> np.ndarray:
+                 green_strength: float = 0.3,
+                 reference_level: float = 0.0,
+                 edge_reference: float = 0.0) -> np.ndarray:
         """
         色収差フリンジ除去（linear RGB guide-green chroma-ratio suppression）。
 
@@ -616,13 +637,20 @@ class RawImage:
           1. G からエッジガイドを作り、log(R/G), log(B/G) を計算
           2. log-ratio を Gaussian blur して周辺の自然な色比を推定
           3. 明るい高コントラスト境界上の、細い紫異常を検出
-          4. 紫フリンジは R/B を G 由来の推定値へ寄せる
+          4. 紫フリンジは R/B を、輪郭の両側の色を結ぶ線分上の最も近い色へ寄せる
+             (線分の近くの画素 = 本物の色の縁は動かさない。0.14.1 以降。以前は G を上限とする
+             ぼかした色比へ寄せていた)
 
         Args:
             image: 入力画像 (H, W, 3) float32 linear RGB, 値域は 0.0〜1.0 以上でも可
             radius: Gaussian blur 半径（ピクセル）。デフォルト 10.0
             strength: 補正強度と検出感度。デフォルト 10.0
             defringe_green: 緑フリンジも補正するか。自然な緑ハイライト保護のためデフォルト False。
+            reference_level: > 0 のとき、画像全体の G の最大値の代わりに使う固定の基準
+                (画素値と同じ単位)。明るさの正規化に使い、画面全体の明るさのスイッチ
+                (scene_highlight_gate) も開いたままにする。<= 0 (既定) は画像から求める
+            edge_reference: > 0 のとき、画像全体の輪郭 (sqrt(G / reference_level) の Sobel) の
+                最大値の代わりに使う固定の基準。<= 0 (既定) は画像から求める
 
         Returns:
             numpy.ndarray: フリンジ除去後の新しい (H, W, 3) float32 配列
@@ -634,13 +662,15 @@ class RawImage:
             raise RuntimeError("No RAW file loaded. Call load_file() first.")
         arr = np.ascontiguousarray(image, dtype=np.float32)
         return self._wrapper.defringe(arr, radius, strength, defringe_green,
-                                      edge_threshold, chroma_threshold, green_strength)
+                                      edge_threshold, chroma_threshold, green_strength,
+                                      float(reference_level), float(edge_reference))
 
     def ca_axial_cleanup(self,
                          image: np.ndarray,
                          radius: int = 6,
                          epsilon: float = 1e-4,
-                         strength: float = 0.3) -> np.ndarray:
+                         strength: float = 0.3,
+                         reference_level: float = 0.0) -> np.ndarray:
         """
         軸上色収差の除去 (チャンネル間ガイデッドフィルタ)。新しい numpy 配列を返す。
         デコード中の axial_ca_correction と同じ処理 (同じ GPU / CPU の振り分け) を単体で掛ける。
@@ -650,6 +680,8 @@ class RawImage:
             radius: フィルタ半径（ピクセル）。デフォルト 6
             epsilon: 正則化項。デフォルト 1e-4
             strength: 補正の強さ。デフォルト 0.3
+            reference_level: > 0 のとき、画像全体の G の最大値の代わりに使う固定の基準
+                (画素値と同じ単位)。<= 0 (既定) は画像の最大値を使う
 
         Returns:
             numpy.ndarray: 処理後の新しい (H, W, 3) float32 配列
@@ -660,7 +692,8 @@ class RawImage:
         if not self._is_loaded:
             raise RuntimeError("No RAW file loaded. Call load_file() first.")
         arr = np.ascontiguousarray(image, dtype=np.float32)
-        return self._wrapper.ca_axial_cleanup(arr, int(radius), float(epsilon), float(strength))
+        return self._wrapper.ca_axial_cleanup(arr, int(radius), float(epsilon), float(strength),
+                                           float(reference_level))
 
     def close(self):
         """リソースの解放"""
@@ -849,6 +882,16 @@ class RawImage:
         highlight_mode >= Rebuild (and not for rotated Fuji SuperCCD output).
         """
         return self._highlight_mask
+
+    @property
+    def chroma_reference_level(self) -> Optional[float]:
+        """
+        Fixed reference level the last `postprocess()` used for the in-decode axial CA
+        cleanup and defringe (sensor saturation level carried through the highlight
+        detail stages of the chosen highlight_mode, never derived from the image), or
+        None when neither stage ran.
+        """
+        return self._chroma_reference_level
 
     @property
     def lateral_ca_field(self) -> Optional[Dict[str, Any]]:

@@ -95,6 +95,15 @@ struct LateralCaField {
 };
 
 // Processing parameters for all components
+// Fixed edge normalisation used by the in-decode defringe.  The decoder never
+// derives it from the image: the Sobel edge of sqrt(G / reference_level) is
+// divided by this constant (the reference level itself comes from
+// LibRawWrapper's highlight-stage saturation level).  It is the median over the
+// 18-image test set of the max edge the old image-global normalisation used
+// (docs/chroma-correction-v2-design.md section 9.2).  Keep it equal to
+// DefringeStage.edge_reference in ShadeWave's cores/decode_profile.py.
+constexpr float kDefringeEdgeReference = 2.169f;
+
 struct ProcessingParams {
   // Basic processing parameters
   bool use_camera_wb = true;
@@ -363,7 +372,10 @@ public:
                 float chroma_threshold     = 0.15f,
                 float strength             = 10.0f,
                 bool  defringe_green       = false,
-                float green_strength_scale = 0.3f);
+                float green_strength_scale = 0.3f,
+                // Fixed normalisation references (<= 0: derive from the image).
+                float reference_level      = 0.f,
+                float edge_reference       = 0.f);
 
   // Lateral CA: apply a shift field produced by lca2_estimate (CPU only).
   bool ca_apply_lateral(const ImageBufferFloat &rgb_input,
@@ -375,7 +387,8 @@ public:
                         ImageBufferFloat &rgb_output,
                         int   radius   = 6,
                         float epsilon  = 1e-4f,
-                        float strength = 0.3f);
+                        float strength = 0.3f,
+                        float reference_level = 0.f);
 
 private:
   class Impl;

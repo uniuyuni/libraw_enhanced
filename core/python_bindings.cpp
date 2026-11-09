@@ -354,6 +354,12 @@ PYBIND11_MODULE(_core, m) {
                 self.highlight_mask.data());  // copies
           })
       .def_property_readonly(
+          "chroma_reference_level",
+          [](ProcessedImageData &self) -> py::object {
+            if (self.chroma_reference_level <= 0.f) return py::none();
+            return py::float_(self.chroma_reference_level);
+          })
+      .def_property_readonly(
           "lateral_ca_field",
           [](ProcessedImageData &self) -> py::object {
             const size_t n = self.lateral_ca_map_w * self.lateral_ca_map_h;
@@ -461,6 +467,13 @@ PYBIND11_MODULE(_core, m) {
       .def("get_threshold", &LibRawWrapper::get_threshold,
            "Get threshold value = maximum / data_maximum (computed from "
            "current RAW metadata)")
+      .def("highlight_stage_saturation_level",
+           &LibRawWrapper::highlight_stage_saturation_level,
+           py::arg("highlight_mode"),
+           "Sensor saturation level max(1, 1/threshold) carried through the "
+           "highlight detail stages of `highlight_mode`: the fixed reference "
+           "the decode uses for axial CA cleanup / defringe. Call after "
+           "postprocess() (threshold is only known then).")
       .def("recover_highlights", &LibRawWrapper::recover_highlights_numpy,
            py::arg("image"), py::arg("threshold") = -1.f,
            "Recover highlights on a (H,W,3) float32 numpy array. "
@@ -492,6 +505,8 @@ PYBIND11_MODULE(_core, m) {
            py::arg("edge_threshold") = 0.1f,
            py::arg("chroma_threshold") = 0.15f,
            py::arg("green_strength") = 0.3f,
+           py::arg("reference_level") = 0.0f,
+           py::arg("edge_reference") = 0.0f,
            "Remove chromatic aberration fringe on a linear (H,W,3) float32 numpy array.\n"
            "Uses guide-green local log(R/G), log(B/G) ratio suppression.\n"
            "Pipeline defringe runs before output color-space conversion and gamma.\n"
@@ -501,18 +516,26 @@ PYBIND11_MODULE(_core, m) {
            "  edge_threshold: edge gate threshold (default 0.1)\n"
            "  chroma_threshold: chroma gate threshold (default 0.15)\n"
            "  green_strength: green fringe amount multiplier [0,1] (default 0.3)\n"
+           "  reference_level: fixed guide-green reference (same unit as the pixels)\n"
+           "    replacing the image-global max(G). > 0 also disables the scene-wide\n"
+           "    highlight gate. <= 0 (default): derive from the image\n"
+           "  edge_reference: fixed Sobel-edge reference (on the sqrt(G/reference_level)\n"
+           "    guide signal) replacing the image-global max edge. <= 0 (default): derive\n"
            "Returns a new float32 array.")
       .def("ca_axial_cleanup",
            &LibRawWrapper::ca_axial_cleanup_numpy, py::arg("image"),
            py::arg("radius") = 6,
            py::arg("epsilon") = 1e-4f,
            py::arg("strength") = 0.3f,
+           py::arg("reference_level") = 0.0f,
            "Axial chromatic aberration cleanup (cross-channel guided filter) on a\n"
            "linear (H,W,3) float32 numpy array. Same code path as the decode stage\n"
            "(GPU when available, CPU otherwise).\n"
            "  radius: guided filter radius in pixels (default 6)\n"
            "  epsilon: guided filter regularisation (default 1e-4)\n"
            "  strength: correction strength (default 0.3)\n"
+           "  reference_level: fixed normalisation reference replacing the image-global\n"
+           "    max(G). <= 0 (default): use max(G)\n"
            "Returns a new float32 array.")
 #endif
       ;

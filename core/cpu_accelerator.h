@@ -107,7 +107,12 @@ public:
                   float chroma_threshold    = 0.15f,  // Relative chroma excess threshold
                   float strength            = 10.0f,  // Purple-branch correction strength + detection sensitivity
                   bool  defringe_green      = false,  // Also correct green fringes
-                  float green_strength_scale = 0.3f); // Green-branch amount multiplier [0,1]
+                  float green_strength_scale = 0.3f, // Green-branch amount multiplier [0,1]
+                  // Fixed normalisation references. <= 0: derive from the image
+                  // (global max G / global max Sobel edge, scene highlight gate on).
+                  // reference_level > 0 also keeps the scene highlight gate open.
+                  float reference_level     = 0.f,
+                  float edge_reference      = 0.f);
 
     // Lateral chromatic aberration: the shift field is estimated by
     // lca2_estimate (lateral_ca_estimator.h), not here.
@@ -145,7 +150,10 @@ public:
                           ImageBufferFloat& rgb_output,
                           int   radius   = 6,
                           float epsilon  = 1e-4f,
-                          float strength = 0.3f);
+                          float strength = 0.3f,
+                          // > 0: fixed normalisation reference replacing the
+                          // image-global max(G); <= 0: use max(G).
+                          float reference_level = 0.f);
 
 private: 
     bool initialized_ = false;

@@ -134,6 +134,11 @@ public:
   size_t last_highlight_mask_width = 0;
   size_t last_highlight_mask_height = 0;
   LateralCaField last_lateral_ca_field;
+  float last_chroma_reference_level = 0.f;
+  // Saturation threshold (maximum / data_maximum) the last decode used; the
+  // decode takes it from adjust_maximum's float result, which is not exactly
+  // what get_threshold() recomputes from LibRaw's integer fields.  0 = none.
+  float last_decode_threshold = 0.f;
 #endif
 
   //===============================================================
@@ -1507,6 +1512,31 @@ public:
     }
   }
 
+  // Fixed normalisation reference of the in-decode axial CA cleanup and
+  // defringe: the sensor saturation level of the camera-RGB signal after the
+  // highlight detail stages of `highlight_mode`.  Never derived from the image.
+  //
+  // The decoder divides the signal by `maximum`, so the nominal saturation is
+  // 1.0.  When LibRaw found clipped pixels (threshold = maximum /
+  // data_maximum < 1) they sit at ~1 / threshold.  With threshold >= 1 there
+  // are no clipped pixels and 1 / threshold is merely the image's own maximum,
+  // so it is not used.  The level is run through the very stages the decode
+  // applies (a uniform patch, so tone map and micro-contrast see no image
+  // content) and the G value is returned.  Same definition as ShadeWave's
+  // sensor_saturation_level_after_highlight_stage (cores/decode_profile.py).
+  float highlight_stage_saturation_level(int highlight_mode, float threshold) {
+    constexpr size_t kPatch = 128;
+    const float saturated = std::max(1.f, 1.f / std::max(threshold, 1e-6f));
+    AlignedFloatVec patch_data(kPatch * kPatch * 3, saturated);
+    ImageBufferFloat patch = {reinterpret_cast<float(*)[3]>(patch_data.data()),
+                              kPatch, kPatch, 3};
+    // In the decode a saturated region has a dense highlight mask.
+    AlignedFloatVec mask(kPatch * kPatch, 1.f);
+    apply_highlight_detail_stages(patch, highlight_mode, threshold, mask.data(),
+                                  [](const char *) {});
+    return patch.image[(kPatch / 2) * kPatch + kPatch / 2][1];
+  }
+
   // True when apply_fuji_rotate() will change the image geometry.
   bool fuji_rotate_applies() {
     auto &imgdata = processor.imgdata;
@@ -1813,6 +1843,8 @@ public:
                 << std::endl;
     }
 
+    last_decode_threshold = threshold;
+
     // Soft highlight mask shared between recover_highlights and
     // enhance_micro_contrast, also used to keep clipped pixels out of the
     // lateral CA estimate and returned to the caller on request.  Only
@@ -1908,6 +1940,12 @@ public:
     // Axial CA cleanup (guided filter).  Runs AFTER lateral registration so
     // R/G/B are aligned, and BEFORE defringe so chroma suppression sees
     // halo-tightened channels.
+    float chroma_reference_level = 0.f;
+    if (params.axial_ca_correction || params.defringe) {
+      chroma_reference_level =
+          highlight_stage_saturation_level(params.highlight_mode, threshold);
+      last_chroma_reference_level = chroma_reference_level;
+    }
     if (params.axial_ca_correction) {
       std::cout << "🔧 Applying axial CA cleanup (radius="
                 << params.axial_ca_radius
@@ -1917,7 +1955,8 @@ public:
       accelerator->ca_axial_cleanup(rgb_buffer, rgb_buffer,
                                     params.axial_ca_radius,
                                     params.axial_ca_epsilon,
-                                    params.axial_ca_strength);
+                                    params.axial_ca_strength,
+                                    chroma_reference_level);
       _stage("ca_axial_cleanup");
     }
 
@@ -1936,7 +1975,8 @@ public:
                             params.defringe_chroma_threshold,
                             params.defringe_strength,
                             params.defringe_green,
-                            params.defringe_green_strength);
+                            params.defringe_green_strength,
+                            chroma_reference_level, kDefringeEdgeReference);
       _stage("defringe");
     }
 
@@ -2669,6 +2709,8 @@ public:
     last_highlight_mask_width = 0;
     last_highlight_mask_height = 0;
     last_lateral_ca_field = LateralCaField{};
+    last_chroma_reference_level = 0.f;
+    last_decode_threshold = 0.f;
   }
 #endif
 
@@ -2833,6 +2875,7 @@ public:
       result.lateral_ca_dx_b = last_lateral_ca_field.dx_b;
       result.lateral_ca_dy_b = last_lateral_ca_field.dy_b;
       result.lateral_ca_info = last_lateral_ca_field.info;
+      result.chroma_reference_level = last_chroma_reference_level;
 
       return result;
     }
@@ -3234,6 +3277,13 @@ float LibRawWrapper::get_threshold() const {
   return compute_default_threshold(pimpl->processor);
 }
 
+float LibRawWrapper::highlight_stage_saturation_level(int highlight_mode) const {
+  const float threshold = pimpl->last_decode_threshold > 0.f
+                              ? pimpl->last_decode_threshold
+                              : compute_default_threshold(pimpl->processor);
+  return pimpl->highlight_stage_saturation_level(highlight_mode, threshold);
+}
+
 py::dict LibRawWrapper::get_output_geometry_dict(bool half_size) const {
   const auto &imgdata = pimpl->processor.imgdata;
   const auto &sizes = imgdata.sizes;
@@ -3461,7 +3511,9 @@ LibRawWrapper::defringe_numpy(py::array_t<float, py::array::c_style | py::array:
                               bool defringe_green,
                               float edge_threshold,
                               float chroma_threshold,
-                              float green_strength) {
+                              float green_strength,
+                              float reference_level,
+                              float edge_reference) {
   py::buffer_info buf = image.request();
   if (buf.ndim != 3 || buf.shape[2] != 3) {
     throw std::invalid_argument(
@@ -3495,14 +3547,15 @@ LibRawWrapper::defringe_numpy(py::array_t<float, py::array::c_style | py::array:
   }
   pimpl->accelerator->defringe(rgb_in, rgb_out,
                                 radius, edge_threshold, chroma_threshold,
-                                strength, defringe_green, green_strength);
+                                strength, defringe_green, green_strength,
+                                reference_level, edge_reference);
   return output;
 }
 
 py::array_t<float>
 LibRawWrapper::ca_axial_cleanup_numpy(
     py::array_t<float, py::array::c_style | py::array::forcecast> image,
-    int radius, float epsilon, float strength) {
+    int radius, float epsilon, float strength, float reference_level) {
   py::buffer_info buf = image.request();
   if (buf.ndim != 3 || buf.shape[2] != 3) {
     throw std::invalid_argument(
@@ -3531,7 +3584,8 @@ LibRawWrapper::ca_axial_cleanup_numpy(
         "ca_axial_cleanup_numpy: accelerator not initialized");
   }
   pimpl->accelerator->ca_axial_cleanup(rgb_buffer, rgb_buffer,
-                                       radius, epsilon, strength);
+                                       radius, epsilon, strength,
+                                       reference_level);
   return output;
 }
 
