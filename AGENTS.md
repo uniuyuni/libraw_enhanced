@@ -209,3 +209,12 @@ docs/
 ├── examples/          # Code examples and usage guides
 └── specifications/    # Technical specifications and requirements
 ```
+
+## 作業ステータスとハイライト復元研究
+
+- `status/` は作業ステータスの正本。作業を始める前に該当する `status/*.md` を読み、区切りで成果・根拠・未解決・次の行動を記録する。
+- ハイライト復元の研究コードは `tools/highlight_recovery/`（試作は `tools/highlight_recovery/prototypes/<元フォルダ名>/`）、テストは `tests/highlight_recovery/`（marker `highlight_research`）、記録は `docs/highlight-recovery/` に置く。移管の対応表は `docs/highlight-recovery/MIGRATION_MANIFEST.md`。
+- 計算は CPU のみ。Metal はユーザーの許可なしで実行しない。
+- カラーデモザイクは変更しない。
+- 大きなデータは repo に入れず、repo 外のデータルート（環境変数 `LRE_HIGHLIGHT_DATA`、既定 `~/ResearchData/libraw_enhanced/highlight-recovery/`）に置き、`docs/highlight-recovery/DATA_MANIFEST.md` で場所・サイズ・SHA-256 を管理する。
+- ShadeWave 本体（`cores`・`effects` など）や ShadeWave の `tests/results` が必要なツールは、環境変数 `SHADEWAVE_ROOT` がある時だけ動く。無い時は明示的なエラーで止まり、テストは skip する。
