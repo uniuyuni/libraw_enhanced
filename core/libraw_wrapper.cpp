@@ -1879,8 +1879,13 @@ public:
     // two stages.
     AlignedFloatVec highlight_mask_data;
     float *highlight_mask = nullptr;
+    // lateral_ca_highlight_mask makes the mask independent of highlight_mode:
+    // it is built (and given to the LCA estimate) even with recovery off.
+    const bool lca_uses_mask =
+        params.lateral_ca_correction &&
+        (params.highlight_mode > 2 || params.lateral_ca_highlight_mask);
     if (params.return_highlight_mask || params.highlight_mode > 3 ||
-        (params.highlight_mode > 2 && params.lateral_ca_correction)) {
+        lca_uses_mask) {
       highlight_mask_data.assign(rgb_buffer.width * rgb_buffer.height, 0.f);
       highlight_mask = highlight_mask_data.data();
     }
@@ -1917,7 +1922,7 @@ public:
       // saturated pixel lands at data_maximum / maximum = 1 / threshold (at
       // most 1.0).
       const float clip_level = std::min(1.f, 1.f / std::max(threshold, 1e-6f));
-      const float *lca_mask = params.highlight_mode > 2 ? highlight_mask : nullptr;
+      const float *lca_mask = lca_uses_mask ? highlight_mask : nullptr;
       lca_estimated = estimate_lateral_ca(rgb_buffer, lca_mask, clip_level, lca_field);
       _stage("ca_estimate_lateral");
     }
@@ -3334,6 +3339,8 @@ ProcessedImageData LibRawWrapper::process_with_dict(
       params.axial_ca_correction = p.second;
     else if (p.first == "return_highlight_mask")
       params.return_highlight_mask = p.second;
+    else if (p.first == "lateral_ca_highlight_mask")
+      params.lateral_ca_highlight_mask = p.second;
   }
 
   for (const auto &p : int_params) {

@@ -183,6 +183,12 @@ struct ProcessingParams {
   bool  lateral_ca_correction       = false;
   // Keep the highlight soft mask and return it with the image.
   bool  return_highlight_mask       = false;
+  // Build the soft highlight mask independently of highlight_mode and hand it
+  // to the lateral CA estimate (clipped pixels excluded by the mask instead of
+  // the coarse saturation level).  Default off: the mask then reaches the
+  // estimate only when highlight_mode > 2, as before.  The same mask is the one
+  // returned by return_highlight_mask.
+  bool  lateral_ca_highlight_mask   = false;
 
   // Axial CA cleanup via cross-channel guided filter (post-demosaic).
   // Default off; opt-in.  Runs AFTER lateral_ca_correction and BEFORE

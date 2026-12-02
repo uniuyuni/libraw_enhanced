@@ -233,7 +233,9 @@ class RawImage:
                    axial_ca_correction: bool = False,
                    axial_ca_radius: int = 6,
                    axial_ca_epsilon: float = 1e-4,
-                   axial_ca_strength: float = 0.3) -> np.ndarray:
+                   axial_ca_strength: float = 0.3,
+                   # 末尾に追加（位置引数で呼ぶ既存コードをずらさないため）
+                   lateral_ca_highlight_mask: bool = False) -> np.ndarray:
         """
         Develop a RAW image using rawpy-compatible parameters plus
         LibRaw Enhanced corrections.
@@ -312,6 +314,11 @@ class RawImage:
             return_highlight_mask: Expose the pre-recovery soft mask as
                 `highlight_mask` after the call, including when recovery is
                 disabled. Pixel output is unchanged.
+            lateral_ca_highlight_mask: Build the highlight mask independently
+                of `highlight_mode` and use it to exclude clipped pixels from
+                the lateral CA estimate (the same mask `return_highlight_mask`
+                returns). Off (default): the estimate uses the mask only for
+                highlight_mode >= Rebuild, else the saturation level.
 
             # User adjustments
             user_black: Custom black level (-1=auto)
@@ -416,6 +423,7 @@ class RawImage:
             # Lateral CA correction (post-demosaic, LCA2)
             'lateral_ca_correction': bool(lateral_ca_correction),
             'return_highlight_mask': bool(return_highlight_mask),
+            'lateral_ca_highlight_mask': bool(lateral_ca_highlight_mask),
 
             # Axial CA cleanup via cross-channel guided filter
             'axial_ca_correction': bool(axial_ca_correction),

@@ -154,6 +154,8 @@ PYBIND11_MODULE(_core, m) {
                      &ProcessingParams::use_gpu_acceleration)
       .def_readwrite("return_highlight_mask",
                      &ProcessingParams::return_highlight_mask)
+      .def_readwrite("lateral_ca_highlight_mask",
+                     &ProcessingParams::lateral_ca_highlight_mask)
       .def_readwrite("defringe", &ProcessingParams::defringe)
       .def_readwrite("defringe_green", &ProcessingParams::defringe_green)
       .def_readwrite("defringe_radius", &ProcessingParams::defringe_radius)
