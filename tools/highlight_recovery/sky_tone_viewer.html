@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>③を固定した表示の比較</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17191c;color:#e9edf0;font:15px system-ui}main{max-width:1800px;margin:auto;padding:16px}header{position:sticky;top:0;background:#17191cf5;padding:10px 0;z-index:2;display:flex;gap:10px;align-items:center;flex-wrap:wrap}select,input,button{font:inherit;background:#2b3037;color:#fff;border:1px solid #606873;border-radius:5px;padding:6px}input{width:95px}a{color:#9dd4ff}p{line-height:1.65}.muted{color:#abb6c1}.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.panel{overflow:hidden;background:#101215;border:1px solid #414852;border-radius:6px}.panel h2{font-size:15px;margin:0;padding:10px;background:#252a30}.viewport{height:min(65vh,680px);min-height:280px;overflow:hidden;touch-action:none;cursor:grab}.viewport:active{cursor:grabbing}.detail{display:block;image-rendering:pixelated}.links{padding:8px 12px;margin:0}#status{min-height:25px;color:#bcdfc9}#position{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#mapbox{margin:12px 0}#overview{display:block;margin:auto;cursor:crosshair;touch-action:none}.error{color:#ffadad!important}@media(max-width:700px){main{padding:8px}.row{gap:6px}.viewport{min-height:220px;height:42vh}select{max-width:95vw}input{width:75px}}
+</style>
+<main>
+<header><label>画像 <select id="photo" aria-label="画像"></select></label><label>左 <select id="left" aria-label="左側の表示"></select></label><label>右 <select id="right" aria-label="右側の表示"></select></label><label>倍率 <select id="zoom" aria-label="表示倍率"><option value="fit" selected>全体</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option></select></label></header>
+<p><strong>③の復元結果を固定した、参考表示だけの実験です。</strong>左右の表示を自由に選べます。全体画像をクリックして場所を選び、左右いずれかをドラッグして移動できます。</p>
+<div id="position"><label>確認位置 <select id="preset" aria-label="確認位置"></select></label><label>X <input id="x" type="number" min="1" aria-label="X座標"></label><label>Y <input id="y" type="number" min="1" aria-label="Y座標"></label><button id="go">この位置へ</button></div>
+<div id="mapbox"><canvas id="overview" aria-label="場所を選ぶ全体画像"></canvas></div><p id="status" role="status">読み込み準備中…</p>
+<div class="row"><section class="panel"><h2 id="leftTitle">左</h2><div class="viewport"><canvas id="reference" class="detail" aria-label="左の拡大画像"></canvas></div><p class="links"><a id="leftLink" target="_blank">元解像度PNG</a></p></section><section class="panel"><h2 id="rightTitle">右</h2><div class="viewport"><canvas id="trial" class="detail" aria-label="右の拡大画像"></canvas></div><p class="links"><a id="rightLink" target="_blank">元解像度PNG</a></p></section></div>
+<p class="muted">400%は元画像1画素を4×4 CSSピクセルで表示します。明るさ変更は表示前に約+1.32 EV相当のゲインを与え、同じ輝度圧縮を適用。SDRの色域を超える部分では彩度も変わります。「色の移行変更」はRGB各成分を滑らかに圧縮してから元表示と同じ輝度へ戻します。「両方変更」はその色比で明るさも変更します。</p>
+<details><summary>比較条件</summary><p>空専用のマスクや追加の復元は使っていません。同じグローバルな表示操作を紫陽花にも適用しています。「元表示と色の移行変更」「明るさ変更と両方変更」はそれぞれ同じ線形輝度を目標にします（保存時の8bit量子化差を含みます）。LightroomとカメラJPEGは独立した現像で、露出・色・トーンの条件は一致していません。今回はSDR参考表示の診断であり、本番アプリのHDR出力への提案ではありません。</p></details>
+</main>
+<script>
+const records=__CATALOG__;
+const el=id=>document.getElementById(id),photo=el('photo'),left=el('left'),right=el('right'),zoom=el('zoom');
+let current=null,frames=null,preview=null,centre={x:0,y:0},token=0,drag=null,lastBounds=null;
+records.forEach((r,i)=>photo.add(new Option(r.name,i)));
+function loadImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('画像を読み込めません：'+src));im.src=src;});}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
+async function load(){
+ const id=++token,r=current;if(!r)return;frames=null;preview=null;el('status').className='';el('status').textContent='元解像度の画像を読み込み中…';
+ const a=r.sources[left.value],b=r.sources[right.value];el('leftTitle').textContent=a.label;el('rightTitle').textContent=b.label;el('leftLink').href=a.path;el('rightLink').href=b.path;
+ try{const images=await Promise.all([a.path,b.path,b.preview].map(loadImage));if(id!==token)return;
+  if(images.slice(0,2).some(im=>im.naturalWidth!==r.width||im.naturalHeight!==r.height))throw new Error('画像の解像度が記録と一致しません');
+  frames=images.slice(0,2);preview=images[2];draw();
+ }catch(error){if(id===token){el('status').className='error';el('status').textContent=error.message;}}
+}
+function choose(){
+ const old=[left.value,right.value];current=records[Number(photo.value)];
+ [left,right].forEach((s,i)=>{s.replaceChildren();Object.entries(current.sources).forEach(([k,v])=>s.add(new Option(v.label,k)));s.value=current.sources[old[i]]?old[i]:(i?'combined':'baseline');});
+ el('preset').replaceChildren();el('preset').add(new Option('任意の位置','-1'));current.presets.forEach((p,i)=>el('preset').add(new Option(p.label,i)));
+ const p=current.presets[0]||{x:current.width/2,y:current.height/2};centre={x:p.x,y:p.y};el('preset').value=current.presets.length?'0':'-1';el('x').max=current.width;el('y').max=current.height;load();
+}
+function canvasSetup(canvas,w,h){const dpr=window.devicePixelRatio||1;canvas.style.width=w+'px';canvas.style.height=h+'px';const pw=Math.round(w*dpr),ph=Math.round(h*dpr);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#101215';c.fillRect(0,0,w,h);return c;}
+function checker(c,w,h){for(let y=0;y<h;y+=12)for(let x=0;x<w;x+=12){c.fillStyle=((x/12+y/12)%2)?'#343941':'#22262c';c.fillRect(x,y,12,12);}}
+function draw(){
+ if(!frames||!current)return;
+ const views=[el('reference'),el('trial')],boxes=views.map(c=>c.parentElement.getBoundingClientRect()),cw=Math.floor(Math.min(...boxes.map(b=>b.width))),ch=Math.floor(Math.min(...boxes.map(b=>b.height)));
+ const fit=zoom.value==='fit',z=fit?Math.min(cw/current.width,ch/current.height):Number(zoom.value),sw=fit?current.width:Math.min(current.width,Math.max(1,Math.floor(cw/z))),sh=fit?current.height:Math.min(current.height,Math.max(1,Math.floor(ch/z)));
+ centre={x:clamp(centre.x,0,current.width-1),y:clamp(centre.y,0,current.height-1)};
+ const sx=fit?0:clamp(Math.round(centre.x-(sw-1)/2),0,current.width-sw),sy=fit?0:clamp(Math.round(centre.y-(sh-1)/2),0,current.height-sh);lastBounds={sx,sy,sw,sh,z};
+ views.forEach((canvas,i)=>{const c=canvasSetup(canvas,cw,ch);checker(c,cw,ch);c.imageSmoothingEnabled=fit;c.drawImage(frames[i],sx,sy,sw,sh,(cw-sw*z)/2,(ch-sh*z)/2,sw*z,sh*z);Object.assign(canvas.dataset,{zoom:fit?'fit':String(z),sourceX:sx,sourceY:sy,sourceWidth:sw,sourceHeight:sh});});
+ const mw=Math.min(800,el('mapbox').clientWidth,220*current.width/current.height),mh=mw*current.height/current.width,c=canvasSetup(el('overview'),mw,mh);checker(c,mw,mh);c.imageSmoothingEnabled=true;c.drawImage(preview,0,0,mw,mh);c.strokeStyle='#36d2f6';c.lineWidth=2;c.strokeRect(sx/current.width*mw,sy/current.height*mh,sw/current.width*mw,sh/current.height*mh);
+ el('x').value=Math.round(centre.x)+1;el('y').value=Math.round(centre.y)+1;el('status').textContent=`${current.name} · ${current.width} × ${current.height}画素 · ${fit?'全体':z*100+'%'} · X=${Math.round(centre.x)+1}, Y=${Math.round(centre.y)+1}`;
+}
+photo.addEventListener('change',choose);left.addEventListener('change',load);right.addEventListener('change',load);zoom.addEventListener('change',draw);
+el('preset').addEventListener('change',()=>{const p=current.presets[Number(el('preset').value)];if(p){centre={x:p.x,y:p.y};draw();}});
+el('go').addEventListener('click',()=>{centre={x:clamp(Number(el('x').value)-1,0,current.width-1),y:clamp(Number(el('y').value)-1,0,current.height-1)};el('preset').value='-1';draw();});
+el('overview').addEventListener('pointerdown',e=>{if(!frames)return;const r=e.currentTarget.getBoundingClientRect();centre={x:(e.clientX-r.left)/r.width*current.width,y:(e.clientY-r.top)/r.height*current.height};el('preset').value='-1';if(zoom.value==='fit')zoom.value='4';draw();});
+for(const id of ['reference','trial']){const c=el(id);c.addEventListener('pointerdown',e=>{if(!frames)return;if(zoom.value==='fit'){zoom.value='4';draw();}drag={x:e.clientX,y:e.clientY,cx:centre.x,cy:centre.y};c.setPointerCapture(e.pointerId);e.preventDefault();});c.addEventListener('pointermove',e=>{if(!drag||!lastBounds)return;centre={x:drag.cx-(e.clientX-drag.x)/lastBounds.z,y:drag.cy-(e.clientY-drag.y)/lastBounds.z};el('preset').value='-1';draw();});for(const action of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(action,()=>drag=null);}
+new ResizeObserver(draw).observe(el('reference').parentElement);choose();
+</script></html>

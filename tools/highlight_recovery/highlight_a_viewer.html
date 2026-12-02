@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A案・11枚の全画面比較</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17191c;color:#e9edf0;font:15px system-ui}main{max-width:1800px;margin:auto;padding:16px}header{position:sticky;top:0;background:#17191cf5;padding:10px 0;z-index:2;display:flex;gap:10px;align-items:center;flex-wrap:wrap}select,input,button{font:inherit;background:#2b3037;color:#fff;border:1px solid #606873;border-radius:5px;padding:6px}input{width:100px}a{color:#9dd4ff}p{line-height:1.6}.muted{color:#abb6c1}#overview{display:block;margin:auto;cursor:crosshair;touch-action:none}.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.panel{overflow:hidden;background:#101215;border:1px solid #414852;border-radius:6px}.panel h2{font-size:15px;margin:0;padding:10px 12px;background:#252a30}.viewport{height:min(58vh,560px);min-height:270px;overflow:hidden;touch-action:none;cursor:grab}.viewport:active{cursor:grabbing}.detail{display:block;image-rendering:pixelated}.links{padding:8px 12px;margin:0}#status{min-height:25px;color:#bcdfc9}#position{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#mapbox{margin:12px 0}.error{color:#ffadad!important}@media(max-width:700px){main{padding:8px}.row{gap:6px}.panel h2{padding:8px;font-size:13px}.viewport{min-height:220px;height:42vh}select{max-width:95vw}input{width:80px}}
+</style>
+<main>
+<header><label>画像 <select id="photo" aria-label="画像"></select></label>
+<label>表示 <select id="exposure" aria-label="露出"><option value="common">共通露出・クリップなし</option><option value="ev0">0 EV・トーン圧縮あり</option><option value="evm2">−2 EV・圧縮なし</option><option value="evm4">−4 EV・圧縮なし</option></select></label>
+<label>倍率 <select id="zoom" aria-label="表示倍率"><option value="fit">全体</option><option value="1">100%</option><option value="2">200%</option><option value="4" selected>400%</option><option value="8">800%</option></select></label></header>
+<p>左は前回評価された中心保持24px、右はA案です。<strong>全体画像をクリックして場所を選択</strong>し、下のどちらかをドラッグすると左右が一緒に動きます。「全体」で2案の全画面も比較できます。</p>
+<div id="position"><label>確認位置 <select id="preset" aria-label="確認位置"></select></label><label>X <input id="x" type="number" min="1" aria-label="X座標"></label><label>Y <input id="y" type="number" min="1" aria-label="Y座標"></label><button id="go">この位置へ</button></div>
+<div id="mapbox"><canvas id="overview" aria-label="場所を選ぶ全体画像"></canvas></div>
+<p id="status" role="status">読み込み準備中…</p>
+<div class="row"><section class="panel"><h2>基準：中心保持24px</h2><div class="viewport"><canvas id="reference" class="detail" aria-label="基準の拡大画像"></canvas></div><p class="links"><a id="referenceLink" target="_blank">全画面を原寸で開く</a></p></section>
+<section class="panel"><h2>A案：中心保持・拘束の弱化なし</h2><div class="viewport"><canvas id="trial" class="detail" aria-label="A案の拡大画像"></canvas></div><p class="links"><a id="trialLink" target="_blank">全画面を原寸で開く</a></p></section></div>
+<p class="muted">拡大表示は元の画素を保持したPNGから描画しています。400%では1画素を4×4の表示サイズに拡大します。全列で同じ露出条件を使用し、中心と補正範囲外は保持しています。圧縮なしでもSDR表示でチャンネルがクリップする場合があります。</p>
+<details><summary>処理時間と比較の条件</summary><p id="timing"></p><p>時間は全画面の追加の色調整段階です。共通のRAWデコード・80%補正・PNG書き出しは含みません。各画像1回の試作計測で、処理順は画像ごとに交替しています。アプリ全体の速度を示す値ではありません。アプリへの組み込み前の比較です。</p><p><a href="../highlight-core-review/index.html">以前の比較・Lightroom参照</a></p></details>
+</main>
+<script>
+const records=__CATALOG__;
+const el=id=>document.getElementById(id),photo=el('photo'),exposure=el('exposure'),zoom=el('zoom');
+let current=null,frames=null,preview=null,centre={x:0,y:0},token=0,drag=null,lastBounds=null;
+records.forEach((r,i)=>photo.add(new Option(r.name,i)));
+function loadImage(src){return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('画像を読み込めません：'+src));image.src=src;});}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
+function file(stage,suffix=''){return encodeURI(current.directory+'/'+stage+'-'+exposure.value+suffix);}
+async function load(){
+ const id=++token;frames=null;preview=null;el('status').className='';el('status').textContent='元解像度の画像を読み込み中…';
+ const r=current;const paths=[file('reference','.png'),file('a','.png'),file('a','-preview.jpg')];
+ el('referenceLink').href=paths[0];el('trialLink').href=paths[1];
+ try{const images=await Promise.all(paths.map(loadImage));if(id!==token)return;
+  if(images[0].naturalWidth!==r.width||images[0].naturalHeight!==r.height||images[1].naturalWidth!==r.width||images[1].naturalHeight!==r.height)throw new Error('画像の解像度が記録と一致しません');
+  frames=images.slice(0,2);preview=images[2];draw();
+ }catch(error){if(id===token){el('status').className='error';el('status').textContent=error.message;}}
+}
+function choose(){
+ current=records[Number(photo.value)];if(!current){el('status').textContent='比較画像の準備中です';return;}
+ el('preset').replaceChildren();el('preset').add(new Option('任意の位置','-1'));
+ current.presets.forEach((p,i)=>el('preset').add(new Option(p.label,i)));
+ const p=current.presets[0]||{x:current.width/2,y:current.height/2};centre={x:p.x,y:p.y};el('preset').value=current.presets.length?'0':'-1';
+ el('x').max=current.width;el('y').max=current.height;
+ const t=current.filter_seconds;el('timing').textContent=`この画像：基準 ${t.reference.toFixed(2)}秒 ／ A案 ${t.a.toFixed(2)}秒（色調整段階の比 ${current.speedup_filter_stage.toFixed(2)}倍）`;
+ load();
+}
+function canvasSetup(canvas,w,h){const dpr=window.devicePixelRatio||1;canvas.style.width=w+'px';canvas.style.height=h+'px';const pw=Math.round(w*dpr),ph=Math.round(h*dpr);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}const context=canvas.getContext('2d');context.setTransform(dpr,0,0,dpr,0,0);context.fillStyle='#101215';context.fillRect(0,0,w,h);return context;}
+function draw(){
+ if(!frames||!current)return;
+ const views=[el('reference'),el('trial')],boxes=views.map(c=>c.parentElement.getBoundingClientRect());
+ const cw=Math.floor(Math.min(...boxes.map(b=>b.width))),ch=Math.floor(Math.min(...boxes.map(b=>b.height)));
+ const fit=zoom.value==='fit',z=fit?Math.min(cw/current.width,ch/current.height):Number(zoom.value);
+ const sw=fit?current.width:Math.min(current.width,Math.max(1,Math.floor(cw/z))),sh=fit?current.height:Math.min(current.height,Math.max(1,Math.floor(ch/z)));
+ centre={x:clamp(centre.x,0,current.width-1),y:clamp(centre.y,0,current.height-1)};
+ const sx=fit?0:clamp(Math.round(centre.x-(sw-1)/2),0,current.width-sw),sy=fit?0:clamp(Math.round(centre.y-(sh-1)/2),0,current.height-sh);
+ lastBounds={sx,sy,sw,sh,z};
+ views.forEach((canvas,i)=>{const ctx=canvasSetup(canvas,cw,ch);ctx.imageSmoothingEnabled=fit;ctx.drawImage(frames[i],sx,sy,sw,sh,(cw-sw*z)/2,(ch-sh*z)/2,sw*z,sh*z);canvas.dataset.zoom=fit?'fit':String(z);canvas.dataset.sourceX=sx;canvas.dataset.sourceY=sy;canvas.dataset.sourceWidth=sw;canvas.dataset.sourceHeight=sh;});
+ const mw=Math.min(800,el('mapbox').clientWidth,260*current.width/current.height),mh=mw*current.height/current.width;
+ const map=el('overview'),ctx=canvasSetup(map,mw,mh);ctx.imageSmoothingEnabled=true;ctx.drawImage(preview,0,0,mw,mh);ctx.strokeStyle='#36d2f6';ctx.lineWidth=2;ctx.strokeRect(sx/current.width*mw,sy/current.height*mh,sw/current.width*mw,sh/current.height*mh);
+ el('x').value=Math.round(centre.x)+1;el('y').value=Math.round(centre.y)+1;
+ el('status').textContent=`${current.name} · ${current.width} × ${current.height}画素 · ${fit?'全体':z*100+'%'} · 位置 X=${Math.round(centre.x)+1}, Y=${Math.round(centre.y)+1}`;
+}
+photo.addEventListener('change',choose);exposure.addEventListener('change',load);zoom.addEventListener('change',draw);
+el('preset').addEventListener('change',()=>{const p=current.presets[Number(el('preset').value)];if(p){centre={x:p.x,y:p.y};draw();}});
+el('go').addEventListener('click',()=>{centre={x:clamp(Number(el('x').value)-1,0,current.width-1),y:clamp(Number(el('y').value)-1,0,current.height-1)};el('preset').value='-1';draw();});
+el('overview').addEventListener('pointerdown',event=>{if(!frames)return;const rect=event.currentTarget.getBoundingClientRect();centre={x:(event.clientX-rect.left)/rect.width*current.width,y:(event.clientY-rect.top)/rect.height*current.height};el('preset').value='-1';if(zoom.value==='fit')zoom.value='4';draw();});
+for(const id of ['reference','trial']){
+ const canvas=el(id);canvas.addEventListener('pointerdown',event=>{if(!frames)return;if(zoom.value==='fit'){zoom.value='4';draw();}drag={x:event.clientX,y:event.clientY,cx:centre.x,cy:centre.y};canvas.setPointerCapture(event.pointerId);event.preventDefault();});
+ canvas.addEventListener('pointermove',event=>{if(!drag||!lastBounds)return;centre={x:drag.cx-(event.clientX-drag.x)/lastBounds.z,y:drag.cy-(event.clientY-drag.y)/lastBounds.z};el('preset').value='-1';draw();});
+ for(const action of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(action,()=>drag=null);
+}
+new ResizeObserver(draw).observe(el('reference').parentElement);choose();
+</script></html>
