@@ -1,0 +1,30 @@
+{
+  "room": {
+    "clip_count": 17507,
+    "active_box": [
+      2765,
+      6188,
+      3523,
+      6258
+    ],
+    "canvas_size": [
+      1500,
+      1002
+    ],
+    "candidate": "current fusion replayed on selected native crop"
+  },
+  "magenta": {
+    "clip_rgb": [
+      2547,
+      2954,
+      41
+    ],
+    "sites": 40000,
+    "crop": [
+      1422,
+      1286,
+      200,
+      200
+    ]
+  }
+}

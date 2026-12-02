@@ -1,0 +1,41 @@
+{
+  "script_sha256": "d67c1040dbb844e4a9422468e71ddc0ba3bcb8e02d913aa310299b2fe0167e2a",
+  "case": "flower",
+  "result": {
+    "dimensions": [
+      4016,
+      6020
+    ],
+    "pattern_shape": [
+      8,
+      2
+    ],
+    "clipped_RGB": [
+      1718,
+      2189,
+      298
+    ],
+    "red_isolated_by_geometry": 1498,
+    "red_eligible_for_bayer_predictor": 1498,
+    "unconfined_projected_pixels": 54975,
+    "unconfined_overlaps_2px_other_colour": 1180,
+    "guarded_projected_pixels": 53795,
+    "normal_cpu_shape": [
+      4016,
+      6020,
+      3
+    ],
+    "replayed_regions": {
+      "red": {
+        "classifier_exact": true,
+        "possible_pixels_in_roi": 4422,
+        "protected_overlap_in_roi": 41
+      },
+      "mixed": {
+        "classifier_exact": true,
+        "possible_pixels_in_roi": 551,
+        "protected_overlap_in_roi": 286
+      }
+    }
+  }
+}

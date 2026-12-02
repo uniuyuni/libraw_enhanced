@@ -1,0 +1,226 @@
+{
+  "code_sha256": "cf9bc247087bfa63370a330d4639622474ee73eea1b19c1e3da31bb11620d944",
+  "cases": {
+    "flower_leaf": {
+      "majority": [],
+      "changed": 0,
+      "component_core_fractions": []
+    },
+    "flower_petals": {
+      "majority": [],
+      "changed": 0,
+      "component_core_fractions": []
+    },
+    "room": {
+      "majority": [],
+      "changed": 0,
+      "component_core_fractions": []
+    },
+    "sky": {
+      "majority": [],
+      "changed": 0,
+      "component_core_fractions": []
+    },
+    "sun": {
+      "outer_ring": [
+        {
+          "step": [
+            0.04409581422805786,
+            0.028429508209228516
+          ],
+          "step_max": [
+            0.07352590560913086,
+            0.05327248573303223
+          ],
+          "step_min": [
+            0.04409581422805786,
+            0.028429508209228516
+          ],
+          "spread": [
+            0.18119454383850098,
+            0.10177111625671387
+          ]
+        }
+      ],
+      "majority": [
+        1
+      ],
+      "changed": 3345,
+      "component_core_fractions": [
+        0.7296527722850589
+      ],
+      "fusion_rgb_mae": 0.07094337865843581,
+      "candidate_rgb_mae": 0.008311675235519695
+    },
+    "magenta_warm_line_bayer_p0": {
+      "majority": [],
+      "changed": 0,
+      "component_core_fractions": []
+    },
+    "magenta_warm_line_bayer_p1": {
+      "majority": [],
+      "changed": 0,
+      "component_core_fractions": []
+    },
+    "magenta_warm_line_xtrans_p0": {
+      "majority": [],
+      "changed": 0,
+      "component_core_fractions": []
+    },
+    "magenta_warm_line_xtrans_p1": {
+      "majority": [],
+      "changed": 0,
+      "component_core_fractions": []
+    },
+    "warm_to_neutral": {
+      "outer_ring": [
+        {
+          "step": [
+            0.04520337232864513,
+            0.06066210867465671
+          ],
+          "step_max": [
+            0.07743972666606858,
+            0.11359542158716207
+          ],
+          "step_min": [
+            0.04520337232864513,
+            0.05124339301181624
+          ],
+          "spread": [
+            0.06488932900626943,
+            0.08855443114036188
+          ]
+        }
+      ],
+      "majority": [
+        1
+      ],
+      "changed": 3062,
+      "component_core_fractions": [
+        0.6371178004266413
+      ],
+      "fusion": {
+        "rgb": 0.0167029349435472,
+        "q": 0.01520715696607445
+      },
+      "candidate": {
+        "rgb": 0.02449307602186308,
+        "q": 0.02413058497176549
+      }
+    },
+    "true_magenta": {
+      "majority": [],
+      "changed": 0,
+      "component_core_fractions": [],
+      "fusion": {
+        "rgb": 0.09210284243577045,
+        "q": 0.07802524940892856
+      },
+      "candidate": {
+        "rgb": 0.09210284243577045,
+        "q": 0.07802524940892856
+      }
+    },
+    "colour_boundary": {
+      "majority": [],
+      "changed": 0,
+      "component_core_fractions": [],
+      "fusion": {
+        "rgb": 0.0939241879691249,
+        "q": 0.0666909510969872
+      },
+      "candidate": {
+        "rgb": 0.0939241879691249,
+        "q": 0.0666909510969872
+      }
+    },
+    "no_op": {
+      "majority": [],
+      "changed": 0,
+      "component_core_fractions": []
+    },
+    "reflective_challenge_bayer": {
+      "outer_ring": [
+        {
+          "step": [
+            0.26021062371425996,
+            0.8509186180396544
+          ],
+          "step_max": [
+            0.26021062371425996,
+            0.8509186180396544
+          ],
+          "step_min": [
+            0.1385011486608792,
+            0.5254456834380552
+          ],
+          "spread": [
+            0.2954816456846307,
+            0.8874739874334598
+          ]
+        }
+      ],
+      "majority": [
+        1
+      ],
+      "changed": 5363,
+      "component_core_fractions": [
+        0.5467893004809721
+      ],
+      "fusion": {
+        "rgb": 0.11691364623997057,
+        "q": 0.053881410505152987,
+        "line_y": 0.26190838235132136
+      },
+      "candidate": {
+        "rgb": 0.1382838001330443,
+        "q": 0.07972133874003665,
+        "line_y": 0.2663376175819783
+      },
+      "score_pixels": 6092,
+      "line_pixels": 200
+    },
+    "reflective_challenge_xtrans": {
+      "outer_ring": [
+        {
+          "step": [
+            0.2668143737576121,
+            0.8286154836734528
+          ],
+          "step_max": [
+            0.2668143737576121,
+            0.8286154836734528
+          ],
+          "step_min": [
+            0.13725099867284007,
+            0.5873564767863806
+          ],
+          "spread": [
+            0.30981529305834266,
+            0.9016598915676095
+          ]
+        }
+      ],
+      "majority": [
+        1
+      ],
+      "changed": 5441,
+      "component_core_fractions": [
+        0.5413331086205444
+      ],
+      "fusion": {
+        "rgb": 0.118408469350996,
+        "q": 0.05416106832623948,
+        "line_y": 0.2653469263195515
+      },
+      "candidate": {
+        "rgb": 0.13776429074732258,
+        "q": 0.07739906902204878,
+        "line_y": 0.26746231293187894
+      },
+      "score_pixels": 6067,
+      "line_pixels": 199
+    }
+  }
+}

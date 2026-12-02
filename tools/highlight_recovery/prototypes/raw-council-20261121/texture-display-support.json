@@ -1,0 +1,126 @@
+{
+  "description": "7x7 complete valid observation anchors excluding core plus 7x7 complete core display RGB sampled on CFA phase anchors with all channel geometry, harmonic extension using existing green guide. Display RGB values are already white-balanced and are sampled without additional WB. Float64 guide; no prior or strength; unsupported or nonfinite estimates fallback to original t. Solution projected to global anchor min/max only when numerical error within declared tolerance; larger violation raises an error. Other fusion fields held fixed. Not a quality conclusion.",
+  "code_sha256": "a60576a2c61b1dfeb329efea61aeb150a100c33894c027337cd4059043168f90",
+  "harmonic_code_sha256": "5a0245074115f55154bbb7d88496291f4468d66a825cc8206049a6cf9668a7f3",
+  "fit_code_sha256": "dd9c00d13d465fba2ed75db3b7030c6bfd4d8c6a3e7e3f921e8cbb355af45d2d",
+  "cases": {
+    "sun": {
+      "exact_original_t": true,
+      "display_phase_samples_equal": true,
+      "display_phase_sample_counts": [
+        2052,
+        5139,
+        2034
+      ],
+      "observation_anchor_count": 81473,
+      "display_anchor_count": 7954,
+      "display_anchor_roi": 5472,
+      "display_anchor_min": 0.0,
+      "display_anchor_max": 1.0,
+      "fit_t_original_min": 0.0,
+      "fit_t_original_max": 1.0,
+      "anchor_min": 0.0,
+      "anchor_max": 1.0,
+      "solution_preprojection_min": 0.0,
+      "solution_preprojection_max": 1.0000000000000016,
+      "max_principle_overshoot": 1.5543122344752192e-15,
+      "max_principle_error_threshold": 1e-10,
+      "projected_count": 402,
+      "guide_dtype": "float64",
+      "anchor_count": 89427,
+      "anchor_roi": 8153,
+      "anchors_in_core": 7954,
+      "harmonic": {
+        "anchor_count": 89427,
+        "supported_count": 98304,
+        "gradient_scale": 0.0026040077209472656,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+      },
+      "fallback_pixels": 0,
+      "fallback_eligible_roi_pixels": 0,
+      "t_old_range": [
+        0.0,
+        1.0
+      ],
+      "t_new_range": [
+        0.0,
+        1.0
+      ],
+      "t_difference_eligible_roi_max": 0.8342395708049027,
+      "t_difference_eligible_roi_rms": 0.41051303910365966,
+      "changed_fraction_eligible_roi": 0.9161392405063291,
+      "output_min": 0.011106669902801514,
+      "output_max": 1.9780179262161255,
+      "output_above_one_count": 39861,
+      "finite": true,
+      "core_preserved": true,
+      "weight_zero_preserved": true,
+      "green_floor_ok": true,
+      "input_sha256": {
+        "/Users/uniuyuni/Prototype/raw-council-20261121/replay/sun/inputs.npz": "e8f3d73a62e13ae076d34757a6caa15edef380024c42a52df3d641732d792f63",
+        "/Users/uniuyuni/Prototype/raw-council-20261121/replay/sun/result.npz": "575044a87cfc494ff717f2d7215cc61286cf7b263084b2be5aabb817c1743f33",
+        "/Users/uniuyuni/Prototype/raw-council-20261121/sun-decomposition-v2.npz": "23c4ec859b6de2f5561bb28b4bb9bd6d247f6ea7331d0add29a55dd4228ce31f"
+      },
+      "output_sha256": "261a674778a7b00bb87566de4c4882e46eb02314b4260f0e02bb7af814a8cb80"
+    },
+    "flower_petals": {
+      "exact_original_t": true,
+      "display_phase_samples_equal": true,
+      "display_phase_sample_counts": [
+        269,
+        706,
+        271
+      ],
+      "observation_anchor_count": 32994,
+      "display_anchor_count": 395,
+      "display_anchor_roi": 207,
+      "display_anchor_min": 0.6529931235200787,
+      "display_anchor_max": 1.0,
+      "fit_t_original_min": 0.0,
+      "fit_t_original_max": 1.0,
+      "anchor_min": 0.011234156219851799,
+      "anchor_max": 1.0,
+      "solution_preprojection_min": 0.011234156219851799,
+      "solution_preprojection_max": 1.0,
+      "max_principle_overshoot": 0.0,
+      "max_principle_error_threshold": 1e-10,
+      "projected_count": 0,
+      "guide_dtype": "float64",
+      "anchor_count": 33389,
+      "anchor_roi": 15335,
+      "anchors_in_core": 395,
+      "harmonic": {
+        "anchor_count": 33389,
+        "supported_count": 41616,
+        "gradient_scale": 0.005906984210014343,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+      },
+      "fallback_pixels": 0,
+      "fallback_eligible_roi_pixels": 0,
+      "t_old_range": [
+        0.0,
+        1.0
+      ],
+      "t_new_range": [
+        0.011234156219851799,
+        1.0
+      ],
+      "t_difference_eligible_roi_max": 0.9890861541959076,
+      "t_difference_eligible_roi_rms": 0.5723396782301565,
+      "changed_fraction_eligible_roi": 0.7312569521690767,
+      "output_min": 0.024737972766160965,
+      "output_max": 2.292001247406006,
+      "output_above_one_count": 18510,
+      "finite": true,
+      "core_preserved": true,
+      "weight_zero_preserved": true,
+      "green_floor_ok": true,
+      "input_sha256": {
+        "/Users/uniuyuni/Prototype/raw-council-20261121/replay/flower_petals/inputs.npz": "3c24273bbf58a345c8e2cd4c2a19540100df03b8ce4786c1c910cb8632097f1b",
+        "/Users/uniuyuni/Prototype/raw-council-20261121/replay/flower_petals/result.npz": "88fbcdb697989b390611ae136df90b265a8e0aa477207be82401459e45897636",
+        "/Users/uniuyuni/Prototype/raw-council-20261121/flower_petals-decomposition-v2.npz": "3702b4589aea6d3a4db847feb11ee407f9ad4a1870d4147ca76cef313721f3ef"
+      },
+      "output_sha256": "cf28da8e3c71026dcc403752c4c4bb0dcf4ef0588ee931f8aba62a661b3aa2ca"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "single_nonpositive_before_anchor_keeps_base_anchor": true,
+  "component_remains_filled": true,
+  "inputs_preserved": true,
+  "unchanged_anchor_control_exact": true,
+  "code_sha256": "60992475b4108e3f0e25643074b88f7218022c0defc5ac4fe34a9f60a6409884"
+}

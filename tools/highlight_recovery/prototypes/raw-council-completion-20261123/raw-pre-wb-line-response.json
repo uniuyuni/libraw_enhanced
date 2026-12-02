@@ -1,0 +1,113 @@
+{
+  "code_sha256": "a0573ec59a8ad68147f0203c4958bbf05ad7d16ab28b2f209475367170bcd833",
+  "cases": {
+    "bayer_unit": {
+      "line_sites": 266,
+      "fringe_sites": 462,
+      "mean_actual_response": 0.1329566192830185,
+      "metrics": {
+        "fusion": {
+          "line_response_mae": 0.0755611783600563,
+          "fringe_response_mae": 0.002778630355641076,
+          "mean_response": 0.058957053571670574
+        },
+        "green_on_fusion": {
+          "line_response_mae": 0.07313958057856361,
+          "fringe_response_mae": 0.008011155507147575,
+          "mean_response": 0.08374920977112472
+        },
+        "green_hull": {
+          "line_response_mae": 0.07927819356567545,
+          "fringe_response_mae": 0.0045805428528716136,
+          "mean_response": 0.07625002672263803
+        },
+        "green_plane_hull": {
+          "line_response_mae": 0.07427996623086104,
+          "fringe_response_mae": 0.003075424449450431,
+          "mean_response": 0.07237002048701531
+        }
+      }
+    },
+    "bayer_nonunit": {
+      "line_sites": 266,
+      "fringe_sites": 462,
+      "mean_actual_response": 0.16733177293368456,
+      "metrics": {
+        "fusion": {
+          "line_response_mae": 0.08619340446633754,
+          "fringe_response_mae": 0.017035177882022905,
+          "mean_response": 0.09582276023417935
+        },
+        "green_on_fusion": {
+          "line_response_mae": 0.07393654765349789,
+          "fringe_response_mae": 0.024266452286671486,
+          "mean_response": 0.12954951287242517
+        },
+        "green_hull": {
+          "line_response_mae": 0.0809417583716418,
+          "fringe_response_mae": 0.02026342924141458,
+          "mean_response": 0.11729065029851678
+        },
+        "green_plane_hull": {
+          "line_response_mae": 0.07860480063975477,
+          "fringe_response_mae": 0.017200409314045567,
+          "mean_response": 0.11249848148357326
+        }
+      }
+    },
+    "xtrans_unit": {
+      "line_sites": 268,
+      "fringe_sites": 462,
+      "mean_actual_response": 0.1330823727977887,
+      "metrics": {
+        "fusion": {
+          "line_response_mae": 0.07913782525926501,
+          "fringe_response_mae": 0.0022172503368307634,
+          "mean_response": 0.05602971041295955
+        },
+        "green_on_fusion": {
+          "line_response_mae": 0.07145167851623584,
+          "fringe_response_mae": 0.01013710150982904,
+          "mean_response": 0.0817753065890451
+        },
+        "green_hull": {
+          "line_response_mae": 0.07822406647089147,
+          "fringe_response_mae": 0.0057974770576508326,
+          "mean_response": 0.07314241300853212
+        },
+        "green_plane_hull": {
+          "line_response_mae": 0.07460216317692175,
+          "fringe_response_mae": 0.002924924919731841,
+          "mean_response": 0.06984360531812876
+        }
+      }
+    },
+    "xtrans_nonunit": {
+      "line_sites": 268,
+      "fringe_sites": 462,
+      "mean_actual_response": 0.16752683393473278,
+      "metrics": {
+        "fusion": {
+          "line_response_mae": 0.09349178440903747,
+          "fringe_response_mae": 0.01608891425872288,
+          "mean_response": 0.09070020401511175
+        },
+        "green_on_fusion": {
+          "line_response_mae": 0.0754185056510418,
+          "fringe_response_mae": 0.025477306958799788,
+          "mean_response": 0.125241053103272
+        },
+        "green_hull": {
+          "line_response_mae": 0.0834466140750079,
+          "fringe_response_mae": 0.020381222771908052,
+          "mean_response": 0.11166806685214076
+        },
+        "green_plane_hull": {
+          "line_response_mae": 0.08296284186697146,
+          "fringe_response_mae": 0.016653426155464172,
+          "mean_response": 0.10772900594422283
+        }
+      }
+    }
+  }
+}

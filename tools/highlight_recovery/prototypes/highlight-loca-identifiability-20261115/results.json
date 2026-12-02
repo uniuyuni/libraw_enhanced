@@ -1,0 +1,152 @@
+{
+  "fixture": {
+    "observation_equals_magenta_truth": true,
+    "central_neutral_minus_observed_G": 0.5500001311302185,
+    "phase2_exact_common": true,
+    "bridge_noop_negative_HDR": {
+      "legacy": true,
+      "skip_only": true,
+      "floor_only": true,
+      "both": true
+    }
+  },
+  "hashes_unchanged": true,
+  "results": {
+    "observation": {
+      "neutral": {
+        "color_direction_mae": 0.3898311211694657,
+        "Y_mae": 0.3933600511550904,
+        "G_mae": 0.5500000715255737
+      },
+      "magenta": {
+        "color_direction_mae": 0.0,
+        "Y_mae": 0.0,
+        "G_mae": 0.0
+      }
+    },
+    "legacy": {
+      "phase2": {
+        "neutral": {
+          "color_direction_mae": 0.17405372425224588,
+          "Y_mae": 0.2145594969749452,
+          "G_mae": 0.29999929666519165
+        },
+        "magenta": {
+          "color_direction_mae": 0.21577739691721995,
+          "Y_mae": 0.17880055418014518,
+          "G_mae": 0.2500007748603821
+        }
+      },
+      "phase3": {
+        "neutral": {
+          "color_direction_mae": 0.056955783913231695,
+          "Y_mae": 0.11803654658363917,
+          "G_mae": 0.1486351252016094
+        },
+        "magenta": {
+          "color_direction_mae": 0.332875337256234,
+          "Y_mae": 0.2753235045714513,
+          "G_mae": 0.40136494632396436
+        }
+      },
+      "LoCA_phase3_minus_phase2": {
+        "central_changed_pixels": 576,
+        "full_changed_pixels": 720,
+        "central_max_abs": 0.2039993405342102
+      }
+    },
+    "skip_only": {
+      "phase2": {
+        "neutral": {
+          "color_direction_mae": 0.17405372425224588,
+          "Y_mae": 0.2145594969749452,
+          "G_mae": 0.29999929666519165
+        },
+        "magenta": {
+          "color_direction_mae": 0.21577739691721995,
+          "Y_mae": 0.17880055418014518,
+          "G_mae": 0.2500007748603821
+        }
+      },
+      "phase3": {
+        "neutral": {
+          "color_direction_mae": 0.056955783913231695,
+          "Y_mae": 0.11803654658363917,
+          "G_mae": 0.1486351252016094
+        },
+        "magenta": {
+          "color_direction_mae": 0.332875337256234,
+          "Y_mae": 0.2753235045714513,
+          "G_mae": 0.40136494632396436
+        }
+      },
+      "LoCA_phase3_minus_phase2": {
+        "central_changed_pixels": 576,
+        "full_changed_pixels": 720,
+        "central_max_abs": 0.2039993405342102
+      }
+    },
+    "floor_only": {
+      "phase2": {
+        "neutral": {
+          "color_direction_mae": 0.17405372425224588,
+          "Y_mae": 0.2145594969749452,
+          "G_mae": 0.29999929666519165
+        },
+        "magenta": {
+          "color_direction_mae": 0.21577739691721995,
+          "Y_mae": 0.17880055418014518,
+          "G_mae": 0.2500007748603821
+        }
+      },
+      "phase3": {
+        "neutral": {
+          "color_direction_mae": 0.17405372425224588,
+          "Y_mae": 0.2145594969749452,
+          "G_mae": 0.29999929666519165
+        },
+        "magenta": {
+          "color_direction_mae": 0.21577739691721995,
+          "Y_mae": 0.17880055418014518,
+          "G_mae": 0.2500007748603821
+        }
+      },
+      "LoCA_phase3_minus_phase2": {
+        "central_changed_pixels": 0,
+        "full_changed_pixels": 0,
+        "central_max_abs": 0.0
+      }
+    },
+    "both": {
+      "phase2": {
+        "neutral": {
+          "color_direction_mae": 0.17405372425224588,
+          "Y_mae": 0.2145594969749452,
+          "G_mae": 0.29999929666519165
+        },
+        "magenta": {
+          "color_direction_mae": 0.21577739691721995,
+          "Y_mae": 0.17880055418014518,
+          "G_mae": 0.2500007748603821
+        }
+      },
+      "phase3": {
+        "neutral": {
+          "color_direction_mae": 0.17405372425224588,
+          "Y_mae": 0.2145594969749452,
+          "G_mae": 0.29999929666519165
+        },
+        "magenta": {
+          "color_direction_mae": 0.21577739691721995,
+          "Y_mae": 0.17880055418014518,
+          "G_mae": 0.2500007748603821
+        }
+      },
+      "LoCA_phase3_minus_phase2": {
+        "central_changed_pixels": 0,
+        "full_changed_pixels": 0,
+        "central_max_abs": 0.0
+      }
+    }
+  }
+}

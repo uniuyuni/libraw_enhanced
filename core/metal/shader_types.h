@@ -182,6 +182,7 @@ typedef struct {
     float    scene_highlight_gate; // smoothstep(0.55, 0.75, max_guide)
     uint32_t enable_green_defringe; // 0/1
     float    ratio_eps;            // log() numerical regularisation
+    float    radius;               // defringe radius (px); farthest side-colour distance of the target
 } DefringeParams;
 
 #endif /* shader_types_h */

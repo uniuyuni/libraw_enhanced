@@ -1,0 +1,502 @@
+{
+  "method": "q from each weighted propagate output, normalized by its Y; direct q or linear coverageG*q+(1-coverageG)*prior q. Current pre-floor Y and each q-specific G floor. Non-common pixels use exact current fusion for every condition. Truth loaded only after generation.",
+  "limitations": "Saved ROI plus halo; not full-frame equivalence. Sun reference is appearance target, not physical truth.",
+  "cases": {
+    "magenta_warm_line_bayer_p0": {
+      "input": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout-padded/magenta_warm_line_bayer_p0-inputs.npz",
+      "input_sha256": "0e8150d43a895b14aac05c8ceefd17a10cee3c229c87adfc3bd533f60c131fe6",
+      "eligible": 5246,
+      "common": 4715,
+      "application_rate_eligible": 0.8987800228745711,
+      "fixed_score": 4940,
+      "common_score": 4065,
+      "application_rate_score": 0.8228744939271255,
+      "current_replay_bit_identical": true,
+      "evidence_linear_bit_identical": true,
+      "core_and_outside_preserved": true,
+      "G_floor_pass": true,
+      "metrics": {
+        "hull_direct": {
+          "fixed": {
+            "count": 4940,
+            "Y_p50": 0.7894006185412406,
+            "Y_p99": 1.0638606353255509,
+            "RGB_max": 1.4266287088394165,
+            "HF_rms": 0.023457512818211693,
+            "RGB_MAE": 0.07004919850426075,
+            "Y_MAE": 0.032424257660293505,
+            "q_MAE": 0.05842127730979467
+          },
+          "common": {
+            "count": 4065,
+            "Y_p50": 0.784927587544918,
+            "Y_p99": 1.0569650692834853,
+            "RGB_max": 1.4266287088394165,
+            "HF_rms": 0.02572119708522665,
+            "RGB_MAE": 0.0701923808868922,
+            "Y_MAE": 0.023950878141383407,
+            "q_MAE": 0.06514062442682134
+          },
+          "floor_common": 1165,
+          "min": 0.14753147959709167,
+          "max": 1.4639734029769897,
+          "negative_count": 0,
+          "above_one": 3220
+        },
+        "hull_linear": {
+          "fixed": {
+            "count": 4940,
+            "Y_p50": 0.7894006185412406,
+            "Y_p99": 1.0638606353255509,
+            "RGB_max": 1.423476219177246,
+            "HF_rms": 0.023548907389546573,
+            "RGB_MAE": 0.07082882332590143,
+            "Y_MAE": 0.032686305135774515,
+            "q_MAE": 0.059030872371252374
+          },
+          "common": {
+            "count": 4065,
+            "Y_p50": 0.784927587544918,
+            "Y_p99": 1.0557489859900475,
+            "RGB_max": 1.423476219177246,
+            "HF_rms": 0.025810057349692887,
+            "RGB_MAE": 0.07113982162955022,
+            "Y_MAE": 0.024269331900024536,
+            "q_MAE": 0.06588143613742431
+          },
+          "floor_common": 1154,
+          "min": 0.14753147959709167,
+          "max": 1.4530141353607178,
+          "negative_count": 0,
+          "above_one": 3212
+        },
+        "evidence_direct": {
+          "fixed": {
+            "count": 4940,
+            "Y_p50": 0.7892786258339882,
+            "Y_p99": 1.0807906940599679,
+            "RGB_max": 1.5339300632476807,
+            "HF_rms": 0.02367251161969491,
+            "RGB_MAE": 0.06591637634764581,
+            "Y_MAE": 0.032101311995652596,
+            "q_MAE": 0.05421596589711804
+          },
+          "common": {
+            "count": 4065,
+            "Y_p50": 0.7851441216945648,
+            "Y_p99": 1.0815521243505477,
+            "RGB_max": 1.5339300632476807,
+            "HF_rms": 0.02600374356515072,
+            "RGB_MAE": 0.06516995986507723,
+            "Y_MAE": 0.023558417727281053,
+            "q_MAE": 0.06003011068054273
+          },
+          "floor_common": 760,
+          "min": 0.14753147959709167,
+          "max": 1.551444172859192,
+          "negative_count": 0,
+          "above_one": 3195
+        },
+        "evidence_linear": {
+          "fixed": {
+            "count": 4940,
+            "Y_p50": 0.7892786258339882,
+            "Y_p99": 1.0687471712374688,
+            "RGB_max": 1.5256574153900146,
+            "HF_rms": 0.02368570247086226,
+            "RGB_MAE": 0.06668176352551068,
+            "Y_MAE": 0.032540230761030825,
+            "q_MAE": 0.05434749676752997
+          },
+          "common": {
+            "count": 4065,
+            "Y_p50": 0.7851441216945648,
+            "Y_p99": 1.0699981247386932,
+            "RGB_max": 1.5256574153900146,
+            "HF_rms": 0.025997113328971054,
+            "RGB_MAE": 0.06610009828048986,
+            "Y_MAE": 0.02409181470168903,
+            "q_MAE": 0.060189953853933865
+          },
+          "floor_common": 752,
+          "min": 0.14753147959709167,
+          "max": 1.5295599699020386,
+          "negative_count": 0,
+          "above_one": 3188
+        }
+      }
+    },
+    "magenta_warm_line_bayer_p1": {
+      "input": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout-padded/magenta_warm_line_bayer_p1-inputs.npz",
+      "input_sha256": "20e8833eba98b998decf8ad4d7fe39891b6000e38ad6fead54a9d690d98677d0",
+      "eligible": 5222,
+      "common": 4691,
+      "application_rate_eligible": 0.8983148219073152,
+      "fixed_score": 4960,
+      "common_score": 4109,
+      "application_rate_score": 0.8284274193548387,
+      "current_replay_bit_identical": true,
+      "evidence_linear_bit_identical": true,
+      "core_and_outside_preserved": true,
+      "G_floor_pass": true,
+      "metrics": {
+        "hull_direct": {
+          "fixed": {
+            "count": 4960,
+            "Y_p50": 0.7881444144129752,
+            "Y_p99": 1.0646325064351558,
+            "RGB_max": 1.45396089553833,
+            "HF_rms": 0.023462559946807893,
+            "RGB_MAE": 0.06873492432456389,
+            "Y_MAE": 0.032096086403485755,
+            "q_MAE": 0.056970473350611346
+          },
+          "common": {
+            "count": 4109,
+            "Y_p50": 0.780714432132244,
+            "Y_p99": 1.057828447352886,
+            "RGB_max": 1.45396089553833,
+            "HF_rms": 0.025651631253479277,
+            "RGB_MAE": 0.06833661301901596,
+            "Y_MAE": 0.023544100984851515,
+            "q_MAE": 0.06306203873780024
+          },
+          "floor_common": 1180,
+          "min": 0.14743264019489288,
+          "max": 1.4708964824676514,
+          "negative_count": 0,
+          "above_one": 3217
+        },
+        "hull_linear": {
+          "fixed": {
+            "count": 4960,
+            "Y_p50": 0.7881444144129752,
+            "Y_p99": 1.0646325064351558,
+            "RGB_max": 1.4496710300445557,
+            "HF_rms": 0.023556839745116832,
+            "RGB_MAE": 0.06950133293565525,
+            "Y_MAE": 0.032374854282761586,
+            "q_MAE": 0.0575834174933114
+          },
+          "common": {
+            "count": 4109,
+            "Y_p50": 0.780714432132244,
+            "Y_p99": 1.056729489086628,
+            "RGB_max": 1.4496710300445557,
+            "HF_rms": 0.025743724293880818,
+            "RGB_MAE": 0.0692617497216232,
+            "Y_MAE": 0.023880603462633973,
+            "q_MAE": 0.0638019275058198
+          },
+          "floor_common": 1171,
+          "min": 0.14743264019489288,
+          "max": 1.4594500064849854,
+          "negative_count": 0,
+          "above_one": 3210
+        },
+        "evidence_direct": {
+          "fixed": {
+            "count": 4960,
+            "Y_p50": 0.7877949868798256,
+            "Y_p99": 1.080634770660162,
+            "RGB_max": 1.548353910446167,
+            "HF_rms": 0.02367159499206207,
+            "RGB_MAE": 0.06595565195916522,
+            "Y_MAE": 0.03186399242750667,
+            "q_MAE": 0.05440429864654495
+          },
+          "common": {
+            "count": 4109,
+            "Y_p50": 0.7807144474983215,
+            "Y_p99": 1.0808662205481527,
+            "RGB_max": 1.548353910446167,
+            "HF_rms": 0.025923554994218324,
+            "RGB_MAE": 0.06498173569305407,
+            "Y_MAE": 0.023263938872207016,
+            "q_MAE": 0.059964392952409816
+          },
+          "floor_common": 769,
+          "min": 0.14743264019489288,
+          "max": 1.558452844619751,
+          "negative_count": 0,
+          "above_one": 3202
+        },
+        "evidence_linear": {
+          "fixed": {
+            "count": 4960,
+            "Y_p50": 0.787792646241188,
+            "Y_p99": 1.0698254252258539,
+            "RGB_max": 1.539674997329712,
+            "HF_rms": 0.023681359113893644,
+            "RGB_MAE": 0.06664188988260632,
+            "Y_MAE": 0.032280887437800075,
+            "q_MAE": 0.05450070370489368
+          },
+          "common": {
+            "count": 4109,
+            "Y_p50": 0.7807144474983215,
+            "Y_p99": 1.070984886959076,
+            "RGB_max": 1.539674997329712,
+            "HF_rms": 0.02591505768427737,
+            "RGB_MAE": 0.06581009784936166,
+            "Y_MAE": 0.023767175487211956,
+            "q_MAE": 0.06008076411069886
+          },
+          "floor_common": 759,
+          "min": 0.14743264019489288,
+          "max": 1.539674997329712,
+          "negative_count": 0,
+          "above_one": 3197
+        }
+      }
+    },
+    "magenta_warm_line_xtrans_p0": {
+      "input": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout-padded/magenta_warm_line_xtrans_p0-inputs.npz",
+      "input_sha256": "4988c6fd78a6a8563f6529e4ef8f3e50dcf473ea57b7f1811dce9687bc5fdc6c",
+      "eligible": 5201,
+      "common": 4658,
+      "application_rate_eligible": 0.8955970005768121,
+      "fixed_score": 4914,
+      "common_score": 4108,
+      "application_rate_score": 0.8359788359788359,
+      "current_replay_bit_identical": true,
+      "evidence_linear_bit_identical": true,
+      "core_and_outside_preserved": true,
+      "G_floor_pass": true,
+      "metrics": {
+        "hull_direct": {
+          "fixed": {
+            "count": 4914,
+            "Y_p50": 0.7892630485236645,
+            "Y_p99": 1.0660750499708653,
+            "RGB_max": 1.4378528594970703,
+            "HF_rms": 0.023351000643067558,
+            "RGB_MAE": 0.07146044557282628,
+            "Y_MAE": 0.03318941909599235,
+            "q_MAE": 0.05923105768080425
+          },
+          "common": {
+            "count": 4108,
+            "Y_p50": 0.7793880915284157,
+            "Y_p99": 1.0569553433035612,
+            "RGB_max": 1.4378528594970703,
+            "HF_rms": 0.025362591375961474,
+            "RGB_MAE": 0.07059797511462784,
+            "Y_MAE": 0.02452599148664355,
+            "q_MAE": 0.0648270729453515
+          },
+          "floor_common": 1193,
+          "min": 0.1475745439529419,
+          "max": 1.4811670780181885,
+          "negative_count": 0,
+          "above_one": 3128
+        },
+        "hull_linear": {
+          "fixed": {
+            "count": 4914,
+            "Y_p50": 0.7892630485236645,
+            "Y_p99": 1.0660627362114192,
+            "RGB_max": 1.4294488430023193,
+            "HF_rms": 0.023437343100475534,
+            "RGB_MAE": 0.07207956498463555,
+            "Y_MAE": 0.033395269287125294,
+            "q_MAE": 0.05971471041722037
+          },
+          "common": {
+            "count": 4108,
+            "Y_p50": 0.7793880915284157,
+            "Y_p99": 1.057497653930068,
+            "RGB_max": 1.4294488430023193,
+            "HF_rms": 0.025449288768644343,
+            "RGB_MAE": 0.07133856732242501,
+            "Y_MAE": 0.0247722300064165,
+            "q_MAE": 0.06540561957308977
+          },
+          "floor_common": 1172,
+          "min": 0.1475745439529419,
+          "max": 1.465606451034546,
+          "negative_count": 0,
+          "above_one": 3120
+        },
+        "evidence_direct": {
+          "fixed": {
+            "count": 4914,
+            "Y_p50": 0.7891310546696186,
+            "Y_p99": 1.0807174396040438,
+            "RGB_max": 1.5198805332183838,
+            "HF_rms": 0.023636426262291815,
+            "RGB_MAE": 0.06873216240016944,
+            "Y_MAE": 0.03286121855526755,
+            "q_MAE": 0.0568339257025189
+          },
+          "common": {
+            "count": 4108,
+            "Y_p50": 0.7793880744338035,
+            "Y_p99": 1.0808490545845033,
+            "RGB_max": 1.5198805332183838,
+            "HF_rms": 0.025731555956426736,
+            "RGB_MAE": 0.06733439587644971,
+            "Y_MAE": 0.024133397168941095,
+            "q_MAE": 0.061959617604238
+          },
+          "floor_common": 750,
+          "min": 0.1475745439529419,
+          "max": 1.5713578462600708,
+          "negative_count": 0,
+          "above_one": 3122
+        },
+        "evidence_linear": {
+          "fixed": {
+            "count": 4914,
+            "Y_p50": 0.788970949280262,
+            "Y_p99": 1.070752401536584,
+            "RGB_max": 1.5074816942214966,
+            "HF_rms": 0.02363728096518926,
+            "RGB_MAE": 0.06934936955537462,
+            "Y_MAE": 0.033258487363968636,
+            "q_MAE": 0.0568918918478479
+          },
+          "common": {
+            "count": 4108,
+            "Y_p50": 0.7793880744338035,
+            "Y_p99": 1.0718245101954935,
+            "RGB_max": 1.5074816942214966,
+            "HF_rms": 0.02570961614771006,
+            "RGB_MAE": 0.06807270063805591,
+            "Y_MAE": 0.024608611123653146,
+            "q_MAE": 0.0620289568540303
+          },
+          "floor_common": 744,
+          "min": 0.1475745439529419,
+          "max": 1.542861819267273,
+          "negative_count": 0,
+          "above_one": 3117
+        }
+      }
+    },
+    "magenta_warm_line_xtrans_p1": {
+      "input": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout-padded/magenta_warm_line_xtrans_p1-inputs.npz",
+      "input_sha256": "be26e0787dc3c0283be7d81f4d383db5dad8d918d516d7bfe30ea6b5779f4f50",
+      "eligible": 5225,
+      "common": 4695,
+      "application_rate_eligible": 0.8985645933014355,
+      "fixed_score": 4967,
+      "common_score": 4106,
+      "application_rate_score": 0.826655929132273,
+      "current_replay_bit_identical": true,
+      "evidence_linear_bit_identical": true,
+      "core_and_outside_preserved": true,
+      "G_floor_pass": true,
+      "metrics": {
+        "hull_direct": {
+          "fixed": {
+            "count": 4967,
+            "Y_p50": 0.7867463769197465,
+            "Y_p99": 1.0666665567331315,
+            "RGB_max": 1.488711953163147,
+            "HF_rms": 0.02355580532584893,
+            "RGB_MAE": 0.06957553635260866,
+            "Y_MAE": 0.032633371966942985,
+            "q_MAE": 0.05823205242507635
+          },
+          "common": {
+            "count": 4106,
+            "Y_p50": 0.7812289566695689,
+            "Y_p99": 1.0580927356547116,
+            "RGB_max": 1.488711953163147,
+            "HF_rms": 0.025805863761094325,
+            "RGB_MAE": 0.06972546811498281,
+            "Y_MAE": 0.02451613091859388,
+            "q_MAE": 0.06470269901669559
+          },
+          "floor_common": 1146,
+          "min": 0.14778411388397217,
+          "max": 1.5413763523101807,
+          "negative_count": 0,
+          "above_one": 3152
+        },
+        "hull_linear": {
+          "fixed": {
+            "count": 4967,
+            "Y_p50": 0.7867463769197465,
+            "Y_p99": 1.0666665567331315,
+            "RGB_max": 1.4814939498901367,
+            "HF_rms": 0.023643400333038776,
+            "RGB_MAE": 0.0701469405759503,
+            "Y_MAE": 0.0328474987692384,
+            "q_MAE": 0.058682781066268855
+          },
+          "common": {
+            "count": 4106,
+            "Y_p50": 0.7812289566695689,
+            "Y_p99": 1.0585236878037452,
+            "RGB_max": 1.4814939498901367,
+            "HF_rms": 0.02589090656022394,
+            "RGB_MAE": 0.07041669187955611,
+            "Y_MAE": 0.024775158640708186,
+            "q_MAE": 0.06524794235834273
+          },
+          "floor_common": 1137,
+          "min": 0.14778411388397217,
+          "max": 1.5298930406570435,
+          "negative_count": 0,
+          "above_one": 3149
+        },
+        "evidence_direct": {
+          "fixed": {
+            "count": 4967,
+            "Y_p50": 0.786669782102108,
+            "Y_p99": 1.0808347990050315,
+            "RGB_max": 1.550267219543457,
+            "HF_rms": 0.023781289191616848,
+            "RGB_MAE": 0.06649398765529826,
+            "Y_MAE": 0.0323597337017053,
+            "q_MAE": 0.05517375822157574
+          },
+          "common": {
+            "count": 4106,
+            "Y_p50": 0.7812289508938789,
+            "Y_p99": 1.0809173604160547,
+            "RGB_max": 1.550267219543457,
+            "HF_rms": 0.026104382728961498,
+            "RGB_MAE": 0.0659977398199169,
+            "Y_MAE": 0.024185112588482917,
+            "q_MAE": 0.06100310152307954
+          },
+          "floor_common": 748,
+          "min": 0.14778411388397217,
+          "max": 1.6010128259658813,
+          "negative_count": 0,
+          "above_one": 3134
+        },
+        "evidence_linear": {
+          "fixed": {
+            "count": 4967,
+            "Y_p50": 0.786669782102108,
+            "Y_p99": 1.0706966120388508,
+            "RGB_max": 1.526443362236023,
+            "HF_rms": 0.02378676748072692,
+            "RGB_MAE": 0.06705754416594747,
+            "Y_MAE": 0.03271607770983443,
+            "q_MAE": 0.05518614046916177
+          },
+          "common": {
+            "count": 4106,
+            "Y_p50": 0.7812289508938789,
+            "Y_p99": 1.0716562258070705,
+            "RGB_max": 1.526443362236023,
+            "HF_rms": 0.02608580089918263,
+            "RGB_MAE": 0.06667947026034422,
+            "Y_MAE": 0.024616179487746775,
+            "q_MAE": 0.0610180802429431
+          },
+          "floor_common": 748,
+          "min": 0.14778411388397217,
+          "max": 1.5791692733764648,
+          "negative_count": 0,
+          "above_one": 3127
+        }
+      }
+    }
+  }
+}

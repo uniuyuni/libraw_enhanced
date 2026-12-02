@@ -1,0 +1,19 @@
+{
+  "goal": "RAWハイライト復元の太陽画質目標",
+  "reference": "ユーザーが400%でも好評とした中心保持③ v2",
+  "source_npz": "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/local-highlight-fill-v2/linear.npz",
+  "source_sha256": "f0eb010bd462001f9b6d669ed4c94aa74782b66a89c452f26d211b40df98387a",
+  "selected_key": "colour-y",
+  "selected_array_sha256": "609494f0acc377de26f59c26fc3509c68dbf0506b757685a2234e968065ba504",
+  "shape": [
+    192,
+    512,
+    3
+  ],
+  "dtype": "float64",
+  "physical_truth": false,
+  "role": "approved appearance target, not measured scene radiance",
+  "control_role": "未修正の比較元。画質目標ではない",
+  "current_control_core_max_difference_to_approved": 0.03848147392272949,
+  "note": "gallery-v2 filledはこの承認出力と最大.0447異なる。目標は本manifestの元v2出力に固定。"
+}

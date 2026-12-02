@@ -1,0 +1,28 @@
+{
+  "warm_to_neutral": {
+    "peak": 1.230173655939907,
+    "hull_affected": 0,
+    "prior_affected": 1680,
+    "RGB_MAE": 0.01792417829757233,
+    "q_MAE": 0.016484048579968574
+  },
+  "true_magenta": {
+    "peak": 1.416067545230572,
+    "hull_affected": 3469,
+    "prior_affected": 0,
+    "RGB_MAE": 0.022480845576736738,
+    "q_MAE": 0.02024673956036002
+  },
+  "sun": {
+    "peak": 1.8614765305956213,
+    "hull_affected": 0,
+    "prior_affected": 3020,
+    "RGB_MAE": 0.04961696195377392,
+    "q_MAE": 0.044812745898788156
+  },
+  "flower_leaf": {
+    "peak": 2.059358596801758,
+    "hull_affected": 0,
+    "prior_affected": 80
+  }
+}

@@ -152,6 +152,10 @@ PYBIND11_MODULE(_core, m) {
       // Metal-specific settings
       .def_readwrite("use_gpu_acceleration",
                      &ProcessingParams::use_gpu_acceleration)
+      .def_readwrite("return_highlight_mask",
+                     &ProcessingParams::return_highlight_mask)
+      .def_readwrite("lateral_ca_highlight_mask",
+                     &ProcessingParams::lateral_ca_highlight_mask)
       .def_readwrite("defringe", &ProcessingParams::defringe)
       .def_readwrite("defringe_green", &ProcessingParams::defringe_green)
       .def_readwrite("defringe_radius", &ProcessingParams::defringe_radius)
@@ -332,8 +336,120 @@ PYBIND11_MODULE(_core, m) {
             return py::array_t<float>({3, 4}, self.color_matrix.data(),
                                       py::cast(self));
           })
+      .def_property_readonly(
+          "color_matrix_prophoto",
+          [](ProcessedImageData &self) -> py::array_t<float> {
+            return py::array_t<float>({3, 4},
+                                      self.color_matrix_prophoto.data(),
+                                      py::cast(self));
+          })
+      .def_property_readonly(
+          "signal_metadata", [](const ProcessedImageData &self) -> py::object {
+            if (!(self.normalization_maximum > 0.f)) return py::none();
+            py::dict info;
+            const auto &wb = self.effective_white_balance;
+            const auto &bl = self.applied_black_levels;
+            info["white_balance"] = py::make_tuple(wb[0], wb[1], wb[2], wb[3]);
+            info["normalization_maximum"] = self.normalization_maximum;
+            info["saturation_threshold"] = self.decode_saturation_threshold;
+            info["black_levels"] = self.black_levels_available
+                ? py::object(py::make_tuple(bl[0], bl[1], bl[2], bl[3])) : py::object(py::none());
+            info["spatial_black_levels"] = self.spatial_black_levels;
+            return std::move(info);
+          })
+      .def_property_readonly(
+          "highlight_mask",
+          [](ProcessedImageData &self) -> py::object {
+            if (self.highlight_mask.empty() ||
+                self.highlight_mask.size() !=
+                    self.highlight_mask_width * self.highlight_mask_height) {
+              return py::none();
+            }
+            return py::array_t<float>(
+                {self.highlight_mask_height, self.highlight_mask_width},
+                self.highlight_mask.data());  // copies
+          })
+      .def_property_readonly(
+          "chroma_reference_level",
+          [](ProcessedImageData &self) -> py::object {
+            if (self.chroma_reference_level <= 0.f) return py::none();
+            return py::float_(self.chroma_reference_level);
+          })
+      .def_property_readonly(
+          "lateral_ca_field",
+          [](ProcessedImageData &self) -> py::object {
+            const size_t n = self.lateral_ca_map_w * self.lateral_ca_map_h;
+            if (n == 0 || self.lateral_ca_dx_r.size() != n) {
+              return py::none();
+            }
+            auto to_array = [&](const std::vector<float> &v) {
+              return py::array_t<float>(
+                  {self.lateral_ca_map_h, self.lateral_ca_map_w}, v.data());
+            };
+            py::dict d;
+            d["width"] = self.width;      // image size the field was estimated on
+            d["height"] = self.height;
+            d["map_w"] = self.lateral_ca_map_w;
+            d["map_h"] = self.lateral_ca_map_h;
+            d["clamp_shift"] = self.lateral_ca_clamp_shift;
+            d["dx_r"] = to_array(self.lateral_ca_dx_r);
+            d["dy_r"] = to_array(self.lateral_ca_dy_r);
+            d["dx_b"] = to_array(self.lateral_ca_dx_b);
+            d["dy_b"] = to_array(self.lateral_ca_dy_b);
+            // Status and diagnostics of the LCA2 estimate
+            const auto &i = self.lateral_ca_info;
+            auto vec = [](const std::vector<float> &v) {
+              return py::array_t<float>(v.size(), v.data());   // copies
+            };
+            auto pair = [](const std::array<double, 2> &a) {
+              return py::make_tuple(a[0], a[1]);
+            };
+            d["status"] = i.status;
+            d["reason"] = i.reason;
+            d["n_cells"] = i.n_cells;
+            d["coef_r"] = pair(i.coef_r);
+            d["coef_b"] = pair(i.coef_b);
+            d["shift_r"] = pair(i.shift_r);
+            d["shift_b"] = pair(i.shift_b);
+            d["edge_shift"] = pair(i.edge_shift);
+            d["robust_residual"] = i.robust_residual;
+            d["tangential_residual"] = i.tangential_residual;
+            d["edge_max"] = i.edge_max;
+            d["scale"] = pair(i.scale);
+            d["before"] = pair(i.before);
+            d["after"] = pair(i.after);
+            d["reduction"] = pair(i.reduction);
+            if (i.grid_h > 0) {
+              auto grid = [&](const std::vector<float> &g) {
+                return py::array_t<float>(
+                    {static_cast<size_t>(i.grid_h), static_cast<size_t>(i.grid_w),
+                     static_cast<size_t>(2)},
+                    g.data());
+              };
+              d["grid_r"] = grid(i.grid_r);
+              d["grid_b"] = grid(i.grid_b);
+            }
+            py::dict cells;
+            cells["x"] = vec(i.cell_x);
+            cells["y"] = vec(i.cell_y);
+            cells["dx_r"] = vec(i.cell_dx_r);
+            cells["dy_r"] = vec(i.cell_dy_r);
+            cells["w_r"] = vec(i.cell_w_r);
+            cells["dx_b"] = vec(i.cell_dx_b);
+            cells["dy_b"] = vec(i.cell_dy_b);
+            cells["w_b"] = vec(i.cell_w_b);
+            d["cells"] = cells;
+            return d;
+          })
 #endif
       ;
+
+  m.def("read_sensor_metadata_file", &LibRawWrapper::read_sensor_metadata_file, py::arg("filename"),
+        "Read unpacked RAW metadata without initializing image acceleration.");
+
+  m.def("read_sensor_observation_file", &LibRawWrapper::read_sensor_observation_file,
+        py::arg("filename"), py::arg("region"),
+        "Copy a raw-origin uint16 CFA region without initializing acceleration.");
 
   // LibRawWrapper クラスのバインディング
 
@@ -354,6 +470,7 @@ PYBIND11_MODULE(_core, m) {
       .def("process", &LibRawWrapper::process)
       .def("get_processed_image", &LibRawWrapper::get_processed_image)
       .def("get_image_info", &LibRawWrapper::get_image_info)
+      .def("get_sensor_metadata", &LibRawWrapper::get_sensor_metadata)
       .def("get_raw_image_as_numpy",
            [](LibRawWrapper &self) { return self.get_raw_image_as_numpy(); })
       .def("get_camera_make", &LibRawWrapper::get_camera_make)
@@ -374,6 +491,13 @@ PYBIND11_MODULE(_core, m) {
       .def("get_threshold", &LibRawWrapper::get_threshold,
            "Get threshold value = maximum / data_maximum (computed from "
            "current RAW metadata)")
+      .def("highlight_stage_saturation_level",
+           &LibRawWrapper::highlight_stage_saturation_level,
+           py::arg("highlight_mode"),
+           "Sensor saturation level max(1, 1/threshold) carried through the "
+           "highlight detail stages of `highlight_mode`: the fixed reference "
+           "the decode uses for axial CA cleanup / defringe. Call after "
+           "postprocess() (threshold is only known then).")
       .def("recover_highlights", &LibRawWrapper::recover_highlights_numpy,
            py::arg("image"), py::arg("threshold") = -1.f,
            "Recover highlights on a (H,W,3) float32 numpy array. "
@@ -391,21 +515,51 @@ PYBIND11_MODULE(_core, m) {
       .def("enhance_micro_contrast",
            &LibRawWrapper::enhance_micro_contrast_numpy, py::arg("image"),
            py::arg("threshold") = -1.f, py::arg("strength") = 8.f,
-           py::arg("target_contrast") = 0.06f,
+           py::arg("target_contrast") = 0.06f, py::arg("mask") = py::none(),
            "Enhance micro contrast on a (H,W,3) float32 numpy array. "
            "threshold<0 uses maximum/data_maximum automatically. "
+           "mask: optional C-contiguous float32 (H,W) soft mask; when given "
+           "the effect is blended by the mask instead of the threshold gate. "
            "Returns a new array.")
       .def("defringe",
            &LibRawWrapper::defringe_numpy, py::arg("image"),
            py::arg("radius") = 10.0f,
            py::arg("strength") = 10.0f,
            py::arg("defringe_green") = false,
+           py::arg("edge_threshold") = 0.1f,
+           py::arg("chroma_threshold") = 0.15f,
+           py::arg("green_strength") = 0.3f,
+           py::arg("reference_level") = 0.0f,
+           py::arg("edge_reference") = 0.0f,
            "Remove chromatic aberration fringe on a linear (H,W,3) float32 numpy array.\n"
            "Uses guide-green local log(R/G), log(B/G) ratio suppression.\n"
            "Pipeline defringe runs before output color-space conversion and gamma.\n"
            "  radius: Gaussian blur radius in pixels (default 10.0)\n"
            "  strength: correction strength and detection sensitivity (default 10.0)\n"
            "  defringe_green: also correct green fringes (default false)\n"
+           "  edge_threshold: edge gate threshold (default 0.1)\n"
+           "  chroma_threshold: chroma gate threshold (default 0.15)\n"
+           "  green_strength: green fringe amount multiplier [0,1] (default 0.3)\n"
+           "  reference_level: fixed guide-green reference (same unit as the pixels)\n"
+           "    replacing the image-global max(G). > 0 also disables the scene-wide\n"
+           "    highlight gate. <= 0 (default): derive from the image\n"
+           "  edge_reference: fixed Sobel-edge reference (on the sqrt(G/reference_level)\n"
+           "    guide signal) replacing the image-global max edge. <= 0 (default): derive\n"
+           "Returns a new float32 array.")
+      .def("ca_axial_cleanup",
+           &LibRawWrapper::ca_axial_cleanup_numpy, py::arg("image"),
+           py::arg("radius") = 6,
+           py::arg("epsilon") = 1e-4f,
+           py::arg("strength") = 0.3f,
+           py::arg("reference_level") = 0.0f,
+           "Axial chromatic aberration cleanup (cross-channel guided filter) on a\n"
+           "linear (H,W,3) float32 numpy array. Same code path as the decode stage\n"
+           "(GPU when available, CPU otherwise).\n"
+           "  radius: guided filter radius in pixels (default 6)\n"
+           "  epsilon: guided filter regularisation (default 1e-4)\n"
+           "  strength: correction strength (default 0.3)\n"
+           "  reference_level: fixed normalisation reference replacing the image-global\n"
+           "    max(G). <= 0 (default): use max(G)\n"
            "Returns a new float32 array.")
 #endif
       ;

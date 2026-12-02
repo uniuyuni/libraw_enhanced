@@ -1,0 +1,650 @@
+{
+  "script_sha256": "57554a802d1c141f9a83a1ed7960f3d3333811532cb50d87dc19a03c25b04211",
+  "split_sha256": "a12b2fd837487d2c5e89f8c0ef471a5eee830d3db4ade7f8f13d57f80c985a34",
+  "cases": {
+    "_DSF3426": {
+      "original": {
+        "components": [
+          {
+            "pixels": 3345,
+            "blue_sites": 591,
+            "pooled_gain": -0.033707053335386,
+            "votes": [
+              {
+                "n": 41,
+                "favour_outer": 20,
+                "favour_both": 21,
+                "median_gain": -0.0023285579814420914
+              },
+              {
+                "n": 42,
+                "favour_outer": 19,
+                "favour_both": 23,
+                "median_gain": -0.019470937066665642
+              }
+            ],
+            "pooled_switch": false,
+            "block_switch": false,
+            "where_inner": 0.4705523544729103
+          }
+        ],
+        "scores": {
+          "clip": {
+            "pairs": 634,
+            "rgb_mae": 0.20772834583584382,
+            "high_pass_y_mae": 0.044098395114880014,
+            "luma_step_mae": 0.05636282973736957,
+            "q_step_mae": 0.03814507644128161
+          },
+          "fusion": {
+            "pairs": 634,
+            "rgb_mae": 0.07100412512421041,
+            "high_pass_y_mae": 0.020807385523825214,
+            "luma_step_mae": 0.03763849612111144,
+            "q_step_mae": 0.07692313959476554
+          },
+          "harmonic": {
+            "pairs": 634,
+            "rgb_mae": 0.008465386273103287,
+            "high_pass_y_mae": 0.007671093040186817,
+            "luma_step_mae": 0.021904866077745465,
+            "q_step_mae": 1.2135605897261342e-05
+          },
+          "outer": {
+            "pairs": 634,
+            "rgb_mae": 0.384085757413804,
+            "high_pass_y_mae": 0.06105759040412946,
+            "luma_step_mae": 0.07933042879603523,
+            "q_step_mae": 0.040067359369805294
+          },
+          "blue_pooled": {
+            "pairs": 634,
+            "rgb_mae": 0.008465386273103287,
+            "high_pass_y_mae": 0.007671093040186817,
+            "luma_step_mae": 0.021904866077745465,
+            "q_step_mae": 1.2135605897261342e-05
+          },
+          "blue_blocks": {
+            "pairs": 634,
+            "rgb_mae": 0.008465386273103287,
+            "high_pass_y_mae": 0.007671093040186817,
+            "luma_step_mae": 0.021904866077745465,
+            "q_step_mae": 1.2135605897261342e-05
+          }
+        }
+      },
+      "holdout": {
+        "components": [
+          {
+            "pixels": 11214,
+            "blue_sites": 2343,
+            "pooled_gain": 0.30793276541152714,
+            "votes": [
+              {
+                "n": 99,
+                "favour_outer": 99,
+                "favour_both": 0,
+                "median_gain": 0.20000243660520303
+              },
+              {
+                "n": 103,
+                "favour_outer": 103,
+                "favour_both": 0,
+                "median_gain": 0.17716108770039637
+              }
+            ],
+            "pooled_switch": true,
+            "block_switch": true,
+            "where_inner": 0.3904144467945861
+          }
+        ],
+        "scores": {
+          "clip": {
+            "pairs": 153,
+            "rgb_mae": 0.034201543778181076,
+            "high_pass_y_mae": 0.00779205351839542,
+            "luma_step_mae": 0.008941000493349133,
+            "q_step_mae": 0.021499712543350348
+          },
+          "fusion": {
+            "pairs": 153,
+            "rgb_mae": 0.037534404546022415,
+            "high_pass_y_mae": 0.006046137470688523,
+            "luma_step_mae": 0.0061864167864220596,
+            "q_step_mae": 0.020588469860378895
+          },
+          "harmonic": {
+            "pairs": 153,
+            "rgb_mae": 0.15775747414359825,
+            "high_pass_y_mae": 0.007410972031572002,
+            "luma_step_mae": 0.0178842829100517,
+            "q_step_mae": 0.04567581844730501
+          },
+          "outer": {
+            "pairs": 153,
+            "rgb_mae": 0.02086101448899473,
+            "high_pass_y_mae": 0.0062813166592922,
+            "luma_step_mae": 0.006326581970734838,
+            "q_step_mae": 0.012101265777438615
+          },
+          "blue_pooled": {
+            "pairs": 153,
+            "rgb_mae": 0.02086101448899473,
+            "high_pass_y_mae": 0.0062813166592922,
+            "luma_step_mae": 0.006326581970734838,
+            "q_step_mae": 0.012101265777438615
+          },
+          "blue_blocks": {
+            "pairs": 153,
+            "rgb_mae": 0.02086101448899473,
+            "high_pass_y_mae": 0.0062813166592922,
+            "luma_step_mae": 0.006326581970734838,
+            "q_step_mae": 0.012101265777438615
+          }
+        }
+      }
+    },
+    "reflection_xtrans_0": {
+      "components": [
+        {
+          "pixels": 5030,
+          "blue_sites": 714,
+          "pooled_gain": -0.014182887428512134,
+          "votes": [
+            {
+              "n": 43,
+              "favour_outer": 22,
+              "favour_both": 21,
+              "median_gain": 0.0004610037616491369
+            },
+            {
+              "n": 44,
+              "favour_outer": 21,
+              "favour_both": 23,
+              "median_gain": -0.002154730891427703
+            }
+          ],
+          "pooled_switch": false,
+          "block_switch": false,
+          "where_inner": 0.42458264181800953
+        }
+      ],
+      "scores": {
+        "clip": {
+          "pairs": 590,
+          "rgb_mae": 0.10708285011982963,
+          "high_pass_y_mae": 0.006755778817585147,
+          "luma_step_mae": 0.01062461895390721,
+          "q_step_mae": 0.020596232730253548,
+          "line_y_mae": 0.2192684882989219
+        },
+        "fusion": {
+          "pairs": 590,
+          "rgb_mae": 0.11161814906343331,
+          "high_pass_y_mae": 0.007324745081388079,
+          "luma_step_mae": 0.009536928990374532,
+          "q_step_mae": 0.020653367018933368,
+          "line_y_mae": 0.21376463703525975
+        },
+        "harmonic": {
+          "pairs": 590,
+          "rgb_mae": 0.1317283938878909,
+          "high_pass_y_mae": 0.00820585295827624,
+          "luma_step_mae": 0.010426947310123304,
+          "q_step_mae": 0.010497120610247596,
+          "line_y_mae": 0.2126082974400051
+        },
+        "outer": {
+          "pairs": 590,
+          "rgb_mae": 0.08787333415060755,
+          "high_pass_y_mae": 0.008775266860383126,
+          "luma_step_mae": 0.005753233411525065,
+          "q_step_mae": 0.0029950843393448034,
+          "line_y_mae": 0.18275605843160314
+        },
+        "blue_pooled": {
+          "pairs": 590,
+          "rgb_mae": 0.1317283938878909,
+          "high_pass_y_mae": 0.00820585295827624,
+          "luma_step_mae": 0.010426947310123304,
+          "q_step_mae": 0.010497120610247596,
+          "line_y_mae": 0.2126082974400051
+        },
+        "blue_blocks": {
+          "pairs": 590,
+          "rgb_mae": 0.1317283938878909,
+          "high_pass_y_mae": 0.00820585295827624,
+          "luma_step_mae": 0.010426947310123304,
+          "q_step_mae": 0.010497120610247596,
+          "line_y_mae": 0.2126082974400051
+        }
+      }
+    },
+    "reflection_xtrans_1": {
+      "components": [
+        {
+          "pixels": 4997,
+          "blue_sites": 707,
+          "pooled_gain": -0.013781960950842439,
+          "votes": [
+            {
+              "n": 44,
+              "favour_outer": 18,
+              "favour_both": 26,
+              "median_gain": -0.005005550490621362
+            },
+            {
+              "n": 44,
+              "favour_outer": 22,
+              "favour_both": 22,
+              "median_gain": -6.247255203431837e-05
+            }
+          ],
+          "pooled_switch": false,
+          "block_switch": false,
+          "where_inner": 0.4246784725184841
+        }
+      ],
+      "scores": {
+        "clip": {
+          "pairs": 586,
+          "rgb_mae": 0.1066572386639592,
+          "high_pass_y_mae": 0.006659968256337016,
+          "luma_step_mae": 0.010894857865148868,
+          "q_step_mae": 0.02064954010935497,
+          "line_y_mae": 0.22550382307271571
+        },
+        "fusion": {
+          "pairs": 586,
+          "rgb_mae": 0.11183380046365379,
+          "high_pass_y_mae": 0.007246778492698365,
+          "luma_step_mae": 0.009629870806165201,
+          "q_step_mae": 0.019330269796433448,
+          "line_y_mae": 0.22037080873396883
+        },
+        "harmonic": {
+          "pairs": 586,
+          "rgb_mae": 0.13173155641330617,
+          "high_pass_y_mae": 0.008148565572258147,
+          "luma_step_mae": 0.010558574127139406,
+          "q_step_mae": 0.009600843309492828,
+          "line_y_mae": 0.21863210294505428
+        },
+        "outer": {
+          "pairs": 586,
+          "rgb_mae": 0.08808486838281991,
+          "high_pass_y_mae": 0.008780451109942678,
+          "luma_step_mae": 0.005279572104178303,
+          "q_step_mae": 0.0019263914420956313,
+          "line_y_mae": 0.18713189808237066
+        },
+        "blue_pooled": {
+          "pairs": 586,
+          "rgb_mae": 0.13173155641330617,
+          "high_pass_y_mae": 0.008148565572258147,
+          "luma_step_mae": 0.010558574127139406,
+          "q_step_mae": 0.009600843309492828,
+          "line_y_mae": 0.21863210294505428
+        },
+        "blue_blocks": {
+          "pairs": 586,
+          "rgb_mae": 0.13173155641330617,
+          "high_pass_y_mae": 0.008148565572258147,
+          "luma_step_mae": 0.010558574127139406,
+          "q_step_mae": 0.009600843309492828,
+          "line_y_mae": 0.21863210294505428
+        }
+      }
+    },
+    "reflection_bayer_0": {
+      "components": [
+        {
+          "pixels": 4992,
+          "blue_sites": 830,
+          "pooled_gain": -0.01215747943154911,
+          "votes": [
+            {
+              "n": 45,
+              "favour_outer": 25,
+              "favour_both": 20,
+              "median_gain": 0.0074064231956200485
+            },
+            {
+              "n": 46,
+              "favour_outer": 25,
+              "favour_both": 21,
+              "median_gain": 0.0031945890311760178
+            }
+          ],
+          "pooled_switch": false,
+          "block_switch": true,
+          "where_inner": 0.4241649133392412
+        }
+      ],
+      "scores": {
+        "clip": {
+          "pairs": 636,
+          "rgb_mae": 0.10635909549486179,
+          "high_pass_y_mae": 0.006354586736427049,
+          "luma_step_mae": 0.01423214497557418,
+          "q_step_mae": 0.018722899571368752,
+          "line_y_mae": 0.22031341783949263
+        },
+        "fusion": {
+          "pairs": 636,
+          "rgb_mae": 0.11002587035360809,
+          "high_pass_y_mae": 0.007258573149703391,
+          "luma_step_mae": 0.012031010132558856,
+          "q_step_mae": 0.014865498947093601,
+          "line_y_mae": 0.21324674853377773
+        },
+        "harmonic": {
+          "pairs": 636,
+          "rgb_mae": 0.13088822587339266,
+          "high_pass_y_mae": 0.00797983948346294,
+          "luma_step_mae": 0.01154010748915017,
+          "q_step_mae": 0.009804749198952075,
+          "line_y_mae": 0.21361217270801738
+        },
+        "outer": {
+          "pairs": 636,
+          "rgb_mae": 0.08497403375690833,
+          "high_pass_y_mae": 0.008689563171019784,
+          "luma_step_mae": 0.007007706634458325,
+          "q_step_mae": 0.0025173400342148526,
+          "line_y_mae": 0.18349141532298538
+        },
+        "blue_pooled": {
+          "pairs": 636,
+          "rgb_mae": 0.13088822587339266,
+          "high_pass_y_mae": 0.00797983948346294,
+          "luma_step_mae": 0.01154010748915017,
+          "q_step_mae": 0.009804749198952075,
+          "line_y_mae": 0.21361217270801738
+        },
+        "blue_blocks": {
+          "pairs": 636,
+          "rgb_mae": 0.08497403375690833,
+          "high_pass_y_mae": 0.008689563171019784,
+          "luma_step_mae": 0.007007706634458325,
+          "q_step_mae": 0.0025173400342148526,
+          "line_y_mae": 0.18349141532298538
+        }
+      }
+    },
+    "reflection_bayer_1": {
+      "components": [
+        {
+          "pixels": 4966,
+          "blue_sites": 834,
+          "pooled_gain": -0.012169369922430937,
+          "votes": [
+            {
+              "n": 47,
+              "favour_outer": 25,
+              "favour_both": 22,
+              "median_gain": 0.0030377415004144825
+            },
+            {
+              "n": 46,
+              "favour_outer": 26,
+              "favour_both": 20,
+              "median_gain": 0.005465052418009424
+            }
+          ],
+          "pooled_switch": false,
+          "block_switch": true,
+          "where_inner": 0.4243185745763585
+        }
+      ],
+      "scores": {
+        "clip": {
+          "pairs": 636,
+          "rgb_mae": 0.10663932726837806,
+          "high_pass_y_mae": 0.006396415085900564,
+          "luma_step_mae": 0.014187924579696266,
+          "q_step_mae": 0.01903662325718814,
+          "line_y_mae": 0.22316461346175565
+        },
+        "fusion": {
+          "pairs": 636,
+          "rgb_mae": 0.11077781466451869,
+          "high_pass_y_mae": 0.007303117809913539,
+          "luma_step_mae": 0.011966420264068167,
+          "q_step_mae": 0.015047496923494413,
+          "line_y_mae": 0.21718861825375185
+        },
+        "harmonic": {
+          "pairs": 636,
+          "rgb_mae": 0.13113489731978065,
+          "high_pass_y_mae": 0.008003241879144044,
+          "luma_step_mae": 0.011424859903840246,
+          "q_step_mae": 0.009861053574677491,
+          "line_y_mae": 0.21592263569735776
+        },
+        "outer": {
+          "pairs": 636,
+          "rgb_mae": 0.08522887145945894,
+          "high_pass_y_mae": 0.00875054197291473,
+          "luma_step_mae": 0.00691788706628207,
+          "q_step_mae": 0.002505587542211986,
+          "line_y_mae": 0.1855169756040022
+        },
+        "blue_pooled": {
+          "pairs": 636,
+          "rgb_mae": 0.13113489731978065,
+          "high_pass_y_mae": 0.008003241879144044,
+          "luma_step_mae": 0.011424859903840246,
+          "q_step_mae": 0.009861053574677491,
+          "line_y_mae": 0.21592263569735776
+        },
+        "blue_blocks": {
+          "pairs": 636,
+          "rgb_mae": 0.08522887145945894,
+          "high_pass_y_mae": 0.00875054197291473,
+          "luma_step_mae": 0.00691788706628207,
+          "q_step_mae": 0.002505587542211986,
+          "line_y_mae": 0.1855169756040022
+        }
+      }
+    },
+    "_DSF5366": {
+      "box": {
+        "box": [
+          2031,
+          4705,
+          1478,
+          2045
+        ],
+        "component_area": 1458533,
+        "original_1440_box_touched": true
+      },
+      "artificial_white_dn": 15059,
+      "scored_pixels": 30598,
+      "original": {
+        "components": [
+          {
+            "pixels": 1342609,
+            "blue_sites": 217567,
+            "pooled_gain": -0.020724271496869263,
+            "votes": [
+              {
+                "n": 7257,
+                "favour_outer": 359,
+                "favour_both": 6525,
+                "median_gain": -0.00015708117593736225
+              },
+              {
+                "n": 7265,
+                "favour_outer": 371,
+                "favour_both": 6535,
+                "median_gain": -0.0001586640567799169
+              }
+            ],
+            "pooled_switch": false,
+            "block_switch": false,
+            "where_inner": 0.0107151182230257
+          },
+          {
+            "pixels": 418,
+            "blue_sites": 73,
+            "pooled_gain": -0.027388393618557706,
+            "votes": [
+              {
+                "n": 6,
+                "favour_outer": 0,
+                "favour_both": 6,
+                "median_gain": -0.029751403495957222
+              },
+              {
+                "n": 6,
+                "favour_outer": 1,
+                "favour_both": 5,
+                "median_gain": -0.011606061513194479
+              }
+            ],
+            "pooled_switch": false,
+            "block_switch": false,
+            "where_inner": 0.23790449706264813
+          },
+          {
+            "pixels": 1151,
+            "blue_sites": 218,
+            "pooled_gain": -0.0869597048956383,
+            "votes": [
+              {
+                "n": 14,
+                "favour_outer": 0,
+                "favour_both": 14,
+                "median_gain": -0.05571547683498278
+              },
+              {
+                "n": 16,
+                "favour_outer": 0,
+                "favour_both": 16,
+                "median_gain": -0.06516959239556452
+              }
+            ],
+            "pooled_switch": false,
+            "block_switch": false,
+            "where_inner": 0.3621286006588595
+          }
+        ]
+      },
+      "holdout": {
+        "components": [
+          {
+            "pixels": 618754,
+            "blue_sites": 65920,
+            "pooled_gain": -0.0007413964076918856,
+            "votes": [
+              {
+                "n": 2265,
+                "favour_outer": 6,
+                "favour_both": 91,
+                "median_gain": -9.316363999700705e-11
+              },
+              {
+                "n": 2276,
+                "favour_outer": 14,
+                "favour_both": 95,
+                "median_gain": -9.237457153365991e-11
+              }
+            ],
+            "pooled_switch": false,
+            "block_switch": false,
+            "where_inner": 2.7636510998269596e-09
+          },
+          {
+            "pixels": 436,
+            "blue_sites": 75,
+            "pooled_gain": -0.028130344314146023,
+            "votes": [
+              {
+                "n": 6,
+                "favour_outer": 0,
+                "favour_both": 6,
+                "median_gain": -0.03309667310548666
+              },
+              {
+                "n": 6,
+                "favour_outer": 1,
+                "favour_both": 5,
+                "median_gain": -0.01311871603995149
+              }
+            ],
+            "pooled_switch": false,
+            "block_switch": false,
+            "where_inner": 0.23881139271035512
+          },
+          {
+            "pixels": 1155,
+            "blue_sites": 217,
+            "pooled_gain": -0.08626228798676207,
+            "votes": [
+              {
+                "n": 14,
+                "favour_outer": 0,
+                "favour_both": 14,
+                "median_gain": -0.055691287757031055
+              },
+              {
+                "n": 16,
+                "favour_outer": 0,
+                "favour_both": 16,
+                "median_gain": -0.06544918167711619
+              }
+            ],
+            "pooled_switch": false,
+            "block_switch": false,
+            "where_inner": 0.3632729793167909
+          }
+        ],
+        "scores": {
+          "clip": {
+            "pairs": 1214,
+            "rgb_mae": 0.002498982008546591,
+            "high_pass_y_mae": 0.002475221046467937,
+            "luma_step_mae": 0.004155959097004614,
+            "q_step_mae": 0.0026547614802544576
+          },
+          "fusion": {
+            "pairs": 1214,
+            "rgb_mae": 0.0058986833319067955,
+            "high_pass_y_mae": 0.0033066790844974267,
+            "luma_step_mae": 0.00452866800379324,
+            "q_step_mae": 0.0036464329125478895
+          },
+          "harmonic": {
+            "pairs": 1214,
+            "rgb_mae": 0.00967906300255913,
+            "high_pass_y_mae": 0.0030475754976826744,
+            "luma_step_mae": 0.004341207104001482,
+            "q_step_mae": 0.0035893013692795813
+          },
+          "outer": {
+            "pairs": 1214,
+            "rgb_mae": 0.009679063002559128,
+            "high_pass_y_mae": 0.003047575497682674,
+            "luma_step_mae": 0.004341207104001482,
+            "q_step_mae": 0.003589301369279579
+          },
+          "blue_pooled": {
+            "pairs": 1214,
+            "rgb_mae": 0.00967906300255913,
+            "high_pass_y_mae": 0.0030475754976826744,
+            "luma_step_mae": 0.004341207104001482,
+            "q_step_mae": 0.0035893013692795813
+          },
+          "blue_blocks": {
+            "pairs": 1214,
+            "rgb_mae": 0.00967906300255913,
+            "high_pass_y_mae": 0.0030475754976826744,
+            "luma_step_mae": 0.004341207104001482,
+            "q_step_mae": 0.0035893013692795813
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "script_sha256": "000d2b98df80424d84d8d3f32af2238dded1205e710794066fd8abb1c7915e16",
+  "margins": {
+    "24": {
+      "roi_raw_clipped": 5542,
+      "roi_rgb_eligible": 76,
+      "roi_raw_eligible": 4,
+      "roi_raw_raised": 0,
+      "crop_raw_raised": 0
+    },
+    "72": {
+      "roi_raw_clipped": 5542,
+      "roi_rgb_eligible": 13501,
+      "roi_raw_eligible": 5501,
+      "roi_raw_raised": 878,
+      "crop_raw_raised": 1018
+    },
+    "144": {
+      "roi_raw_clipped": 5542,
+      "roi_rgb_eligible": 13501,
+      "roi_raw_eligible": 5501,
+      "roi_raw_raised": 878,
+      "crop_raw_raised": 1018
+    }
+  }
+}

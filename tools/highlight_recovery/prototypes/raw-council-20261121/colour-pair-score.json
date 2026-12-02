@@ -1,0 +1,367 @@
+{
+  "sun": {
+    "metrics": {
+      "current": {
+        "finite": true,
+        "peak": 1.8828351497650146,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.01595504768192768,
+          0.0023373314179480076,
+          0.05224700644612312
+        ],
+        "HF_rms_on_active_roi": 0.025820142131052937,
+        "score_count": 3418,
+        "RGB_MAE": 0.07094337865843581,
+        "Y_MAE": 0.036881553524255054,
+        "q_MAE": 0.06307796650127574,
+        "core_band_RGB_MAE": 0.025288991365141518,
+        "valleys": {
+          "count": 0,
+          "max_ev": 0
+        }
+      },
+      "logG": {
+        "finite": true,
+        "peak": 1.8817366361618042,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.0160756167024374,
+          0.002337855752557516,
+          0.050875891000032425
+        ],
+        "HF_rms_on_active_roi": 0.025976016834982123,
+        "score_count": 3418,
+        "RGB_MAE": 0.0686539118541361,
+        "Y_MAE": 0.036958599495389446,
+        "q_MAE": 0.06135826535494834,
+        "core_band_RGB_MAE": 0.02360405389579359,
+        "valleys": {
+          "count": 0,
+          "max_ev": 0
+        }
+      },
+      "logPair": {
+        "finite": true,
+        "peak": 1.9001355171203613,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.019247625023126602,
+          0.002645991276949644,
+          0.050596799701452255
+        ],
+        "HF_rms_on_active_roi": 0.02667678331625445,
+        "score_count": 3418,
+        "RGB_MAE": 0.05770852701488275,
+        "Y_MAE": 0.03722683256468522,
+        "q_MAE": 0.04592095874147956,
+        "core_band_RGB_MAE": 0.022088992634229806,
+        "valleys": {
+          "count": 0,
+          "max_ev": 0
+        }
+      },
+      "target": {
+        "finite": true,
+        "peak": 1.872955083847046,
+        "core_changed": 0,
+        "weight_zero_changed": 73,
+        "CFA_valid_MAE": [
+          0.024907901714906353,
+          0.010603860628006714,
+          0.053737085572242146
+        ],
+        "HF_rms_on_active_roi": 0.007854782539864567,
+        "score_count": 3418,
+        "RGB_MAE": 0.0,
+        "Y_MAE": 0.0,
+        "q_MAE": 0.0,
+        "core_band_RGB_MAE": 0.0,
+        "valleys": {
+          "count": 0,
+          "max_ev": 0
+        }
+      }
+    },
+    "input_sha256": "ce1aca75dc7bcc1b6c9971bde45e27d42ea11f45d2419dfb08882159515324d5",
+    "output_sha256": "94737748306292fe55782ffb0489ce3a8de131fc527422d97b8fa8b5a475547f",
+    "score_mask_sha256": "2c7b02a78d60f3156f0b78cf790afef297e4c48ed66b10855dc5f58c04d22339"
+  },
+  "flower_petals": {
+    "metrics": {
+      "current": {
+        "finite": true,
+        "peak": 2.207465648651123,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.028955942019820213,
+          0.05291745066642761,
+          0.04064388573169708
+        ],
+        "HF_rms_on_active_roi": 0.03357000696135509
+      },
+      "logG": {
+        "finite": true,
+        "peak": 2.1412057876586914,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.028711341321468353,
+          0.052822768688201904,
+          0.04087628051638603
+        ],
+        "HF_rms_on_active_roi": 0.03357400459182466
+      },
+      "logPair": {
+        "finite": true,
+        "peak": 2.1412057876586914,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.02871464192867279,
+          0.05282285064458847,
+          0.04087609797716141
+        ],
+        "HF_rms_on_active_roi": 0.033574004615675494
+      }
+    },
+    "input_sha256": "8581be2aeee8b00ecec1f7761c593ce614242b93779bbf62b0209396c313a775",
+    "output_sha256": "ceb8eac57af7dea394fc88c320577d0002f56ef7de59e7d5c925db57b7cfab4a",
+    "score_mask_sha256": null
+  },
+  "warm_to_neutral": {
+    "metrics": {
+      "current": {
+        "finite": true,
+        "peak": 1.2495760917663574,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.00014125223136469254,
+          1.937930487479013e-06,
+          0.002658830895312417
+        ],
+        "HF_rms_on_active_roi": 0.0053574344423848565,
+        "score_count": 3631,
+        "RGB_MAE": 0.0167029349435472,
+        "Y_MAE": 0.009345744191735393,
+        "q_MAE": 0.01520715696607445,
+        "Y_step_error_p95": 0.03641792997496477
+      },
+      "logG": {
+        "finite": true,
+        "peak": 1.2495760917663574,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.00014122314415228725,
+          1.937930487479013e-06,
+          0.002671888406172501
+        ],
+        "HF_rms_on_active_roi": 0.005355464315395453,
+        "score_count": 3631,
+        "RGB_MAE": 0.016738437389456122,
+        "Y_MAE": 0.009340257396517377,
+        "q_MAE": 0.01524170122473461,
+        "Y_step_error_p95": 0.03640801026897785
+      },
+      "logPair": {
+        "finite": true,
+        "peak": 1.2495760917663574,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.00029673455924993623,
+          9.067125728369197e-07,
+          0.0026715892318788176
+        ],
+        "HF_rms_on_active_roi": 0.005349511783226336,
+        "score_count": 3631,
+        "RGB_MAE": 0.01803214318026817,
+        "Y_MAE": 0.0100135342649874,
+        "q_MAE": 0.01672380730326011,
+        "Y_step_error_p95": 0.03679942906456356
+      }
+    },
+    "input_sha256": "c576b1b1049a8943f98bc14102b757b730fe34bad3b5ce48a086f1893ef03ce7",
+    "output_sha256": "7f268d66a5b93f8ad7d91821ec764e9bd08ef27db2d0fe3dd7ed8bc6627f7e00",
+    "score_mask_sha256": "ad659374cc3f8c321e8ac38db366f9cedcc62438e8897e7ed19cbb1da6724f6f"
+  },
+  "true_magenta": {
+    "metrics": {
+      "current": {
+        "finite": true,
+        "peak": 1.0662988424301147,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.0005676725077743377,
+          0.0006319697870875489,
+          0.0005866438901954591
+        ],
+        "HF_rms_on_active_roi": 0.006732421718557127,
+        "score_count": 4965,
+        "RGB_MAE": 0.09210284243577045,
+        "Y_MAE": 0.04266799702779746,
+        "q_MAE": 0.07802524940892856,
+        "Y_step_error_p95": 0.026647561000304743
+      },
+      "logG": {
+        "finite": true,
+        "peak": 1.0662988424301147,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.0005676725077743377,
+          0.0006319697870875489,
+          0.0005866438901954591
+        ],
+        "HF_rms_on_active_roi": 0.0067327630177167275,
+        "score_count": 4965,
+        "RGB_MAE": 0.09210824327285845,
+        "Y_MAE": 0.04266984212659018,
+        "q_MAE": 0.07803020885635195,
+        "Y_step_error_p95": 0.026647561000304743
+      },
+      "logPair": {
+        "finite": true,
+        "peak": 1.0478743314743042,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.0014061930007427282,
+          0.0029347639177258267,
+          0.0012753790769120814
+        ],
+        "HF_rms_on_active_roi": 0.007006859967436608,
+        "score_count": 4965,
+        "RGB_MAE": 0.12263383751719811,
+        "Y_MAE": 0.04361557194272539,
+        "q_MAE": 0.11573618399245236,
+        "Y_step_error_p95": 0.028651105929692222
+      }
+    },
+    "input_sha256": "b9b0d381771650d3411399fb5dadde4f3af942f58789fb54f57e0a12d85a8cac",
+    "output_sha256": "c552aeb4296b336f020f35f6a1bebd3dbc8a6ed193550cdd7bd4f0bded53f799",
+    "score_mask_sha256": "29134a7a56a16a79ab20379731c6192b6558b73b1f094782ae8c6d64b953c804"
+  },
+  "colour_boundary": {
+    "metrics": {
+      "current": {
+        "finite": true,
+        "peak": 1.1987160444259644,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.001535185062658717,
+          1.2646436370810373e-06,
+          0.0036121264625540183
+        ],
+        "HF_rms_on_active_roi": 0.004269517151678469,
+        "score_count": 5815,
+        "RGB_MAE": 0.0939241879691249,
+        "Y_MAE": 0.07035761430644011,
+        "q_MAE": 0.0666909510969872,
+        "Y_step_error_p95": 0.042724042771152895
+      },
+      "logG": {
+        "finite": true,
+        "peak": 1.1986422538757324,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.0015287005130136223,
+          1.2646436370810373e-06,
+          0.003582134540135344
+        ],
+        "HF_rms_on_active_roi": 0.004264907553398157,
+        "score_count": 5815,
+        "RGB_MAE": 0.09387668529850138,
+        "Y_MAE": 0.07038444785884615,
+        "q_MAE": 0.06664657177449568,
+        "Y_step_error_p95": 0.04270929515891504
+      },
+      "logPair": {
+        "finite": true,
+        "peak": 1.2262333631515503,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.0015773429529883011,
+          5.4225005981456904e-05,
+          0.003646524444907934
+        ],
+        "HF_rms_on_active_roi": 0.0044326753870918565,
+        "score_count": 5815,
+        "RGB_MAE": 0.09118618151630836,
+        "Y_MAE": 0.06890599419153516,
+        "q_MAE": 0.0637259647179658,
+        "Y_step_error_p95": 0.043962656907905864
+      }
+    },
+    "input_sha256": "1bccece49d188bcf2d201681e9497221777166053bd840e6ca945f2eb4e3282a",
+    "output_sha256": "479985a258014572e00ad5cc4ddbf9c2795ac268b8e492b964e66fe8dbca5a0c",
+    "score_mask_sha256": "a5033b4befc2fd2d93d9b99fb3d627795689a9c756c5a20b3012295c7526440e"
+  },
+  "no_op": {
+    "metrics": {
+      "current": {
+        "finite": true,
+        "peak": 0.20000001788139343,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "HF_rms_on_active_roi": null,
+        "score_count": 0,
+        "RGB_MAE": null,
+        "Y_MAE": null,
+        "q_MAE": null
+      },
+      "logG": {
+        "finite": true,
+        "peak": 0.20000001788139343,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "HF_rms_on_active_roi": null,
+        "score_count": 0,
+        "RGB_MAE": null,
+        "Y_MAE": null,
+        "q_MAE": null
+      },
+      "logPair": {
+        "finite": true,
+        "peak": 0.20000001788139343,
+        "core_changed": 0,
+        "weight_zero_changed": 0,
+        "CFA_valid_MAE": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "HF_rms_on_active_roi": null,
+        "score_count": 0,
+        "RGB_MAE": null,
+        "Y_MAE": null,
+        "q_MAE": null
+      }
+    },
+    "input_sha256": "2fea7e7df249fa0b17be04f755a1afe813592de5493cc8f1e493fe0ac91c34a8",
+    "output_sha256": "9277f57240f64937102538fcc036090fb189d665446d9afd2df424244903720e",
+    "score_mask_sha256": "1c0273095382988333e2f2b5ae487cea460737ed9be65cbad9c5de537f95bf75"
+  },
+  "limitations": "Fixed masks. Sun target is approved appearance, not scene radiance. Synthetic truth is scoring-only and excluded from input files. Real CFA residual and HF do not prove scene color. ROI+halo is not full-frame equivalence.",
+  "code_sha256": "834ed13e864381cc75027c474049665f2c9a6c6fbf07cbdb2b6bc0a70f492009"
+}

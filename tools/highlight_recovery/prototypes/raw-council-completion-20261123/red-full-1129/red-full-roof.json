@@ -1,0 +1,158 @@
+{
+  "source_sha256_before": "df8f0226b8abac6b02d9145f424c97a39d100d6210948bc7b1b275f9fb23e5e2",
+  "script_sha256": "ef382baaf4a59decacf9b6c72cc58c65aab994af9fd597e9ff9223e1d4a81402",
+  "prediction_scope": "fixed padded regions only; not a full-frame automatic predictor",
+  "evaluation_scope": "all active pixels through normal global downstream stages",
+  "lateral_ca": "disabled for both paths",
+  "regions": {
+    "roof": {
+      "fixed_padded_origin_yx": [
+        1788,
+        3708
+      ],
+      "fixed_padded_shape": [
+        372,
+        372
+      ],
+      "roi_pixels": 90000,
+      "raised_cfa": 0,
+      "isolated_cfa": 0,
+      "local_decode_vs_full_baseline_max": 0.2070368528366089,
+      "local_decode_vs_full_roi_max": 0.03795218467712402
+    }
+  },
+  "bridge": {
+    "phase_ok": true,
+    "full_baseline_bit_exact": false,
+    "full_baseline_max_abs": 0.087180495262146,
+    "method": "local decoded RGB delta, confined to fixed padded regions; no full-frame CFA injection"
+  },
+  "recovery_replay_vs_actual": {
+    "changed_pixels": 0,
+    "changed_components": 0,
+    "changed_outside_support": 0,
+    "negative_components_changed": 0,
+    "negative_zero_changed": 0,
+    "hdr_components_baseline": 9044267,
+    "hdr_components_candidate": 9044267,
+    "new_nonfinite": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+  },
+  "support": {
+    "raised_cfa": 0,
+    "taper_pixels": 0,
+    "combined_pixels": 0
+  },
+  "stages": {
+    "recovery": {
+      "changed_pixels": 0,
+      "changed_components": 0,
+      "changed_outside_support": 0,
+      "negative_components_changed": 0,
+      "negative_zero_changed": 0,
+      "hdr_components_baseline": 9044267,
+      "hdr_components_candidate": 9044267,
+      "new_nonfinite": 0,
+      "max_abs": 0.0,
+      "mean_abs": 0.0,
+      "regions": {
+        "roof": {
+          "pixels": 90000,
+          "rgb_mae": 0.0,
+          "colour_direction_mae": 0.0,
+          "luma_detail_change_mae": 0.0,
+          "yellow_baseline": 8920,
+          "yellow_candidate": 8920,
+          "seam_ring": {
+            "pixels": 0
+          }
+        }
+      }
+    },
+    "tone_microcontrast": {
+      "changed_pixels": 0,
+      "changed_components": 0,
+      "changed_outside_support": 0,
+      "negative_components_changed": 0,
+      "negative_zero_changed": 0,
+      "hdr_components_baseline": 0,
+      "hdr_components_candidate": 0,
+      "new_nonfinite": 0,
+      "max_abs": 0.0,
+      "mean_abs": 0.0,
+      "regions": {
+        "roof": {
+          "pixels": 90000,
+          "rgb_mae": 0.0,
+          "colour_direction_mae": 0.0,
+          "luma_detail_change_mae": 0.0,
+          "yellow_baseline": 8920,
+          "yellow_candidate": 8920,
+          "seam_ring": {
+            "pixels": 0
+          }
+        }
+      }
+    },
+    "axial": {
+      "changed_pixels": 0,
+      "changed_components": 0,
+      "changed_outside_support": 0,
+      "negative_components_changed": 0,
+      "negative_zero_changed": 0,
+      "hdr_components_baseline": 0,
+      "hdr_components_candidate": 0,
+      "new_nonfinite": 0,
+      "max_abs": 0.0,
+      "mean_abs": 0.0,
+      "regions": {
+        "roof": {
+          "pixels": 90000,
+          "rgb_mae": 0.0,
+          "colour_direction_mae": 0.0,
+          "luma_detail_change_mae": 0.0,
+          "yellow_baseline": 8471,
+          "yellow_candidate": 8471,
+          "seam_ring": {
+            "pixels": 0
+          }
+        }
+      }
+    },
+    "defringe": {
+      "changed_pixels": 0,
+      "changed_components": 0,
+      "changed_outside_support": 0,
+      "negative_components_changed": 0,
+      "negative_zero_changed": 0,
+      "hdr_components_baseline": 0,
+      "hdr_components_candidate": 0,
+      "new_nonfinite": 0,
+      "max_abs": 0.0,
+      "mean_abs": 0.0,
+      "regions": {
+        "roof": {
+          "pixels": 90000,
+          "rgb_mae": 0.0,
+          "colour_direction_mae": 0.0,
+          "luma_detail_change_mae": 0.0,
+          "yellow_baseline": 8325,
+          "yellow_candidate": 8325,
+          "seam_ring": {
+            "pixels": 0
+          }
+        }
+      },
+      "post_profile_whole_frame": {
+        "changed_pixels": 0,
+        "outside_support": 0,
+        "negative_baseline": 280,
+        "negative_candidate": 280,
+        "hdr_baseline": 5805307,
+        "hdr_candidate": 5805307
+      }
+    }
+  },
+  "source_sha256_after": "df8f0226b8abac6b02d9145f424c97a39d100d6210948bc7b1b275f9fb23e5e2"
+}

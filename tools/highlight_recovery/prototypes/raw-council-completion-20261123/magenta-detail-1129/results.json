@@ -1,0 +1,1032 @@
+{
+  "code_sha256": "8ef49cae6b8cae7c6b19d94fbfc499a672f3c87f2796272d70472dc457ebfc48",
+  "anchor_sha256": "f953863f790e740d6c522e86273d1595d1ba2ff17176bb50930563580048d832",
+  "real": {
+    "native": {
+      "score_count": 12209,
+      "results": {
+        "clip": {
+          "raw": {
+            "0": {
+              "eligible": 335,
+              "mae_dn": null
+            },
+            "1": {
+              "eligible": 1737,
+              "mae_dn": null
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.0,
+            "colour_direction": 0.0,
+            "detail_y_mae": 0.0,
+            "detail_y_rms": 0.018352732896260902,
+            "valid_cfa_mae": [
+              4.0729840833364506e-08,
+              1.1672128819029126e-09,
+              3.840989393211203e-08
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 2663,
+            "y_p95": 0.0,
+            "colour_p95": 0.0
+          }
+        },
+        "fitted": {
+          "raw": {
+            "0": {
+              "eligible": 335,
+              "mae_dn": null
+            },
+            "1": {
+              "eligible": 1737,
+              "mae_dn": null
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.008732318878173828,
+            "colour_direction": 0.01358316764484462,
+            "detail_y_mae": 0.0049791603780727466,
+            "detail_y_rms": 0.02019737255992619,
+            "valid_cfa_mae": [
+              0.009914692491292953,
+              0.0011597061529755592,
+              0.003023976692929864
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 2663,
+            "y_p95": 0.006204868038007557,
+            "colour_p95": 0.01369864143095585
+          }
+        },
+        "zero": {
+          "raw": {
+            "0": {
+              "eligible": 335,
+              "mae_dn": null
+            },
+            "1": {
+              "eligible": 1737,
+              "mae_dn": null
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.007774118799716234,
+            "colour_direction": 0.012237842110833102,
+            "detail_y_mae": 0.004416910540343243,
+            "detail_y_rms": 0.01973842623573912,
+            "valid_cfa_mae": [
+              0.008647139184176922,
+              0.0009454070823267102,
+              0.0028262813575565815
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 2663,
+            "y_p95": 0.00560753522808488,
+            "colour_p95": 0.012578139656250022
+          }
+        },
+        "green_only": {
+          "raw": {
+            "0": {
+              "eligible": 335,
+              "mae_dn": null
+            },
+            "1": {
+              "eligible": 1737,
+              "mae_dn": null
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.008378765545785427,
+            "colour_direction": 0.013400560962007946,
+            "detail_y_mae": 0.00494750828109793,
+            "detail_y_rms": 0.020128551689468848,
+            "valid_cfa_mae": [
+              0.008587650023400784,
+              0.0011316135060042143,
+              0.0030211303383111954
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 2663,
+            "y_p95": 0.005862130205902882,
+            "colour_p95": 0.012595669274486673
+          }
+        }
+      },
+      "slopes_support": {
+        "0": {
+          "anchors_before": 10010,
+          "anchors_after": 10010,
+          "supported": 369,
+          "slope": 0.45015977814882707
+        },
+        "1": {
+          "anchors_before": 28337,
+          "anchors_after": 28337,
+          "supported": 1881,
+          "slope": 0.6234072757825272
+        }
+      },
+      "baseline_rgb_dn_bit_equal": true,
+      "identical_eligibility": true,
+      "fixed_rgb_changed_count": 1884,
+      "fixed_rgb_active_count": 6166,
+      "native_reference_is_baseline_diagnostic": true
+    },
+    "0.9": {
+      "score_count": 4887,
+      "results": {
+        "clip": {
+          "raw": {
+            "0": {
+              "eligible": 360,
+              "mae_dn": 1441.322265625
+            },
+            "1": {
+              "eligible": 809,
+              "mae_dn": 1281.38818359375
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.17863646149635315,
+            "colour_direction": 0.2341278534253179,
+            "detail_y_mae": 0.02100241784072401,
+            "detail_y_rms": 0.020018933618966013,
+            "valid_cfa_mae": [
+              1.8384548994276884e-08,
+              2.450848968216235e-10,
+              1.790954229363706e-08
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1473,
+            "y_p95": 0.054250818931872634,
+            "colour_p95": 0.10675961964250863
+          }
+        },
+        "fitted": {
+          "raw": {
+            "0": {
+              "eligible": 360,
+              "mae_dn": 1069.045166015625
+            },
+            "1": {
+              "eligible": 809,
+              "mae_dn": 866.0401000976562
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.1696910709142685,
+            "colour_direction": 0.21977839889400413,
+            "detail_y_mae": 0.02112096210131273,
+            "detail_y_rms": 0.021283793881908267,
+            "valid_cfa_mae": [
+              0.005476135760545731,
+              0.002095631090924144,
+              0.0025215446949005127
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1473,
+            "y_p95": 0.053843918050883684,
+            "colour_p95": 0.10413844704822797
+          }
+        },
+        "zero": {
+          "raw": {
+            "0": {
+              "eligible": 360,
+              "mae_dn": 1066.4979248046875
+            },
+            "1": {
+              "eligible": 809,
+              "mae_dn": 947.675048828125
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.17067170143127441,
+            "colour_direction": 0.2210691886100809,
+            "detail_y_mae": 0.021056747286314126,
+            "detail_y_rms": 0.020764576669437377,
+            "valid_cfa_mae": [
+              0.004898973740637302,
+              0.0015514565166085958,
+              0.002273896709084511
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1473,
+            "y_p95": 0.05391448661553482,
+            "colour_p95": 0.10454500422782866
+          }
+        },
+        "green_only": {
+          "raw": {
+            "0": {
+              "eligible": 360,
+              "mae_dn": 1066.4979248046875
+            },
+            "1": {
+              "eligible": 809,
+              "mae_dn": 866.0401000976562
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.17022620141506195,
+            "colour_direction": 0.2206544699249372,
+            "detail_y_mae": 0.021047241295238096,
+            "detail_y_rms": 0.0210976433902825,
+            "valid_cfa_mae": [
+              0.004849137272685766,
+              0.002063056454062462,
+              0.002506799064576626
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1473,
+            "y_p95": 0.053928855350872405,
+            "colour_p95": 0.10380905304984028
+          }
+        }
+      },
+      "slopes_support": {
+        "0": {
+          "anchors_before": 8369,
+          "anchors_after": 8369,
+          "supported": 533,
+          "slope": 0.3989965248799371
+        },
+        "1": {
+          "anchors_before": 21770,
+          "anchors_after": 21770,
+          "supported": 1499,
+          "slope": 0.586546754498287
+        }
+      },
+      "baseline_rgb_dn_bit_equal": true,
+      "identical_eligibility": true,
+      "fixed_rgb_changed_count": 1738,
+      "fixed_rgb_active_count": 5967,
+      "native_reference_is_baseline_diagnostic": false
+    },
+    "0.97": {
+      "score_count": 2669,
+      "results": {
+        "clip": {
+          "raw": {
+            "0": {
+              "eligible": 204,
+              "mae_dn": 1087.8333740234375
+            },
+            "1": {
+              "eligible": 296,
+              "mae_dn": 1352.75
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.08024372905492783,
+            "colour_direction": 0.1141319787864227,
+            "detail_y_mae": 0.01443238661498567,
+            "detail_y_rms": 0.02428995255745919,
+            "valid_cfa_mae": [
+              3.470650256076624e-08,
+              4.730527636276349e-10,
+              2.2704133684214867e-08
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 999,
+            "y_p95": 0.030261053763542278,
+            "colour_p95": 0.07446126477960818
+          }
+        },
+        "fitted": {
+          "raw": {
+            "0": {
+              "eligible": 204,
+              "mae_dn": 677.3021850585938
+            },
+            "1": {
+              "eligible": 296,
+              "mae_dn": 634.5491333007812
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.07064630091190338,
+            "colour_direction": 0.09849157594928953,
+            "detail_y_mae": 0.011064458500284893,
+            "detail_y_rms": 0.02300825547549479,
+            "valid_cfa_mae": [
+              0.006081093568354845,
+              0.0011407512938603759,
+              0.0014441005187109113
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 999,
+            "y_p95": 0.028648386079891043,
+            "colour_p95": 0.07433748872269154
+          }
+        },
+        "zero": {
+          "raw": {
+            "0": {
+              "eligible": 204,
+              "mae_dn": 684.1793823242188
+            },
+            "1": {
+              "eligible": 296,
+              "mae_dn": 827.4220581054688
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.07208599150180817,
+            "colour_direction": 0.10107709167689292,
+            "detail_y_mae": 0.011891655766999765,
+            "detail_y_rms": 0.022743366403455204,
+            "valid_cfa_mae": [
+              0.0047289105132222176,
+              0.0009001003345474601,
+              0.0012970749521628022
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 999,
+            "y_p95": 0.02860971106939466,
+            "colour_p95": 0.07429085331384246
+          }
+        },
+        "green_only": {
+          "raw": {
+            "0": {
+              "eligible": 204,
+              "mae_dn": 684.1793823242188
+            },
+            "1": {
+              "eligible": 296,
+              "mae_dn": 634.5491333007812
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.07133075594902039,
+            "colour_direction": 0.09881657841132468,
+            "detail_y_mae": 0.011111517941527264,
+            "detail_y_rms": 0.022855740235942064,
+            "valid_cfa_mae": [
+              0.004894638899713755,
+              0.0011314479634165764,
+              0.001445344416424632
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 999,
+            "y_p95": 0.028540760146218834,
+            "colour_p95": 0.07381156371166209
+          }
+        }
+      },
+      "slopes_support": {
+        "0": {
+          "anchors_before": 9035,
+          "anchors_after": 9035,
+          "supported": 451,
+          "slope": 0.4627365690240124
+        },
+        "1": {
+          "anchors_before": 24228,
+          "anchors_after": 24228,
+          "supported": 1770,
+          "slope": 0.6172579715513243
+        }
+      },
+      "baseline_rgb_dn_bit_equal": true,
+      "identical_eligibility": true,
+      "fixed_rgb_changed_count": 1925,
+      "fixed_rgb_active_count": 6148,
+      "native_reference_is_baseline_diagnostic": false
+    }
+  },
+  "held": {
+    "description": "fixed 6px checkerboard; observed near-white R/G; removed before every spatial field and fit; B remains observed",
+    "truth_used_only_for_target_selection_and_scoring": true,
+    "held_placeholder_dn": 0,
+    "floor_and_taper_omitted": true,
+    "folds": [
+      {
+        "0": {
+          "held_count": 386,
+          "eligible_count": 377,
+          "slope": 0.45615839469150493,
+          "fitted_mae_dn": 419.4619445800781,
+          "zero_mae_dn": 380.9378356933594,
+          "paired_fitted_minus_zero_mae_dn": 38.524085998535156
+        },
+        "1": {
+          "held_count": 1683,
+          "eligible_count": 1678,
+          "slope": 0.618910228142869,
+          "fitted_mae_dn": 313.385498046875,
+          "zero_mae_dn": 344.4922790527344,
+          "paired_fitted_minus_zero_mae_dn": -31.1068115234375
+        }
+      },
+      {
+        "0": {
+          "held_count": 382,
+          "eligible_count": 376,
+          "slope": 0.4583166359079451,
+          "fitted_mae_dn": 538.28125,
+          "zero_mae_dn": 490.0266418457031,
+          "paired_fitted_minus_zero_mae_dn": 48.25457000732422
+        },
+        "1": {
+          "held_count": 1712,
+          "eligible_count": 1711,
+          "slope": 0.6173939600462666,
+          "fitted_mae_dn": 321.0985412597656,
+          "zero_mae_dn": 351.7334289550781,
+          "paired_fitted_minus_zero_mae_dn": -30.634929656982422
+        }
+      }
+    ]
+  },
+  "synthetic": {
+    "bayer_shared": {
+      "score_count": 4535,
+      "results": {
+        "clip": {
+          "raw": {
+            "0": {
+              "eligible": 205,
+              "mae_dn": 1325.8236083984375
+            },
+            "1": {
+              "eligible": 561,
+              "mae_dn": 1088.983154296875
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.239778533577919,
+            "colour_direction": 0.1706150728442954,
+            "detail_y_mae": 0.017472624955303558,
+            "detail_y_rms": 0.018212320239402564,
+            "valid_cfa_mae": [
+              7.10146767501918e-08,
+              4.397388315794379e-08,
+              6.237815575065338e-08
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1973,
+            "y_p95": 0.04936926161766047,
+            "colour_p95": 0.03861984974204875
+          }
+        },
+        "fitted": {
+          "raw": {
+            "0": {
+              "eligible": 205,
+              "mae_dn": 1005.7322998046875
+            },
+            "1": {
+              "eligible": 561,
+              "mae_dn": 620.7015380859375
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.23622730374336243,
+            "colour_direction": 0.1700379924458676,
+            "detail_y_mae": 0.016706350975812835,
+            "detail_y_rms": 0.019024901793195582,
+            "valid_cfa_mae": [
+              0.0030848833492823587,
+              0.0006936754428499468,
+              0.0006777836063693798
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1973,
+            "y_p95": 0.04945319745540619,
+            "colour_p95": 0.03923923656434287
+          }
+        },
+        "zero": {
+          "raw": {
+            "0": {
+              "eligible": 205,
+              "mae_dn": 1046.50048828125
+            },
+            "1": {
+              "eligible": 561,
+              "mae_dn": 720.1173095703125
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.23684343695640564,
+            "colour_direction": 0.1701136230544216,
+            "detail_y_mae": 0.017179292409730477,
+            "detail_y_rms": 0.018654639052403107,
+            "valid_cfa_mae": [
+              0.0025467870916638666,
+              0.0005560226954859816,
+              0.0006719854181212639
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1973,
+            "y_p95": 0.049434781389236425,
+            "colour_p95": 0.039342097629500764
+          }
+        },
+        "green_only": {
+          "raw": {
+            "0": {
+              "eligible": 205,
+              "mae_dn": 1046.50048828125
+            },
+            "1": {
+              "eligible": 561,
+              "mae_dn": 620.7015380859375
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.23641735315322876,
+            "colour_direction": 0.17024262134046905,
+            "detail_y_mae": 0.01674336584482232,
+            "detail_y_rms": 0.01891884407663406,
+            "valid_cfa_mae": [
+              0.0025467777252196878,
+              0.0006815365735920633,
+              0.0006741193333113216
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1973,
+            "y_p95": 0.049461331791877734,
+            "colour_p95": 0.03935082454496279
+          }
+        }
+      },
+      "slopes_support": {
+        "0": {
+          "anchors_before": 6093,
+          "anchors_after": 6093,
+          "supported": 290,
+          "slope": 1.0
+        },
+        "1": {
+          "anchors_before": 13734,
+          "anchors_after": 13734,
+          "supported": 792,
+          "slope": 0.9974076945240625
+        }
+      },
+      "baseline_rgb_dn_bit_equal": true,
+      "identical_eligibility": true,
+      "fixed_rgb_changed_count": 969,
+      "fixed_rgb_active_count": 4336,
+      "native_reference_is_baseline_diagnostic": false
+    },
+    "bayer_blue_only": {
+      "score_count": 4443,
+      "results": {
+        "clip": {
+          "raw": {
+            "0": {
+              "eligible": 198,
+              "mae_dn": 1325.6756591796875
+            },
+            "1": {
+              "eligible": 548,
+              "mae_dn": 1014.53466796875
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.2462712526321411,
+            "colour_direction": 0.17123707361697885,
+            "detail_y_mae": 0.004729575273595053,
+            "detail_y_rms": 0.008858441481351271,
+            "valid_cfa_mae": [
+              7.988945126224586e-08,
+              4.5849726750300483e-08,
+              5.892427025280046e-08
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1976,
+            "y_p95": 0.023668485128879514,
+            "colour_p95": 0.02753756826105209
+          }
+        },
+        "fitted": {
+          "raw": {
+            "0": {
+              "eligible": 198,
+              "mae_dn": 912.8649291992188
+            },
+            "1": {
+              "eligible": 548,
+              "mae_dn": 777.2146606445312
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.2433989942073822,
+            "colour_direction": 0.16970525408383744,
+            "detail_y_mae": 0.005144046248958222,
+            "detail_y_rms": 0.009346513488661048,
+            "valid_cfa_mae": [
+              0.004666489843399246,
+              0.00030579159402439735,
+              0.0011844152678503134
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1976,
+            "y_p95": 0.024492088711261756,
+            "colour_p95": 0.02893643174000664
+          }
+        },
+        "zero": {
+          "raw": {
+            "0": {
+              "eligible": 198,
+              "mae_dn": 912.779541015625
+            },
+            "1": {
+              "eligible": 548,
+              "mae_dn": 777.3305053710938
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.24339967966079712,
+            "colour_direction": 0.16970708372167492,
+            "detail_y_mae": 0.0051434901010658325,
+            "detail_y_rms": 0.00934479957035598,
+            "valid_cfa_mae": [
+              0.0046663350635958774,
+              0.0003053413497077094,
+              0.0011843211014554594
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1976,
+            "y_p95": 0.024491834998130808,
+            "colour_p95": 0.028936097933070115
+          }
+        },
+        "green_only": {
+          "raw": {
+            "0": {
+              "eligible": 198,
+              "mae_dn": 912.779541015625
+            },
+            "1": {
+              "eligible": 548,
+              "mae_dn": 777.2146606445312
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.24339894950389862,
+            "colour_direction": 0.16970522349685246,
+            "detail_y_mae": 0.005144031204551399,
+            "detail_y_rms": 0.00934636704731029,
+            "valid_cfa_mae": [
+              0.0046663350635958774,
+              0.0003057312761616503,
+              0.0011843946969010983
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1976,
+            "y_p95": 0.024491832846403133,
+            "colour_p95": 0.02893607062293349
+          }
+        }
+      },
+      "slopes_support": {
+        "0": {
+          "anchors_before": 6099,
+          "anchors_after": 6099,
+          "supported": 278,
+          "slope": 0.0004897831506871555
+        },
+        "1": {
+          "anchors_before": 13737,
+          "anchors_after": 13737,
+          "supported": 769,
+          "slope": 0.001819688822069606
+        }
+      },
+      "baseline_rgb_dn_bit_equal": true,
+      "identical_eligibility": true,
+      "fixed_rgb_changed_count": 926,
+      "fixed_rgb_active_count": 4241,
+      "native_reference_is_baseline_diagnostic": false
+    },
+    "xtrans_shared": {
+      "score_count": 4470,
+      "results": {
+        "clip": {
+          "raw": {
+            "0": {
+              "eligible": 159,
+              "mae_dn": 1372.937744140625
+            },
+            "1": {
+              "eligible": 661,
+              "mae_dn": 1145.2958984375
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.24543695151805878,
+            "colour_direction": 0.17328427580684844,
+            "detail_y_mae": 0.017404594973190118,
+            "detail_y_rms": 0.018335689576964676,
+            "valid_cfa_mae": [
+              6.258487701315087e-08,
+              5.037012234540052e-10,
+              4.7219091619308755e-08
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1739,
+            "y_p95": 0.04745760051727287,
+            "colour_p95": 0.03523280139436935
+          }
+        },
+        "fitted": {
+          "raw": {
+            "0": {
+              "eligible": 159,
+              "mae_dn": 1073.6064453125
+            },
+            "1": {
+              "eligible": 661,
+              "mae_dn": 653.6611328125
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.24115221202373505,
+            "colour_direction": 0.17293777953397493,
+            "detail_y_mae": 0.016546383182688494,
+            "detail_y_rms": 0.019314775683586003,
+            "valid_cfa_mae": [
+              0.0036721508611332154,
+              0.0010682921594297383,
+              0.002434306188521759
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1739,
+            "y_p95": 0.04687337378740307,
+            "colour_p95": 0.036085979704527704
+          }
+        },
+        "zero": {
+          "raw": {
+            "0": {
+              "eligible": 159,
+              "mae_dn": 1142.9864501953125
+            },
+            "1": {
+              "eligible": 661,
+              "mae_dn": 742.25830078125
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.24175402522087097,
+            "colour_direction": 0.17289522564211257,
+            "detail_y_mae": 0.01704717158422968,
+            "detail_y_rms": 0.018910673066240277,
+            "valid_cfa_mae": [
+              0.0031693314964120907,
+              0.0008474864170584881,
+              0.002366287558275216
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1739,
+            "y_p95": 0.04691252928495404,
+            "colour_p95": 0.03611287273823047
+          }
+        },
+        "green_only": {
+          "raw": {
+            "0": {
+              "eligible": 159,
+              "mae_dn": 1142.9864501953125
+            },
+            "1": {
+              "eligible": 661,
+              "mae_dn": 653.6611328125
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.24128374457359314,
+            "colour_direction": 0.17305430507422676,
+            "detail_y_mae": 0.01658092473439219,
+            "detail_y_rms": 0.019202979691106674,
+            "valid_cfa_mae": [
+              0.0031710871241309294,
+              0.001011547068474998,
+              0.002412883675178047
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1739,
+            "y_p95": 0.04687337378740307,
+            "colour_p95": 0.03628242760312977
+          }
+        }
+      },
+      "slopes_support": {
+        "0": {
+          "anchors_before": 5423,
+          "anchors_after": 5423,
+          "supported": 227,
+          "slope": 1.0
+        },
+        "1": {
+          "anchors_before": 15275,
+          "anchors_after": 15275,
+          "supported": 933,
+          "slope": 0.9948040477390373
+        }
+      },
+      "baseline_rgb_dn_bit_equal": true,
+      "identical_eligibility": true,
+      "fixed_rgb_changed_count": 1066,
+      "fixed_rgb_active_count": 4282,
+      "native_reference_is_baseline_diagnostic": false
+    },
+    "xtrans_blue_only": {
+      "score_count": 4439,
+      "results": {
+        "clip": {
+          "raw": {
+            "0": {
+              "eligible": 143,
+              "mae_dn": 1081.2745361328125
+            },
+            "1": {
+              "eligible": 623,
+              "mae_dn": 1024.1910400390625
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.2490149736404419,
+            "colour_direction": 0.17053958236682995,
+            "detail_y_mae": 0.0060424737957318194,
+            "detail_y_rms": 0.01137074784882317,
+            "valid_cfa_mae": [
+              5.563100182535343e-08,
+              0.0,
+              4.668071845877651e-08
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1678,
+            "y_p95": 0.022828821312189093,
+            "colour_p95": 0.030078051729104542
+          }
+        },
+        "fitted": {
+          "raw": {
+            "0": {
+              "eligible": 143,
+              "mae_dn": 701.4544067382812
+            },
+            "1": {
+              "eligible": 623,
+              "mae_dn": 784.9010009765625
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.24598026275634766,
+            "colour_direction": 0.16958835027383526,
+            "detail_y_mae": 0.0062787801543853295,
+            "detail_y_rms": 0.011734616293310787,
+            "valid_cfa_mae": [
+              0.0006208036885117389,
+              0.00019948030340260472,
+              0.003514376110133263
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1678,
+            "y_p95": 0.02332435892939567,
+            "colour_p95": 0.03133829556283635
+          }
+        },
+        "zero": {
+          "raw": {
+            "0": {
+              "eligible": 143,
+              "mae_dn": 701.269775390625
+            },
+            "1": {
+              "eligible": 623,
+              "mae_dn": 784.9789428710938
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.24598023295402527,
+            "colour_direction": 0.16958510178193026,
+            "detail_y_mae": 0.006277746135075833,
+            "detail_y_rms": 0.011733980267418223,
+            "valid_cfa_mae": [
+              0.0006204243862268046,
+              0.0001997101580959627,
+              0.0035254270125930818
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1678,
+            "y_p95": 0.023322632256746287,
+            "colour_p95": 0.03133829556283635
+          }
+        },
+        "green_only": {
+          "raw": {
+            "0": {
+              "eligible": 143,
+              "mae_dn": 701.269775390625
+            },
+            "1": {
+              "eligible": 623,
+              "mae_dn": 784.9010009765625
+            }
+          },
+          "rgb": {
+            "rgb_mae": 0.24598033726215363,
+            "colour_direction": 0.1695884918386854,
+            "detail_y_mae": 0.006278732798683219,
+            "detail_y_rms": 0.011734332452594677,
+            "valid_cfa_mae": [
+              0.0006204243862268046,
+              0.0001993380572604037,
+              0.0035142787582767778
+            ],
+            "white_direction_count": 0
+          },
+          "fixed_boundary": {
+            "count": 1678,
+            "y_p95": 0.023322632256746287,
+            "colour_p95": 0.03133829556283635
+          }
+        }
+      },
+      "slopes_support": {
+        "0": {
+          "anchors_before": 5417,
+          "anchors_after": 5417,
+          "supported": 203,
+          "slope": 0.0016086913945652299
+        },
+        "1": {
+          "anchors_before": 15259,
+          "anchors_after": 15259,
+          "supported": 875,
+          "slope": 0.001637608074730585
+        }
+      },
+      "baseline_rgb_dn_bit_equal": true,
+      "identical_eligibility": true,
+      "fixed_rgb_changed_count": 920,
+      "fixed_rgb_active_count": 3711,
+      "native_reference_is_baseline_diagnostic": false
+    }
+  }
+}

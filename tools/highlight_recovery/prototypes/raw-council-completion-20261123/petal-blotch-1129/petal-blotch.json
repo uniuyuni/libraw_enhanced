@@ -1,0 +1,107 @@
+{
+  "alignment": {
+    "inliers": 9,
+    "mean_pixel_error": 0.38775113448682835,
+    "transform": [
+      [
+        0.9964557523234385,
+        0.00034476799641856306,
+        0.7386539705313395
+      ],
+      [
+        -0.00034476799641856306,
+        0.9964557523234385,
+        0.18366960585283762
+      ]
+    ]
+  },
+  "gain": 0.3470822584250373,
+  "anchor_count": 59203,
+  "fixed_score_count": 11182,
+  "high_score_count": 7366,
+  "interior_score_count": 2060,
+  "colour_constraint": {
+    "original_floor_count": 445,
+    "support_pixels": 4274,
+    "taper": {
+      "floor_count": 383,
+      "floor_max_shortfall": 0.0,
+      "eligible_colour_positive": true,
+      "outside_support_bit_equal": true,
+      "taper_min": 0.25925925925925924
+    },
+    "smooth": {
+      "floor_count": 386,
+      "floor_max_shortfall": 0.0,
+      "eligible_colour_positive": true,
+      "outside_support_bit_equal": true,
+      "taper_min": 1.0
+    },
+    "both": {
+      "floor_count": 347,
+      "floor_max_shortfall": 0.0,
+      "eligible_colour_positive": true,
+      "outside_support_bit_equal": true,
+      "taper_min": 0.25925925925925924
+    }
+  },
+  "metrics": {
+    "fusion": {
+      "colour_mae": 0.10902887008857907,
+      "colour_interior_mae": 0.17134356835917616,
+      "high_colour_mae": 0.0068671622380298315,
+      "high_luma_mae": 0.011370318144682163,
+      "fixed_boundary": {
+        "pairs": 384,
+        "reference_jump_mae_p95": 0.37087684565422696,
+        "colour_jump_p95": 0.2025743058634858
+      }
+    },
+    "colour_only": {
+      "colour_mae": 0.03992101097246143,
+      "colour_interior_mae": 0.016596908961768783,
+      "high_colour_mae": 0.0039035090569874125,
+      "high_luma_mae": 0.011391909087546327,
+      "fixed_boundary": {
+        "pairs": 384,
+        "reference_jump_mae_p95": 0.650950379664368,
+        "colour_jump_p95": 0.661578323626224
+      }
+    },
+    "taper": {
+      "colour_mae": 0.049938960776775836,
+      "colour_interior_mae": 0.016596908961768787,
+      "high_colour_mae": 0.0039304578757056305,
+      "high_luma_mae": 0.011391771895445737,
+      "fixed_boundary": {
+        "pairs": 384,
+        "reference_jump_mae_p95": 0.3077140247591325,
+        "colour_jump_p95": 0.2090079405448075
+      }
+    },
+    "smooth": {
+      "colour_mae": 0.054658179747924314,
+      "colour_interior_mae": 0.05511462510480161,
+      "high_colour_mae": 0.006530225408187315,
+      "high_luma_mae": 0.011383835053791501,
+      "fixed_boundary": {
+        "pairs": 384,
+        "reference_jump_mae_p95": 0.5137239032981247,
+        "colour_jump_p95": 0.5180330976504467
+      }
+    },
+    "both": {
+      "colour_mae": 0.06350795090360808,
+      "colour_interior_mae": 0.05511462510480161,
+      "high_colour_mae": 0.006586473080680102,
+      "high_luma_mae": 0.011382850818539332,
+      "fixed_boundary": {
+        "pairs": 384,
+        "reference_jump_mae_p95": 0.32070937243541725,
+        "colour_jump_p95": 0.21709517523019134
+      }
+    }
+  },
+  "note": "Fixed internal automatic RAW recovery prototype (0-1.png), used as an appearance reference. 3px taper and sigma3 colour-delta smooth on unchanged support.",
+  "script_sha256": "3d525f3f68f19658a98e6f3127c49e64770795551fccdae3f2d72fa3c6a7e252"
+}

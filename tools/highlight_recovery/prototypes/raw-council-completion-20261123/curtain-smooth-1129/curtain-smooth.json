@@ -1,0 +1,995 @@
+{
+  "script_sha256": "3fbb1f9c4ca92e700322e27a7a9d076540132977a2b08cd324e73d4f75b292f9",
+  "source_sha256_before": "c08af4187d11b1547f8013d0e99617f1856a13f3d7f4058c94395e85bd659e93",
+  "reference_note": "mode0 is not unclipped truth; mode3 is provisional curtain benchmark",
+  "prediction_scope": "mode3/mode0 log luminance ratio; sigma3 normalized Gaussian on all positive finite samples in 52px padded crop",
+  "support_note": "taxicab distance less than 8 from classified saturated sites inside fixed rectangular box",
+  "box_yx": [
+    2765,
+    6188,
+    3523,
+    6258
+  ],
+  "seed_count": 18279,
+  "support_count": 38302,
+  "stages": {
+    "recovery": {
+      "box": {
+        "legacy_vs_mode0": {
+          "pixels": 53060,
+          "purple_mode0": 28528,
+          "purple_mode3": 3466,
+          "luminance_highpass_rms_mode0": 0.04026624898653411,
+          "luminance_highpass_rms_mode3": 0.0556823363403866,
+          "luminance_highpass_difference_mae": 0.023800130821377677,
+          "luminance_highpass_correlation": 0.6553142891243408,
+          "camera_rgb_difference_mae": 0.12491720169782639,
+          "camera_rgb_difference_max": 0.8776379823684692,
+          "changed_pixels": 36382
+        },
+        "candidate_vs_mode0": {
+          "pixels": 53060,
+          "purple_mode0": 28528,
+          "purple_mode3": 3466,
+          "luminance_highpass_rms_mode0": 0.04026624898653411,
+          "luminance_highpass_rms_mode3": 0.05299190893913284,
+          "luminance_highpass_difference_mae": 0.013864949549213757,
+          "luminance_highpass_correlation": 0.887018151672762,
+          "camera_rgb_difference_mae": 0.13439074158668518,
+          "camera_rgb_difference_max": 0.9247915744781494,
+          "changed_pixels": 37962
+        },
+        "candidate_vs_legacy": {
+          "pixels": 53060,
+          "purple_mode0": 3466,
+          "purple_mode3": 3466,
+          "luminance_highpass_rms_mode0": 0.0556823363403866,
+          "luminance_highpass_rms_mode3": 0.05299190893913284,
+          "luminance_highpass_difference_mae": 0.017095144136595696,
+          "luminance_highpass_correlation": 0.8220010494748037,
+          "camera_rgb_difference_mae": 0.042849812656641006,
+          "camera_rgb_difference_max": 0.4795011281967163,
+          "changed_pixels": 33516
+        }
+      },
+      "near_saturated": {
+        "legacy_vs_mode0": {
+          "pixels": 29137,
+          "purple_mode0": 25298,
+          "purple_mode3": 323,
+          "luminance_highpass_rms_mode0": 0.04314416027618516,
+          "luminance_highpass_rms_mode3": 0.06211935320923919,
+          "luminance_highpass_difference_mae": 0.03608010929878615,
+          "luminance_highpass_correlation": 0.5169336756489415,
+          "camera_rgb_difference_mae": 0.22448068857192993,
+          "camera_rgb_difference_max": 0.8776379823684692,
+          "changed_pixels": 28811
+        },
+        "candidate_vs_mode0": {
+          "pixels": 29137,
+          "purple_mode0": 25298,
+          "purple_mode3": 323,
+          "luminance_highpass_rms_mode0": 0.04314416027618516,
+          "luminance_highpass_rms_mode3": 0.05828743382997136,
+          "luminance_highpass_difference_mae": 0.018914175266680003,
+          "luminance_highpass_correlation": 0.8650875103128832,
+          "camera_rgb_difference_mae": 0.24121199548244476,
+          "camera_rgb_difference_max": 0.9247915744781494,
+          "changed_pixels": 29001
+        },
+        "candidate_vs_legacy": {
+          "pixels": 29137,
+          "purple_mode0": 323,
+          "purple_mode3": 323,
+          "luminance_highpass_rms_mode0": 0.06211935320923919,
+          "luminance_highpass_rms_mode3": 0.05828743382997136,
+          "luminance_highpass_difference_mae": 0.02938124970731053,
+          "luminance_highpass_correlation": 0.7310869796118535,
+          "camera_rgb_difference_mae": 0.07627371698617935,
+          "camera_rgb_difference_max": 0.4795011281967163,
+          "changed_pixels": 28340
+        }
+      },
+      "available": {
+        "legacy_vs_mode0": {
+          "pixels": 23923,
+          "purple_mode0": 3230,
+          "purple_mode3": 3143,
+          "luminance_highpass_rms_mode0": 0.036455518362806014,
+          "luminance_highpass_rms_mode3": 0.04665792600393521,
+          "luminance_highpass_difference_mae": 0.008843740197448798,
+          "luminance_highpass_correlation": 0.885987855643798,
+          "camera_rgb_difference_mae": 0.0036539200227707624,
+          "camera_rgb_difference_max": 0.26503482460975647,
+          "changed_pixels": 7571
+        },
+        "candidate_vs_mode0": {
+          "pixels": 23923,
+          "purple_mode0": 3230,
+          "purple_mode3": 3143,
+          "luminance_highpass_rms_mode0": 0.036455518362806014,
+          "luminance_highpass_rms_mode3": 0.04572117885548207,
+          "luminance_highpass_difference_mae": 0.007715248854074603,
+          "luminance_highpass_correlation": 0.9153717296169535,
+          "camera_rgb_difference_mae": 0.0042878701351583,
+          "camera_rgb_difference_max": 0.22148233652114868,
+          "changed_pixels": 8961
+        },
+        "candidate_vs_legacy": {
+          "pixels": 23923,
+          "purple_mode0": 3143,
+          "purple_mode3": 3143,
+          "luminance_highpass_rms_mode0": 0.04665792600393521,
+          "luminance_highpass_rms_mode3": 0.04572117885548207,
+          "luminance_highpass_difference_mae": 0.002131291023946029,
+          "luminance_highpass_correlation": 0.9896716047038374,
+          "camera_rgb_difference_mae": 0.0021411890629678965,
+          "camera_rgb_difference_max": 0.16923993825912476,
+          "changed_pixels": 5176
+        }
+      },
+      "support": {
+        "legacy_vs_mode0": {
+          "pixels": 38302,
+          "purple_mode0": 28375,
+          "purple_mode3": 2289,
+          "luminance_highpass_rms_mode0": 0.04716855112378499,
+          "luminance_highpass_rms_mode3": 0.0667578779207151,
+          "luminance_highpass_difference_mae": 0.03290327341614977,
+          "luminance_highpass_correlation": 0.6577471380803278,
+          "camera_rgb_difference_mae": 0.18023107945919037,
+          "camera_rgb_difference_max": 0.8776379823684692,
+          "changed_pixels": 34377
+        },
+        "candidate_vs_mode0": {
+          "pixels": 38302,
+          "purple_mode0": 28375,
+          "purple_mode3": 2289,
+          "luminance_highpass_rms_mode0": 0.04716855112378499,
+          "luminance_highpass_rms_mode3": 0.06377037293648877,
+          "luminance_highpass_difference_mae": 0.0188084707506238,
+          "luminance_highpass_correlation": 0.8927346135932693,
+          "camera_rgb_difference_mae": 0.19345346093177795,
+          "camera_rgb_difference_max": 0.9247915744781494,
+          "changed_pixels": 36211
+        },
+        "candidate_vs_legacy": {
+          "pixels": 38302,
+          "purple_mode0": 2289,
+          "purple_mode3": 2289,
+          "luminance_highpass_rms_mode0": 0.0667578779207151,
+          "luminance_highpass_rms_mode3": 0.06377037293648877,
+          "luminance_highpass_difference_mae": 0.02421952628829468,
+          "luminance_highpass_correlation": 0.8255938873513918,
+          "camera_rgb_difference_mae": 0.060660477727651596,
+          "camera_rgb_difference_max": 0.4795011281967163,
+          "changed_pixels": 34876
+        }
+      },
+      "outer_band": {
+        "legacy_vs_mode0": {
+          "pixels": 54976,
+          "purple_mode0": 6278,
+          "purple_mode3": 1382,
+          "luminance_highpass_rms_mode0": 0.03943110426865711,
+          "luminance_highpass_rms_mode3": 0.04451835650051302,
+          "luminance_highpass_difference_mae": 0.011674133743863557,
+          "luminance_highpass_correlation": 0.7797247968577931,
+          "camera_rgb_difference_mae": 0.023782212287187576,
+          "camera_rgb_difference_max": 0.8776379823684692,
+          "changed_pixels": 14839
+        },
+        "candidate_vs_mode0": {
+          "pixels": 54976,
+          "purple_mode0": 6278,
+          "purple_mode3": 1382,
+          "luminance_highpass_rms_mode0": 0.03943110426865711,
+          "luminance_highpass_rms_mode3": 0.044631573806681445,
+          "luminance_highpass_difference_mae": 0.011443714274141738,
+          "luminance_highpass_correlation": 0.788611352968886,
+          "camera_rgb_difference_mae": 0.023850928992033005,
+          "camera_rgb_difference_max": 0.8971792459487915,
+          "changed_pixels": 15093
+        },
+        "candidate_vs_legacy": {
+          "pixels": 54976,
+          "purple_mode0": 1382,
+          "purple_mode3": 1382,
+          "luminance_highpass_rms_mode0": 0.04451835650051302,
+          "luminance_highpass_rms_mode3": 0.044631573806681445,
+          "luminance_highpass_difference_mae": 0.0004121906475804958,
+          "luminance_highpass_correlation": 0.9949890914330851,
+          "camera_rgb_difference_mae": 0.0009059719159267843,
+          "camera_rgb_difference_max": 0.3064720630645752,
+          "changed_pixels": 1360
+        }
+      }
+    },
+    "tone_microcontrast": {
+      "box": {
+        "legacy_vs_mode0": {
+          "pixels": 53060,
+          "purple_mode0": 28523,
+          "purple_mode3": 3466,
+          "luminance_highpass_rms_mode0": 0.03240661602032476,
+          "luminance_highpass_rms_mode3": 0.032396168001244466,
+          "luminance_highpass_difference_mae": 0.01803118405673274,
+          "luminance_highpass_correlation": 0.576104951295595,
+          "camera_rgb_difference_mae": 0.06987226754426956,
+          "camera_rgb_difference_max": 0.49269622564315796,
+          "changed_pixels": 36416
+        },
+        "candidate_vs_mode0": {
+          "pixels": 53060,
+          "purple_mode0": 28523,
+          "purple_mode3": 3466,
+          "luminance_highpass_rms_mode0": 0.03240661602032476,
+          "luminance_highpass_rms_mode3": 0.03249796671452764,
+          "luminance_highpass_difference_mae": 0.014320456385399655,
+          "luminance_highpass_correlation": 0.7127008261497322,
+          "camera_rgb_difference_mae": 0.07084589451551437,
+          "camera_rgb_difference_max": 0.4726092517375946,
+          "changed_pixels": 37980
+        },
+        "candidate_vs_legacy": {
+          "pixels": 53060,
+          "purple_mode0": 3466,
+          "purple_mode3": 3466,
+          "luminance_highpass_rms_mode0": 0.032396168001244466,
+          "luminance_highpass_rms_mode3": 0.03249796671452764,
+          "luminance_highpass_difference_mae": 0.005325854434094242,
+          "luminance_highpass_correlation": 0.9523863746512738,
+          "camera_rgb_difference_mae": 0.007791970856487751,
+          "camera_rgb_difference_max": 0.17507028579711914,
+          "changed_pixels": 35473
+        }
+      },
+      "near_saturated": {
+        "legacy_vs_mode0": {
+          "pixels": 29137,
+          "purple_mode0": 25293,
+          "purple_mode3": 323,
+          "luminance_highpass_rms_mode0": 0.03693389165508716,
+          "luminance_highpass_rms_mode3": 0.03319000830753803,
+          "luminance_highpass_difference_mae": 0.026674912265840737,
+          "luminance_highpass_correlation": 0.4375835957752639,
+          "camera_rgb_difference_mae": 0.12432194501161575,
+          "camera_rgb_difference_max": 0.49269622564315796,
+          "changed_pixels": 28838
+        },
+        "candidate_vs_mode0": {
+          "pixels": 29137,
+          "purple_mode0": 25293,
+          "purple_mode3": 323,
+          "luminance_highpass_rms_mode0": 0.03693389165508716,
+          "luminance_highpass_rms_mode3": 0.03364380709501047,
+          "luminance_highpass_difference_mae": 0.02049352378693743,
+          "luminance_highpass_correlation": 0.642184224247701,
+          "camera_rgb_difference_mae": 0.12573842704296112,
+          "camera_rgb_difference_max": 0.4726092517375946,
+          "changed_pixels": 29015
+        },
+        "candidate_vs_legacy": {
+          "pixels": 29137,
+          "purple_mode0": 323,
+          "purple_mode3": 323,
+          "luminance_highpass_rms_mode0": 0.03319000830753803,
+          "luminance_highpass_rms_mode3": 0.03364380709501047,
+          "luminance_highpass_difference_mae": 0.008770036894424856,
+          "luminance_highpass_correlation": 0.920333114655329,
+          "camera_rgb_difference_mae": 0.013119171373546124,
+          "camera_rgb_difference_max": 0.17507028579711914,
+          "changed_pixels": 29014
+        }
+      },
+      "available": {
+        "legacy_vs_mode0": {
+          "pixels": 23923,
+          "purple_mode0": 3230,
+          "purple_mode3": 3143,
+          "luminance_highpass_rms_mode0": 0.025842711904580085,
+          "luminance_highpass_rms_mode3": 0.03140221702057988,
+          "luminance_highpass_difference_mae": 0.007503561733914544,
+          "luminance_highpass_correlation": 0.8299628220877215,
+          "camera_rgb_difference_mae": 0.0035553062334656715,
+          "camera_rgb_difference_max": 0.2599143981933594,
+          "changed_pixels": 7578
+        },
+        "candidate_vs_mode0": {
+          "pixels": 23923,
+          "purple_mode0": 3230,
+          "purple_mode3": 3143,
+          "luminance_highpass_rms_mode0": 0.025842711904580085,
+          "luminance_highpass_rms_mode3": 0.03104532180098804,
+          "luminance_highpass_difference_mae": 0.006801973549693172,
+          "luminance_highpass_correlation": 0.8549869898003368,
+          "camera_rgb_difference_mae": 0.003989566583186388,
+          "camera_rgb_difference_max": 0.23197829723358154,
+          "changed_pixels": 8965
+        },
+        "candidate_vs_legacy": {
+          "pixels": 23923,
+          "purple_mode0": 3143,
+          "purple_mode3": 3143,
+          "luminance_highpass_rms_mode0": 0.03140221702057988,
+          "luminance_highpass_rms_mode3": 0.03104532180098804,
+          "luminance_highpass_difference_mae": 0.0011310149763902296,
+          "luminance_highpass_correlation": 0.9929111962947731,
+          "camera_rgb_difference_mae": 0.0013037119060754776,
+          "camera_rgb_difference_max": 0.1059381365776062,
+          "changed_pixels": 6459
+        }
+      },
+      "support": {
+        "legacy_vs_mode0": {
+          "pixels": 38302,
+          "purple_mode0": 28370,
+          "purple_mode3": 2289,
+          "luminance_highpass_rms_mode0": 0.03740574246884701,
+          "luminance_highpass_rms_mode3": 0.03864377012236477,
+          "luminance_highpass_difference_mae": 0.024766023069736447,
+          "luminance_highpass_correlation": 0.5643432468680363,
+          "camera_rgb_difference_mae": 0.10031741112470627,
+          "camera_rgb_difference_max": 0.49269622564315796,
+          "changed_pixels": 34411
+        },
+        "candidate_vs_mode0": {
+          "pixels": 38302,
+          "purple_mode0": 28370,
+          "purple_mode3": 2289,
+          "luminance_highpass_rms_mode0": 0.03740574246884701,
+          "luminance_highpass_rms_mode3": 0.038694270628556106,
+          "luminance_highpass_difference_mae": 0.01946608666407489,
+          "luminance_highpass_correlation": 0.7066142849436323,
+          "camera_rgb_difference_mae": 0.10167629271745682,
+          "camera_rgb_difference_max": 0.4726092517375946,
+          "changed_pixels": 36229
+        },
+        "candidate_vs_legacy": {
+          "pixels": 38302,
+          "purple_mode0": 2289,
+          "purple_mode3": 2289,
+          "luminance_highpass_rms_mode0": 0.03864377012236477,
+          "luminance_highpass_rms_mode3": 0.038694270628556106,
+          "luminance_highpass_difference_mae": 0.007608267184836179,
+          "luminance_highpass_correlation": 0.9515635563506685,
+          "camera_rgb_difference_mae": 0.011111384257674217,
+          "camera_rgb_difference_max": 0.17507028579711914,
+          "changed_pixels": 36056
+        }
+      },
+      "outer_band": {
+        "legacy_vs_mode0": {
+          "pixels": 54976,
+          "purple_mode0": 6278,
+          "purple_mode3": 1382,
+          "luminance_highpass_rms_mode0": 0.031888692184727445,
+          "luminance_highpass_rms_mode3": 0.030864495029931754,
+          "luminance_highpass_difference_mae": 0.009174445493826013,
+          "luminance_highpass_correlation": 0.7743201811843571,
+          "camera_rgb_difference_mae": 0.01524744275957346,
+          "camera_rgb_difference_max": 0.47779393196105957,
+          "changed_pixels": 14842
+        },
+        "candidate_vs_mode0": {
+          "pixels": 54976,
+          "purple_mode0": 6278,
+          "purple_mode3": 1382,
+          "luminance_highpass_rms_mode0": 0.031888692184727445,
+          "luminance_highpass_rms_mode3": 0.0308018286730169,
+          "luminance_highpass_difference_mae": 0.00906311880236214,
+          "luminance_highpass_correlation": 0.7793653719210375,
+          "camera_rgb_difference_mae": 0.015255039557814598,
+          "camera_rgb_difference_max": 0.47432029247283936,
+          "changed_pixels": 15096
+        },
+        "candidate_vs_legacy": {
+          "pixels": 54976,
+          "purple_mode0": 1382,
+          "purple_mode3": 1382,
+          "luminance_highpass_rms_mode0": 0.030864495029931754,
+          "luminance_highpass_rms_mode3": 0.0308018286730169,
+          "luminance_highpass_difference_mae": 0.0001826492909795469,
+          "luminance_highpass_correlation": 0.9978299755478214,
+          "camera_rgb_difference_mae": 0.00023302296176552773,
+          "camera_rgb_difference_max": 0.15149468183517456,
+          "changed_pixels": 8075
+        }
+      }
+    },
+    "axial": {
+      "box": {
+        "legacy_vs_mode0": {
+          "pixels": 53060,
+          "purple_mode0": 28807,
+          "purple_mode3": 3850,
+          "luminance_highpass_rms_mode0": 0.03176670321669821,
+          "luminance_highpass_rms_mode3": 0.03239721953283194,
+          "luminance_highpass_difference_mae": 0.017699857738134327,
+          "luminance_highpass_correlation": 0.5831512683655029,
+          "camera_rgb_difference_mae": 0.07053416967391968,
+          "camera_rgb_difference_max": 0.49269622564315796,
+          "changed_pixels": 44950
+        },
+        "candidate_vs_mode0": {
+          "pixels": 53060,
+          "purple_mode0": 28807,
+          "purple_mode3": 3857,
+          "luminance_highpass_rms_mode0": 0.03176670321669821,
+          "luminance_highpass_rms_mode3": 0.03251791511819002,
+          "luminance_highpass_difference_mae": 0.014085986749085845,
+          "luminance_highpass_correlation": 0.7163273081149463,
+          "camera_rgb_difference_mae": 0.07085876911878586,
+          "camera_rgb_difference_max": 0.4726092517375946,
+          "changed_pixels": 45775
+        },
+        "candidate_vs_legacy": {
+          "pixels": 53060,
+          "purple_mode0": 3850,
+          "purple_mode3": 3857,
+          "luminance_highpass_rms_mode0": 0.03239721953283194,
+          "luminance_highpass_rms_mode3": 0.03251791511819002,
+          "luminance_highpass_difference_mae": 0.005319329176771245,
+          "luminance_highpass_correlation": 0.9525608111720998,
+          "camera_rgb_difference_mae": 0.007726817857474089,
+          "camera_rgb_difference_max": 0.16652607917785645,
+          "changed_pixels": 45543
+        }
+      },
+      "near_saturated": {
+        "legacy_vs_mode0": {
+          "pixels": 29137,
+          "purple_mode0": 25264,
+          "purple_mode3": 322,
+          "luminance_highpass_rms_mode0": 0.03602600342461242,
+          "luminance_highpass_rms_mode3": 0.03326807459196914,
+          "luminance_highpass_difference_mae": 0.026111709550832085,
+          "luminance_highpass_correlation": 0.4449866832551286,
+          "camera_rgb_difference_mae": 0.12439893186092377,
+          "camera_rgb_difference_max": 0.49269622564315796,
+          "changed_pixels": 29137
+        },
+        "candidate_vs_mode0": {
+          "pixels": 29137,
+          "purple_mode0": 25264,
+          "purple_mode3": 322,
+          "luminance_highpass_rms_mode0": 0.03602600342461242,
+          "luminance_highpass_rms_mode3": 0.03375504045154618,
+          "luminance_highpass_difference_mae": 0.02010697676862471,
+          "luminance_highpass_correlation": 0.6447635819777987,
+          "camera_rgb_difference_mae": 0.12521995604038239,
+          "camera_rgb_difference_max": 0.4726092517375946,
+          "changed_pixels": 29137
+        },
+        "candidate_vs_legacy": {
+          "pixels": 29137,
+          "purple_mode0": 322,
+          "purple_mode3": 322,
+          "luminance_highpass_rms_mode0": 0.03326807459196914,
+          "luminance_highpass_rms_mode3": 0.03375504045154618,
+          "luminance_highpass_difference_mae": 0.008760826678819712,
+          "luminance_highpass_correlation": 0.9210377294578288,
+          "camera_rgb_difference_mae": 0.012995576485991478,
+          "camera_rgb_difference_max": 0.16652607917785645,
+          "changed_pixels": 29137
+        }
+      },
+      "available": {
+        "legacy_vs_mode0": {
+          "pixels": 23923,
+          "purple_mode0": 3543,
+          "purple_mode3": 3528,
+          "luminance_highpass_rms_mode0": 0.025640616372840538,
+          "luminance_highpass_rms_mode3": 0.031303856981075705,
+          "luminance_highpass_difference_mae": 0.007454649099310828,
+          "luminance_highpass_correlation": 0.831162253621128,
+          "camera_rgb_difference_mae": 0.004929626826196909,
+          "camera_rgb_difference_max": 0.2599143981933594,
+          "changed_pixels": 15813
+        },
+        "candidate_vs_mode0": {
+          "pixels": 23923,
+          "purple_mode0": 3543,
+          "purple_mode3": 3535,
+          "luminance_highpass_rms_mode0": 0.025640616372840538,
+          "luminance_highpass_rms_mode3": 0.030944428228093852,
+          "luminance_highpass_difference_mae": 0.006752726447313331,
+          "luminance_highpass_correlation": 0.8559706886932477,
+          "camera_rgb_difference_mae": 0.004649611655622721,
+          "camera_rgb_difference_max": 0.23197829723358154,
+          "changed_pixels": 16638
+        },
+        "candidate_vs_legacy": {
+          "pixels": 23923,
+          "purple_mode0": 3528,
+          "purple_mode3": 3535,
+          "luminance_highpass_rms_mode0": 0.031303856981075705,
+          "luminance_highpass_rms_mode3": 0.030944428228093852,
+          "luminance_highpass_difference_mae": 0.0011277598620036083,
+          "luminance_highpass_correlation": 0.9929523487891182,
+          "camera_rgb_difference_mae": 0.0013097390765324235,
+          "camera_rgb_difference_max": 0.09977144002914429,
+          "changed_pixels": 16406
+        }
+      },
+      "support": {
+        "legacy_vs_mode0": {
+          "pixels": 38302,
+          "purple_mode0": 28614,
+          "purple_mode3": 2528,
+          "luminance_highpass_rms_mode0": 0.03662273125974446,
+          "luminance_highpass_rms_mode3": 0.038652514128302756,
+          "luminance_highpass_difference_mae": 0.024317920263577004,
+          "luminance_highpass_correlation": 0.5714565238111805,
+          "camera_rgb_difference_mae": 0.10115598887205124,
+          "camera_rgb_difference_max": 0.49269622564315796,
+          "changed_pixels": 38302
+        },
+        "candidate_vs_mode0": {
+          "pixels": 38302,
+          "purple_mode0": 28614,
+          "purple_mode3": 2532,
+          "luminance_highpass_rms_mode0": 0.03662273125974446,
+          "luminance_highpass_rms_mode3": 0.03872866952519433,
+          "luminance_highpass_difference_mae": 0.019155434853511635,
+          "luminance_highpass_correlation": 0.710439538207255,
+          "camera_rgb_difference_mae": 0.10152831673622131,
+          "camera_rgb_difference_max": 0.4726092517375946,
+          "changed_pixels": 38302
+        },
+        "candidate_vs_legacy": {
+          "pixels": 38302,
+          "purple_mode0": 2528,
+          "purple_mode3": 2532,
+          "luminance_highpass_rms_mode0": 0.038652514128302756,
+          "luminance_highpass_rms_mode3": 0.03872866952519433,
+          "luminance_highpass_difference_mae": 0.007599065016713822,
+          "luminance_highpass_correlation": 0.9517698118792657,
+          "camera_rgb_difference_mae": 0.011013067327439785,
+          "camera_rgb_difference_max": 0.16652607917785645,
+          "changed_pixels": 38302
+        }
+      },
+      "outer_band": {
+        "legacy_vs_mode0": {
+          "pixels": 54976,
+          "purple_mode0": 6374,
+          "purple_mode3": 1275,
+          "luminance_highpass_rms_mode0": 0.031596268886271255,
+          "luminance_highpass_rms_mode3": 0.030853093319470396,
+          "luminance_highpass_difference_mae": 0.0090257785050114,
+          "luminance_highpass_correlation": 0.7819853145954725,
+          "camera_rgb_difference_mae": 0.016800493001937866,
+          "camera_rgb_difference_max": 0.47779393196105957,
+          "changed_pixels": 44760
+        },
+        "candidate_vs_mode0": {
+          "pixels": 54976,
+          "purple_mode0": 6374,
+          "purple_mode3": 1275,
+          "luminance_highpass_rms_mode0": 0.031596268886271255,
+          "luminance_highpass_rms_mode3": 0.030793619424253314,
+          "luminance_highpass_difference_mae": 0.008916736009083905,
+          "luminance_highpass_correlation": 0.7869789294401156,
+          "camera_rgb_difference_mae": 0.016746344044804573,
+          "camera_rgb_difference_max": 0.47432029247283936,
+          "changed_pixels": 45029
+        },
+        "candidate_vs_legacy": {
+          "pixels": 54976,
+          "purple_mode0": 1275,
+          "purple_mode3": 1275,
+          "luminance_highpass_rms_mode0": 0.030853093319470396,
+          "luminance_highpass_rms_mode3": 0.030793619424253314,
+          "luminance_highpass_difference_mae": 0.00018263243336841094,
+          "luminance_highpass_correlation": 0.9978429371462939,
+          "camera_rgb_difference_mae": 0.00023124243307393044,
+          "camera_rgb_difference_max": 0.14424681663513184,
+          "changed_pixels": 25330
+        }
+      }
+    },
+    "defringe": {
+      "box": {
+        "legacy_vs_mode0": {
+          "pixels": 53060,
+          "purple_mode0": 28600,
+          "purple_mode3": 3068,
+          "luminance_highpass_rms_mode0": 0.03172679477132615,
+          "luminance_highpass_rms_mode3": 0.03280857578371399,
+          "luminance_highpass_difference_mae": 0.01761351273755285,
+          "luminance_highpass_correlation": 0.5933412581099838,
+          "camera_rgb_difference_mae": 0.0732293576002121,
+          "camera_rgb_difference_max": 0.49269622564315796,
+          "changed_pixels": 44956
+        },
+        "candidate_vs_mode0": {
+          "pixels": 53060,
+          "purple_mode0": 28600,
+          "purple_mode3": 3060,
+          "luminance_highpass_rms_mode0": 0.03172679477132615,
+          "luminance_highpass_rms_mode3": 0.03291939668659263,
+          "luminance_highpass_difference_mae": 0.014016573889523296,
+          "luminance_highpass_correlation": 0.7225353186475464,
+          "camera_rgb_difference_mae": 0.07322181761264801,
+          "camera_rgb_difference_max": 0.4726092517375946,
+          "changed_pixels": 45780
+        },
+        "candidate_vs_legacy": {
+          "pixels": 53060,
+          "purple_mode0": 3068,
+          "purple_mode3": 3060,
+          "luminance_highpass_rms_mode0": 0.03280857578371399,
+          "luminance_highpass_rms_mode3": 0.03291939668659263,
+          "luminance_highpass_difference_mae": 0.005318293521166611,
+          "luminance_highpass_correlation": 0.9537678357509362,
+          "camera_rgb_difference_mae": 0.007691036909818649,
+          "camera_rgb_difference_max": 0.16652607917785645,
+          "changed_pixels": 45557
+        }
+      },
+      "near_saturated": {
+        "legacy_vs_mode0": {
+          "pixels": 29137,
+          "purple_mode0": 25181,
+          "purple_mode3": 217,
+          "luminance_highpass_rms_mode0": 0.03597219567079753,
+          "luminance_highpass_rms_mode3": 0.03394291861656872,
+          "luminance_highpass_difference_mae": 0.025950037201727102,
+          "luminance_highpass_correlation": 0.46211758178464024,
+          "camera_rgb_difference_mae": 0.12830360233783722,
+          "camera_rgb_difference_max": 0.49269622564315796,
+          "changed_pixels": 29137
+        },
+        "candidate_vs_mode0": {
+          "pixels": 29137,
+          "purple_mode0": 25181,
+          "purple_mode3": 210,
+          "luminance_highpass_rms_mode0": 0.03597219567079753,
+          "luminance_highpass_rms_mode3": 0.03441609219447623,
+          "luminance_highpass_difference_mae": 0.01997585474089421,
+          "luminance_highpass_correlation": 0.6540742168564976,
+          "camera_rgb_difference_mae": 0.12855827808380127,
+          "camera_rgb_difference_max": 0.4726092517375946,
+          "changed_pixels": 29137
+        },
+        "candidate_vs_legacy": {
+          "pixels": 29137,
+          "purple_mode0": 217,
+          "purple_mode3": 210,
+          "luminance_highpass_rms_mode0": 0.03394291861656872,
+          "luminance_highpass_rms_mode3": 0.03441609219447623,
+          "luminance_highpass_difference_mae": 0.00875764146315533,
+          "luminance_highpass_correlation": 0.924310900720278,
+          "camera_rgb_difference_mae": 0.012955722399055958,
+          "camera_rgb_difference_max": 0.16652607917785645,
+          "changed_pixels": 29137
+        }
+      },
+      "available": {
+        "legacy_vs_mode0": {
+          "pixels": 23923,
+          "purple_mode0": 3419,
+          "purple_mode3": 2851,
+          "luminance_highpass_rms_mode0": 0.02562302669651415,
+          "luminance_highpass_rms_mode3": 0.03137165358845521,
+          "luminance_highpass_difference_mae": 0.007460048986658512,
+          "luminance_highpass_correlation": 0.8320730932078918,
+          "camera_rgb_difference_mae": 0.006151727866381407,
+          "camera_rgb_difference_max": 0.25970321893692017,
+          "changed_pixels": 15819
+        },
+        "candidate_vs_mode0": {
+          "pixels": 23923,
+          "purple_mode0": 3419,
+          "purple_mode3": 2850,
+          "luminance_highpass_rms_mode0": 0.02562302669651415,
+          "luminance_highpass_rms_mode3": 0.03099904629081178,
+          "luminance_highpass_difference_mae": 0.006758472223077022,
+          "luminance_highpass_correlation": 0.8568943438939645,
+          "camera_rgb_difference_mae": 0.005824817810207605,
+          "camera_rgb_difference_max": 0.23176711797714233,
+          "changed_pixels": 16643
+        },
+        "candidate_vs_legacy": {
+          "pixels": 23923,
+          "purple_mode0": 2851,
+          "purple_mode3": 2850,
+          "luminance_highpass_rms_mode0": 0.03137165358845521,
+          "luminance_highpass_rms_mode3": 0.03099904629081178,
+          "luminance_highpass_difference_mae": 0.0011293422614698614,
+          "luminance_highpass_correlation": 0.9929975413028018,
+          "camera_rgb_difference_mae": 0.0012789187021553516,
+          "camera_rgb_difference_max": 0.09977144002914429,
+          "changed_pixels": 16420
+        }
+      },
+      "support": {
+        "legacy_vs_mode0": {
+          "pixels": 38302,
+          "purple_mode0": 28418,
+          "purple_mode3": 1722,
+          "luminance_highpass_rms_mode0": 0.036569600434611514,
+          "luminance_highpass_rms_mode3": 0.039127443114559325,
+          "luminance_highpass_difference_mae": 0.02418204816573523,
+          "luminance_highpass_correlation": 0.5820970292773381,
+          "camera_rgb_difference_mae": 0.10511578619480133,
+          "camera_rgb_difference_max": 0.49269622564315796,
+          "changed_pixels": 38302
+        },
+        "candidate_vs_mode0": {
+          "pixels": 38302,
+          "purple_mode0": 28418,
+          "purple_mode3": 1714,
+          "luminance_highpass_rms_mode0": 0.036569600434611514,
+          "luminance_highpass_rms_mode3": 0.03919401250145007,
+          "luminance_highpass_difference_mae": 0.019043206551649924,
+          "luminance_highpass_correlation": 0.7171233155512178,
+          "camera_rgb_difference_mae": 0.10500958561897278,
+          "camera_rgb_difference_max": 0.4726092517375946,
+          "changed_pixels": 38302
+        },
+        "candidate_vs_legacy": {
+          "pixels": 38302,
+          "purple_mode0": 1722,
+          "purple_mode3": 1714,
+          "luminance_highpass_rms_mode0": 0.039127443114559325,
+          "luminance_highpass_rms_mode3": 0.03919401250145007,
+          "luminance_highpass_difference_mae": 0.007597943642936158,
+          "luminance_highpass_correlation": 0.9529563789415055,
+          "camera_rgb_difference_mae": 0.010958884842693806,
+          "camera_rgb_difference_max": 0.16652607917785645,
+          "changed_pixels": 38302
+        }
+      },
+      "outer_band": {
+        "legacy_vs_mode0": {
+          "pixels": 54976,
+          "purple_mode0": 5971,
+          "purple_mode3": 606,
+          "luminance_highpass_rms_mode0": 0.03134880117936413,
+          "luminance_highpass_rms_mode3": 0.03086837381521465,
+          "luminance_highpass_difference_mae": 0.008944333285190096,
+          "luminance_highpass_correlation": 0.7881770136966806,
+          "camera_rgb_difference_mae": 0.01859787106513977,
+          "camera_rgb_difference_max": 0.47779393196105957,
+          "changed_pixels": 44814
+        },
+        "candidate_vs_mode0": {
+          "pixels": 54976,
+          "purple_mode0": 5971,
+          "purple_mode3": 607,
+          "luminance_highpass_rms_mode0": 0.03134880117936413,
+          "luminance_highpass_rms_mode3": 0.03080973477407761,
+          "luminance_highpass_difference_mae": 0.008835299983170907,
+          "luminance_highpass_correlation": 0.7932453771575166,
+          "camera_rgb_difference_mae": 0.0185309499502182,
+          "camera_rgb_difference_max": 0.47432029247283936,
+          "changed_pixels": 45083
+        },
+        "candidate_vs_legacy": {
+          "pixels": 54976,
+          "purple_mode0": 606,
+          "purple_mode3": 607,
+          "luminance_highpass_rms_mode0": 0.03086837381521465,
+          "luminance_highpass_rms_mode3": 0.03080973477407761,
+          "luminance_highpass_difference_mae": 0.0001832823643880135,
+          "luminance_highpass_correlation": 0.9978396558594684,
+          "camera_rgb_difference_mae": 0.00022837550204712898,
+          "camera_rgb_difference_max": 0.1616097092628479,
+          "changed_pixels": 26091
+        }
+      }
+    }
+  },
+  "raw_green_constraint": {
+    "scope": "all valid green sites in fixed support; 3-pixel Manhattan lower envelope",
+    "valid_green_support": 6113,
+    "valid_green_near_saturation": 1596,
+    "guarded_limited_sites": 4280,
+    "all_limited_sites": 12771,
+    "alpha_min_in_support": -0.0,
+    "rounding_fallback_sites": 9,
+    "mode0_vs_actual_raw_mae": 2.681380117941501e-10,
+    "mode0_vs_actual_raw_max": 5.960464477539063e-08,
+    "legacy_vs_actual_raw_mae": 0.03492875024676323,
+    "candidate_vs_actual_raw_mae": 0.029118040576577187,
+    "violations": 0,
+    "guard_boundary_pairs": 15320,
+    "guard_boundary_green_delta_p95": 0.0649874210357666,
+    "hard_reference": {
+      "scope": "all valid green sites inside fixed support; no propagation to missing sites",
+      "valid_green_support": 6113,
+      "valid_green_near_saturation": 1596,
+      "attenuated_sites": 4280,
+      "rounding_fallback_sites": 103,
+      "mode0_vs_actual_raw_mae": 2.681380117941501e-10,
+      "mode0_vs_actual_raw_max": 5.960464477539063e-08,
+      "legacy_vs_actual_raw_mae": 0.03492875024676323,
+      "candidate_vs_actual_raw_mae": 0.027506347745656967,
+      "violations": 0,
+      "guard_boundary_pairs": 15320,
+      "guard_boundary_green_delta_p95": 0.15116477012634277
+    }
+  },
+  "application": {
+    "positive_finite_eligible": 38302,
+    "changed_pixels": 34876,
+    "colour_ratio_max_abs": 4.6460888736277184e-07,
+    "gain_min": 0.616368206509655,
+    "gain_max": 1.3539290811772744
+  },
+  "green_site_observation_proxy": {
+    "count": 1596,
+    "legacy_vs_mode0_g_mae": 0.09081629663705826,
+    "candidate_vs_mode0_g_mae": 0.07951638102531433,
+    "note": "mode0 demosaiced G is a proxy; true RAW agreement is not established by this metric"
+  },
+  "saved_legacy_replay_equal": true,
+  "final_prophoto_crop": {
+    "baseline_negative_components": 0,
+    "negative_components_changed": 0,
+    "outside_support_changed": 0,
+    "baseline_hdr_components": 29317,
+    "candidate_hdr_components": 30357,
+    "new_nonfinite": 0,
+    "candidate_vs_legacy": {
+      "box": {
+        "pixels": 53060,
+        "purple_mode0": 9826,
+        "purple_mode3": 9824,
+        "luminance_highpass_rms_mode0": 0.032856337146956426,
+        "luminance_highpass_rms_mode3": 0.032997357255572686,
+        "luminance_highpass_difference_mae": 0.0052162962321561914,
+        "luminance_highpass_correlation": 0.9545096406472723,
+        "camera_rgb_difference_mae": 0.008141138590872288,
+        "camera_rgb_difference_max": 0.17004257440567017,
+        "changed_pixels": 36645
+      },
+      "near_saturated": {
+        "pixels": 29137,
+        "purple_mode0": 576,
+        "purple_mode3": 576,
+        "luminance_highpass_rms_mode0": 0.033982361997932434,
+        "luminance_highpass_rms_mode3": 0.03447339474342135,
+        "luminance_highpass_difference_mae": 0.008783800929171888,
+        "luminance_highpass_correlation": 0.9241027848563629,
+        "camera_rgb_difference_mae": 0.014002716168761253,
+        "camera_rgb_difference_max": 0.17004257440567017,
+        "changed_pixels": 29137
+      },
+      "available": {
+        "pixels": 23923,
+        "purple_mode0": 9250,
+        "purple_mode3": 9248,
+        "luminance_highpass_rms_mode0": 0.031430455768686055,
+        "luminance_highpass_rms_mode3": 0.03110515712900539,
+        "luminance_highpass_difference_mae": 0.0008712565482977129,
+        "luminance_highpass_correlation": 0.9950785876705129,
+        "camera_rgb_difference_mae": 0.0010020340560004115,
+        "camera_rgb_difference_max": 0.09743225574493408,
+        "changed_pixels": 7508
+      },
+      "support": {
+        "pixels": 38302,
+        "purple_mode0": 2840,
+        "purple_mode3": 2839,
+        "luminance_highpass_rms_mode0": 0.039181112175554624,
+        "luminance_highpass_rms_mode3": 0.03928872343344203,
+        "luminance_highpass_difference_mae": 0.007435517757829393,
+        "luminance_highpass_correlation": 0.953920045660437,
+        "camera_rgb_difference_mae": 0.011556445620954037,
+        "camera_rgb_difference_max": 0.17004257440567017,
+        "changed_pixels": 38302
+      },
+      "outer_band": {
+        "pixels": 54976,
+        "purple_mode0": 4944,
+        "purple_mode3": 4945,
+        "luminance_highpass_rms_mode0": 0.030911048999904427,
+        "luminance_highpass_rms_mode3": 0.030861530633005237,
+        "luminance_highpass_difference_mae": 0.00015199170334788962,
+        "luminance_highpass_correlation": 0.9981187288578581,
+        "camera_rgb_difference_mae": 0.00019401473400648683,
+        "camera_rgb_difference_max": 0.147443950176239,
+        "changed_pixels": 1657
+      }
+    },
+    "scope": "padded crop; pointwise final confinement, whole-frame final identity not explicitly counted"
+  },
+  "final_colour_held_diagnostic": {
+    "note": "post-profile legacy chromaticity with candidate Y; downstream stages not recomputed",
+    "changed_pixels": 38298,
+    "legacy_negative_changed": 0,
+    "metrics": {
+      "box": {
+        "pixels": 53060,
+        "purple_mode0": 9826,
+        "purple_mode3": 9826,
+        "luminance_highpass_rms_mode0": 0.032856337146956426,
+        "luminance_highpass_rms_mode3": 0.032997425013603025,
+        "luminance_highpass_difference_mae": 0.005218034700651105,
+        "luminance_highpass_correlation": 0.9544781862549873,
+        "camera_rgb_difference_mae": 0.008216023445129395,
+        "camera_rgb_difference_max": 0.1768454909324646,
+        "changed_pixels": 36641
+      },
+      "near_saturated": {
+        "pixels": 29137,
+        "purple_mode0": 576,
+        "purple_mode3": 576,
+        "luminance_highpass_rms_mode0": 0.033982361997932434,
+        "luminance_highpass_rms_mode3": 0.03447368229201188,
+        "luminance_highpass_difference_mae": 0.008787037767227153,
+        "luminance_highpass_correlation": 0.9240472729495557,
+        "camera_rgb_difference_mae": 0.014138842932879925,
+        "camera_rgb_difference_max": 0.1768454909324646,
+        "changed_pixels": 29137
+      },
+      "available": {
+        "pixels": 23923,
+        "purple_mode0": 9250,
+        "purple_mode3": 9250,
+        "luminance_highpass_rms_mode0": 0.031430455768686055,
+        "luminance_highpass_rms_mode3": 0.031104928409408723,
+        "luminance_highpass_difference_mae": 0.0008711700787045997,
+        "luminance_highpass_correlation": 0.9950804584459858,
+        "camera_rgb_difference_mae": 0.0010023307986557484,
+        "camera_rgb_difference_max": 0.09964340925216675,
+        "changed_pixels": 7504
+      },
+      "support": {
+        "pixels": 38302,
+        "purple_mode0": 2840,
+        "purple_mode3": 2840,
+        "luminance_highpass_rms_mode0": 0.039181112175554624,
+        "luminance_highpass_rms_mode3": 0.039288724071564106,
+        "luminance_highpass_difference_mae": 0.00743811575540656,
+        "luminance_highpass_correlation": 0.9538862199639545,
+        "camera_rgb_difference_mae": 0.011665037833154202,
+        "camera_rgb_difference_max": 0.1768454909324646,
+        "changed_pixels": 38298
+      },
+      "outer_band": {
+        "pixels": 54976,
+        "purple_mode0": 4944,
+        "purple_mode3": 4944,
+        "luminance_highpass_rms_mode0": 0.030911048999904427,
+        "luminance_highpass_rms_mode3": 0.0308614610694715,
+        "luminance_highpass_difference_mae": 0.00015212687961819213,
+        "luminance_highpass_correlation": 0.9981153266896533,
+        "camera_rgb_difference_mae": 0.00019739677372854203,
+        "camera_rgb_difference_max": 0.1458956003189087,
+        "changed_pixels": 1657
+      }
+    }
+  },
+  "final_detail_proxy": {
+    "box": {
+      "legacy": 0.6021868412946104,
+      "confined": 0.7280359917197247,
+      "colour_held": 0.7280626403073288
+    },
+    "near_saturated": {
+      "legacy": 0.4716337224842374,
+      "confined": 0.6621799989992754,
+      "colour_held": 0.662223952465758
+    },
+    "available": {
+      "legacy": 0.8366375792529313,
+      "confined": 0.855153426169096,
+      "colour_held": 0.8551499105069129
+    },
+    "support": {
+      "legacy": 0.5913611096258234,
+      "confined": 0.7223711976533456,
+      "colour_held": 0.7224005123691644
+    },
+    "outer_band": {
+      "legacy": 0.7922450110463928,
+      "confined": 0.7966021538742939,
+      "colour_held": 0.7966048674287106
+    }
+  },
+  "source_sha256_after": "c08af4187d11b1547f8013d0e99617f1856a13f3d7f4058c94395e85bd659e93"
+}

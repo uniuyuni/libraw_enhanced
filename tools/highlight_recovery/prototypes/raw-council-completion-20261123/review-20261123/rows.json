@@ -1,0 +1,405 @@
+[
+  {
+    "id": "sun",
+    "title": "太陽 _DSF3426",
+    "paths": [
+      "sun-0.png",
+      "sun-1.png",
+      "sun-2.png"
+    ],
+    "labels": [
+      "復元前のRAW現像",
+      "承認済み③（中心保持）",
+      "③型補完＋G下限"
+    ],
+    "note": "同じ位置・−6 EV。③への線形RGB MAE 0.00831。他の写真では色を壊すため、この方式は未採用。"
+  },
+  {
+    "id": "petals",
+    "title": "紫陽花の花びら _DSF4124／色",
+    "paths": [
+      "petals-0.png",
+      "petals-1.png",
+      "petals-2.png"
+    ],
+    "labels": [
+      "復元前のRAW現像",
+      "前の試作（別位置）",
+      "色の候補・外周の色支点"
+    ],
+    "note": "中央は合意した別位置の見本。左右は同じ位置・−4 EV。ピンクの最終の濃さは未確定。 太陽で良かった補完を花びらに一律適用した場合の劣化は既存対照で確認。 太陽で良かった補完を花びらに一律適用した場合の劣化は既存対照で確認。"
+  },
+  {
+    "id": "petals-detail",
+    "title": "紫陽花の花びら _DSF4124／模様",
+    "paths": [
+      "petals-detail-0.png",
+      "petals-detail-1.png",
+      "petals-detail-2.png"
+    ],
+    "labels": [
+      "復元前のRAW現像",
+      "前の試作（別位置）",
+      "模様の候補・構造重みの延長"
+    ],
+    "note": "中央は別位置の見本。左右は同じ位置・−4 EV。色の候補と模様の候補を併用した最善画像は未確定。 太陽で良かった補完を花びらに一律適用した場合の劣化は既存対照で確認。 太陽で良かった補完を花びらに一律適用した場合の劣化は既存対照で確認。"
+  },
+  {
+    "id": "leaf",
+    "title": "紫陽花の葉の反射 _DSF4124",
+    "paths": [
+      "leaf-0.png",
+      "leaf-1.png",
+      "leaf-2.png"
+    ],
+    "labels": [
+      "復元前のRAW現像",
+      "Lightroom（下段左）",
+      "構造の候補・現融合"
+    ],
+    "note": "同じ葉の反射の重なる範囲。左右は−4 EV。中央は元のLightroom表示で、色・明るさを同条件で測るための画像ではない。"
+  },
+  {
+    "id": "sky",
+    "title": "屋根と空 IMGP1858",
+    "paths": [
+      "sky-0.png",
+      null,
+      "sky-2.png"
+    ],
+    "labels": [
+      "復元前のRAW現像",
+      "目標画像なし",
+      "暫定最良・現融合"
+    ],
+    "note": "屋根はユーザー評価で現融合が良いため暫定最良を維持。PhotoLabは屋根の目標に採択しない。左右は同じ位置・−2 EV。",
+    "extras": [
+      [
+        "PhotoLabの同位置と比較",
+        "#photolab-roof"
+      ]
+    ]
+  },
+  {
+    "id": "photolab-roof",
+    "title": "屋根・PhotoLabとの比較",
+    "paths": [
+      "roof-fusion-ev-4.png",
+      "photolab-sky-crop.png",
+      "photolab-sky-alt-crop.png"
+    ],
+    "labels": [
+      "ShadeWave −4 EV",
+      "PhotoLab 補正なし",
+      "PhotoLab −4 EV"
+    ],
+    "note": "IMGP1858.TIFは露出補正なし、IMGP1858-1.TIFは−4 EV。屋根のPhotoLabは採択せず、現融合を暫定最良に維持。 ShadeWaveの同名目露出の比較はこちら。",
+    "extras": [
+      [
+        "ShadeWave 屋根・補正なし相当",
+        "roof-fusion-ev0.png"
+      ]
+    ]
+  },
+  {
+    "id": "room",
+    "title": "Room・カーテンで最大の飽和箇所",
+    "paths": [
+      "room-0.png",
+      null,
+      "room-2.png"
+    ],
+    "labels": [
+      "復元前のRAW現像",
+      "暫定基準・ユーザーの旧方式",
+      "現融合・同じ範囲で再計算"
+    ],
+    "note": "全景のカーテン布地として囲った領域内。RAW飽和 17,507点の連結群を選択。左右−4 EV。織り目と折り目、紫の広がりを確認。フリンジ補正は追加していない。 採用前の暫定基準はユーザーの旧方式。右の現融合は比較候補。旧方式の同位置画像は未照合。",
+    "extras": [
+      [
+        "全景で位置を確認",
+        "room-location.png"
+      ]
+    ]
+  },
+  {
+    "id": "room-detail",
+    "title": "Room・最大飽和箇所の拡大",
+    "paths": [
+      "room-detail-0.png",
+      null,
+      "room-detail-2.png"
+    ],
+    "labels": [
+      "復元前のRAW現像",
+      "暫定基準・ユーザーの旧方式",
+      "現融合・拡大"
+    ],
+    "note": "上の切り出しの中から、240行あたりのRAW飽和点が最多の位置。左右−4 EV。 採用前の暫定基準はユーザーの旧方式。右の現融合は比較候補。旧方式の同位置画像は未照合。"
+  },
+  {
+    "id": "sky-wide",
+    "title": "広い空 IMGP1858・全景",
+    "paths": [
+      "sky-wide-0.png",
+      null,
+      "sky-wide-2.png"
+    ],
+    "labels": [
+      "復元前のRAW現像・全景",
+      "判定保留",
+      "G保持の比較候補・全景"
+    ],
+    "note": "写真全体 6020×4016。左右とも同じ露出 −2 EV、長辺1800pxで表示。 広い空は判定保留。 PhotoLabは別の比較行で全景を確認。空と屋根の評価を分ける。",
+    "extras": [
+      [
+        "PhotoLab 2出力との全景比較",
+        "#photolab-sky"
+      ]
+    ]
+  },
+  {
+    "id": "photolab-sky",
+    "title": "広い空・PhotoLabとの全景比較",
+    "paths": [
+      "sky-green-ev-4.png",
+      "photolab-sky-full.png",
+      "photolab-sky-alt-full.png"
+    ],
+    "labels": [
+      "ShadeWave −4 EV",
+      "PhotoLab 補正なし",
+      "PhotoLab −4 EV"
+    ],
+    "note": "IMGP1858.TIFは露出補正なし、IMGP1858-1.TIFは−4 EV。空と屋根は別々に評価する。 ShadeWaveの同名目露出の比較はこちら。",
+    "extras": [
+      [
+        "ShadeWave 全景・補正なし相当",
+        "sky-green-ev0.png"
+      ]
+    ]
+  },
+  {
+    "id": "magenta",
+    "title": "実写の強いマゼンタ _DSF4164",
+    "paths": [
+      "magenta-0.png",
+      "magenta-1.png",
+      "magenta-2.png"
+    ],
+    "labels": [
+      "復元前のRAW現像",
+      "Lightroom・RAFのプレビュー",
+      "旧局所補完（真色保持は未達）"
+    ],
+    "note": "Lightroomカタログで同じRAFに対応するプレビュー。元の全景は長辺1024pxで、中央は位置を特徴点で照合した拡大。表示設定と解像度は左右と異なる。RAW飽和判定 5,542/40,000点（R 2,547、G 2,954、B 41）。左は復元前の見え方。細部と強い色を残す比較基準で、飽和した色の正解画像は未確認。右は色を薄めて細部を弱めた旧試作。",
+    "extras": [
+      [
+        "保存RAWの飽和位置（赤・緑・青）",
+        "magenta-raw-mask.png"
+      ],
+      [
+        "Lightroom全景",
+        "magenta-lightroom-full.jpg"
+      ],
+      [
+        "全景で比較位置を確認",
+        "magenta-lightroom-location.png"
+      ],
+      [
+        "PhotoLab 16bit出力の同位置を見る",
+        "#photolab-magenta"
+      ]
+    ]
+  },
+  {
+    "id": "photolab-magenta",
+    "title": "強いマゼンタ・PhotoLabの同位置",
+    "paths": [
+      "magenta-0.png",
+      "photolab-magenta-crop.png",
+      "magenta-2.png"
+    ],
+    "labels": [
+      "復元前のRAW現像",
+      "PhotoLab −4 EV",
+      "旧局所補完・未採用"
+    ],
+    "note": "中央はPhotoLabで−4 EVの16bit書き出し。左右もShadeWaveの−4 EV表示。アプリごとの基準露出やトーンは異なる。",
+    "extras": [
+      [
+        "PhotoLab全景",
+        "photolab-magenta-full.png"
+      ],
+      [
+        "Lightroomの比較へ",
+        "#magenta"
+      ]
+    ]
+  },
+  {
+    "id": "fireworks",
+    "title": "花火・点光源 _DSF5719",
+    "paths": [
+      "fireworks-0.png",
+      null,
+      "fireworks-2.png"
+    ],
+    "labels": [
+      "復元前のRAW現像",
+      "目標画像なし",
+      "暫定最良・局所補完"
+    ],
+    "note": "ユーザー確認で暫定最良。同じ範囲・−4 EV。向きは保存時のセンサー座標。"
+  },
+  {
+    "id": "true_magenta",
+    "title": "合成・真のマゼンタ",
+    "paths": [
+      "true_magenta-0.png",
+      "true_magenta-1.png",
+      "true_magenta-2.png"
+    ],
+    "labels": [
+      "クリップ後の現像",
+      "クリップ前の合成正解",
+      "色の候補・凸包内色比"
+    ],
+    "note": "カメラRGBを共通の露出・擬似RGB表示で表示。"
+  },
+  {
+    "id": "warm_to_neutral",
+    "title": "合成・暖色から無彩色",
+    "paths": [
+      "warm_to_neutral-0.png",
+      "warm_to_neutral-1.png",
+      "warm_to_neutral-2.png"
+    ],
+    "labels": [
+      "クリップ後の現像",
+      "クリップ前の合成正解",
+      "色の候補・初期RAW色比"
+    ],
+    "note": "カメラRGBを共通の露出・擬似RGB表示で表示。"
+  },
+  {
+    "id": "colour_boundary",
+    "title": "合成・異色の境界",
+    "paths": [
+      "colour_boundary-0.png",
+      "colour_boundary-1.png",
+      "colour_boundary-2.png"
+    ],
+    "labels": [
+      "クリップ後の現像",
+      "クリップ前の合成正解",
+      "色の候補・初期RAW色比"
+    ],
+    "note": "カメラRGBを共通の露出・擬似RGB表示で表示。"
+  },
+  {
+    "id": "no_op",
+    "title": "補正不要の対照",
+    "paths": [
+      "no_op-0.png",
+      "no_op-1.png",
+      "no_op-2.png"
+    ],
+    "labels": [
+      "クリップ後の現像",
+      "クリップ前の合成正解",
+      "処理後（全要素一致）"
+    ],
+    "note": "入力保持の判定用。負値とHDRの保持は線形配列の検査で評価。"
+  },
+  {
+    "id": "line-bayer",
+    "title": "合成・異色境界と斜め細線 bayer",
+    "paths": [
+      "line-bayer-0.png",
+      "line-bayer-1.png",
+      "line-bayer-2.png"
+    ],
+    "labels": [
+      "クリップ後の現像",
+      "クリップ前の合成正解",
+      "色の候補・CFA前段復元"
+    ],
+    "note": "位相0の固定入力。前段直接方式を同じCPUで再描画。細線Yだけの最良と色誤差の最良は一致しない。"
+  },
+  {
+    "id": "line-xtrans",
+    "title": "合成・異色境界と斜め細線 xtrans",
+    "paths": [
+      "line-xtrans-0.png",
+      "line-xtrans-1.png",
+      "line-xtrans-2.png"
+    ],
+    "labels": [
+      "クリップ後の現像",
+      "クリップ前の合成正解",
+      "色の候補・CFA前段復元"
+    ],
+    "note": "位相0の固定入力。前段直接方式を同じCPUで再描画。細線Yだけの最良と色誤差の最良は一致しない。"
+  },
+  {
+    "id": "dia-sky",
+    "title": "実写の人工飽和対照 Bayerの屋根",
+    "paths": [
+      "dia-sky-0.png",
+      "dia-sky-1.png",
+      "dia-sky-2.png"
+    ],
+    "labels": [
+      "人工的に飽和・復元前",
+      "人工飽和前の同じRAW",
+      "Bayer 2×2・原点0"
+    ],
+    "note": "遷移帯のΔE00 p95はクリップのみ→候補で 0.166→0.162。"
+  },
+  {
+    "id": "dia-flower_leaf",
+    "title": "実写の人工飽和対照 X-Transの葉",
+    "paths": [
+      "dia-flower_leaf-0.png",
+      "dia-flower_leaf-1.png",
+      "dia-flower_leaf-2.png"
+    ],
+    "labels": [
+      "人工的に飽和・復元前",
+      "人工飽和前の同じRAW",
+      "CFA前段復元・人工白T"
+    ],
+    "note": "遷移帯のΔE00 p95はクリップのみ→候補で 27.418→6.700。"
+  },
+  {
+    "id": "fringe-neutral_chromatic",
+    "title": "フリンジ対照・無彩色に色別ぼけ",
+    "paths": [
+      "fringe-neutral_chromatic-0.png",
+      "fringe-neutral_chromatic-1.png",
+      "fringe-neutral_chromatic-2.png"
+    ],
+    "labels": [
+      "補正前（光学モデル）",
+      "色別ぼけのない描写参照",
+      "現行の光学的補正を含む出力"
+    ],
+    "note": "フリンジ用の別試験。無彩色例の固定評価帯では飽和CFAは0。"
+  },
+  {
+    "id": "fringe-magenta_common",
+    "title": "誤補正対照・真のマゼンタ",
+    "paths": [
+      "fringe-magenta_common-0.png",
+      "fringe-magenta_common-1.png",
+      "fringe-magenta_common-2.png"
+    ],
+    "labels": [
+      "補正前（光学モデル）",
+      "色別ぼけのない描写参照",
+      "下限などを変えた候補"
+    ],
+    "note": "実色を残せるかの別試験。表示の参照へは復元前の方が近く、右の候補は見送り。"
+  }
+]

@@ -1,0 +1,949 @@
+{
+  "description": "Independent noiseless direct-CFA test; threshold 1, WB 1; ground truth is scoring-only.",
+  "cases": {
+    "wavelength_radius_bayer_p0": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ]
+      ],
+      "phase": [
+        0,
+        0
+      ],
+      "clipped": 968,
+      "input_sha256": "2c9a0303cb6a9b7a33e67491d8747994c3ef87f37ff2835e7e821a12bd5ea4dd",
+      "truth_sha256": "2188695620fdf32ff3f0a7e4a036d912c9c2d0d33db87a8bc7c90ccdfe1c499d"
+    },
+    "directional_background_bayer_p0": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ]
+      ],
+      "phase": [
+        0,
+        0
+      ],
+      "clipped": 863,
+      "input_sha256": "9f405b010099696fa830aab562e86533e5a5e6b6a40777549305a966305d418a",
+      "truth_sha256": "fc590001a9c0be81b6693b40491a125299eae07069488ab328df8c22b9a5cd43"
+    },
+    "weak_diagonal_line_bayer_p0": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ]
+      ],
+      "phase": [
+        0,
+        0
+      ],
+      "clipped": 829,
+      "input_sha256": "f7c6dd609451f54730a0ba0a01f598b5be608a1e763d2d0a1943e6e42c228ca1",
+      "truth_sha256": "04c788dde2e1bfa186b11b1d8a6baf50caf1eeb1d1c155faaa3f5c6880edb0e1"
+    },
+    "warm_object_bayer_p0": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ]
+      ],
+      "phase": [
+        0,
+        0
+      ],
+      "clipped": 912,
+      "input_sha256": "5acd7bde0060e0fc93b66a6336478c36a3faf71a21c0a9afb823992f35bb2528",
+      "truth_sha256": "d27667a552eee808106e839b4812edec646169dca1fca6d58f2f217c8ee3b3d9"
+    },
+    "wavelength_radius_bayer_p1": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ]
+      ],
+      "phase": [
+        1,
+        1
+      ],
+      "clipped": 962,
+      "input_sha256": "61d03e7c24787c9d78ad3dc3bba93c0b448fddb4a75a29d378a6377cfa40b9a3",
+      "truth_sha256": "2188695620fdf32ff3f0a7e4a036d912c9c2d0d33db87a8bc7c90ccdfe1c499d"
+    },
+    "directional_background_bayer_p1": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ]
+      ],
+      "phase": [
+        1,
+        1
+      ],
+      "clipped": 860,
+      "input_sha256": "b73a51c2184b61ebcabd528379d446687278bf44657c67c917bc5fc2ee813818",
+      "truth_sha256": "fc590001a9c0be81b6693b40491a125299eae07069488ab328df8c22b9a5cd43"
+    },
+    "weak_diagonal_line_bayer_p1": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ]
+      ],
+      "phase": [
+        1,
+        1
+      ],
+      "clipped": 826,
+      "input_sha256": "5fea205268dec75f0813fd60717993d94e3c43e73e04248cdae8b38c76e96e79",
+      "truth_sha256": "04c788dde2e1bfa186b11b1d8a6baf50caf1eeb1d1c155faaa3f5c6880edb0e1"
+    },
+    "warm_object_bayer_p1": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ]
+      ],
+      "phase": [
+        1,
+        1
+      ],
+      "clipped": 924,
+      "input_sha256": "3e80a15eb8a5569cc641ef1e387d4a31284febfa063e0905fa527c8ede821929",
+      "truth_sha256": "d27667a552eee808106e839b4812edec646169dca1fca6d58f2f217c8ee3b3d9"
+    },
+    "wavelength_radius_xtrans_p0": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          1,
+          0,
+          2,
+          1
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          0,
+          2,
+          1,
+          2,
+          0,
+          1
+        ]
+      ],
+      "phase": [
+        0,
+        0
+      ],
+      "clipped": 956,
+      "input_sha256": "d902695a81e190d74161c4bfa6ec86a14a23288a5b501a1fa261249f5682b72d",
+      "truth_sha256": "2188695620fdf32ff3f0a7e4a036d912c9c2d0d33db87a8bc7c90ccdfe1c499d"
+    },
+    "directional_background_xtrans_p0": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          1,
+          0,
+          2,
+          1
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          0,
+          2,
+          1,
+          2,
+          0,
+          1
+        ]
+      ],
+      "phase": [
+        0,
+        0
+      ],
+      "clipped": 860,
+      "input_sha256": "7b97abf78ea9fab0ac197bd155cf9b2443f43d85fb7a6883a42a0495aba59809",
+      "truth_sha256": "fc590001a9c0be81b6693b40491a125299eae07069488ab328df8c22b9a5cd43"
+    },
+    "weak_diagonal_line_xtrans_p0": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          1,
+          0,
+          2,
+          1
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          0,
+          2,
+          1,
+          2,
+          0,
+          1
+        ]
+      ],
+      "phase": [
+        0,
+        0
+      ],
+      "clipped": 823,
+      "input_sha256": "a497e961324ce4d46a99a794773aab1a482f2a762eee8c09758231abe1f34224",
+      "truth_sha256": "04c788dde2e1bfa186b11b1d8a6baf50caf1eeb1d1c155faaa3f5c6880edb0e1"
+    },
+    "warm_object_xtrans_p0": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          1,
+          0,
+          2,
+          1
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          0,
+          2,
+          1,
+          2,
+          0,
+          1
+        ]
+      ],
+      "phase": [
+        0,
+        0
+      ],
+      "clipped": 905,
+      "input_sha256": "0d4464429c72992680205187cd0e085098bb70d2ee26fa9eba32ec41a87373fb",
+      "truth_sha256": "d27667a552eee808106e839b4812edec646169dca1fca6d58f2f217c8ee3b3d9"
+    },
+    "wavelength_radius_xtrans_p1": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          1,
+          0,
+          2,
+          1
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          0,
+          2,
+          1,
+          2,
+          0,
+          1
+        ]
+      ],
+      "phase": [
+        1,
+        1
+      ],
+      "clipped": 959,
+      "input_sha256": "f35678b2b8e4826f66727016939b394a272af4fa8b2880e0e53a209ca3658309",
+      "truth_sha256": "2188695620fdf32ff3f0a7e4a036d912c9c2d0d33db87a8bc7c90ccdfe1c499d"
+    },
+    "directional_background_xtrans_p1": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          1,
+          0,
+          2,
+          1
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          0,
+          2,
+          1,
+          2,
+          0,
+          1
+        ]
+      ],
+      "phase": [
+        1,
+        1
+      ],
+      "clipped": 864,
+      "input_sha256": "07e2cfae46c54f32bc8d3c0295112c7ee9a268d40848a2c41d8f3739222cf212",
+      "truth_sha256": "fc590001a9c0be81b6693b40491a125299eae07069488ab328df8c22b9a5cd43"
+    },
+    "weak_diagonal_line_xtrans_p1": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          1,
+          0,
+          2,
+          1
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          0,
+          2,
+          1,
+          2,
+          0,
+          1
+        ]
+      ],
+      "phase": [
+        1,
+        1
+      ],
+      "clipped": 831,
+      "input_sha256": "e568bbb07231fd1b7bb791b8b5713d4cb844890a6896b89e5857729e902ae5ba",
+      "truth_sha256": "04c788dde2e1bfa186b11b1d8a6baf50caf1eeb1d1c155faaa3f5c6880edb0e1"
+    },
+    "warm_object_xtrans_p1": {
+      "CFA_pattern_reader_COLOR": [
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          1,
+          0,
+          2,
+          1
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          0,
+          2,
+          1,
+          2,
+          0,
+          1
+        ]
+      ],
+      "phase": [
+        1,
+        1
+      ],
+      "clipped": 901,
+      "input_sha256": "76df621f7fc19b29d10f7c6c2cfaf507ca130b8b99bddcc7da673711130b90da",
+      "truth_sha256": "d27667a552eee808106e839b4812edec646169dca1fca6d58f2f217c8ee3b3d9"
+    }
+  }
+}

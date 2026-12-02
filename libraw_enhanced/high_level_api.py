@@ -63,6 +63,11 @@ class RawImage:
         self._image_info = None
         self._raw_data = None
         self._color_matrix: Optional[np.ndarray] = None
+        self._color_matrix_prophoto: Optional[np.ndarray] = None
+        self._highlight_mask: Optional[np.ndarray] = None
+        self._lateral_ca_field: Optional[Dict[str, Any]] = None
+        self._chroma_reference_level: Optional[float] = None
+        self._signal_metadata: Optional[Dict[str, Any]] = None
         self._last_params = get_default_params()
         
         if filepath is not None:
@@ -75,6 +80,11 @@ class RawImage:
         self._image_info = None
         self._raw_data = None
         self._color_matrix = None
+        self._color_matrix_prophoto = None
+        self._highlight_mask = None
+        self._lateral_ca_field = None
+        self._chroma_reference_level = None
+        self._signal_metadata = None
     
     def load_file(self, filepath: str):
         """
@@ -215,19 +225,17 @@ class RawImage:
                    defringe_green: bool = False,
                    defringe_green_strength: float = 0.3,
 
-                   # Lateral CA channel registration (post-demosaic, pyramidal LK)
+                   # Lateral CA correction (post-demosaic, LCA2)
                    lateral_ca_correction: bool = False,
-                   lateral_ca_cell_size: int = 96,
-                   lateral_ca_max_iterations: int = 3,
-                   lateral_ca_max_shift: float = 6.0,
-                   lateral_ca_min_confidence: float = 0.02,
-                   lateral_ca_pyramid_levels: int = 3,
+                   return_highlight_mask: bool = False,
 
                    # Axial CA cleanup via cross-channel guided filter
                    axial_ca_correction: bool = False,
                    axial_ca_radius: int = 6,
                    axial_ca_epsilon: float = 1e-4,
-                   axial_ca_strength: float = 0.3) -> np.ndarray:
+                   axial_ca_strength: float = 0.3,
+                   # 末尾に追加（位置引数で呼ぶ既存コードをずらさないため）
+                   lateral_ca_highlight_mask: bool = False) -> np.ndarray:
         """
         Develop a RAW image using rawpy-compatible parameters plus
         LibRaw Enhanced corrections.
@@ -281,12 +289,37 @@ class RawImage:
             chromatic_aberration: Tuple of (red_scale, blue_scale) applied as
                 a radial scale to the R and B CFA planes before demosaic.
                 Defaults to (1.0, 1.0) → no correction.  Prefer
-                `lateral_ca_correction=True` (post-demosaic LK registration)
+                `lateral_ca_correction=True` (post-demosaic LCA2 correction)
                 for new code; this legacy path is kept only for backwards
                 compatibility with callers that hand-tuned values.  The
                 previous auto-estimation mode has been retired (it produced
                 radial artifacts on real-world images).
             
+            # Lateral CA correction
+            lateral_ca_correction: Correct lateral (transverse) chromatic
+                aberration (LCA2). The R/B shifts relative to G are measured
+                per 128 px cell on the log-gradient magnitude, fitted with a
+                radial model (per-channel a1*r + a3*r^3 plus a translation and
+                a range-limited local residual grid) and applied by bilinear
+                resampling; G is untouched. The shifts are estimated right
+                after highlight reconstruction, before the highlight
+                tone-map / micro-contrast stages, so every highlight_mode
+                gets the same field from the same signal. Clipped pixels are
+                excluded (the highlight mask for highlight_mode >= Rebuild,
+                the saturation level below that). When the fit is poor
+                ("failed") or the correction would gain less than 0.05 px
+                ("skipped"), the image is left bit-identical to the
+                uncorrected one. Status and diagnostics are in
+                `lateral_ca_field` (keys `status`, `reason`, ...).
+            return_highlight_mask: Expose the pre-recovery soft mask as
+                `highlight_mask` after the call, including when recovery is
+                disabled. Pixel output is unchanged.
+            lateral_ca_highlight_mask: Build the highlight mask independently
+                of `highlight_mode` and use it to exclude clipped pixels from
+                the lateral CA estimate (the same mask `return_highlight_mask`
+                returns). Off (default): the estimate uses the mask only for
+                highlight_mode >= Rebuild, else the saturation level.
+
             # User adjustments
             user_black: Custom black level (-1=auto)
             user_sat: Custom saturation level (-1=auto)
@@ -387,13 +420,10 @@ class RawImage:
             'defringe_green': bool(defringe_green),
             'defringe_green_strength': float(defringe_green_strength),
 
-            # Lateral CA channel registration (post-demosaic, pyramidal LK)
+            # Lateral CA correction (post-demosaic, LCA2)
             'lateral_ca_correction': bool(lateral_ca_correction),
-            'lateral_ca_cell_size': int(lateral_ca_cell_size),
-            'lateral_ca_max_iterations': int(lateral_ca_max_iterations),
-            'lateral_ca_max_shift': float(lateral_ca_max_shift),
-            'lateral_ca_min_confidence': float(lateral_ca_min_confidence),
-            'lateral_ca_pyramid_levels': int(lateral_ca_pyramid_levels),
+            'return_highlight_mask': bool(return_highlight_mask),
+            'lateral_ca_highlight_mask': bool(lateral_ca_highlight_mask),
 
             # Axial CA cleanup via cross-channel guided filter
             'axial_ca_correction': bool(axial_ca_correction),
@@ -426,10 +456,16 @@ class RawImage:
                         float_params[f'user_wb_{i}'] = float(val)
         
         # Execute processing with categorized parameters
+        self._signal_metadata = None
         result_image = self._wrapper.process_with_dict(
             float_params, int_params, bool_params, string_params
         )
         self._last_params = params.copy()
+        self._color_matrix_prophoto = None
+        self._highlight_mask = None
+        self._lateral_ca_field = None
+        self._chroma_reference_level = None
+        self._signal_metadata = None
         
         # Save timing information for profiling
 
@@ -439,6 +475,17 @@ class RawImage:
         # Save camera color transformation matrix if available
         if hasattr(result_image, 'color_matrix'):
             self._color_matrix = np.array(result_image.color_matrix, dtype=np.float32)
+        if hasattr(result_image, 'color_matrix_prophoto'):
+            self._color_matrix_prophoto = np.array(
+                result_image.color_matrix_prophoto, dtype=np.float32)
+        if hasattr(result_image, 'highlight_mask'):
+            self._highlight_mask = result_image.highlight_mask
+        if hasattr(result_image, 'lateral_ca_field'):
+            self._lateral_ca_field = result_image.lateral_ca_field
+        if hasattr(result_image, 'chroma_reference_level'):
+            self._chroma_reference_level = result_image.chroma_reference_level
+        if hasattr(result_image, 'signal_metadata') and result_image.signal_metadata is not None:
+            self._signal_metadata = dict(result_image.signal_metadata)
         
         # Convert to NumPy array and return
         # (defringe is applied inside the C++ pipeline before quantization)
@@ -484,6 +531,20 @@ class RawImage:
         if not self._is_loaded:
             raise RuntimeError("No RAW file loaded. Call load_file() first.")
         return self._wrapper.get_threshold()
+
+    def highlight_stage_saturation_level(self, highlight_mode: int = 5) -> float:
+        """
+        センサーの飽和値 max(1, 1/threshold) を、`highlight_mode` のハイライト詳細段
+        (方式 5: 詳細保持トーンマップ + マイクロコントラスト、方式 3 以下: 何もしない)
+        に通した値 (G)。デコードが軸上色収差・デフリンジに使う固定の基準と同じ定義で、
+        画像の中身には依らない。postprocess() の後に呼ぶこと (threshold が決まるため)。
+
+        Raises:
+            RuntimeError: RAW ファイルが読み込まれていない場合
+        """
+        if not self._is_loaded:
+            raise RuntimeError("No RAW file loaded. Call load_file() first.")
+        return self._wrapper.highlight_stage_saturation_level(int(highlight_mode))
 
     def get_output_geometry(self, half_size: bool = False) -> Dict[str, Any]:
         """
@@ -539,7 +600,8 @@ class RawImage:
                                image: np.ndarray,
                                threshold: float = -1.0,
                                strength: float = 8.0,
-                               target_contrast: float = 0.06) -> np.ndarray:
+                               target_contrast: float = 0.06,
+                               mask: Optional[np.ndarray] = None) -> np.ndarray:
         """
         マイクロコントラスト強調を実行し、新しい numpy 配列を返す。
         float32 の superwhite/HDR 値は 1.0 に丸めません。
@@ -549,6 +611,9 @@ class RawImage:
             threshold: 処理対象の閾値。-1 のとき maximum/data_maximum を自動使用。
             strength: 強調の強さ（デフォルト 8.0）
             target_contrast: 目標コントラスト値（デフォルト 0.06）
+            mask: ソフトマスク (H, W) float32。指定すると閾値の代わりにマスクで
+                効きをブレンドする (デコード中の処理と同じ判定)。
+                `highlight_mask` プロパティの値をそのまま渡せる。
 
         Returns:
             numpy.ndarray: 処理後の新しい (H, W, 3) float32 配列
@@ -559,14 +624,21 @@ class RawImage:
         if not self._is_loaded:
             raise RuntimeError("No RAW file loaded. Call load_file() first.")
         arr = np.ascontiguousarray(image, dtype=np.float32)
+        mask_arr = None if mask is None else np.ascontiguousarray(mask, dtype=np.float32)
         return self._wrapper.enhance_micro_contrast(arr, threshold, strength,
-                                                   target_contrast)
+                                                   target_contrast, mask_arr)
 
     def defringe(self,
                  image: np.ndarray,
                  radius: float = 10.0,
                  strength: float = 10.0,
-                 defringe_green: bool = False) -> np.ndarray:
+                 defringe_green: bool = False,
+                 *,
+                 edge_threshold: float = 0.1,
+                 chroma_threshold: float = 0.15,
+                 green_strength: float = 0.3,
+                 reference_level: float = 0.0,
+                 edge_reference: float = 0.0) -> np.ndarray:
         """
         色収差フリンジ除去（linear RGB guide-green chroma-ratio suppression）。
 
@@ -579,13 +651,20 @@ class RawImage:
           1. G からエッジガイドを作り、log(R/G), log(B/G) を計算
           2. log-ratio を Gaussian blur して周辺の自然な色比を推定
           3. 明るい高コントラスト境界上の、細い紫異常を検出
-          4. 紫フリンジは R/B を G 由来の推定値へ寄せる
+          4. 紫フリンジは R/B を、輪郭の両側の色を結ぶ線分上の最も近い色へ寄せる
+             (線分の近くの画素 = 本物の色の縁は動かさない。0.14.1 以降。以前は G を上限とする
+             ぼかした色比へ寄せていた)
 
         Args:
             image: 入力画像 (H, W, 3) float32 linear RGB, 値域は 0.0〜1.0 以上でも可
             radius: Gaussian blur 半径（ピクセル）。デフォルト 10.0
             strength: 補正強度と検出感度。デフォルト 10.0
             defringe_green: 緑フリンジも補正するか。自然な緑ハイライト保護のためデフォルト False。
+            reference_level: > 0 のとき、画像全体の G の最大値の代わりに使う固定の基準
+                (画素値と同じ単位)。明るさの正規化に使い、画面全体の明るさのスイッチ
+                (scene_highlight_gate) も開いたままにする。<= 0 (既定) は画像から求める
+            edge_reference: > 0 のとき、画像全体の輪郭 (sqrt(G / reference_level) の Sobel) の
+                最大値の代わりに使う固定の基準。<= 0 (既定) は画像から求める
 
         Returns:
             numpy.ndarray: フリンジ除去後の新しい (H, W, 3) float32 配列
@@ -596,7 +675,39 @@ class RawImage:
         if not self._is_loaded:
             raise RuntimeError("No RAW file loaded. Call load_file() first.")
         arr = np.ascontiguousarray(image, dtype=np.float32)
-        return self._wrapper.defringe(arr, radius, strength, defringe_green)
+        return self._wrapper.defringe(arr, radius, strength, defringe_green,
+                                      edge_threshold, chroma_threshold, green_strength,
+                                      float(reference_level), float(edge_reference))
+
+    def ca_axial_cleanup(self,
+                         image: np.ndarray,
+                         radius: int = 6,
+                         epsilon: float = 1e-4,
+                         strength: float = 0.3,
+                         reference_level: float = 0.0) -> np.ndarray:
+        """
+        軸上色収差の除去 (チャンネル間ガイデッドフィルタ)。新しい numpy 配列を返す。
+        デコード中の axial_ca_correction と同じ処理 (同じ GPU / CPU の振り分け) を単体で掛ける。
+
+        Args:
+            image: 入力画像 (H, W, 3) float32 linear RGB。HDR 値も可。
+            radius: フィルタ半径（ピクセル）。デフォルト 6
+            epsilon: 正則化項。デフォルト 1e-4
+            strength: 補正の強さ。デフォルト 0.3
+            reference_level: > 0 のとき、画像全体の G の最大値の代わりに使う固定の基準
+                (画素値と同じ単位)。<= 0 (既定) は画像の最大値を使う
+
+        Returns:
+            numpy.ndarray: 処理後の新しい (H, W, 3) float32 配列
+
+        Raises:
+            RuntimeError: RAW ファイルが読み込まれていない場合
+        """
+        if not self._is_loaded:
+            raise RuntimeError("No RAW file loaded. Call load_file() first.")
+        arr = np.ascontiguousarray(image, dtype=np.float32)
+        return self._wrapper.ca_axial_cleanup(arr, int(radius), float(epsilon), float(strength),
+                                           float(reference_level))
 
     def close(self):
         """リソースの解放"""
@@ -767,6 +878,77 @@ class RawImage:
             numpy.ndarray: 3x4 layout matrix, or None if `postprocess()` has not been called.
         """
         return self._color_matrix
+
+    @property
+    def color_matrix_prophoto(self) -> Optional[np.ndarray]:
+        """
+        Camera RGB -> ProPhoto RGB matrix (3x4, row-major; the 4th column is an
+        additive offset). Exactly the matrix applied when output_color is
+        ProPhotoRGB. Available only after `postprocess()`.
+        """
+        return self._color_matrix_prophoto
+
+    @property
+    def sensor_metadata(self) -> Dict[str, Any]:
+        """LibRaw interpreted sensor metadata after unpack, before postprocess.
+
+        This is independent of signal_metadata and does not run GPU or image
+        processing. Some fields contain LibRaw defaults, not original tags.
+        """
+        if not self._is_loaded:
+            raise RuntimeError("RAW file must be loaded and unpacked first")
+        return dict(self._wrapper.get_sensor_metadata())
+
+    @property
+    def signal_metadata(self) -> Optional[Dict[str, Any]]:
+        """Exact WB, normalisation and black levels from the last decode.
+
+        None before a supported decode and for sparse preprocess output.
+        Black levels are None if subtraction
+        happened outside the instrumented path. Spatial black tables are
+        flagged, not represented by the four per-channel offsets. This is
+        signal metadata, not a replacement for a sensor clipping mask.
+        """
+        return None if self._signal_metadata is None else dict(self._signal_metadata)
+
+    @property
+    def highlight_mask(self) -> Optional[np.ndarray]:
+        """
+        Highlight soft mask (H, W) float32 of the last `postprocess()` call, or
+        None. Only available when `return_highlight_mask=True` and
+        highlight_mode >= Rebuild (and not for rotated Fuji SuperCCD output).
+        """
+        return self._highlight_mask
+
+    @property
+    def chroma_reference_level(self) -> Optional[float]:
+        """
+        Fixed reference level the last `postprocess()` used for the in-decode axial CA
+        cleanup and defringe (sensor saturation level carried through the highlight
+        detail stages of the chosen highlight_mode, never derived from the image), or
+        None when neither stage ran.
+        """
+        return self._chroma_reference_level
+
+    @property
+    def lateral_ca_field(self) -> Optional[Dict[str, Any]]:
+        """
+        Lateral CA shift field of the last `postprocess()` call, or None when
+        lateral CA was not run. Dict with width, height (image size), map_w, map_h, clamp_shift and the
+        (map_h, map_w) float32 arrays dx_r, dy_r, dx_b, dy_b (pixels; node
+        (i, j) sits at ((i+0.5) W/map_w, (j+0.5) H/map_h); R(p + d) ~ G(p)).
+
+        It also carries the LCA2 estimate's status and diagnostics:
+        `status` ("ok" / "skipped" / "failed"), `reason`, `n_cells`,
+        `coef_r`/`coef_b` (a1, a3 in px), `shift_r`/`shift_b` (tx, ty in px),
+        `edge_shift`, `robust_residual`, `tangential_residual`, `edge_max`,
+        `scale`, `before`/`after`/`reduction` (outer-cell misalignment, R/B),
+        `grid_r`/`grid_b` (local residual grid, (gh, gw, 2)) and `cells`
+        (the per-cell measurements: x, y, dx_r, dy_r, w_r, dx_b, dy_b, w_b).
+        With "skipped" / "failed" the shift arrays are a zero 2x2 field and
+        the image is left untouched.
+        """
+        return self._lateral_ca_field
         
     @property
     def params(self) -> Dict[str, Any]:
@@ -825,6 +1007,26 @@ class RawImage:
                 return f"<RawImage: {self._filepath}>"
         else:
             return "<RawImage: not loaded>"
+
+
+def read_sensor_metadata(filepath: str) -> Dict[str, Any]:
+    """Read sensor metadata after RAW unpack without image or GPU processing."""
+    if not os.path.exists(filepath):
+        raise FileNotFoundError(f"RAW file not found: {filepath}")
+    from ._core import read_sensor_metadata_file
+    return dict(read_sensor_metadata_file(str(filepath)))
+
+
+def read_sensor_observation(filepath: str, *, region: Tuple[int, int, int, int]) -> Dict[str, Any]:
+    """Copy a uint16 CFA region as (raw-top, raw-left, height, width)."""
+    if (not isinstance(region, (tuple, list)) or len(region) != 4 or
+            any(isinstance(v, (bool, np.bool_)) or not isinstance(v, (int, np.integer)) for v in region) or
+            region[0] < 0 or region[1] < 0 or region[2] <= 0 or region[3] <= 0):
+        raise ValueError("region requires integer raw top, left, positive height, width")
+    if not os.path.exists(filepath):
+        raise FileNotFoundError(f"RAW file not found: {filepath}")
+    from ._core import read_sensor_observation_file
+    return dict(read_sensor_observation_file(str(filepath), region))
 
 
 def imread(filepath: str) -> RawImage:

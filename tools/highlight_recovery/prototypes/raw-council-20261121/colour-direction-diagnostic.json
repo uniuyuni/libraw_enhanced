@@ -1,0 +1,13 @@
+{
+  "fixed_region_RGB_MAE_contribution_on_affected": 0.0006273846830432581,
+  "without_floor": {
+    "continuous_fixed_colour_direction_minimum_RGB_MAE": 0.05753186246550192,
+    "editable_RGB_MAE_contribution_on_affected": 0.05690447778245866
+  },
+  "with_floor": {
+    "continuous_fixed_colour_direction_minimum_RGB_MAE": 0.062473652354066385,
+    "editable_RGB_MAE_contribution_on_affected": 0.06184626767102313
+  },
+  "limitations": "Target-fitted oracle diagnostic only, never used by reconstruction. Weighted median is continuous L1 optimum for the fixed q direction. Float32 cast can change the bound by rounding. Fixed-region and G-floor effects are reported separately; this is not attribution to G-density selection.",
+  "code_sha256": "b7bfa22a771d571dbda52158c55d2ada1678fd2d4870ca2450a7ce7fa52519ef"
+}

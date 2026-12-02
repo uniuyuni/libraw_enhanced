@@ -1,0 +1,662 @@
+{
+  "method": "Sign and median of radial and tangent gradient of majority-minus-current Y and q, centred at largest 7x7-dilated clipped component. RAW comparison is same-colour valid \u00b16 triplet curvature error, not used to select. Fixed masks; truth solely scored.",
+  "code_sha256": "cad079de5f47801d423196e16683d3c34aecf1fc2c8a1c280111902173431b3f",
+  "cases": {
+    "sun": {
+      "active": 3345,
+      "difference": {
+        "Y": {
+          "difference_median": 0.011750343529596141,
+          "radial_gradient_median": -0.004653252098109662,
+          "radial_positive_fraction": 0.3811659192825112,
+          "tangent_gradient_median": -1.7378552583467e-08,
+          "tangent_positive_fraction": 0.4914798206278027
+        },
+        "qR": {
+          "difference_median": 3.659191261107253e-08,
+          "radial_gradient_median": 0.02266682488143314,
+          "radial_positive_fraction": 0.7022421524663677,
+          "tangent_gradient_median": 1.060223359606898e-08,
+          "tangent_positive_fraction": 0.5097159940209267
+        },
+        "qB": {
+          "difference_median": -1.1703829167208912e-05,
+          "radial_gradient_median": -0.014191323216724318,
+          "radial_positive_fraction": 0.33961136023916294,
+          "tangent_gradient_median": -5.8445872224687784e-09,
+          "tangent_positive_fraction": 0.4962630792227205
+        }
+      },
+      "same_colour_raw_triplets": {
+        "horizontal": {
+          "0": {
+            "count": 71,
+            "current_abs_error": 0.029963446781039238,
+            "majority_abs_error": 0.06448285353397684
+          },
+          "1": {
+            "count": 282,
+            "current_abs_error": 0.0053851851262152195,
+            "majority_abs_error": 0.01886855160774848
+          },
+          "2": {
+            "count": 281,
+            "current_abs_error": 0.12177319824695587,
+            "majority_abs_error": 0.10060664347953865
+          }
+        },
+        "vertical": {
+          "0": {
+            "count": 68,
+            "current_abs_error": 0.04298365116119385,
+            "majority_abs_error": 0.07238245526013563
+          },
+          "1": {
+            "count": 232,
+            "current_abs_error": 0.00787684228271246,
+            "majority_abs_error": 0.025293322999216546
+          },
+          "2": {
+            "count": 303,
+            "current_abs_error": 0.11814159899950027,
+            "majority_abs_error": 0.10694985536736375
+          }
+        }
+      },
+      "solar_target_rgb_MAE": {
+        "current": 0.07094337865843581,
+        "majority": 0.008311675235519695
+      }
+    },
+    "old_warm": {
+      "active": 3062,
+      "difference": {
+        "Y": {
+          "difference_median": 0.00027217471735668797,
+          "radial_gradient_median": -8.481648245914055e-05,
+          "radial_positive_fraction": 0.37165251469627697,
+          "tangent_gradient_median": -1.9463304593782823e-07,
+          "tangent_positive_fraction": 0.4967341606792946
+        },
+        "qR": {
+          "difference_median": 0.009700999942282795,
+          "radial_gradient_median": 0.001709303825751518,
+          "radial_positive_fraction": 0.7037883736120183,
+          "tangent_gradient_median": -2.31334732816554e-06,
+          "tangent_positive_fraction": 0.49346832135858915
+        },
+        "qB": {
+          "difference_median": -0.022551754444432026,
+          "radial_gradient_median": -0.0008859463409378199,
+          "radial_positive_fraction": 0.45297191378184193,
+          "tangent_gradient_median": 1.6783481058817596e-06,
+          "tangent_positive_fraction": 0.5009797517962117
+        }
+      },
+      "same_colour_raw_triplets": {
+        "horizontal": {
+          "0": {
+            "count": 66,
+            "current_abs_error": 0.002949032819632328,
+            "majority_abs_error": 0.007196999311171146
+          },
+          "1": {
+            "count": 453,
+            "current_abs_error": 4.477101577565107e-05,
+            "majority_abs_error": 4.4766083132727324e-05
+          },
+          "2": {
+            "count": 324,
+            "current_abs_error": 0.024023167926956107,
+            "majority_abs_error": 0.01848388052103916
+          }
+        },
+        "vertical": {
+          "0": {
+            "count": 66,
+            "current_abs_error": 0.0032649446617473254,
+            "majority_abs_error": 0.0076232489758602225
+          },
+          "1": {
+            "count": 455,
+            "current_abs_error": 4.557557813413851e-05,
+            "majority_abs_error": 4.557072347554641e-05
+          },
+          "2": {
+            "count": 324,
+            "current_abs_error": 0.023753142329277815,
+            "majority_abs_error": 0.018403654712084747
+          }
+        }
+      }
+    },
+    "warm_bayer_0": {
+      "active": 4234,
+      "difference": {
+        "Y": {
+          "difference_median": 0.00014815236918030994,
+          "radial_gradient_median": 0.0022530559362063897,
+          "radial_positive_fraction": 0.5713273500236183,
+          "tangent_gradient_median": 6.511184439196387e-05,
+          "tangent_positive_fraction": 0.5148795465281059
+        },
+        "qR": {
+          "difference_median": -0.1006025049462198,
+          "radial_gradient_median": -0.005698496681232906,
+          "radial_positive_fraction": 0.4520547945205479,
+          "tangent_gradient_median": 8.542845955423323e-05,
+          "tangent_positive_fraction": 0.5077940481813887
+        },
+        "qB": {
+          "difference_median": -0.10450343650804539,
+          "radial_gradient_median": -0.00012501586114681517,
+          "radial_positive_fraction": 0.49716580066131316,
+          "tangent_gradient_median": 8.244086987814936e-05,
+          "tangent_positive_fraction": 0.5085025980160605
+        }
+      },
+      "same_colour_raw_triplets": {
+        "horizontal": {
+          "0": {
+            "count": 56,
+            "current_abs_error": 0.005490134869303022,
+            "majority_abs_error": 0.02243162195852304
+          },
+          "1": {
+            "count": 1107,
+            "current_abs_error": 0.006503833422492836,
+            "majority_abs_error": 0.032269602962825765
+          },
+          "2": {
+            "count": 132,
+            "current_abs_error": 0.0061456422236832705,
+            "majority_abs_error": 0.02125877780406643
+          }
+        },
+        "vertical": {
+          "0": {
+            "count": 56,
+            "current_abs_error": 0.003970791984881673,
+            "majority_abs_error": 0.023133644228251354
+          },
+          "1": {
+            "count": 1087,
+            "current_abs_error": 0.005811973309560774,
+            "majority_abs_error": 0.030701584771849595
+          },
+          "2": {
+            "count": 124,
+            "current_abs_error": 0.0050878507956381765,
+            "majority_abs_error": 0.021519882123438704
+          }
+        }
+      },
+      "truth_q_MAE": {
+        "current": 0.05495508464884108,
+        "majority": 0.12036361440355772
+      }
+    },
+    "warm_bayer_1": {
+      "active": 4242,
+      "difference": {
+        "Y": {
+          "difference_median": 2.479273969846485e-06,
+          "radial_gradient_median": 0.0021736386437019918,
+          "radial_positive_fraction": 0.5664780763790664,
+          "tangent_gradient_median": 9.56381944035409e-05,
+          "tangent_positive_fraction": 0.5240452616690241
+        },
+        "qR": {
+          "difference_median": -0.09976557777869166,
+          "radial_gradient_median": -0.006165075355140861,
+          "radial_positive_fraction": 0.4533239038189533,
+          "tangent_gradient_median": 6.373179808270052e-05,
+          "tangent_positive_fraction": 0.5061291843470062
+        },
+        "qB": {
+          "difference_median": -0.1049540679508898,
+          "radial_gradient_median": -5.181050652115627e-05,
+          "radial_positive_fraction": 0.49905704856199906,
+          "tangent_gradient_median": 3.410358935056169e-05,
+          "tangent_positive_fraction": 0.5035360678925035
+        }
+      },
+      "same_colour_raw_triplets": {
+        "horizontal": {
+          "0": {
+            "count": 55,
+            "current_abs_error": 0.006158625266768716,
+            "majority_abs_error": 0.020238236913341763
+          },
+          "1": {
+            "count": 1111,
+            "current_abs_error": 0.006492098999602853,
+            "majority_abs_error": 0.033059710556921536
+          },
+          "2": {
+            "count": 132,
+            "current_abs_error": 0.006414372925505493,
+            "majority_abs_error": 0.023050339133763562
+          }
+        },
+        "vertical": {
+          "0": {
+            "count": 57,
+            "current_abs_error": 0.003655688804492616,
+            "majority_abs_error": 0.02630660537293347
+          },
+          "1": {
+            "count": 1091,
+            "current_abs_error": 0.005806168512288416,
+            "majority_abs_error": 0.029577443634366072
+          },
+          "2": {
+            "count": 126,
+            "current_abs_error": 0.00483898806666571,
+            "majority_abs_error": 0.021321447036303308
+          }
+        }
+      },
+      "truth_q_MAE": {
+        "current": 0.05490301011952235,
+        "majority": 0.12006496084934751
+      }
+    },
+    "warm_xtrans_0": {
+      "active": 4281,
+      "difference": {
+        "Y": {
+          "difference_median": -0.0005070634270755159,
+          "radial_gradient_median": 0.0019668876833355505,
+          "radial_positive_fraction": 0.5680915673907966,
+          "tangent_gradient_median": -2.0107664708885918e-05,
+          "tangent_positive_fraction": 0.49614576033637003
+        },
+        "qR": {
+          "difference_median": -0.09329172299354327,
+          "radial_gradient_median": -0.006285953703648948,
+          "radial_positive_fraction": 0.45316514832982946,
+          "tangent_gradient_median": -2.692920932495079e-05,
+          "tangent_positive_fraction": 0.49708012146694697
+        },
+        "qB": {
+          "difference_median": -0.09061514457408237,
+          "radial_gradient_median": -0.0005092552600822991,
+          "radial_positive_fraction": 0.4931090866619949,
+          "tangent_gradient_median": -4.013367039177023e-06,
+          "tangent_positive_fraction": 0.49964961457603363
+        }
+      },
+      "same_colour_raw_triplets": {
+        "horizontal": {
+          "0": {
+            "count": 81,
+            "current_abs_error": 0.006123586937233254,
+            "majority_abs_error": 0.022845235537566663
+          },
+          "1": {
+            "count": 1228,
+            "current_abs_error": 0.0058344944656283535,
+            "majority_abs_error": 0.02935679878405219
+          },
+          "2": {
+            "count": 89,
+            "current_abs_error": 0.007001256172576647,
+            "majority_abs_error": 0.017656877752479
+          }
+        },
+        "vertical": {
+          "0": {
+            "count": 75,
+            "current_abs_error": 0.005132201313972473,
+            "majority_abs_error": 0.023793161584059003
+          },
+          "1": {
+            "count": 1206,
+            "current_abs_error": 0.005456629207675928,
+            "majority_abs_error": 0.02743446386575109
+          },
+          "2": {
+            "count": 88,
+            "current_abs_error": 0.005037990483370694,
+            "majority_abs_error": 0.019068628945322998
+          }
+        }
+      },
+      "truth_q_MAE": {
+        "current": 0.05598153525622478,
+        "majority": 0.11544823974901097
+      }
+    },
+    "warm_xtrans_1": {
+      "active": 4229,
+      "difference": {
+        "Y": {
+          "difference_median": 0.00042534913711522737,
+          "radial_gradient_median": 0.002174047689272417,
+          "radial_positive_fraction": 0.5717663750295578,
+          "tangent_gradient_median": 4.37415139167667e-07,
+          "tangent_positive_fraction": 0.5001182312603453
+        },
+        "qR": {
+          "difference_median": -0.09557188556284135,
+          "radial_gradient_median": -0.006067616642812822,
+          "radial_positive_fraction": 0.4414755261291085,
+          "tangent_gradient_median": -5.8607171257293086e-05,
+          "tangent_positive_fraction": 0.4953889808465358
+        },
+        "qB": {
+          "difference_median": -0.0958261653020811,
+          "radial_gradient_median": -0.0012903878488508091,
+          "radial_positive_fraction": 0.48569401749822655,
+          "tangent_gradient_median": 2.4099590536547696e-05,
+          "tangent_positive_fraction": 0.5022463939465595
+        }
+      },
+      "same_colour_raw_triplets": {
+        "horizontal": {
+          "0": {
+            "count": 76,
+            "current_abs_error": 0.005642934065116079,
+            "majority_abs_error": 0.02079702446148216
+          },
+          "1": {
+            "count": 1219,
+            "current_abs_error": 0.005828516626573176,
+            "majority_abs_error": 0.031245983254226478
+          },
+          "2": {
+            "count": 92,
+            "current_abs_error": 0.00703980077220046,
+            "majority_abs_error": 0.019472604863965827
+          }
+        },
+        "vertical": {
+          "0": {
+            "count": 76,
+            "current_abs_error": 0.004349773847743084,
+            "majority_abs_error": 0.02352800813182326
+          },
+          "1": {
+            "count": 1195,
+            "current_abs_error": 0.005264594240667431,
+            "majority_abs_error": 0.029871707735424368
+          },
+          "2": {
+            "count": 86,
+            "current_abs_error": 0.004642418650693671,
+            "majority_abs_error": 0.01909959253962953
+          }
+        }
+      },
+      "truth_q_MAE": {
+        "current": 0.056311564880806325,
+        "majority": 0.11785749133994947
+      }
+    },
+    "reflection_bayer_0": {
+      "active": 4992,
+      "difference": {
+        "Y": {
+          "difference_median": 5.774453082363351e-09,
+          "radial_gradient_median": 0.00014228379861022606,
+          "radial_positive_fraction": 0.5614983974358975,
+          "tangent_gradient_median": 4.016034214672302e-11,
+          "tangent_positive_fraction": 0.5006009615384616
+        },
+        "qR": {
+          "difference_median": -2.5982338613950162e-08,
+          "radial_gradient_median": 1.3989124614124578e-08,
+          "radial_positive_fraction": 0.5378605769230769,
+          "tangent_gradient_median": -1.9415412396775013e-09,
+          "tangent_positive_fraction": 0.49459134615384615
+        },
+        "qB": {
+          "difference_median": -4.649055973526828e-09,
+          "radial_gradient_median": -0.0019533832018838525,
+          "radial_positive_fraction": 0.41326121794871795,
+          "tangent_gradient_median": -1.6834368110826535e-09,
+          "tangent_positive_fraction": 0.4935897435897436
+        }
+      },
+      "same_colour_raw_triplets": {
+        "horizontal": {
+          "0": {
+            "count": 66,
+            "current_abs_error": 0.010507926344871521,
+            "majority_abs_error": 0.02975438828772068
+          },
+          "1": {
+            "count": 1017,
+            "current_abs_error": 0.003834552718592018,
+            "majority_abs_error": 0.015297144895161425
+          },
+          "2": {
+            "count": 532,
+            "current_abs_error": 0.03688755239311017,
+            "majority_abs_error": 0.03788225646291341
+          }
+        },
+        "vertical": {
+          "0": {
+            "count": 73,
+            "current_abs_error": 0.0037254960569616867,
+            "majority_abs_error": 0.01677198397250833
+          },
+          "1": {
+            "count": 1011,
+            "current_abs_error": 0.0034049162613531956,
+            "majority_abs_error": 0.011665948695321181
+          },
+          "2": {
+            "count": 549,
+            "current_abs_error": 0.03337455067261103,
+            "majority_abs_error": 0.03272697155634998
+          }
+        }
+      },
+      "truth_q_MAE": {
+        "current": 0.07838779756849859,
+        "majority": 0.10432179209818014
+      }
+    },
+    "reflection_bayer_1": {
+      "active": 4966,
+      "difference": {
+        "Y": {
+          "difference_median": 5.264027047591213e-09,
+          "radial_gradient_median": 0.0003121684741407462,
+          "radial_positive_fraction": 0.5642368103101087,
+          "tangent_gradient_median": 2.0084895492259573e-10,
+          "tangent_positive_fraction": 0.5026178010471204
+        },
+        "qR": {
+          "difference_median": -2.350500416525847e-08,
+          "radial_gradient_median": 1.2633133874820784e-08,
+          "radial_positive_fraction": 0.5328231977446637,
+          "tangent_gradient_median": -2.98846634473742e-09,
+          "tangent_positive_fraction": 0.4899315344341522
+        },
+        "qB": {
+          "difference_median": -6.375370731337426e-09,
+          "radial_gradient_median": -0.001590367588961818,
+          "radial_positive_fraction": 0.4170358437374144,
+          "tangent_gradient_median": 9.106292224876357e-11,
+          "tangent_positive_fraction": 0.5010068465565848
+        }
+      },
+      "same_colour_raw_triplets": {
+        "horizontal": {
+          "0": {
+            "count": 59,
+            "current_abs_error": 0.01378073126582776,
+            "majority_abs_error": 0.028424752127552827
+          },
+          "1": {
+            "count": 1010,
+            "current_abs_error": 0.00386472614389835,
+            "majority_abs_error": 0.015174240903007983
+          },
+          "2": {
+            "count": 532,
+            "current_abs_error": 0.038118443556858186,
+            "majority_abs_error": 0.038595580820978304
+          }
+        },
+        "vertical": {
+          "0": {
+            "count": 56,
+            "current_abs_error": 0.003914523071476391,
+            "majority_abs_error": 0.015653551266852837
+          },
+          "1": {
+            "count": 1004,
+            "current_abs_error": 0.003419306515103792,
+            "majority_abs_error": 0.01166002972061471
+          },
+          "2": {
+            "count": 562,
+            "current_abs_error": 0.032314557807513404,
+            "majority_abs_error": 0.03226801666562
+          }
+        }
+      },
+      "truth_q_MAE": {
+        "current": 0.07912176378933786,
+        "majority": 0.10444026941863872
+      }
+    },
+    "reflection_xtrans_0": {
+      "active": 5030,
+      "difference": {
+        "Y": {
+          "difference_median": 7.494627696225109e-09,
+          "radial_gradient_median": 0.00013592322301742444,
+          "radial_positive_fraction": 0.5646123260437376,
+          "tangent_gradient_median": -3.066369614270826e-10,
+          "tangent_positive_fraction": 0.4960238568588469
+        },
+        "qR": {
+          "difference_median": -2.0979508907892352e-08,
+          "radial_gradient_median": 4.378410569827597e-09,
+          "radial_positive_fraction": 0.5143141153081511,
+          "tangent_gradient_median": -2.6062571965717843e-09,
+          "tangent_positive_fraction": 0.4906560636182903
+        },
+        "qB": {
+          "difference_median": -6.654396367267168e-09,
+          "radial_gradient_median": -0.0023144133560214805,
+          "radial_positive_fraction": 0.4,
+          "tangent_gradient_median": -1.1486339014519454e-09,
+          "tangent_positive_fraction": 0.4960238568588469
+        }
+      },
+      "same_colour_raw_triplets": {
+        "horizontal": {
+          "0": {
+            "count": 84,
+            "current_abs_error": 0.009689932955162866,
+            "majority_abs_error": 0.027020872469029317
+          },
+          "1": {
+            "count": 1105,
+            "current_abs_error": 0.0032560874568930576,
+            "majority_abs_error": 0.0161730591360192
+          },
+          "2": {
+            "count": 443,
+            "current_abs_error": 0.04422084277424263,
+            "majority_abs_error": 0.04002665874804908
+          }
+        },
+        "vertical": {
+          "0": {
+            "count": 76,
+            "current_abs_error": 0.0037234221634111905,
+            "majority_abs_error": 0.015056004543304866
+          },
+          "1": {
+            "count": 1095,
+            "current_abs_error": 0.00296189190318051,
+            "majority_abs_error": 0.012827116363969894
+          },
+          "2": {
+            "count": 468,
+            "current_abs_error": 0.04002697253201762,
+            "majority_abs_error": 0.03453848920212113
+          }
+        }
+      },
+      "truth_q_MAE": {
+        "current": 0.07933929876442979,
+        "majority": 0.10479120532676406
+      }
+    },
+    "reflection_xtrans_1": {
+      "active": 4997,
+      "difference": {
+        "Y": {
+          "difference_median": 7.229356557836297e-09,
+          "radial_gradient_median": 2.2077111408498026e-05,
+          "radial_positive_fraction": 0.563338002801681,
+          "tangent_gradient_median": 3.1456516224566863e-10,
+          "tangent_positive_fraction": 0.5027016209725835
+        },
+        "qR": {
+          "difference_median": -1.9943593887461475e-08,
+          "radial_gradient_median": 5.3781576333996515e-09,
+          "radial_positive_fraction": 0.5183109865919552,
+          "tangent_gradient_median": -2.237656172313304e-09,
+          "tangent_positive_fraction": 0.4930958575145087
+        },
+        "qB": {
+          "difference_median": -6.683141595686948e-09,
+          "radial_gradient_median": -0.0029171788099526053,
+          "radial_positive_fraction": 0.3850310186111667,
+          "tangent_gradient_median": -1.6432044882018853e-09,
+          "tangent_positive_fraction": 0.495097058234941
+        }
+      },
+      "same_colour_raw_triplets": {
+        "horizontal": {
+          "0": {
+            "count": 75,
+            "current_abs_error": 0.011915006240208944,
+            "majority_abs_error": 0.024549327555475824
+          },
+          "1": {
+            "count": 1105,
+            "current_abs_error": 0.003469124328496769,
+            "majority_abs_error": 0.01602425159143614
+          },
+          "2": {
+            "count": 443,
+            "current_abs_error": 0.04249549904337855,
+            "majority_abs_error": 0.0406456832014836
+          }
+        },
+        "vertical": {
+          "0": {
+            "count": 75,
+            "current_abs_error": 0.004026868939399719,
+            "majority_abs_error": 0.015065416883836408
+          },
+          "1": {
+            "count": 1093,
+            "current_abs_error": 0.0030184573709473956,
+            "majority_abs_error": 0.012753711423963053
+          },
+          "2": {
+            "count": 461,
+            "current_abs_error": 0.037382171883241735,
+            "majority_abs_error": 0.03257795734375906
+          }
+        }
+      },
+      "truth_q_MAE": {
+        "current": 0.07979934610395503,
+        "majority": 0.10506560886352156
+      }
+    }
+  }
+}

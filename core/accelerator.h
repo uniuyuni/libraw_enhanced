@@ -14,6 +14,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "lateral_ca_info.h"
 
 namespace libraw_enhanced {
 
@@ -79,7 +80,30 @@ struct ImageBufferFloat {
   }
 };
 
+// Lateral CA shift field (output of lca2_estimate).  Maps are map_h*map_w
+// nodes at ((i+0.5) W/map_w, (j+0.5) H/map_h), shifts in pixels.  The shift
+// convention is R(p + d) ~ G(p).
+struct LateralCaField {
+  size_t width = 0, height = 0;   // image size the field was estimated on
+  size_t map_w = 0, map_h = 0;
+  float  clamp_shift = 0.f;
+  std::vector<float> dx_r, dy_r, dx_b, dy_b;
+  LateralCaInfo info;             // status and diagnostics of the estimate
+  bool valid() const {
+    return width > 0 && map_w >= 2 && map_h >= 2 && dx_r.size() == map_w * map_h;
+  }
+};
+
 // Processing parameters for all components
+// Fixed edge normalisation used by the in-decode defringe.  The decoder never
+// derives it from the image: the Sobel edge of sqrt(G / reference_level) is
+// divided by this constant (the reference level itself comes from
+// LibRawWrapper's highlight-stage saturation level).  It is the median over the
+// 18-image test set of the max edge the old image-global normalisation used
+// (docs/chroma-correction-v2-design.md section 9.2).  Keep it equal to
+// DefringeStage.edge_reference in ShadeWave's cores/decode_profile.py.
+constexpr float kDefringeEdgeReference = 2.169f;
+
 struct ProcessingParams {
   // Basic processing parameters
   bool use_camera_wb = true;
@@ -150,15 +174,21 @@ struct ProcessingParams {
   float defringe_strength         = 10.0f;
   float defringe_green_strength   = 0.3f;  // Green-branch amount multiplier [0,1]
 
-  // Post-demosaic lateral CA channel registration (pyramidal Lucas-Kanade).
-  // Default off; explicit opt-in.  Runs BEFORE defringe so the chroma
-  // suppression step sees properly aligned R/G/B channels.
+  // Post-demosaic lateral CA correction (LCA2: radial model fitted on the
+  // log-gradient magnitude; see lateral_ca_estimator.h).  Default off;
+  // explicit opt-in.  The shifts are estimated right after highlight
+  // reconstruction (before any highlight tone mapping) and applied before
+  // defringe so the chroma suppression step sees properly aligned R/G/B
+  // channels.
   bool  lateral_ca_correction       = false;
-  int   lateral_ca_cell_size        = 96;
-  int   lateral_ca_max_iterations   = 3;
-  float lateral_ca_max_shift        = 6.0f;
-  float lateral_ca_min_confidence   = 0.02f;
-  int   lateral_ca_pyramid_levels   = 3;
+  // Keep the highlight soft mask and return it with the image.
+  bool  return_highlight_mask       = false;
+  // Build the soft highlight mask independently of highlight_mode and hand it
+  // to the lateral CA estimate (clipped pixels excluded by the mask instead of
+  // the coarse saturation level).  Default off: the mask then reaches the
+  // estimate only when highlight_mode > 2, as before.  The same mask is the one
+  // returned by return_highlight_mask.
+  bool  lateral_ca_highlight_mask   = false;
 
   // Axial CA cleanup via cross-channel guided filter (post-demosaic).
   // Default off; opt-in.  Runs AFTER lateral_ca_correction and BEFORE
@@ -348,23 +378,23 @@ public:
                 float chroma_threshold     = 0.15f,
                 float strength             = 10.0f,
                 bool  defringe_green       = false,
-                float green_strength_scale = 0.3f);
+                float green_strength_scale = 0.3f,
+                // Fixed normalisation references (<= 0: derive from the image).
+                float reference_level      = 0.f,
+                float edge_reference       = 0.f);
 
-  // Lateral CA registration (post-demosaic dense RGB).
-  bool ca_register_lateral(const ImageBufferFloat &rgb_input,
-                           ImageBufferFloat &rgb_output,
-                           int   cell_size      = 96,
-                           int   max_iterations = 3,
-                           float max_shift      = 6.0f,
-                           float min_confidence = 0.02f,
-                           int   pyramid_levels = 3);
+  // Lateral CA: apply a shift field produced by lca2_estimate (CPU only).
+  bool ca_apply_lateral(const ImageBufferFloat &rgb_input,
+                        ImageBufferFloat &rgb_output,
+                        const LateralCaField &field);
 
   // Axial CA cleanup via cross-channel guided filter.
   bool ca_axial_cleanup(const ImageBufferFloat &rgb_input,
                         ImageBufferFloat &rgb_output,
                         int   radius   = 6,
                         float epsilon  = 1e-4f,
-                        float strength = 0.3f);
+                        float strength = 0.3f,
+                        float reference_level = 0.f);
 
 private:
   class Impl;

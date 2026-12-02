@@ -1,7 +1,7 @@
 # LibRaw Enhanced
 
 Enhanced LibRaw Python wrapper with Apple Silicon Metal GPU acceleration.  
-Version **0.11.13**
+Version **0.14.2**
 
 ## License
 
@@ -17,13 +17,14 @@ repository-level `THIRD_PARTY_NOTICES.md` for attribution details.
 
 - rawpy-compatible API (`imread`, `postprocess`, context manager)
 - Apple Silicon Metal GPU acceleration for demosaicing, defringing, CA correction, tone mapping, and more
-- Pyramidal Lucas-Kanade lateral chromatic aberration (CA) correction (CPU)
+- Lateral chromatic aberration (CA) correction (LCA2, CPU): per-cell shifts measured on the log-gradient magnitude, fitted with a radial model; a poor fit or a negligible gain leaves the image untouched
 - Guided-filter axial CA correction (CPU + Metal GPU via MPS)
 - Edge-gated log-ratio defringe — purple/green fringe removal (CPU + Metal GPU, ~3.7× speedup)
 - Detail tone mapping (CPU + Metal GPU, ~3.7× speedup on 51 MP)
 - Micro-contrast enhancement (CPU + Metal GPU)
 - Full Bayer (linear, AMaZE) and X-Trans (1-pass, 3-pass) demosaicing on Metal GPU
-- Standalone post-processing methods that operate on float32 numpy arrays
+- Standalone post-processing methods that operate on float32 numpy arrays (tone mapping, micro-contrast, axial CA cleanup, defringe)
+- Exact decode signal metadata via `RawImage.signal_metadata`: effective WB, normalization maximum, saturation threshold, and applied black offsets. Available after a supported decode; `None` before decoding. Positional black tables are flagged rather than flattened. Intended for diagnostics that must not parse rounded log output; image processing is unchanged.
 
 ## Installation
 
@@ -114,17 +115,23 @@ Develops the RAW image and returns an `(H, W, 3)` NumPy array.
 | `defringe_green` | bool | `False` | Also correct green fringes. More conservative than before, but still best kept off unless needed |
 | `defringe_green_strength` | float | `0.3` | Green fringe correction strength |
 | **Lateral CA** | | | |
-| `lateral_ca_correction` | bool | `False` | Pyramidal LK sub-pixel lateral CA registration (post-demosaic) |
-| `lateral_ca_cell_size` | int | `96` | Cell size for flow estimation grid |
-| `lateral_ca_max_iterations` | int | `3` | LK solver iterations per pyramid level |
-| `lateral_ca_max_shift` | float | `6.0` | Maximum allowed shift in pixels |
-| `lateral_ca_min_confidence` | float | `0.02` | Minimum flow confidence threshold |
-| `lateral_ca_pyramid_levels` | int | `3` | Number of coarse-to-fine pyramid levels |
-| **Axial CA** | | | |
+| `lateral_ca_correction` | bool | `False` | LCA2 lateral CA correction (post-demosaic). Shifts are estimated right after highlight reconstruction, before the highlight tone-map / micro-contrast stages, so every `highlight_mode` gets the same field; clipped pixels are excluded. A "failed" fit or a "skipped" (gain < 0.05 px) correction leaves the image bit-identical to the uncorrected one |
+| `return_highlight_mask` | bool | `False` | Keep the highlight soft mask (`highlight_mode >= 3`) and expose it as `raw.highlight_mask` |
 | `axial_ca_correction` | bool | `False` | Guided-filter axial CA cleanup (runs after lateral CA) |
 | `axial_ca_radius` | int | `6` | Guided filter radius |
 | `axial_ca_epsilon` | float | `1e-4` | Guided filter regularisation |
 | `axial_ca_strength` | float | `0.3` | Axial CA correction strength |
+
+### Extras of the last `postprocess()` call
+
+Read-only properties, reset on every `postprocess()`:
+
+| Property | Value |
+|----------|-------|
+| `raw.color_matrix_prophoto` | `(3, 4)` float32 camera RGB -> ProPhoto matrix (4th column = additive offset); exactly what `output_color=ProPhotoRGB` applies |
+| `raw.highlight_mask` | `(H, W)` float32 highlight soft mask, or `None` (needs `return_highlight_mask=True`; unavailable for rotated Fuji SuperCCD output) |
+| `raw.chroma_reference_level` | float fixed reference level the decode used for axial CA cleanup / defringe (sensor saturation level through the highlight detail stages), or `None` when neither ran |
+| `raw.lateral_ca_field` | dict `map_w`, `map_h`, `clamp_shift`, `dx_r`, `dy_r`, `dx_b`, `dy_b` (arrays `(map_h, map_w)` float32, pixels), plus the LCA2 `status` (`ok` / `skipped` / `failed`), `reason` and diagnostics (see the docstring), or `None` when lateral CA did not run |
 
 ### Standalone methods
 
@@ -137,13 +144,41 @@ with lre.imread('image.CR2') as raw:
     # Detail tone mapping (ACES-based local contrast)
     tonemapped = raw.tone_mapping(rgb, after_scale=1.0)
 
-    # Micro-contrast enhancement
+    # Micro-contrast enhancement (optional soft mask, float32 (H, W);
+    # when given it replaces the threshold gate, as inside the decoder)
     enhanced = raw.enhance_micro_contrast(
-        rgb, threshold=-1.0, strength=8.0, target_contrast=0.06
+        rgb, threshold=-1.0, strength=8.0, target_contrast=0.06, mask=None
     )
 
-    # Defringe (also available standalone)
-    defringed = raw.defringe(rgb, radius=10.0, strength=10.0, defringe_green=False)
+    # Axial CA cleanup (same code path as the decode stage; returns a new array).
+    # Defaults equal the decoder's axial_ca_radius / epsilon / strength.
+    cleaned = raw.ca_axial_cleanup(rgb, radius=6, epsilon=1e-4, strength=0.3)
+
+    # Defringe (also available standalone).  Every parameter the decoder uses can be
+    # passed; the defaults equal the decoder's defringe_* defaults except defringe_green.
+    defringed = raw.defringe(
+        cleaned, radius=10.0, strength=10.0, defringe_green=False,
+        edge_threshold=0.1, chroma_threshold=0.15, green_strength=0.3,
+    )
+
+    # Fixed normalisation references (standalone only; the decode stage keeps the defaults).
+    # By default both stages normalise by statistics of the image itself (global max G,
+    # global max Sobel edge, and defringe's scene-wide highlight gate), so one bright
+    # pixel changes the result everywhere and dark frames get no defringe.  A caller that
+    # knows the sensor's saturation level can pass fixed references instead:
+    #   reference_level > 0  replaces max(G) in ca_axial_cleanup and defringe; in defringe it
+    #                        also keeps the scene highlight gate open (local conditions stay)
+    #   edge_reference  > 0  replaces the global max Sobel edge in defringe (the edge is measured
+    #                        on sqrt(G / reference_level), so the two belong together)
+    # Values <= 0 (default) give exactly the previous standalone behaviour.
+    # The decode stage itself ALWAYS uses fixed references (never the image's own max):
+    # reference_level = sensor saturation level max(1, 1/threshold) carried through the
+    # highlight detail stages of the chosen highlight_mode (read it back with
+    # raw.chroma_reference_level after postprocess(), or compute it with
+    # raw.highlight_stage_saturation_level(highlight_mode)), edge_reference = 2.169
+    # (kDefringeEdgeReference), and the scene highlight gate is off.
+    cleaned = raw.ca_axial_cleanup(rgb, reference_level=1.4)
+    defringed = raw.defringe(cleaned, reference_level=1.4, edge_reference=0.9)
 ```
 
 ### HDR / clipping notes
@@ -157,6 +192,8 @@ with lre.imread('image.CR2') as raw:
 ### CA and defringe guidance
 
 Start with `defringe=True` and `defringe_green=False`. Enable `lateral_ca_correction` only when lateral color shifts are visible, and use `defringe_green=True` only for clear green fringes. Running every correction at once can hide the source of artifacts, especially on fine texture.
+
+Defringe pulls a detected pixel towards the colour expected at its own brightness: the colours on the two sides of the luminance edge are read 5 px (at most `radius`) away along the edge normal (linear 3x3 means), the pixel's G fixes where it sits between them (`a = (G - Ga) / (Gb - Ga)`), and the expected colour is the linear mix `(1 - a) A + a B`. A pixel whose log R/G, log B/G is already within 0.04 of that colour (a genuine blurred coloured edge such as a pink petal against white) is left alone; a fringe, which is not a mix of the two sides, moves towards it. Where brightness cannot place the pixel (the two sides are about equally bright: thin lines, flat areas) the expected colour is the mean of the two sides. The move only ever reduces R, B (purple) or G (green), is never stronger than the previous target (blurred ratio capped at G), and never adds saturation. Since 0.14.1 genuine pink / purple objects are no longer turned grey. Detection (where and how strongly) is unchanged. See `docs/chroma-correction-v2-design.md` section 10 of the ShadeWave repository.
 
 ### Platform detection
 
@@ -185,7 +222,7 @@ On Apple Silicon, enabling `use_gpu_acceleration=True` routes the following pipe
 | Color space conversion | `convert_color_space` | |
 | Gamma correction | `gamma_correct` | |
 
-Lateral CA correction currently runs on CPU (the Metal kernel `lateral_ca` exists but GPU dispatch is disabled pending further tuning).
+Lateral CA correction (estimation and application) runs on CPU, parallelised with OpenMP.
 
 ## ICC Profiles
 

@@ -1,0 +1,30 @@
+{
+  "script_sha256": "d67c1040dbb844e4a9422468e71ddc0ba3bcb8e02d913aa310299b2fe0167e2a",
+  "case": "magenta",
+  "result": {
+    "dimensions": [
+      5178,
+      7752
+    ],
+    "pattern_shape": [
+      6,
+      6
+    ],
+    "clipped_RGB": [
+      22040,
+      44030,
+      5818
+    ],
+    "red_isolated_by_geometry": 5413,
+    "red_eligible_for_bayer_predictor": 0,
+    "unconfined_projected_pixels": 0,
+    "unconfined_overlaps_2px_other_colour": 0,
+    "guarded_projected_pixels": 0,
+    "normal_cpu_shape": [
+      5178,
+      7752,
+      3
+    ],
+    "entry_bypass_identity": true
+  }
+}

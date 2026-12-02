@@ -60,4 +60,28 @@ inline T median(T a, T b, T c) {
 //    return std::max(std::min(a, b), std::min(std::max(a, b), c));
 }
 
+// ---------------------------------------------------------------------------
+// Defringe correction target (docs/chroma-correction-v2-design.md section 10.3).
+// Shared by CPUAccelerator::defringe and core/metal/defringe.metal so that both
+// backends use the same constants.  The target of the correction is the colour
+// expected at the pixel's brightness between the colours on the two sides of
+// the luminance edge (a linear mix); only the target uses these, never the
+// detection.
+// ---------------------------------------------------------------------------
+// Sigma (px) of the blur applied to the guide signal before its Sobel gradient
+// gives the edge direction.
+#define DEFRINGE_TARGET_DIR_SIGMA 1.5f
+// Gradient magnitude (of the blurred guide signal, units of sqrt(G/reference))
+// below which the edge direction is undefined: the old target is used.
+#define DEFRINGE_TARGET_FLAT_GRAD 1e-6f
+// Distance (px, capped at the defringe radius) of the two side colours from the
+// pixel, along the edge normal.
+#define DEFRINGE_TARGET_SIDE_DIST 5.0f
+// The two sides must differ in G by more than this fraction of the brighter
+// side, otherwise the mix position is undefined: the old target is used.
+#define DEFRINGE_TARGET_EDGE_MIN 0.05f
+// Distance (log ratio units) from the expected colour within which a pixel is
+// kept as is; the target moves to the expected colour over the next TOL.
+#define DEFRINGE_TARGET_TOL 0.04f
+
 #endif // SHADER_COMMON_H

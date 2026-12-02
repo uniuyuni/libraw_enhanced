@@ -1,0 +1,171 @@
+{
+  "fixture": {
+    "zero_equal": true,
+    "positive_four_blocks": true,
+    "negative_four_blocks": true,
+    "empty_colour_excluded": true
+  },
+  "input_hashes_unchanged": true,
+  "regions": {
+    "petals": {
+      "roi_shape": [
+        300,
+        300
+      ],
+      "complete_block_grid": [
+        12,
+        12
+      ],
+      "covered_shape": [
+        288,
+        288
+      ],
+      "discarded_bottom_rows": 12,
+      "discarded_right_columns": 12,
+      "complete_block_pixel_coverage": 82944,
+      "discarded_edge_pixels": 7056,
+      "colours": {
+        "0": {
+          "valid_sites_all_roi": 18642,
+          "valid_sites_in_complete_blocks": 17164,
+          "valid_sites_in_discarded_edges": 1478,
+          "nonempty_blocks": 143,
+          "empty_blocks": 1,
+          "block_equal_weight_legacy_mean": 0.019829942597223434,
+          "block_equal_weight_both_mean": 0.01863263677102358,
+          "block_equal_weight_mean_difference": -0.0011973058261998534,
+          "improved_blocks_negative": 35,
+          "worsened_blocks_positive": 15,
+          "unchanged_blocks": 93,
+          "bootstrap_sensitivity_2_5_97_5_percent": [
+            -0.002173416860861933,
+            -0.0003233272161257622
+          ],
+          "pixel_weighted_MAE_legacy_full_ROI": 0.017545127445245785,
+          "pixel_weighted_MAE_both_full_ROI": 0.016296208209761118,
+          "pixel_weighted_MAE_difference_full_ROI": -0.0012489192354846676
+        },
+        "1": {
+          "valid_sites_all_roi": 45236,
+          "valid_sites_in_complete_blocks": 41760,
+          "valid_sites_in_discarded_edges": 3476,
+          "nonempty_blocks": 142,
+          "empty_blocks": 2,
+          "block_equal_weight_legacy_mean": 0.04587762654494043,
+          "block_equal_weight_both_mean": 0.041065257549186586,
+          "block_equal_weight_mean_difference": -0.004812368995753844,
+          "improved_blocks_negative": 49,
+          "worsened_blocks_positive": 0,
+          "unchanged_blocks": 93,
+          "bootstrap_sensitivity_2_5_97_5_percent": [
+            -0.006659340623219836,
+            -0.003218188006439756
+          ],
+          "pixel_weighted_MAE_legacy_full_ROI": 0.03137767765213465,
+          "pixel_weighted_MAE_both_full_ROI": 0.0284899270794617,
+          "pixel_weighted_MAE_difference_full_ROI": -0.002887750572672952
+        },
+        "2": {
+          "valid_sites_all_roi": 18758,
+          "valid_sites_in_complete_blocks": 17278,
+          "valid_sites_in_discarded_edges": 1480,
+          "nonempty_blocks": 143,
+          "empty_blocks": 1,
+          "block_equal_weight_legacy_mean": 0.024836456329392156,
+          "block_equal_weight_both_mean": 0.025382853677321206,
+          "block_equal_weight_mean_difference": 0.0005463973479290521,
+          "improved_blocks_negative": 20,
+          "worsened_blocks_positive": 29,
+          "unchanged_blocks": 94,
+          "bootstrap_sensitivity_2_5_97_5_percent": [
+            -0.0004683738199431056,
+            0.0015794571695975444
+          ],
+          "pixel_weighted_MAE_legacy_full_ROI": 0.02099188259787963,
+          "pixel_weighted_MAE_both_full_ROI": 0.02072642090400598,
+          "pixel_weighted_MAE_difference_full_ROI": -0.00026546169387365107
+        }
+      }
+    },
+    "leaves": {
+      "roi_shape": [
+        600,
+        600
+      ],
+      "complete_block_grid": [
+        25,
+        25
+      ],
+      "covered_shape": [
+        600,
+        600
+      ],
+      "discarded_bottom_rows": 0,
+      "discarded_right_columns": 0,
+      "complete_block_pixel_coverage": 360000,
+      "discarded_edge_pixels": 0,
+      "colours": {
+        "0": {
+          "valid_sites_all_roi": 72770,
+          "valid_sites_in_complete_blocks": 72770,
+          "valid_sites_in_discarded_edges": 0,
+          "nonempty_blocks": 622,
+          "empty_blocks": 3,
+          "block_equal_weight_legacy_mean": 0.02117122142496787,
+          "block_equal_weight_both_mean": 0.01934004126320001,
+          "block_equal_weight_mean_difference": -0.0018311801617678658,
+          "improved_blocks_negative": 187,
+          "worsened_blocks_positive": 78,
+          "unchanged_blocks": 357,
+          "bootstrap_sensitivity_2_5_97_5_percent": [
+            -0.002269820777085014,
+            -0.001429118455943754
+          ],
+          "pixel_weighted_MAE_legacy_full_ROI": 0.015221448964472528,
+          "pixel_weighted_MAE_both_full_ROI": 0.014495347694764304,
+          "pixel_weighted_MAE_difference_full_ROI": -0.0007261012697082243
+        },
+        "1": {
+          "valid_sites_all_roi": 156362,
+          "valid_sites_in_complete_blocks": 156362,
+          "valid_sites_in_discarded_edges": 0,
+          "nonempty_blocks": 568,
+          "empty_blocks": 57,
+          "block_equal_weight_legacy_mean": 0.001541980187437174,
+          "block_equal_weight_both_mean": 0.0009953533409559224,
+          "block_equal_weight_mean_difference": -0.0005466268464812516,
+          "improved_blocks_negative": 159,
+          "worsened_blocks_positive": 42,
+          "unchanged_blocks": 367,
+          "bootstrap_sensitivity_2_5_97_5_percent": [
+            -0.0007545952434118057,
+            -0.0003728611454842972
+          ],
+          "pixel_weighted_MAE_legacy_full_ROI": 0.0005352750600185393,
+          "pixel_weighted_MAE_both_full_ROI": 0.00038759327407946,
+          "pixel_weighted_MAE_difference_full_ROI": -0.00014768178593907926
+        },
+        "2": {
+          "valid_sites_all_roi": 73355,
+          "valid_sites_in_complete_blocks": 73355,
+          "valid_sites_in_discarded_edges": 0,
+          "nonempty_blocks": 623,
+          "empty_blocks": 2,
+          "block_equal_weight_legacy_mean": 0.022925970623159982,
+          "block_equal_weight_both_mean": 0.02616113680226192,
+          "block_equal_weight_mean_difference": 0.0032351661791019375,
+          "improved_blocks_negative": 16,
+          "worsened_blocks_positive": 251,
+          "unchanged_blocks": 356,
+          "bootstrap_sensitivity_2_5_97_5_percent": [
+            0.0027347636728615506,
+            0.003786851834599789
+          ],
+          "pixel_weighted_MAE_legacy_full_ROI": 0.016827414861090816,
+          "pixel_weighted_MAE_both_full_ROI": 0.01871128363446959,
+          "pixel_weighted_MAE_difference_full_ROI": 0.0018838687733787746
+        }
+      }
+    }
+  }
+}

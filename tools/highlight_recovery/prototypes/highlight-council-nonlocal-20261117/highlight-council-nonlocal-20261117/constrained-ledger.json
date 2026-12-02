@@ -1,0 +1,1159 @@
+{
+  "fixtures": {
+    "original_and_constrained_masked_obs_invariance": true
+  },
+  "tiles": [
+    {
+      "roi": "petals",
+      "target": [
+        0,
+        48
+      ],
+      "candidate_count": 524,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.09393918514251709,
+        "rmse": 0.09393918514251709,
+        "count": 1,
+        "below_one": 0,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.333369280024437,
+        "rmse": 0.333369280024437,
+        "count": 1,
+        "below_one": 1
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.09393918514251709,
+        "rmse": 0.09393918514251709,
+        "count": 1,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.20088441661204137,
+        "rmse": 0.20088441661204137,
+        "count": 1,
+        "below_one": 1
+      },
+      "ranked": [
+        {
+          "coord": [
+            72,
+            72
+          ],
+          "ls_scale": 2.667986747149148,
+          "scale": 3.5078784069623916,
+          "ls_mse": 0.0061414049416942595,
+          "constrained_mse": 0.0202863900527298,
+          "fit_degradation": 0.01414498511103554
+        },
+        {
+          "coord": [
+            288,
+            192
+          ],
+          "ls_scale": 1.1840789702361172,
+          "scale": 1.5280015869080812,
+          "ls_mse": 0.011653019830779295,
+          "constrained_mse": 0.02322961351316476,
+          "fit_degradation": 0.011576593682385465
+        },
+        {
+          "coord": [
+            288,
+            180
+          ],
+          "ls_scale": 2.240073094087548,
+          "scale": 2.763266828789849,
+          "ls_mse": 0.01929394749581692,
+          "constrained_mse": 0.026362638311374104,
+          "fit_degradation": 0.007068690815557183
+        }
+      ]
+    },
+    {
+      "roi": "petals",
+      "target": [
+        0,
+        60
+      ],
+      "candidate_count": 525,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.15302399652868603,
+        "rmse": 0.1824731933682497,
+        "count": 13,
+        "below_one": 1,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.28038521506394065,
+        "rmse": 0.3001665907623634,
+        "count": 13,
+        "below_one": 9
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.21340256470900315,
+        "rmse": 0.2441767203530866,
+        "count": 13,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.24861102956157527,
+        "rmse": 0.2656400668489282,
+        "count": 13,
+        "below_one": 7
+      },
+      "ranked": [
+        {
+          "coord": [
+            12,
+            0
+          ],
+          "ls_scale": 9.70014091724714,
+          "scale": 11.395400517072291,
+          "ls_mse": 0.014980869793091496,
+          "constrained_mse": 0.028223314163117796,
+          "fit_degradation": 0.0132424443700263
+        },
+        {
+          "coord": [
+            144,
+            240
+          ],
+          "ls_scale": 4.279316998791989,
+          "scale": 5.15989240238923,
+          "ls_mse": 0.01498696573917749,
+          "constrained_mse": 0.033345157261007244,
+          "fit_degradation": 0.018358191521829756
+        },
+        {
+          "coord": [
+            192,
+            252
+          ],
+          "ls_scale": 3.2350014304559327,
+          "scale": 3.9929813730305033,
+          "ls_mse": 0.009494672353718037,
+          "constrained_mse": 0.03359812587720066,
+          "fit_degradation": 0.024103453523482622
+        }
+      ]
+    },
+    {
+      "roi": "petals",
+      "target": [
+        0,
+        72
+      ],
+      "candidate_count": 526,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.34126328312781756,
+        "rmse": 0.5098817780838547,
+        "count": 30,
+        "below_one": 0,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.2198421213094696,
+        "rmse": 0.23678995174527456,
+        "count": 30,
+        "below_one": 13
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.2757676362991333,
+        "rmse": 0.3530964336410325,
+        "count": 30,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.508849532457059,
+        "rmse": 0.5739701574443953,
+        "count": 30,
+        "below_one": 30
+      },
+      "ranked": [
+        {
+          "coord": [
+            12,
+            12
+          ],
+          "ls_scale": 9.66617802009431,
+          "scale": 11.843485103754904,
+          "ls_mse": 0.013282368996973897,
+          "constrained_mse": 0.03755476973693561,
+          "fit_degradation": 0.024272400739961716
+        },
+        {
+          "coord": [
+            12,
+            24
+          ],
+          "ls_scale": 7.562696421751688,
+          "scale": 9.759212548660555,
+          "ls_mse": 0.037678185964752774,
+          "constrained_mse": 0.07597535217611867,
+          "fit_degradation": 0.0382971662113659
+        },
+        {
+          "coord": [
+            204,
+            168
+          ],
+          "ls_scale": 7.687997844714482,
+          "scale": 10.69707486397501,
+          "ls_mse": 0.02385460567137605,
+          "constrained_mse": 0.09552135031235369,
+          "fit_degradation": 0.07166674464097764
+        }
+      ]
+    },
+    {
+      "roi": "petals",
+      "target": [
+        0,
+        96
+      ],
+      "candidate_count": 525,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.19082157864860438,
+        "rmse": 0.23543711320963026,
+        "count": 35,
+        "below_one": 0,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.464139922147303,
+        "rmse": 0.4898876946140586,
+        "count": 35,
+        "below_one": 35
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.2967012984412057,
+        "rmse": 0.34948974497118773,
+        "count": 35,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.46111684520562,
+        "rmse": 0.49142276020282444,
+        "count": 35,
+        "below_one": 35
+      },
+      "ranked": [
+        {
+          "coord": [
+            204,
+            204
+          ],
+          "ls_scale": 4.508966357189037,
+          "scale": 5.1529687468806005,
+          "ls_mse": 0.014733304337230113,
+          "constrained_mse": 0.02488945702643263,
+          "fit_degradation": 0.010156152689202518
+        },
+        {
+          "coord": [
+            132,
+            0
+          ],
+          "ls_scale": 5.473430597180483,
+          "scale": 6.246848039009438,
+          "ls_mse": 0.01756768763403883,
+          "constrained_mse": 0.027451793551637214,
+          "fit_degradation": 0.009884105917598383
+        },
+        {
+          "coord": [
+            204,
+            216
+          ],
+          "ls_scale": 5.00435256619477,
+          "scale": 6.213996590623938,
+          "ls_mse": 0.012605233071708584,
+          "constrained_mse": 0.041818493362825504,
+          "fit_degradation": 0.02921326029111692
+        }
+      ]
+    },
+    {
+      "roi": "petals",
+      "target": [
+        0,
+        108
+      ],
+      "candidate_count": 524,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.04587373290339754,
+        "rmse": 0.05964846371457794,
+        "count": 5,
+        "below_one": 0,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.4280876599280273,
+        "rmse": 0.43026264637482675,
+        "count": 5,
+        "below_one": 5
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.07974741458892823,
+        "rmse": 0.09391497591607793,
+        "count": 5,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.3777144645365068,
+        "rmse": 0.39620387455357736,
+        "count": 5,
+        "below_one": 5
+      },
+      "ranked": [
+        {
+          "coord": [
+            84,
+            276
+          ],
+          "ls_scale": 2.0956565606966304,
+          "scale": 2.7371703419983175,
+          "ls_mse": 0.014417737065322506,
+          "constrained_mse": 0.05145831174552079,
+          "fit_degradation": 0.037040574680198286
+        },
+        {
+          "coord": [
+            180,
+            72
+          ],
+          "ls_scale": 1.6312508620442097,
+          "scale": 2.0800271365845,
+          "ls_mse": 0.028106410398709748,
+          "constrained_mse": 0.056987789114123895,
+          "fit_degradation": 0.028881378715414147
+        },
+        {
+          "coord": [
+            192,
+            72
+          ],
+          "ls_scale": 1.7218634732179157,
+          "scale": 2.104246598923684,
+          "ls_mse": 0.03965568091309452,
+          "constrained_mse": 0.05790523636752557,
+          "fit_degradation": 0.01824955545443105
+        }
+      ]
+    },
+    {
+      "roi": "petals",
+      "target": [
+        0,
+        120
+      ],
+      "candidate_count": 525,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.10119460080360089,
+        "rmse": 0.12437990205204863,
+        "count": 12,
+        "below_one": 0,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.5141827836365762,
+        "rmse": 0.5369120641495665,
+        "count": 12,
+        "below_one": 12
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.23724581797917685,
+        "rmse": 0.30057021207138884,
+        "count": 12,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.5699726080343315,
+        "rmse": 0.599635207944032,
+        "count": 12,
+        "below_one": 12
+      },
+      "ranked": [
+        {
+          "coord": [
+            12,
+            36
+          ],
+          "ls_scale": 2.085835998266181,
+          "scale": 2.085835998266181,
+          "ls_mse": 0.03360244539815361,
+          "constrained_mse": 0.03360244539815361,
+          "fit_degradation": 0.0
+        },
+        {
+          "coord": [
+            60,
+            264
+          ],
+          "ls_scale": 2.2646258356129465,
+          "scale": 3.1208858461919946,
+          "ls_mse": 0.027075474662531525,
+          "constrained_mse": 0.058840896412757956,
+          "fit_degradation": 0.03176542175022643
+        },
+        {
+          "coord": [
+            204,
+            180
+          ],
+          "ls_scale": 3.389975627986327,
+          "scale": 5.103322082412708,
+          "ls_mse": 0.02551190083658865,
+          "constrained_mse": 0.082670139268001,
+          "fit_degradation": 0.05715823843141235
+        }
+      ]
+    },
+    {
+      "roi": "petals",
+      "target": [
+        0,
+        144
+      ],
+      "candidate_count": 526,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.16328543267916024,
+        "rmse": 0.2013516067710458,
+        "count": 22,
+        "below_one": 1,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.5774719033827664,
+        "rmse": 0.6183555423672618,
+        "count": 22,
+        "below_one": 21
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.3712589849125255,
+        "rmse": 0.44184962592778904,
+        "count": 22,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.5668532198860232,
+        "rmse": 0.5934574736000403,
+        "count": 22,
+        "below_one": 22
+      },
+      "ranked": [
+        {
+          "coord": [
+            132,
+            0
+          ],
+          "ls_scale": 2.9373253709301794,
+          "scale": 4.291980901352991,
+          "ls_mse": 0.014183336594430147,
+          "constrained_mse": 0.05123410085854881,
+          "fit_degradation": 0.037050764264118664
+        },
+        {
+          "coord": [
+            144,
+            48
+          ],
+          "ls_scale": 2.141509094255083,
+          "scale": 3.424972190449438,
+          "ls_mse": 0.010706210744546384,
+          "constrained_mse": 0.0745257876316978,
+          "fit_degradation": 0.06381957688715142
+        },
+        {
+          "coord": [
+            144,
+            60
+          ],
+          "ls_scale": 4.451442466593373,
+          "scale": 7.191479297651376,
+          "ls_mse": 0.020001697402913278,
+          "constrained_mse": 0.08379884032707212,
+          "fit_degradation": 0.06379714292415883
+        }
+      ]
+    },
+    {
+      "roi": "petals",
+      "target": [
+        12,
+        36
+      ],
+      "candidate_count": 523,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.2683519581069266,
+        "rmse": 0.3110994503552021,
+        "count": 14,
+        "below_one": 0,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.5690526893792366,
+        "rmse": 0.590578476659217,
+        "count": 14,
+        "below_one": 14
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.1886409776551383,
+        "rmse": 0.2506209193590393,
+        "count": 14,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.42932803651058027,
+        "rmse": 0.45426249854314793,
+        "count": 14,
+        "below_one": 14
+      },
+      "ranked": [
+        {
+          "coord": [
+            0,
+            120
+          ],
+          "ls_scale": 1.6004676180378166,
+          "scale": 2.496911605526085,
+          "ls_mse": 0.024475170693977314,
+          "constrained_mse": 0.07397789914095032,
+          "fit_degradation": 0.04950272844697301
+        },
+        {
+          "coord": [
+            204,
+            180
+          ],
+          "ls_scale": 2.943143580778294,
+          "scale": 5.367225618838953,
+          "ls_mse": 0.01680010667057671,
+          "constrained_mse": 0.1290472505035886,
+          "fit_degradation": 0.11224714383301188
+        },
+        {
+          "coord": [
+            0,
+            72
+          ],
+          "ls_scale": 0.9964892695696072,
+          "scale": 1.87055527248523,
+          "ls_mse": 0.03530248123863968,
+          "constrained_mse": 0.14837243371598943,
+          "fit_degradation": 0.11306995247734974
+        }
+      ]
+    },
+    {
+      "roi": "leaves",
+      "target": [
+        0,
+        456
+      ],
+      "candidate_count": 1716,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.2514011213569763,
+        "rmse": 0.3120476952903975,
+        "count": 6,
+        "below_one": 0,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.45047100966333903,
+        "rmse": 0.5631508448896902,
+        "count": 6,
+        "below_one": 4
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.37363022565841675,
+        "rmse": 0.45175918268479903,
+        "count": 6,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.59763798082332,
+        "rmse": 0.6327611439501941,
+        "count": 6,
+        "below_one": 6
+      },
+      "ranked": [
+        {
+          "coord": [
+            0,
+            528
+          ],
+          "ls_scale": 1.4904216940621664,
+          "scale": 1.588685470367283,
+          "ls_mse": 0.012946745001419614,
+          "constrained_mse": 0.013450352034486746,
+          "fit_degradation": 0.000503607033067132
+        },
+        {
+          "coord": [
+            12,
+            540
+          ],
+          "ls_scale": 3.945870089475901,
+          "scale": 5.013381120755802,
+          "ls_mse": 0.01598234603517551,
+          "constrained_mse": 0.024239903744717472,
+          "fit_degradation": 0.008257557709541962
+        },
+        {
+          "coord": [
+            48,
+            264
+          ],
+          "ls_scale": 1.2416655742240983,
+          "scale": 1.6841354614915445,
+          "ls_mse": 0.01099579571061918,
+          "constrained_mse": 0.025955867370750584,
+          "fit_degradation": 0.014960071660131403
+        }
+      ]
+    },
+    {
+      "roi": "leaves",
+      "target": [
+        0,
+        528
+      ],
+      "candidate_count": 1715,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.19555990057005063,
+        "rmse": 0.30156282896357905,
+        "count": 11,
+        "below_one": 1,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.513227486340949,
+        "rmse": 0.5413262882248961,
+        "count": 11,
+        "below_one": 11
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.297749324278398,
+        "rmse": 0.33873534868826916,
+        "count": 11,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.42337119858461275,
+        "rmse": 0.4462221640403459,
+        "count": 11,
+        "below_one": 10
+      },
+      "ranked": [
+        {
+          "coord": [
+            0,
+            456
+          ],
+          "ls_scale": 2.3721873057545566,
+          "scale": 2.5385885995280133,
+          "ls_mse": 0.021476416554032523,
+          "constrained_mse": 0.022186456589089472,
+          "fit_degradation": 0.000710040035056949
+        },
+        {
+          "coord": [
+            48,
+            264
+          ],
+          "ls_scale": 1.4856454758750317,
+          "scale": 2.0043057912187043,
+          "ls_mse": 0.022379937387074327,
+          "constrained_mse": 0.03985727309721693,
+          "fit_degradation": 0.0174773357101426
+        },
+        {
+          "coord": [
+            264,
+            456
+          ],
+          "ls_scale": 5.244364396592924,
+          "scale": 7.833248318992172,
+          "ls_mse": 0.023419846188586002,
+          "constrained_mse": 0.05811094298324786,
+          "fit_degradation": 0.034691096794661855
+        }
+      ]
+    },
+    {
+      "roi": "leaves",
+      "target": [
+        12,
+        324
+      ],
+      "candidate_count": 1712,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.14266577101886735,
+        "rmse": 0.17390294646743387,
+        "count": 53,
+        "below_one": 0,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.1896486453069764,
+        "rmse": 0.22383238589144783,
+        "count": 53,
+        "below_one": 8
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.3635167693192104,
+        "rmse": 0.4125512258157093,
+        "count": 53,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.2339593904416695,
+        "rmse": 0.27130497759365607,
+        "count": 53,
+        "below_one": 9
+      },
+      "ranked": [
+        {
+          "coord": [
+            36,
+            288
+          ],
+          "ls_scale": 2.818067157111051,
+          "scale": 2.818067157111051,
+          "ls_mse": 0.01422275082516346,
+          "constrained_mse": 0.01422275082516346,
+          "fit_degradation": 0.0
+        },
+        {
+          "coord": [
+            432,
+            216
+          ],
+          "ls_scale": 7.939011744373878,
+          "scale": 7.939011744373878,
+          "ls_mse": 0.019017871773871427,
+          "constrained_mse": 0.019017871773871427,
+          "fit_degradation": 0.0
+        },
+        {
+          "coord": [
+            84,
+            228
+          ],
+          "ls_scale": 2.560579224853159,
+          "scale": 2.8237131627738514,
+          "ls_mse": 0.015632246555003164,
+          "constrained_mse": 0.020417261582042164,
+          "fit_degradation": 0.004785015027039
+        }
+      ]
+    },
+    {
+      "roi": "leaves",
+      "target": [
+        12,
+        540
+      ],
+      "candidate_count": 1712,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.0396473150811949,
+        "rmse": 0.0396473150811949,
+        "count": 1,
+        "below_one": 0,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.0396473150811949,
+        "rmse": 0.0396473150811949,
+        "count": 1,
+        "below_one": 0
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.04576528072357178,
+        "rmse": 0.04576528072357178,
+        "count": 1,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.6044972958193675,
+        "rmse": 0.6044972958193675,
+        "count": 1,
+        "below_one": 1
+      },
+      "ranked": [
+        {
+          "coord": [
+            36,
+            552
+          ],
+          "ls_scale": 2.3105065459968133,
+          "scale": 2.3105065459968133,
+          "ls_mse": 0.0012583926282979888,
+          "constrained_mse": 0.0012583926282979888,
+          "fit_degradation": 0.0
+        },
+        {
+          "coord": [
+            0,
+            456
+          ],
+          "ls_scale": 0.9058055455086522,
+          "scale": 1.293884740007092,
+          "ls_mse": 0.0038921046098975335,
+          "constrained_mse": 0.01102578566931514,
+          "fit_degradation": 0.007133681059417606
+        },
+        {
+          "coord": [
+            0,
+            468
+          ],
+          "ls_scale": 2.2716070014805108,
+          "scale": 4.442163096669685,
+          "ls_mse": 0.006964264557748613,
+          "constrained_mse": 0.039642205608476554,
+          "fit_degradation": 0.03267794105072794
+        }
+      ]
+    },
+    {
+      "roi": "leaves",
+      "target": [
+        24,
+        288
+      ],
+      "candidate_count": 1709,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.11312094170691789,
+        "rmse": 0.11312094170691789,
+        "count": 1,
+        "below_one": 0,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.19126675777986024,
+        "rmse": 0.19126675777986024,
+        "count": 1,
+        "below_one": 1
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.0004557371139526367,
+        "rmse": 0.0004557371139526367,
+        "count": 1,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.13702857214278397,
+        "rmse": 0.13702857214278397,
+        "count": 1,
+        "below_one": 1
+      },
+      "ranked": [
+        {
+          "coord": [
+            0,
+            312
+          ],
+          "ls_scale": 3.625615063819958,
+          "scale": 3.625615063819958,
+          "ls_mse": 0.0034510070271026633,
+          "constrained_mse": 0.0034510070271026633,
+          "fit_degradation": 0.0
+        },
+        {
+          "coord": [
+            120,
+            540
+          ],
+          "ls_scale": 1.6404041310542534,
+          "scale": 1.6404041310542534,
+          "ls_mse": 0.004718422981105651,
+          "constrained_mse": 0.004718422981105651,
+          "fit_degradation": 0.0
+        },
+        {
+          "coord": [
+            192,
+            156
+          ],
+          "ls_scale": 3.9258089377120786,
+          "scale": 3.9258089377120786,
+          "ls_mse": 0.005891621609792214,
+          "constrained_mse": 0.005891621609792214,
+          "fit_degradation": 0.0
+        }
+      ]
+    },
+    {
+      "roi": "leaves",
+      "target": [
+        24,
+        300
+      ],
+      "candidate_count": 1709,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.1452489948746864,
+        "rmse": 0.2101730543041278,
+        "count": 22,
+        "below_one": 0,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.09198790992319666,
+        "rmse": 0.12578633447642473,
+        "count": 22,
+        "below_one": 4
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.2039699120955034,
+        "rmse": 0.24929900306106226,
+        "count": 22,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.18338082550120458,
+        "rmse": 0.20335048219706398,
+        "count": 22,
+        "below_one": 9
+      },
+      "ranked": [
+        {
+          "coord": [
+            120,
+            540
+          ],
+          "ls_scale": 2.7872080065384734,
+          "scale": 2.90268324757924,
+          "ls_mse": 0.0070967409364737005,
+          "constrained_mse": 0.0077119865435154675,
+          "fit_degradation": 0.0006152456070417671
+        },
+        {
+          "coord": [
+            0,
+            312
+          ],
+          "ls_scale": 5.953797058999945,
+          "scale": 6.508898360730786,
+          "ls_mse": 0.00483302511172313,
+          "constrained_mse": 0.007968477111406894,
+          "fit_degradation": 0.0031354519996837638
+        },
+        {
+          "coord": [
+            264,
+            408
+          ],
+          "ls_scale": 3.9536446622809938,
+          "scale": 3.9536446622809938,
+          "ls_mse": 0.009965349656603074,
+          "constrained_mse": 0.009965349656603074,
+          "fit_degradation": 0.0
+        }
+      ]
+    },
+    {
+      "roi": "leaves",
+      "target": [
+        24,
+        312
+      ],
+      "candidate_count": 1710,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.11037013798157802,
+        "rmse": 0.1395558356913748,
+        "count": 47,
+        "below_one": 0,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.17952932246276537,
+        "rmse": 0.20797175288432918,
+        "count": 47,
+        "below_one": 13
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.2084762897897274,
+        "rmse": 0.2411920181796086,
+        "count": 47,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.35144549487194826,
+        "rmse": 0.3733485481837771,
+        "count": 47,
+        "below_one": 47
+      },
+      "ranked": [
+        {
+          "coord": [
+            432,
+            468
+          ],
+          "ls_scale": 18.900399930119097,
+          "scale": 20.454061019724286,
+          "ls_mse": 0.01947921063496476,
+          "constrained_mse": 0.022408123854938376,
+          "fit_degradation": 0.002928913219973614
+        },
+        {
+          "coord": [
+            420,
+            408
+          ],
+          "ls_scale": 13.110618594974033,
+          "scale": 15.178854193113533,
+          "ls_mse": 0.02077918491518751,
+          "constrained_mse": 0.03153355781113101,
+          "fit_degradation": 0.010754372895943502
+        },
+        {
+          "coord": [
+            420,
+            228
+          ],
+          "ls_scale": 7.348896984269322,
+          "scale": 8.352909232112433,
+          "ls_mse": 0.0273871095878908,
+          "constrained_mse": 0.03532989966678291,
+          "fit_degradation": 0.007942790078892113
+        }
+      ]
+    },
+    {
+      "roi": "leaves",
+      "target": [
+        24,
+        324
+      ],
+      "candidate_count": 1712,
+      "constrained": {
+        "coverage": 1.0,
+        "mae": 0.12425853718154369,
+        "rmse": 0.15350324617991992,
+        "count": 75,
+        "below_one": 0,
+        "below_one_beyond_1e-12": 0
+      },
+      "unconstrained": {
+        "coverage": 1.0,
+        "mae": 0.1443196400564075,
+        "rmse": 0.2088886903308635,
+        "count": 75,
+        "below_one": 6
+      },
+      "clipped": {
+        "coverage": 1.0,
+        "mae": 0.34060715993245444,
+        "rmse": 0.3828129113997833,
+        "count": 75,
+        "below_one": 0
+      },
+      "plane": {
+        "coverage": 1.0,
+        "mae": 0.20284988999366754,
+        "rmse": 0.23757076398927926,
+        "count": 75,
+        "below_one": 4
+      },
+      "ranked": [
+        {
+          "coord": [
+            348,
+            420
+          ],
+          "ls_scale": 6.5965376618069875,
+          "scale": 6.5965376618069875,
+          "ls_mse": 0.01416159843999592,
+          "constrained_mse": 0.01416159843999592,
+          "fit_degradation": 0.0
+        },
+        {
+          "coord": [
+            324,
+            456
+          ],
+          "ls_scale": 10.837570695067333,
+          "scale": 10.837570695067333,
+          "ls_mse": 0.015427735017002665,
+          "constrained_mse": 0.015427735017002665,
+          "fit_degradation": 0.0
+        },
+        {
+          "coord": [
+            228,
+            540
+          ],
+          "ls_scale": 1.8643778899463883,
+          "scale": 2.0364576701558827,
+          "ls_mse": 0.013688949851875295,
+          "constrained_mse": 0.01777819081088758,
+          "fit_degradation": 0.004089240959012284
+        }
+      ]
+    }
+  ]
+}

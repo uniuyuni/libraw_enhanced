@@ -25,7 +25,13 @@
 //   MPS Gaussian: blur_fringe_support ← fringe_support
 //   defringe_line_link       — 8-direction line linkage map
 //   defringe_solo_seed       — compute solo_r_seed, solo_b_seed
-//   MPS Gaussian: solo_r_mask_blur, solo_b_mask_blur
+//   defringe_gauss_h/v       — separable Gaussian (CPU's exact kernel) for every blur
+//   (solo_r_mask_blur, solo_b_mask_blur, ...)
+//   defringe_target_box      — 3x3 box mean of linear R, G, B
+//   gauss: guide_dir ← guide_signal (sigma DEFRINGE_TARGET_DIR_SIGMA)
+//   defringe_target          — correction target (log-ratio shifts) per pixel:
+//                               the colour expected at the pixel's brightness
+//                               between the two sides of the edge (design 10.3)
 //   defringe_main            — primary mask + R/G/B correction
 //   defringe_solo            — high-strength one-sided R/B cleanup
 //
@@ -355,6 +361,249 @@ kernel void defringe_solo_seed(
 }
 
 // --------------------------------------------------------------------
+// Separable Gaussian blur with the CPU's exact kernel (taps 2*ks+1, weights
+// normalised on the host, border clamped).  Replaces MPSImageGaussianBlur in
+// defringe so that GPU and CPU agree: the detection thresholds are sharp
+// enough that MPS's own kernel (different weights and edge mode) moved the
+// result by ~1e-2 (design 10.7).  dims = (width, height).
+kernel void defringe_gauss_h(
+    texture2d<float, access::read>  in      [[texture(0)]],
+    texture2d<float, access::write> out     [[texture(1)]],
+    constant float* weights                 [[buffer(0)]],
+    constant int&   ks                      [[buffer(1)]],
+    constant uint2& dims                    [[buffer(2)]],
+    uint2 gid                               [[thread_position_in_grid]])
+{
+    if (gid.x >= dims.x || gid.y >= dims.y) return;
+    const int W = int(dims.x);
+    float acc = 0.0f;
+    for (int k = -ks; k <= ks; k++) {
+        acc += weights[k + ks] * in.read(uint2(clamp(int(gid.x) + k, 0, W - 1), gid.y)).r;
+    }
+    out.write(acc, gid);
+}
+
+kernel void defringe_gauss_v(
+    texture2d<float, access::read>  in      [[texture(0)]],
+    texture2d<float, access::write> out     [[texture(1)]],
+    constant float* weights                 [[buffer(0)]],
+    constant int&   ks                      [[buffer(1)]],
+    constant uint2& dims                    [[buffer(2)]],
+    uint2 gid                               [[thread_position_in_grid]])
+{
+    if (gid.x >= dims.x || gid.y >= dims.y) return;
+    const int H = int(dims.y);
+    float acc = 0.0f;
+    for (int k = -ks; k <= ks; k++) {
+        acc += weights[k + ks] * in.read(uint2(gid.x, clamp(int(gid.y) + k, 0, H - 1))).r;
+    }
+    out.write(acc, gid);
+}
+
+// Tiled versions (threadgroup 16x16, kernel half-width up to DEFRINGE_GAUSS_MAX_KS): each source
+// texel is read from device memory about once instead of 2*ks+1 times.  The host falls back to
+// the plain kernels below when ks is larger.
+#define DEFRINGE_GAUSS_MAX_KS 16
+#define DEFRINGE_GAUSS_TG 16
+
+kernel void defringe_gauss_h_tiled(
+    texture2d<float, access::read>  in      [[texture(0)]],
+    texture2d<float, access::write> out     [[texture(1)]],
+    constant float* weights                 [[buffer(0)]],
+    constant int&   ks                      [[buffer(1)]],
+    constant uint2& dims                    [[buffer(2)]],
+    uint2 gid                               [[thread_position_in_grid]],
+    uint2 tid                               [[thread_position_in_threadgroup]],
+    uint2 tgp                               [[threadgroup_position_in_grid]],
+    uint2 tgs                               [[threads_per_threadgroup]])
+{
+    threadgroup float tile[DEFRINGE_GAUSS_TG * (DEFRINGE_GAUSS_TG + 2 * DEFRINGE_GAUSS_MAX_KS)];
+    const int W = int(dims.x);
+    const int tw = int(tgs.x) + 2 * ks;                 // tile width (halo on both sides)
+    const int n  = tw * int(tgs.y);
+    const int x0 = int(tgp.x) * DEFRINGE_GAUSS_TG - ks;
+    const int y0 = int(tgp.y) * DEFRINGE_GAUSS_TG;
+    const int lin = int(tid.y * tgs.x + tid.x);
+    for (int i = lin; i < n; i += int(tgs.x * tgs.y)) {
+        const int ty = i / tw, tx = i - ty * tw;
+        tile[i] = in.read(uint2(clamp(x0 + tx, 0, W - 1), uint(y0 + ty))).r;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (gid.x >= dims.x || gid.y >= dims.y) return;
+    float acc = 0.0f;
+    const int row = int(tid.y) * tw + int(tid.x) + ks;
+    for (int k = -ks; k <= ks; k++) acc += weights[k + ks] * tile[row + k];
+    out.write(acc, gid);
+}
+
+kernel void defringe_gauss_v_tiled(
+    texture2d<float, access::read>  in      [[texture(0)]],
+    texture2d<float, access::write> out     [[texture(1)]],
+    constant float* weights                 [[buffer(0)]],
+    constant int&   ks                      [[buffer(1)]],
+    constant uint2& dims                    [[buffer(2)]],
+    uint2 gid                               [[thread_position_in_grid]],
+    uint2 tid                               [[thread_position_in_threadgroup]],
+    uint2 tgp                               [[threadgroup_position_in_grid]],
+    uint2 tgs                               [[threads_per_threadgroup]])
+{
+    threadgroup float tile[DEFRINGE_GAUSS_TG * (DEFRINGE_GAUSS_TG + 2 * DEFRINGE_GAUSS_MAX_KS)];
+    const int H = int(dims.y);
+    const int tw = int(tgs.x);
+    const int th = int(tgs.y) + 2 * ks;
+    const int n  = tw * th;
+    const int x0 = int(tgp.x) * DEFRINGE_GAUSS_TG;
+    const int y0 = int(tgp.y) * DEFRINGE_GAUSS_TG - ks;
+    const int lin = int(tid.y * tgs.x + tid.x);
+    for (int i = lin; i < n; i += int(tgs.x * tgs.y)) {
+        const int ty = i / tw, tx = i - ty * tw;
+        tile[i] = in.read(uint2(uint(x0 + tx), uint(clamp(y0 + ty, 0, H - 1)))).r;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (gid.x >= dims.x || gid.y >= dims.y) return;
+    float acc = 0.0f;
+    for (int k = -ks; k <= ks; k++) acc += weights[k + ks] * tile[(int(tid.y) + ks + k) * tw + int(tid.x)];
+    out.write(acc, gid);
+}
+
+// --------------------------------------------------------------------
+// Correction target (docs/chroma-correction-v2-design.md 10.3, v2); mirrors
+// "Step 3b" of CPUAccelerator::defringe.  Only the target of the correction
+// is computed here, the detection kernels are untouched.
+//
+// Stage 6a: 3x3 box mean of the linear R, G, B planes (clamped at the border).
+kernel void defringe_target_box(
+    texture2d<float, access::read>  R_plane [[texture(0)]],
+    texture2d<float, access::read>  G_plane [[texture(1)]],
+    texture2d<float, access::read>  B_plane [[texture(2)]],
+    texture2d<float, access::write> box_r   [[texture(3)]],
+    texture2d<float, access::write> box_g   [[texture(4)]],
+    texture2d<float, access::write> box_b   [[texture(5)]],
+    constant uint2& dims                    [[buffer(0)]],
+    uint2 gid                               [[thread_position_in_grid]])
+{
+    if (gid.x >= dims.x || gid.y >= dims.y) return;
+    const int W = int(dims.x), H = int(dims.y);
+    float sr = 0.0f, sg = 0.0f, sb = 0.0f;
+    for (int dy = -1; dy <= 1; dy++) {
+        const int yy = clamp(int(gid.y) + dy, 0, H - 1);
+        for (int dx = -1; dx <= 1; dx++) {
+            const int xx = clamp(int(gid.x) + dx, 0, W - 1);
+            sr += R_plane.read(uint2(xx, yy)).r;
+            sg += G_plane.read(uint2(xx, yy)).r;
+            sb += B_plane.read(uint2(xx, yy)).r;
+        }
+    }
+    box_r.write(sr * (1.0f / 9.0f), gid);
+    box_g.write(sg * (1.0f / 9.0f), gid);
+    box_b.write(sb * (1.0f / 9.0f), gid);
+}
+
+inline float tgt_bilinear(texture2d<float, access::read> t, int W, int H, float fx, float fy) {
+    fx = clamp(fx, 0.0f, float(W - 1));
+    fy = clamp(fy, 0.0f, float(H - 1));
+    const int x0 = int(floor(fx));
+    const int y0 = int(floor(fy));
+    const int x1 = min(x0 + 1, W - 1);
+    const int y1 = min(y0 + 1, H - 1);
+    const float tx = fx - float(x0), ty = fy - float(y0);
+    const float top = t.read(uint2(x0, y0)).r * (1.0f - tx) + t.read(uint2(x1, y0)).r * tx;
+    const float bot = t.read(uint2(x0, y1)).r * (1.0f - tx) + t.read(uint2(x1, y1)).r * tx;
+    return top * (1.0f - ty) + bot * ty;
+}
+
+// Stage 6b: per-pixel final log shifts.  d_rg, d_bg <= 0 (purple branch: R, B go
+// down), delta >= 0 (green branch: G goes down).  All 0 = the pixel is its own target.
+kernel void defringe_target(
+    texture2d<float, access::read>  R_plane   [[texture(0)]],
+    texture2d<float, access::read>  G_plane   [[texture(1)]],
+    texture2d<float, access::read>  B_plane   [[texture(2)]],
+    texture2d<float, access::read>  log_rg    [[texture(3)]],
+    texture2d<float, access::read>  log_bg    [[texture(4)]],
+    texture2d<float, access::read>  blur_log_rg [[texture(5)]],
+    texture2d<float, access::read>  blur_log_bg [[texture(6)]],
+    texture2d<float, access::read>  guide_dir [[texture(7)]],
+    texture2d<float, access::read>  box_r     [[texture(8)]],
+    texture2d<float, access::read>  box_g     [[texture(9)]],
+    texture2d<float, access::read>  box_b     [[texture(10)]],
+    texture2d<float, access::write> d_rg      [[texture(11)]],
+    texture2d<float, access::write> d_bg      [[texture(12)]],
+    texture2d<float, access::write> d_g       [[texture(13)]],
+    constant DefringeParams& p                [[buffer(0)]],
+    uint2 gid                                 [[thread_position_in_grid]])
+{
+    if (gid.x >= p.width || gid.y >= p.height) return;
+    const int W = int(p.width), H = int(p.height);
+    const int x = int(gid.x), y = int(gid.y);
+    const float eps = p.ratio_eps;
+    const float R = R_plane.read(gid).r;
+    const float G = G_plane.read(gid).r;
+    const float B = B_plane.read(gid).r;
+    const float lr = log_rg.read(gid).r;
+    const float lb = log_bg.read(gid).r;
+    // Old target (blurred ratio, capped at G) as log shifts.
+    const float rg_ref = exp(blur_log_rg.read(gid).r);
+    const float bg_ref = exp(blur_log_bg.read(gid).r);
+    const float tr_old = min(G, G * rg_ref);
+    const float tb_old = min(G, G * bg_ref);
+    float tg_old = G;
+    if (rg_ref > 1e-4f && bg_ref > 1e-4f) tg_old = 0.5f * (R / rg_ref + B / bg_ref);
+    const float o_r = min(log((tr_old + eps) / (R + eps)), 0.0f);
+    const float o_b = min(log((tb_old + eps) / (B + eps)), 0.0f);
+    const float o_g = max(log((G + eps) / (tg_old + eps)), 0.0f);
+    float dr = o_r, db = o_b, delta = o_g;
+
+    // Edge direction: Sobel of the blurred guide signal (clamped border).
+    float s[3][3];
+    for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++)
+            s[dy + 1][dx + 1] = guide_dir.read(uint2(clamp(x + dx, 0, W - 1), clamp(y + dy, 0, H - 1))).r;
+    const float gx = -s[0][0] + s[0][2] - 2.0f * s[1][0] + 2.0f * s[1][2] - s[2][0] + s[2][2];
+    const float gy = -s[0][0] - 2.0f * s[0][1] - s[0][2] + s[2][0] + 2.0f * s[2][1] + s[2][2];
+    const float mag = sqrt(gx * gx + gy * gy);
+    if (mag >= DEFRINGE_TARGET_FLAT_GRAD) {
+        const float nx = gx / mag, ny = gy / mag;
+        const float side = min(DEFRINGE_TARGET_SIDE_DIST, p.radius);
+        const float ax = float(x) - side * nx, ay = float(y) - side * ny;
+        const float bx = float(x) + side * nx, by = float(y) + side * ny;
+        const float Ga = tgt_bilinear(box_g, W, H, ax, ay);
+        const float Gb = tgt_bilinear(box_g, W, H, bx, by);
+        const bool edge_ok = fabs(Gb - Ga) > DEFRINGE_TARGET_EDGE_MIN * max(max(Ga, Gb), eps);
+        // The brightness fixes the mix position a.  Where it cannot (flat area,
+        // thin line: the two sides are about equally bright) the expected colour
+        // is the mean of the two sides (a = 0.5), so a pixel that matches its
+        // surroundings stays and only a pixel off them moves.
+        const float Ra = tgt_bilinear(box_r, W, H, ax, ay), Ba = tgt_bilinear(box_b, W, H, ax, ay);
+        const float Rb = tgt_bilinear(box_r, W, H, bx, by), Bb = tgt_bilinear(box_b, W, H, bx, by);
+        const float a = edge_ok ? clamp((G - Ga) / (Gb - Ga), 0.0f, 1.0f) : 0.5f;
+        const float eR = (1.0f - a) * Ra + a * Rb;
+        const float eG = (1.0f - a) * Ga + a * Gb;
+        const float eB = (1.0f - a) * Ba + a * Bb;
+        const float er = log((eR + eps) / (eG + eps));
+        const float eb = log((eB + eps) / (eG + eps));
+        const float dist = sqrt((lr - er) * (lr - er) + (lb - eb) * (lb - eb));
+        const float w = clamp((dist - DEFRINGE_TARGET_TOL) / DEFRINGE_TARGET_TOL, 0.0f, 1.0f);
+        // Purple branch: only reduce, never stronger than the old target.
+        dr = max(min(w * (er - lr), 0.0f), o_r);
+        db = max(min(w * (eb - lb), 0.0f), o_b);
+        // Green branch: G only goes down; G down moves both log ratios up equally.
+        delta = min(max(w * 0.5f * ((er - lr) + (eb - lb)), 0.0f), o_g);
+    }
+    // Never add saturation: |p + k d| <= |p|, i.e. k = clamp(-2 p.d / |d|^2, 0, 1).
+    const float pd  = lr * dr + lb * db;
+    const float dd2 = dr * dr + db * db;
+    const float k = (dd2 > 1e-12f) ? clamp(-2.0f * pd / dd2, 0.0f, 1.0f) : 0.0f;
+    d_rg.write(dr * k, gid);
+    d_bg.write(db * k, gid);
+    d_g.write(min(delta, max(-(lr + lb), 0.0f)), gid);
+}
+
+// Value of a channel after moving its log ratio by d_log (exact: 0 returns v).
+inline float tgt_shifted(float v, float d_log, float eps) {
+    return max(0.0f, (max(v, 0.0f) + eps) * exp(d_log) - eps);
+}
+
+// --------------------------------------------------------------------
 // Stage 7: main correction kernel.  Combines the per-pixel mask
 // evaluation, the warm/red/blob guard chain and the actual RGB write
 // from the CPU "Step 4" loop.  This is the largest kernel; it mirrors
@@ -375,6 +624,9 @@ kernel void defringe_main(
     texture2d<float, access::read>  blur_fringe_support [[texture(11)]],
     texture2d<float, access::read>  line_fringe_support [[texture(12)]],
     texture2d<float, access::write> dst                 [[texture(13)]],
+    texture2d<float, access::read>  tgt_d_rg            [[texture(14)]],
+    texture2d<float, access::read>  tgt_d_bg            [[texture(15)]],
+    texture2d<float, access::read>  tgt_delta           [[texture(16)]],
     constant DefringeParams& p                          [[buffer(0)]],
     uint2 gid                                            [[thread_position_in_grid]])
 {
@@ -690,8 +942,10 @@ kernel void defringe_main(
         }
         if (amount > 1e-4f) {
             const float g = max(g0, 0.0f);
-            float target_r = min(g, g * exp(blur_log_rg.read(gid).r));
-            float target_b = min(g, g * exp(blur_log_bg.read(gid).r));
+            const float d_rg_t = tgt_d_rg.read(gid).r;
+            const float d_bg_t = tgt_d_bg.read(gid).r;
+            float target_r = tgt_shifted(r0, d_rg_t, p.ratio_eps);
+            float target_b = tgt_shifted(b0, d_bg_t, p.ratio_eps);
 
             if (correct_purple) {
                 float corrected_r = clamp(r0 * (1.0f - amount) + target_r * amount,
@@ -738,14 +992,9 @@ kernel void defringe_main(
                 out_g = corrected_g;
                 out_b = corrected_b;
             } else {
-                float target_g = g0;
-                const float rg_ref = exp(blur_log_rg.read(gid).r);
-                const float bg_ref = exp(blur_log_bg.read(gid).r);
-                if (rg_ref > 1e-4f && bg_ref > 1e-4f) {
-                    const float g_from_r = max(r0, 0.0f) / rg_ref;
-                    const float g_from_b = max(b0, 0.0f) / bg_ref;
-                    target_g = 0.5f * (g_from_r + g_from_b);
-                }
+                // Target G from the log shift of design 10.3 (v2): G lowered by
+                // delta in log space; a delta of 0 returns G.
+                float target_g = max(0.0f, (g + p.ratio_eps) * exp(-tgt_delta.read(gid).r) - p.ratio_eps);
                 const float rb_avg_target = 0.5f * (max(r0, 0.0f) + max(b0, 0.0f));
                 target_g = max(target_g, rb_avg_target);
                 const float green_amount =
@@ -777,6 +1026,8 @@ kernel void defringe_solo(
     texture2d<float, access::read>  solo_r_mask_blur    [[texture(6)]],
     texture2d<float, access::read>  solo_b_mask_blur    [[texture(7)]],
     texture2d<float, access::write> dst                 [[texture(8)]],
+    texture2d<float, access::read>  tgt_d_rg            [[texture(9)]],
+    texture2d<float, access::read>  tgt_d_bg            [[texture(10)]],
     constant DefringeParams& p                          [[buffer(0)]],
     uint2 gid                                            [[thread_position_in_grid]])
 {
@@ -819,11 +1070,13 @@ kernel void defringe_solo(
         const float solo_b_mask = solo_b_mask_blur.read(gid).r * local_solo_b * solo_allow;
         if (solo_r_mask > p.mask_cutoff) {
             const float amt = clamp(solo_r_mask * p.strength * 0.85f, 0.0f, 0.85f);
-            r_out = clamp(r_out * (1.0f - amt) + target_r * amt, 0.0f, r_out);
+            r_out = clamp(r_out * (1.0f - amt) +
+                          tgt_shifted(r_src, tgt_d_rg.read(gid).r, p.ratio_eps) * amt, 0.0f, r_out);
         }
         if (solo_b_mask > p.mask_cutoff) {
             const float amt = clamp(solo_b_mask * p.strength * 0.95f, 0.0f, 0.90f);
-            b_out = clamp(b_out * (1.0f - amt) + target_b * amt, 0.0f, b_out);
+            b_out = clamp(b_out * (1.0f - amt) +
+                          tgt_shifted(b_src, tgt_d_bg.read(gid).r, p.ratio_eps) * amt, 0.0f, b_out);
         }
     }
     dst.write(float4(r_out, cur.g, b_out, cur.a), gid);

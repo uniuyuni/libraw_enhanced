@@ -1,0 +1,47 @@
+{
+  "sun": {
+    "reference_level": 1.0,
+    "finite": true,
+    "range": [
+      0.011106669902801514,
+      2.158064603805542
+    ],
+    "core_max_difference_to_input": 0.04596734046936035
+  },
+  "sky": {
+    "reference_level": 1.0,
+    "finite": true,
+    "range": [
+      0.009919403120875359,
+      2.9066953659057617
+    ],
+    "core_max_difference_to_input": 0.07337367534637451
+  },
+  "flower_petals": {
+    "reference_level": 1.0,
+    "finite": true,
+    "range": [
+      0.024737972766160965,
+      2.929718494415283
+    ],
+    "core_max_difference_to_input": 0.06506705284118652
+  },
+  "flower_leaf": {
+    "reference_level": 1.0,
+    "finite": true,
+    "range": [
+      0.0,
+      2.4275219440460205
+    ],
+    "core_max_difference_to_input": 0.09376895427703857
+  },
+  "room": {
+    "reference_level": 1.0,
+    "finite": true,
+    "range": [
+      0.04973573237657547,
+      1.7288122177124023
+    ],
+    "core_max_difference_to_input": 0.0
+  }
+}

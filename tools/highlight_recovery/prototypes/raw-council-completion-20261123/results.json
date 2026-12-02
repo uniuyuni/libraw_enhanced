@@ -1,0 +1,136 @@
+{
+  "method": "7x7 per CFA colour/class same-sample residual means, strict Pareto improvement in at least one available clipped class, no deterioration of any available valid or clipped class beyond roundoff. Require at least one valid and clipped class, restricted to common support. Same observations used for candidate fitting; diagnostic only, not holdout or probability.",
+  "cases": {
+    "warm_to_neutral": {
+      "selected": 0,
+      "common": 2885,
+      "rate_common": 0.0,
+      "selected_fixed": 0,
+      "fixed": 3631,
+      "rate_fixed": 0.0,
+      "core_and_outside_preserved": true,
+      "metrics": {
+        "hull_direct": {
+          "peak_fixed": 1.2288345098495483,
+          "peak_image": 1.2495760917663574,
+          "negative_count": 0,
+          "RGB_MAE": 0.014773260536098343,
+          "Y_MAE": 0.008855861986189378,
+          "q_MAE": 0.01271284116828688
+        },
+        "current": {
+          "peak_fixed": 1.2288345098495483,
+          "peak_image": 1.2495760917663574,
+          "negative_count": 0,
+          "RGB_MAE": 0.0167029349435472,
+          "Y_MAE": 0.009345744191735393,
+          "q_MAE": 0.01520715696607445
+        },
+        "selected": {
+          "peak_fixed": 1.2288345098495483,
+          "peak_image": 1.2495760917663574,
+          "negative_count": 0,
+          "RGB_MAE": 0.0167029349435472,
+          "Y_MAE": 0.009345744191735393,
+          "q_MAE": 0.01520715696607445
+        }
+      }
+    },
+    "true_magenta": {
+      "selected": 1716,
+      "common": 4582,
+      "rate_common": 0.37450894805761675,
+      "selected_fixed": 1710,
+      "fixed": 4965,
+      "rate_fixed": 0.34441087613293053,
+      "core_and_outside_preserved": true,
+      "metrics": {
+        "hull_direct": {
+          "peak_fixed": 1.5767661333084106,
+          "peak_image": 1.57741117477417,
+          "negative_count": 0,
+          "RGB_MAE": 0.0073130862733332535,
+          "Y_MAE": 0.0063433453927319245,
+          "q_MAE": 0.007783583004978453
+        },
+        "current": {
+          "peak_fixed": 1.0662988424301147,
+          "peak_image": 1.0662988424301147,
+          "negative_count": 0,
+          "RGB_MAE": 0.09210284243577045,
+          "Y_MAE": 0.04266799702779746,
+          "q_MAE": 0.07802524940892856
+        },
+        "selected": {
+          "peak_fixed": 1.5767661333084106,
+          "peak_image": 1.57741117477417,
+          "negative_count": 0,
+          "RGB_MAE": 0.02093485185579639,
+          "Y_MAE": 0.012092068178535588,
+          "q_MAE": 0.021206913499220475
+        }
+      }
+    },
+    "sun": {
+      "selected": 747,
+      "common": 2073,
+      "rate_common": 0.36034732272069464,
+      "selected_fixed": 747,
+      "fixed": 3418,
+      "rate_fixed": 0.21854885898186074,
+      "core_and_outside_preserved": true,
+      "metrics": {
+        "hull_direct": {
+          "peak_fixed": 2.3947458267211914,
+          "peak_image": 2.3947458267211914,
+          "negative_count": 0,
+          "RGB_MAE": 0.09440503105217471,
+          "Y_MAE": 0.03688953172630326,
+          "q_MAE": 0.08372502334607358
+        },
+        "current": {
+          "peak_fixed": 1.8828351497650146,
+          "peak_image": 1.8828351497650146,
+          "negative_count": 0,
+          "RGB_MAE": 0.07094337865843581,
+          "Y_MAE": 0.036881553524255054,
+          "q_MAE": 0.06307796650127574
+        },
+        "selected": {
+          "peak_fixed": 2.387037515640259,
+          "peak_image": 2.387037515640259,
+          "negative_count": 0,
+          "RGB_MAE": 0.08242113738253545,
+          "Y_MAE": 0.03550271251500617,
+          "q_MAE": 0.07378682810975734
+        }
+      }
+    },
+    "flower_leaf": {
+      "selected": 0,
+      "common": 4736,
+      "rate_common": 0.0,
+      "selected_fixed": 0,
+      "fixed": 8981,
+      "rate_fixed": 0.0,
+      "core_and_outside_preserved": true,
+      "metrics": {
+        "hull_direct": {
+          "peak_fixed": 3.7724387645721436,
+          "peak_image": 3.7724387645721436,
+          "negative_count": 0
+        },
+        "current": {
+          "peak_fixed": 2.059358596801758,
+          "peak_image": 2.0593621730804443,
+          "negative_count": 0
+        },
+        "selected": {
+          "peak_fixed": 2.059358596801758,
+          "peak_image": 2.0593621730804443,
+          "negative_count": 0
+        }
+      }
+    }
+  }
+}

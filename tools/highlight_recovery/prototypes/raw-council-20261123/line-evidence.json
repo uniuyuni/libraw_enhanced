@@ -1,0 +1,187 @@
+{
+  "results": {
+    "Bayer": {
+      "saturated_sites": 1305,
+      "cases": {
+        "smooth": {
+          "detected": false,
+          "side_split_scores": [
+            {
+              "columns": 9,
+              "contrast": 0.009869429564785315
+            },
+            {
+              "columns": 9,
+              "contrast": 0.010207457104749783
+            },
+            {
+              "columns": 8,
+              "contrast": 0.008994338260818427
+            },
+            {
+              "columns": 10,
+              "contrast": 0.010873727393926846
+            }
+          ]
+        },
+        "continuous": {
+          "detected": true,
+          "side_split_scores": [
+            {
+              "columns": 9,
+              "contrast": 0.0791357717027073
+            },
+            {
+              "columns": 9,
+              "contrast": 0.08160938154116643
+            },
+            {
+              "columns": 8,
+              "contrast": 0.07932847154798775
+            },
+            {
+              "columns": 10,
+              "contrast": 0.08120786068109616
+            }
+          ]
+        },
+        "one_sided": {
+          "detected": false,
+          "side_split_scores": [
+            {
+              "columns": 9,
+              "contrast": 0.0791357717027073
+            },
+            {
+              "columns": 9,
+              "contrast": 0.08160938154116643
+            },
+            {
+              "columns": 8,
+              "contrast": 0.008994338260818427
+            },
+            {
+              "columns": 10,
+              "contrast": 0.010873727393926846
+            }
+          ]
+        },
+        "interrupted": {
+          "detected": true,
+          "side_split_scores": [
+            {
+              "columns": 9,
+              "contrast": 0.0791357717027073
+            },
+            {
+              "columns": 9,
+              "contrast": 0.08160938154116643
+            },
+            {
+              "columns": 8,
+              "contrast": 0.07932847154798775
+            },
+            {
+              "columns": 10,
+              "contrast": 0.08120786068109616
+            }
+          ]
+        }
+      },
+      "center_truth_difference": 0.10000000000000009
+    },
+    "X-Trans": {
+      "saturated_sites": 1305,
+      "cases": {
+        "smooth": {
+          "detected": false,
+          "side_split_scores": [
+            {
+              "columns": 7,
+              "contrast": 0.0064883054251098716
+            },
+            {
+              "columns": 11,
+              "contrast": 0.012157085058382684
+            },
+            {
+              "columns": 10,
+              "contrast": 0.012180663893521149
+            },
+            {
+              "columns": 8,
+              "contrast": 0.0076048525677796935
+            }
+          ]
+        },
+        "continuous": {
+          "detected": true,
+          "side_split_scores": [
+            {
+              "columns": 7,
+              "contrast": 0.0763939123275665
+            },
+            {
+              "columns": 11,
+              "contrast": 0.08103606794948261
+            },
+            {
+              "columns": 10,
+              "contrast": 0.0818980563938957
+            },
+            {
+              "columns": 8,
+              "contrast": 0.07633411945722342
+            }
+          ]
+        },
+        "one_sided": {
+          "detected": false,
+          "side_split_scores": [
+            {
+              "columns": 7,
+              "contrast": 0.0763939123275665
+            },
+            {
+              "columns": 11,
+              "contrast": 0.08103606794948261
+            },
+            {
+              "columns": 10,
+              "contrast": 0.012180663893521149
+            },
+            {
+              "columns": 8,
+              "contrast": 0.0076048525677796935
+            }
+          ]
+        },
+        "interrupted": {
+          "detected": true,
+          "side_split_scores": [
+            {
+              "columns": 7,
+              "contrast": 0.0763939123275665
+            },
+            {
+              "columns": 11,
+              "contrast": 0.08103606794948261
+            },
+            {
+              "columns": 10,
+              "contrast": 0.0818980563938957
+            },
+            {
+              "columns": 8,
+              "contrast": 0.07633411945722342
+            }
+          ]
+        }
+      },
+      "center_truth_difference": 0.10000000000000009
+    }
+  },
+  "notes": "Fixed alignment and contrast threshold; no orientation search, output restoration or camera noise. Repeat-block subsets are robustness checks rather than independent images.",
+  "code_sha256": "c324b85500bf234dc4561ef4bb18dcd7ee387ebd99e9e11e1fe11b8db05135dc",
+  "xtrans_source_sha256": "e8f3d73a62e13ae076d34757a6caa15edef380024c42a52df3d641732d792f63"
+}

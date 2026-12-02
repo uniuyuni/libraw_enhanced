@@ -1,0 +1,209 @@
+{
+  "script_sha256": "88ebbd92bad87ee4ec1e34318698e9ea46f297c034d167ca64d130ae49c602b6",
+  "cases": {
+    "petals": {
+      "alignment": {
+        "inliers": 9,
+        "mean_pixel_error": 0.38775113448682835,
+        "transform": [
+          [
+            0.9964557523234385,
+            0.00034476799641856306,
+            0.7386539705313395
+          ],
+          [
+            -0.00034476799641856306,
+            0.9964557523234385,
+            0.18366960585283762
+          ]
+        ]
+      },
+      "external_reference_note": "fixed display reference, not RAW ground truth; tone fit uses exterior anchors only",
+      "target_mean_colour_spread_per_Y": 0.20907659490436725,
+      "score_pixels": 11182,
+      "colour_pixels": 11182,
+      "anchor_pixels": 59203,
+      "calibration": {
+        "gain": 0.3470822584250373,
+        "robust_log_intercept": -1.43091651905039,
+        "robust_log_slope": 0.8403100726982482
+      },
+      "guards": {
+        "old_floor_counts": {
+          "Y_only": 75,
+          "colour_only": 445,
+          "half_colour": 336
+        },
+        "smooth_y_floor_count": 278,
+        "muted_floor_count": 61,
+        "max_g_floor_shortfall": 1.1102230246251565e-16,
+        "smooth_eligible": 4274,
+        "outside_colour_only_bit_equal": true
+      },
+      "metrics": {
+        "fusion": {
+          "colour_direction": 0.10902887008857907,
+          "mean_colour_spread_per_Y": 0.3937359660899404,
+          "gain": {
+            "luma_mae": 0.04791263632644238,
+            "detail_mae": 0.011370318144682163
+          },
+          "robust_power": {
+            "luma_mae": 0.23210294650327784,
+            "detail_mae": 0.009855134165635233
+          }
+        },
+        "harmonic": {
+          "colour_direction": 0.03992101097246143,
+          "mean_colour_spread_per_Y": 0.24813992601671336,
+          "gain": {
+            "luma_mae": 0.04207097314982141,
+            "detail_mae": 0.011502668401060918
+          },
+          "robust_power": {
+            "luma_mae": 0.2282302463593696,
+            "detail_mae": 0.010013473098486774
+          }
+        },
+        "colour_only": {
+          "colour_direction": 0.03992101097246143,
+          "mean_colour_spread_per_Y": 0.2481399260167134,
+          "gain": {
+            "luma_mae": 0.04783461736463382,
+            "detail_mae": 0.011391909087546327
+          },
+          "robust_power": {
+            "luma_mae": 0.23205316384109737,
+            "detail_mae": 0.009860856231493681
+          }
+        },
+        "colour_smoothed_y": {
+          "colour_direction": 0.03992101097246143,
+          "mean_colour_spread_per_Y": 0.24813992601671336,
+          "gain": {
+            "luma_mae": 0.041235687692945285,
+            "detail_mae": 0.011822762670264943
+          },
+          "robust_power": {
+            "luma_mae": 0.22812934593356507,
+            "detail_mae": 0.010081243564229332
+          }
+        },
+        "muted_10_percent": {
+          "colour_direction": 0.03970931237296194,
+          "mean_colour_spread_per_Y": 0.24129952503475602,
+          "gain": {
+            "luma_mae": 0.041235008710724476,
+            "detail_mae": 0.011822643150979818
+          },
+          "robust_power": {
+            "luma_mae": 0.22812893752988378,
+            "detail_mae": 0.010081158119157498
+          }
+        }
+      }
+    },
+    "leaf": {
+      "alignment": {
+        "inliers": 152,
+        "mean_pixel_error": 0.3085833825310498,
+        "transform": [
+          [
+            0.9999602367862082,
+            -0.00016379570245821556,
+            0.0031856298494310565
+          ],
+          [
+            0.00016379570245821556,
+            0.9999602367862082,
+            -0.07456289582486132
+          ]
+        ]
+      },
+      "external_reference_note": "fixed display reference, not RAW ground truth; tone fit uses exterior anchors only",
+      "target_mean_colour_spread_per_Y": 0.05646813596647988,
+      "score_pixels": 95624,
+      "colour_pixels": 95624,
+      "anchor_pixels": 100454,
+      "calibration": {
+        "gain": 0.34902311791213325,
+        "robust_log_intercept": -1.0463520813846503,
+        "robust_log_slope": 1.0029066595298448
+      },
+      "guards": {
+        "old_floor_counts": {
+          "Y_only": 26028,
+          "colour_only": 32046,
+          "half_colour": 31308
+        },
+        "smooth_y_floor_count": 46590,
+        "muted_floor_count": 191,
+        "max_g_floor_shortfall": 1.1102230246251565e-16,
+        "smooth_eligible": 95186,
+        "outside_colour_only_bit_equal": true
+      },
+      "metrics": {
+        "fusion": {
+          "colour_direction": 0.06417183484457767,
+          "mean_colour_spread_per_Y": 0.19042132688683383,
+          "gain": {
+            "luma_mae": 0.10878520054203489,
+            "detail_mae": 0.018288005237890235
+          },
+          "robust_power": {
+            "luma_mae": 0.10753085823361759,
+            "detail_mae": 0.018381829635050136
+          }
+        },
+        "harmonic": {
+          "colour_direction": 0.06816375296553866,
+          "mean_colour_spread_per_Y": 0.2103979665974609,
+          "gain": {
+            "luma_mae": 0.14416762640557185,
+            "detail_mae": 0.013239004803735663
+          },
+          "robust_power": {
+            "luma_mae": 0.1427278757174504,
+            "detail_mae": 0.01325005337104727
+          }
+        },
+        "colour_only": {
+          "colour_direction": 0.06816375296553866,
+          "mean_colour_spread_per_Y": 0.2103979665974609,
+          "gain": {
+            "luma_mae": 0.10907016637264651,
+            "detail_mae": 0.01837096914545135
+          },
+          "robust_power": {
+            "luma_mae": 0.10783637004342404,
+            "detail_mae": 0.018465866728389655
+          }
+        },
+        "colour_smoothed_y": {
+          "colour_direction": 0.06816375296553866,
+          "mean_colour_spread_per_Y": 0.2103979665974609,
+          "gain": {
+            "luma_mae": 0.13611906827464093,
+            "detail_mae": 0.015183815765374411
+          },
+          "robust_power": {
+            "luma_mae": 0.13461652336709215,
+            "detail_mae": 0.01523106971780309
+          }
+        },
+        "muted_10_percent": {
+          "colour_direction": 0.060970603164578654,
+          "mean_colour_spread_per_Y": 0.18990098590194718,
+          "gain": {
+            "luma_mae": 0.13611928790643366,
+            "detail_mae": 0.015183775338015395
+          },
+          "robust_power": {
+            "luma_mae": 0.13461675632699907,
+            "detail_mae": 0.015231028451072206
+          }
+        }
+      }
+    }
+  }
+}

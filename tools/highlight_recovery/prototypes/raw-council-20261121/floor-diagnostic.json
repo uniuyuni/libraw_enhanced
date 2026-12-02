@@ -1,0 +1,134 @@
+{
+  "sun": {
+    "target_vs_floor": {
+      "below_count": 206,
+      "max_deficit": 0.23341241439007254,
+      "median_deficit": 0.065724281013807,
+      "valid_G_CFA_count": 39,
+      "invalid_G_CFA_count": 68,
+      "non_G_CFA_count": 99,
+      "weight_zero_changed": 73,
+      "fixed_and_Gfloor_minimum_RGB_MAE_on_affected": 0.0023454374422875145
+    },
+    "current": {
+      "CFA_valid_MAE": [
+        0.01595504768192768,
+        0.0023373314179480076,
+        0.05224700644612312
+      ],
+      "CFA_valid_mean_signed": [
+        -0.015787273645401,
+        0.002337331185117364,
+        0.011851192452013493
+      ],
+      "saved_invalid_site_lower_violations": [
+        1530,
+        0,
+        61
+      ],
+      "active_below_demosaic_G": 0,
+      "target_RGB_MAE": 0.07094337865843581,
+      "target_Y_MAE": 0.036881553524255054
+    },
+    "nofloor": {
+      "CFA_valid_MAE": [
+        0.01595504768192768,
+        0.002480643568560481,
+        0.052040163427591324
+      ],
+      "CFA_valid_mean_signed": [
+        -0.015787273645401,
+        0.0021940190345048904,
+        0.011614945717155933
+      ],
+      "saved_invalid_site_lower_violations": [
+        1530,
+        15,
+        61
+      ],
+      "active_below_demosaic_G": 46,
+      "target_RGB_MAE": 0.07083569436335214,
+      "target_Y_MAE": 0.0365753256307591
+    },
+    "target": {
+      "CFA_valid_MAE": [
+        0.024907901714906353,
+        0.010603860628006714,
+        0.053737085572242146
+      ],
+      "CFA_valid_mean_signed": [
+        -0.024832732242688733,
+        0.007537181656972108,
+        -0.007762466556674704
+      ],
+      "saved_invalid_site_lower_violations": [
+        1530,
+        68,
+        61
+      ],
+      "active_below_demosaic_G": 206,
+      "target_RGB_MAE": 0.0,
+      "target_Y_MAE": 0.0
+    },
+    "closest_RGB_Gfloor": {
+      "CFA_valid_MAE": [
+        0.02459274713308538,
+        0.0085597573318296,
+        0.05333248771050807
+      ],
+      "CFA_valid_mean_signed": [
+        -0.024592727527445984,
+        0.008559757201189282,
+        -0.008167064599467852
+      ],
+      "saved_invalid_site_lower_violations": [
+        1530,
+        0,
+        61
+      ],
+      "active_below_demosaic_G": 0,
+      "target_RGB_MAE": 0.0023454374422875145,
+      "target_Y_MAE": 0.005807376339464121
+    }
+  },
+  "flower_petals": {
+    "current": {
+      "CFA_valid_MAE": [
+        0.028955942019820213,
+        0.05291745066642761,
+        0.04064388573169708
+      ],
+      "CFA_valid_mean_signed": [
+        -0.009946675971150398,
+        0.05291745066642761,
+        -0.036534570157527924
+      ],
+      "saved_invalid_site_lower_violations": [
+        136,
+        0,
+        342
+      ],
+      "active_below_demosaic_G": 0
+    },
+    "nofloor": {
+      "CFA_valid_MAE": [
+        0.030704844743013382,
+        0.053339883685112,
+        0.04281957074999809
+      ],
+      "CFA_valid_mean_signed": [
+        -0.0128818703815341,
+        0.052495021373033524,
+        -0.038907814770936966
+      ],
+      "saved_invalid_site_lower_violations": [
+        136,
+        202,
+        342
+      ],
+      "active_below_demosaic_G": 510
+    }
+  },
+  "limitations": "Diagnostic only; no production contract change. Saved invalid-site m*wb is an empirical saved lower-bound comparison, not calibrated physical saturation. CFA RGB residual and appearance error are separate.",
+  "code_sha256": "bcf28aa20c6bedaf90a2684eb55721bdd4ebd36122e238947272b2eb11fa8822"
+}

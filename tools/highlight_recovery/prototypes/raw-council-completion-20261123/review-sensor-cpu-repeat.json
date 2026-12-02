@@ -1,0 +1,80 @@
+{
+  "sha256": "0ce1e66cdcf2bb5b17f3b66d11065d5bfd048687fe2e7587c3e65af4ece46dcf",
+  "cases": {
+    "sun": {
+      "active_origin_yx": [
+        2590,
+        1834
+      ],
+      "raw_origin_yx": [
+        2596,
+        1834
+      ],
+      "crop_shape": [
+        192,
+        512
+      ],
+      "live_white": 16383.0,
+      "live_black_levels": [
+        1022.0,
+        1022.0,
+        1022.0
+      ],
+      "live_normalization": 15361.0,
+      "live_wb": [
+        1.996688723564148,
+        1.0,
+        1.7549668550491333
+      ],
+      "live_peaks": {
+        "0": [
+          16383
+        ],
+        "1": [
+          16383
+        ],
+        "2": [
+          16323
+        ]
+      },
+      "frozen_and_live_cfa_exact": true,
+      "native_cpu_rgb_exact": false,
+      "native_cpu_roi_sha256": "796cbba2b968fd1c5369f54bc0f45e438aff9ea6ffafb3e61693f86ca25d92fb",
+      "native_cpu_rgb_max": 0.18901729583740234,
+      "native_cpu_rgb_mae": 2.7249134038558823e-06,
+      "native_rgb_changed_samples": 3398,
+      "native_rgb_changed_pixels": 2948,
+      "native_rgb_changed_pixels_in_subject_roi": 165,
+      "native_rgb_diff_over_0_001": 18,
+      "peak_rgb_change": {
+        "active_yx": [
+          2725,
+          2133
+        ],
+        "colour": 2,
+        "cfa_colour": 1,
+        "cfa_valid": false,
+        "live_rgb": [
+          1.996688723564148,
+          1.0,
+          1.559094786643982
+        ],
+        "frozen_rgb": [
+          1.996688723564148,
+          1.0,
+          1.7481120824813843
+        ]
+      },
+      "mosaic_max_difference": 0.0,
+      "capture_relative_residual_p95": 9.191460037527577e-08,
+      "capture_valid_samples": 87547,
+      "legacy_mask_xor_by_color": [
+        0,
+        0,
+        0
+      ],
+      "streaming_clipped_count": 10757,
+      "frozen_clipped_count": 10757
+    }
+  }
+}

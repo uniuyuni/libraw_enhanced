@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "ratio_R": {
+      "anchor_count": 4392,
+      "supported_count": 5184,
+      "gradient_scale": 0.0,
+      "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+    },
+    "ratio_B": {
+      "anchor_count": 4392,
+      "supported_count": 5184,
+      "gradient_scale": 0.0,
+      "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+    },
+    "G_supported": 5184,
+    "editable": 864,
+    "changed": 864
+  },
+  "regions": {
+    "left_gap": {
+      "count": 360,
+      "rgb_mae": 0.10926894279081988,
+      "rgb_max_abs": 0.4000000000000004,
+      "raw_residual_on_valid": 0.0
+    },
+    "right_gap": {
+      "count": 360,
+      "rgb_mae": 0.1092689427908199,
+      "rgb_max_abs": 0.40000000000000047,
+      "raw_residual_on_valid": 0.0
+    },
+    "supported_in_gap": {
+      "count": 360,
+      "rgb_mae": 0.1092689427908199,
+      "rgb_max_abs": 0.40000000000000047,
+      "raw_residual_on_valid": 0.0
+    },
+    "missing_in_gap": {
+      "count": 360,
+      "rgb_mae": 0.1092689427908199,
+      "rgb_max_abs": 0.40000000000000047,
+      "raw_residual_on_valid": null
+    },
+    "outside_gap": {
+      "count": 3600,
+      "rgb_mae": 0.0,
+      "rgb_max_abs": 0.0,
+      "raw_residual_on_valid": 0.0
+    }
+  },
+  "note": "artificial known truth; constant G, color step, missing R/B only in gap; exact truth baseline and weight 1 in gap"
+}

@@ -28,3 +28,15 @@ LIBRAW_LOCAL_PREFIX = "./.pixi/libraw-install"
 build-libraw = "mkdir -p \"./.pixi/libraw-install\" && cd \"./external/LibRaw-master\" && ./configure --prefix=\"$(pwd)/../../.pixi/libraw-install\" && make -j$(sysctl -n hw.ncpu) && make install"
 install-libraw-enhanced = "python -m pip --disable-pip-version-check install -e \".[dev]\" --no-build-isolation --force-reinstall --no-deps --no-cache-dir"
 test = "pytest tests -v"
+
+# ハイライト復元研究（tools/highlight_recovery・tests/highlight_recovery）用の追加依存。
+# ライブラリ本体の開発環境（default）には入れない。
+# 実行例: OPENBLAS_NUM_THREADS=1 pixi run -e highlight pytest tests/highlight_recovery -m "not slow" -q
+[feature.highlight.dependencies]
+scipy = ">=1.14"
+py-opencv = ">=4.10"
+matplotlib-base = ">=3.9"
+tifffile = ">=2024.8"
+
+[environments]
+highlight = { features = ["highlight"], solve-group = "default" }

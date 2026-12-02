@@ -1,0 +1,136 @@
+{
+  "source_sha256": {
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/original-sun-comparison/linear.npz": "d0ebe33c2f0a04c58a73ca182c8e8a2914da582228587b6c9c35029ac1f2f509",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/original-sun-comparison/results.json": "840ab23c209a6679c571b2593ba4ddfbf3d222b2a1ecc4ca595f8db4426d1f62",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/sun-no-rb-comparison/linear.npz": "3ff2f7c433a26c7273df939b08810e800178109f66de908d6e6bee37fea0a64c",
+    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz": "d9776622c4e468eece7b4dd416ffc8c68894bc5bed076b1cf3600949997c8177",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/evaluate_local_highlight_fill_boundary.py": "b9950e543243cf6d14dad106d54f06cb7073a3cdb734d738896f2983de57d8b7",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/local_highlight_fill.py": "8888467fb4f61534dcea950f504d9b55224331b0219bd9392394e281026ab606",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/evaluate_sun_no_rb.py": "4b44b9298d4780abf068fca057ae154e3803e98752c06f421bac4f737793c0d0"
+  },
+  "sources_unchanged": true,
+  "full_frame_replay_verified": true,
+  "diagnostic": {
+    "version": "0.1.1",
+    "radius": 3,
+    "components": [
+      {
+        "component": 1,
+        "sites": 12643,
+        "status": "filled",
+        "anchor_sites": 712,
+        "display_held_anchor_sites": 317,
+        "outer_anchor_sites": 395,
+        "relative_residual": 6.165114725156402e-16
+      }
+    ],
+    "semantics": "relative RAW saturation-neighbourhood and processing change; protected inner boundary is display-held, not measured RGB"
+  },
+  "mask_counts": {
+    "expanded_invalid": 12643,
+    "changed": 10734,
+    "affected": 3418,
+    "excluded": 0,
+    "preserved": 9225,
+    "display_held_boundary": 317,
+    "outer_boundary": 395
+  },
+  "colour_only_max_y_error": 6.661338147750939e-16,
+  "all_outside_exact": true,
+  "all_finite": true,
+  "core_count": 9225,
+  "core_rgb_max_difference": 0.0,
+  "core_y_max_difference": 0.0,
+  "core_display_exact_by_ev": {
+    "0": true,
+    "-2": true,
+    "-4": true,
+    "-6": true,
+    "-8": true
+  },
+  "ranges": {
+    "original": [
+      0.011106669902801514,
+      2.1574478149414062
+    ],
+    "colour": [
+      0.011106669902801514,
+      2.180578899651676
+    ],
+    "colour-y": [
+      0.011106669902801514,
+      1.872955083847046
+    ]
+  },
+  "raw_residual_by_colour": {
+    "original": {
+      "0": {
+        "count": 19328,
+        "mean_abs": 1.7896349291390834e-08,
+        "bias": -3.2920094428234847e-10
+      },
+      "1": {
+        "count": 48548,
+        "mean_abs": 6.0532223869813606e-05,
+        "bias": 6.053190372767858e-05
+      },
+      "2": {
+        "count": 19671,
+        "mean_abs": 0.0024771722964942455,
+        "bias": 0.0024034129455685616
+      }
+    },
+    "colour": {
+      "0": {
+        "count": 19328,
+        "mean_abs": 0.002783626412273939,
+        "bias": -0.0027830126413770444
+      },
+      "1": {
+        "count": 48548,
+        "mean_abs": 0.0011656444000319815,
+        "bias": 0.001165644076981142
+      },
+      "2": {
+        "count": 19671,
+        "mean_abs": 0.004819473735427915,
+        "bias": 0.0026661247223368637
+      }
+    },
+    "colour-y": {
+      "0": {
+        "count": 19328,
+        "mean_abs": 0.002519604203637125,
+        "bias": -0.0025164626989542397
+      },
+      "1": {
+        "count": 48548,
+        "mean_abs": 0.001147947174819796,
+        "bias": 0.001025487076889556
+      },
+      "2": {
+        "count": 19671,
+        "mean_abs": 0.005105221501929805,
+        "bias": 0.0014063270685282258
+      }
+    }
+  },
+  "valley_summary": {
+    "original": {
+      "count": 0,
+      "max_depth_ev": null,
+      "sum_depth_ev": 0
+    },
+    "colour": {
+      "count": 0,
+      "max_depth_ev": null,
+      "sum_depth_ev": 0
+    },
+    "colour-y": {
+      "count": 0,
+      "max_depth_ev": null,
+      "sum_depth_ev": 0
+    }
+  },
+  "note": "completion is a model, not measured centre truth; no centre detail generated"
+}

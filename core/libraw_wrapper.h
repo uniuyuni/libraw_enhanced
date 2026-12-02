@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+#include "lateral_ca_info.h"
+
 namespace py = pybind11;
 
 namespace libraw_enhanced {
@@ -43,7 +45,35 @@ struct ProcessedImageData {
   ProcessingTimes timing_info;        // 追加: 処理時間情報
   std::array<float, 12> color_matrix; // 追加: カメラカラーマトリックス (3x4)
 
-  ProcessedImageData() { color_matrix.fill(0.0f); }
+  // Camera -> ProPhoto 3x4 matrix (row-major, 4th column = additive offset)
+  std::array<float, 12> color_matrix_prophoto;
+  // Highlight soft mask (H*W), empty when not requested/available
+  std::vector<float> highlight_mask;
+  size_t highlight_mask_width = 0;
+  size_t highlight_mask_height = 0;
+  // Lateral CA shift field (empty when lateral CA was not run)
+  size_t lateral_ca_map_w = 0;
+  size_t lateral_ca_map_h = 0;
+  float lateral_ca_clamp_shift = 0.f;
+  std::vector<float> lateral_ca_dx_r, lateral_ca_dy_r, lateral_ca_dx_b,
+      lateral_ca_dy_b;
+  // Status and diagnostics of the lateral CA estimate (status empty = not run)
+  LateralCaInfo lateral_ca_info;
+  // Fixed reference level the in-decode axial CA cleanup / defringe used
+  // (0 = neither ran).
+  float chroma_reference_level = 0.f;
+  // Exact signal metadata, independent of diagnostic stream formatting.
+  std::array<float, 4> effective_white_balance{{1.f, 1.f, 1.f, 1.f}};
+  std::array<unsigned, 4> applied_black_levels{{0, 0, 0, 0}};
+  bool black_levels_available = false;
+  bool spatial_black_levels = false;
+  float normalization_maximum = 0.f;
+  float decode_saturation_threshold = 0.f;
+
+  ProcessedImageData() {
+    color_matrix.fill(0.0f);
+    color_matrix_prophoto.fill(0.0f);
+  }
 
   // データサイズの計算
   size_t get_data_size() const {
@@ -83,6 +113,9 @@ struct MaximumResult {
 class LibRawWrapper {
 public:
   LibRawWrapper();
+  static py::dict read_sensor_metadata_file(const std::string &filename);
+  static py::dict read_sensor_observation_file(const std::string &filename,
+                                                const std::array<int, 4> &region);
   ~LibRawWrapper();
 
   // ファイル操作
@@ -94,6 +127,7 @@ public:
   // 画像データ取得
   ProcessedImageData get_processed_image();
   ImageInfo get_image_info();
+  py::dict get_sensor_metadata();
   std::vector<uint16_t> get_raw_image();
   py::array_t<uint16_t> get_raw_image_as_numpy();
 
@@ -122,6 +156,9 @@ public:
   // Standalone image processing methods (accept numpy float32 array, return new
   // array)
   float get_threshold() const;
+  // Saturation level after the highlight detail stages of `highlight_mode`
+  // (the fixed reference the in-decode axial CA cleanup / defringe use).
+  float highlight_stage_saturation_level(int highlight_mode) const;
   py::array_t<float> recover_highlights_numpy(py::array_t<float> image,
                                               float threshold = -1.f);
   py::array_t<float> tone_mapping_numpy(py::array_t<float> image,
@@ -131,16 +168,31 @@ public:
   py::array_t<float>
   enhance_micro_contrast_numpy(py::array_t<float> image, float threshold = -1.f,
                                float strength = 8.f,
-                               float target_contrast = 0.06f);
+                               float target_contrast = 0.06f,
+                               py::object mask = py::none());
 
   py::array_t<float>
-  defringe_numpy(py::array_t<float> image,
+  defringe_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image,
                  float radius           = 10.0f,
                  float strength         = 10.0f,
-                 bool defringe_green    = false);
+                 bool defringe_green    = false,
+                 float edge_threshold   = 0.1f,
+                 float chroma_threshold = 0.15f,
+                 float green_strength   = 0.3f,
+                 float reference_level  = 0.f,
+                 float edge_reference   = 0.f);
+
+  py::array_t<float>
+  ca_axial_cleanup_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image,
+                         int radius     = 6,
+                         float epsilon  = 1e-4f,
+                         float strength = 0.3f,
+                         float reference_level = 0.f);
 #endif
 
 private:
+  explicit LibRawWrapper(bool metadata_only);
+  py::dict capture_sensor_metadata();
   class Impl;
   std::unique_ptr<Impl> pimpl;
 };

@@ -1,0 +1,78 @@
+{
+  "case": "1299",
+  "path": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/inputs/IMGP1299/IMGP1299.PEF",
+  "shape": [
+    4016,
+    6020
+  ],
+  "raw_bits_per_sample": 14,
+  "denominator": 16383.0,
+  "grid_max_abs": 0.0,
+  "grid_bit_mismatches": 0,
+  "red_blue_dn_mismatches": 0,
+  "preprocess_vs_original_phases": {
+    "0,0": {
+      "raw_color_code": 0,
+      "rgb_channel": 0,
+      "changed": 0,
+      "min_delta": 0.0,
+      "max_delta": 0.0
+    },
+    "0,1": {
+      "raw_color_code": 1,
+      "rgb_channel": 1,
+      "changed": 0,
+      "min_delta": 0.0,
+      "max_delta": 0.0
+    },
+    "1,0": {
+      "raw_color_code": 3,
+      "rgb_channel": 1,
+      "changed": 5040449,
+      "min_delta": -255.0,
+      "max_delta": 625.0
+    },
+    "1,1": {
+      "raw_color_code": 2,
+      "rgb_channel": 2,
+      "changed": 0,
+      "min_delta": 0.0,
+      "max_delta": 0.0
+    }
+  },
+  "white_balance": [
+    2.109375,
+    1.0,
+    1.70703125,
+    1.0
+  ],
+  "normalization_maximum": 16319.0,
+  "original_bridge_vs_baseline": {
+    "components": 52696694,
+    "pixels": 23707466,
+    "interior_pixels": 23447186,
+    "border_pixels": 260280,
+    "max_abs": 0.08295714855194092,
+    "abs_quantiles_sample_stride8": [
+      6.91637396812439e-05,
+      0.0007830038666725159,
+      0.0022191528975963604,
+      0.0040940705239772834,
+      0.08295714855194092
+    ]
+  },
+  "preprocessed_bridge_vs_baseline": {
+    "components": 0,
+    "pixels": 0,
+    "interior_pixels": 0,
+    "border_pixels": 0,
+    "max_abs": 0.0,
+    "abs_quantiles_sample_stride8": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  }
+}

@@ -1,0 +1,490 @@
+{
+  "cases": {
+    "sun": {
+      "active": 3302,
+      "scored": 3418,
+      "checks": {
+        "measured_edges": 6004,
+        "converged": true,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "iterations": 53,
+        "energy": [
+          5.164957976907458,
+          3.9525277237257663
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.8828351497650146,
+          "hf": 0.023222083896131843,
+          "rgb_MAE": 0.07094337865843581,
+          "q_MAE": 0.06307796650127574
+        },
+        "prior": {
+          "peak": 1.8584388526605597,
+          "hf": 0.018849385921070046,
+          "rgb_MAE": 0.008311675235519695,
+          "q_MAE": 0.004031044723179963
+        },
+        "nominal": {
+          "peak": 1.8828351497650146,
+          "hf": 0.02067499131310046,
+          "rgb_MAE": 0.06279895663222236,
+          "q_MAE": 0.057488976116257966
+        },
+        "constrained": {
+          "peak": 1.8584388501597988,
+          "hf": 0.02008458732803422,
+          "rgb_MAE": 0.058673874172676416,
+          "q_MAE": 0.05211245159586318
+        }
+      },
+      "input_sha256": "e8f3d73a62e13ae076d34757a6caa15edef380024c42a52df3d641732d792f63"
+    },
+    "flower_petals": {
+      "active": 3489,
+      "scored": 4495,
+      "checks": {
+        "measured_edges": 6462,
+        "converged": true,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "iterations": 59,
+        "energy": [
+          6.635768371229696,
+          5.138937241269367
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 2.023486614227295,
+          "hf": 0.03357000696135509
+        },
+        "prior": {
+          "peak": 2.0234867241309904,
+          "hf": 0.013928743398099927
+        },
+        "nominal": {
+          "peak": 2.0234866966550666,
+          "hf": 0.030418313686830803
+        },
+        "constrained": {
+          "peak": 2.0234866470109836,
+          "hf": 0.02807268369615303
+        }
+      },
+      "input_sha256": "3c24273bbf58a345c8e2cd4c2a19540100df03b8ce4786c1c910cb8632097f1b"
+    },
+    "flower_leaf": {
+      "active": 115,
+      "scored": 8981,
+      "checks": {
+        "measured_edges": 570,
+        "converged": true,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "iterations": 27,
+        "energy": [
+          0.1318995388218323,
+          0.12853575995676017
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 2.059358596801758,
+          "hf": 0.03615295449212962
+        },
+        "prior": {
+          "peak": 2.059358596801758,
+          "hf": 0.036816411823592396
+        },
+        "nominal": {
+          "peak": 2.059358596801758,
+          "hf": 0.03615295449212962
+        },
+        "constrained": {
+          "peak": 2.059358596801758,
+          "hf": 0.03615355513149205
+        }
+      },
+      "input_sha256": "59e7f864242e1056018a983876e1f5dd4face8510a8297cef8d6728d18144d3b"
+    },
+    "sky": {
+      "active": 984,
+      "scored": 72999,
+      "checks": {
+        "measured_edges": 5960,
+        "converged": true,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "iterations": 34,
+        "energy": [
+          0.23704144787434328,
+          0.21899999254600802
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 2.0680389404296875,
+          "hf": 0.018434293184701984
+        },
+        "prior": {
+          "peak": 2.016932487487793,
+          "hf": 0.019673120872258497
+        },
+        "nominal": {
+          "peak": 2.0680389404296875,
+          "hf": 0.018434293184701984
+        },
+        "constrained": {
+          "peak": 2.0680389404296875,
+          "hf": 0.018434377420238922
+        }
+      },
+      "input_sha256": "6c33554e2f2757276f5b7e50a283b14aa8b099a9a7a274cc0fcf6b896e6ab057"
+    },
+    "room": {
+      "active": 323,
+      "scored": 13062,
+      "checks": {
+        "measured_edges": 1642,
+        "converged": true,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "iterations": 34,
+        "energy": [
+          0.2173367585665102,
+          0.20198271725458905
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.3741306066513062,
+          "hf": 0.04946201594804598
+        },
+        "prior": {
+          "peak": 1.3733205795288086,
+          "hf": 0.0492885325673854
+        },
+        "nominal": {
+          "peak": 1.3741306066513062,
+          "hf": 0.04946201594804598
+        },
+        "constrained": {
+          "peak": 1.3741306066513062,
+          "hf": 0.04945140311055097
+        }
+      },
+      "input_sha256": "58d721ce502382f3daf7503ffbc13e38896c0b4fce8af8de159853ac38465627"
+    },
+    "warm_to_neutral": {
+      "active": 2981,
+      "scored": 3631,
+      "checks": {
+        "measured_edges": 6405,
+        "converged": true,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "iterations": 43,
+        "energy": [
+          0.13571025811245743,
+          0.11312615559795738
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.2288345098495483,
+          "hf": 0.005322966812711698,
+          "rgb_MAE": 0.0167029349435472,
+          "q_MAE": 0.01520715696607445
+        },
+        "prior": {
+          "peak": 1.2332721639484103,
+          "hf": 0.0052151858093012204,
+          "rgb_MAE": 0.024510398478454605,
+          "q_MAE": 0.024155032043045102
+        },
+        "nominal": {
+          "peak": 1.2297486999683362,
+          "hf": 0.005314627993270029,
+          "rgb_MAE": 0.017104970714779157,
+          "q_MAE": 0.015603792056001068
+        },
+        "constrained": {
+          "peak": 1.2294167855737377,
+          "hf": 0.005297445647119887,
+          "rgb_MAE": 0.017823717994211292,
+          "q_MAE": 0.016444310856612535
+        }
+      },
+      "input_sha256": "c576b1b1049a8943f98bc14102b757b730fe34bad3b5ce48a086f1893ef03ce7"
+    },
+    "true_magenta": {
+      "active": 4368,
+      "scored": 4965,
+      "checks": {
+        "measured_edges": 10045,
+        "converged": true,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "iterations": 45,
+        "energy": [
+          0.15380659041783626,
+          0.12013179836123289
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.0662988424301147,
+          "hf": 0.0070274547831695065,
+          "rgb_MAE": 0.09210284243577045,
+          "q_MAE": 0.07802524940892856
+        },
+        "prior": {
+          "peak": 1.0478742906482517,
+          "hf": 0.010517588814275483,
+          "rgb_MAE": 0.15258387652837763,
+          "q_MAE": 0.15126289116428962
+        },
+        "nominal": {
+          "peak": 1.0662988424301147,
+          "hf": 0.007059790632908752,
+          "rgb_MAE": 0.09258594943044308,
+          "q_MAE": 0.07845795384605864
+        },
+        "constrained": {
+          "peak": 1.0650213909583506,
+          "hf": 0.006978121048513676,
+          "rgb_MAE": 0.0931446084955102,
+          "q_MAE": 0.07932378096250699
+        }
+      },
+      "input_sha256": "b9b0d381771650d3411399fb5dadde4f3af942f58789fb54f57e0a12d85a8cac"
+    },
+    "colour_boundary": {
+      "active": 4818,
+      "scored": 5815,
+      "checks": {
+        "measured_edges": 9458,
+        "converged": true,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "iterations": 49,
+        "energy": [
+          0.1619626691651409,
+          0.13532573598157
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.1987160444259644,
+          "hf": 0.0043567394370301864,
+          "rgb_MAE": 0.0939241879691249,
+          "q_MAE": 0.0666909510969872
+        },
+        "prior": {
+          "peak": 1.226233342223629,
+          "hf": 0.004581782434580643,
+          "rgb_MAE": 0.0991732195606667,
+          "q_MAE": 0.07339343382400258
+        },
+        "nominal": {
+          "peak": 1.1987160444259644,
+          "hf": 0.004370063504576694,
+          "rgb_MAE": 0.09393256277102065,
+          "q_MAE": 0.06668501757298767
+        },
+        "constrained": {
+          "peak": 1.1987160444259644,
+          "hf": 0.004347663078099738,
+          "rgb_MAE": 0.09419714734456335,
+          "q_MAE": 0.06709952709014227
+        }
+      },
+      "input_sha256": "1bccece49d188bcf2d201681e9497221777166053bd840e6ca945f2eb4e3282a"
+    },
+    "no_op": {
+      "active": 0,
+      "scored": 0,
+      "checks": {
+        "measured_edges": 0
+      },
+      "metrics": {},
+      "input_sha256": "2fea7e7df249fa0b17be04f755a1afe813592de5493cc8f1e493fe0ac91c34a8"
+    },
+    "magenta_warm_line_bayer_p0": {
+      "active": 3938,
+      "scored": 4940,
+      "checks": {
+        "measured_edges": 10405,
+        "converged": true,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "iterations": 56,
+        "energy": [
+          0.666060330330451,
+          0.48174007976057326
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.5256574153900146,
+          "hf": 0.02368570247086226,
+          "rgb_MAE": 0.06668176352551068,
+          "q_MAE": 0.05434749676752997,
+          "line_Ystep_p95": 0.2291117668377808
+        },
+        "prior": {
+          "peak": 1.3598583335270942,
+          "hf": 0.024269875184116826,
+          "rgb_MAE": 0.11238075331721153,
+          "q_MAE": 0.11074441381418006,
+          "line_Ystep_p95": 0.23218379971289055
+        },
+        "nominal": {
+          "peak": 1.515583593616916,
+          "hf": 0.023755519102774455,
+          "rgb_MAE": 0.06749149036229367,
+          "q_MAE": 0.054955199757402304,
+          "line_Ystep_p95": 0.2291117668377808
+        },
+        "constrained": {
+          "peak": 1.5164027233406527,
+          "hf": 0.023630148847730317,
+          "rgb_MAE": 0.06764877930312709,
+          "q_MAE": 0.05530074410268626,
+          "line_Ystep_p95": 0.22945806649475348
+        }
+      },
+      "input_sha256": "0e8150d43a895b14aac05c8ceefd17a10cee3c229c87adfc3bd533f60c131fe6"
+    },
+    "magenta_warm_line_bayer_p1": {
+      "active": 3954,
+      "scored": 4960,
+      "checks": {
+        "measured_edges": 10480,
+        "converged": true,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "iterations": 55,
+        "energy": [
+          0.5437040045135885,
+          0.4202733876136959
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.539674997329712,
+          "hf": 0.023681359113893644,
+          "rgb_MAE": 0.06664188988260632,
+          "q_MAE": 0.05450070370489368,
+          "line_Ystep_p95": 0.2311936749732719
+        },
+        "prior": {
+          "peak": 1.360252139394152,
+          "hf": 0.02419276511513635,
+          "rgb_MAE": 0.11105083565096574,
+          "q_MAE": 0.10886196394965802,
+          "line_Ystep_p95": 0.2326997940613036
+        },
+        "nominal": {
+          "peak": 1.5287555319299473,
+          "hf": 0.023753480669411093,
+          "rgb_MAE": 0.06733556014627025,
+          "q_MAE": 0.05500620041744966,
+          "line_Ystep_p95": 0.2311936749732719
+        },
+        "constrained": {
+          "peak": 1.5255722635125695,
+          "hf": 0.02359030151899415,
+          "rgb_MAE": 0.0676426174079127,
+          "q_MAE": 0.05538193980363887,
+          "line_Ystep_p95": 0.23114677757075347
+        }
+      },
+      "input_sha256": "20e8833eba98b998decf8ad4d7fe39891b6000e38ad6fead54a9d690d98677d0"
+    },
+    "magenta_warm_line_xtrans_p0": {
+      "active": 3944,
+      "scored": 4914,
+      "checks": {
+        "measured_edges": 9693,
+        "converged": true,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "iterations": 53,
+        "energy": [
+          0.34232364119156006,
+          0.2444423018978048
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.5074816942214966,
+          "hf": 0.02363728096518926,
+          "rgb_MAE": 0.06934936955537462,
+          "q_MAE": 0.0568918918478479,
+          "line_Ystep_p95": 0.23208119590452692
+        },
+        "prior": {
+          "peak": 1.3611194626383298,
+          "hf": 0.02408871237975441,
+          "rgb_MAE": 0.11097046565900041,
+          "q_MAE": 0.10852155693449225,
+          "line_Ystep_p95": 0.2314023037412627
+        },
+        "nominal": {
+          "peak": 1.4979278566951717,
+          "hf": 0.023715882942051354,
+          "rgb_MAE": 0.07004077230011249,
+          "q_MAE": 0.057387367260289174,
+          "line_Ystep_p95": 0.23208119558174556
+        },
+        "constrained": {
+          "peak": 1.493743117648755,
+          "hf": 0.023605833144438933,
+          "rgb_MAE": 0.070316295835854,
+          "q_MAE": 0.057868739995985366,
+          "line_Ystep_p95": 0.23213410691469727
+        }
+      },
+      "input_sha256": "4988c6fd78a6a8563f6529e4ef8f3e50dcf473ea57b7f1811dce9687bc5fdc6c"
+    },
+    "magenta_warm_line_xtrans_p1": {
+      "active": 3963,
+      "scored": 4967,
+      "checks": {
+        "measured_edges": 9802,
+        "converged": true,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "iterations": 53,
+        "energy": [
+          0.2966544877692388,
+          0.2091100376997684
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.526443362236023,
+          "hf": 0.02378676748072692,
+          "rgb_MAE": 0.06705754416594747,
+          "q_MAE": 0.05518614046916177,
+          "line_Ystep_p95": 0.23091138465598884
+        },
+        "prior": {
+          "peak": 1.3609739110111532,
+          "hf": 0.02423464766405678,
+          "rgb_MAE": 0.10875053502684867,
+          "q_MAE": 0.10613408561985878,
+          "line_Ystep_p95": 0.22989321329087684
+        },
+        "nominal": {
+          "peak": 1.5180950164794922,
+          "hf": 0.023855891452535697,
+          "rgb_MAE": 0.06768865874864304,
+          "q_MAE": 0.055634326633003,
+          "line_Ystep_p95": 0.23091138465598884
+        },
+        "constrained": {
+          "peak": 1.5137828566081868,
+          "hf": 0.023743887123671016,
+          "rgb_MAE": 0.06786419937468396,
+          "q_MAE": 0.05593236510169843,
+          "line_Ystep_p95": 0.23108536599838841
+        }
+      },
+      "input_sha256": "be26e0787dc3c0283be7d81f4d383db5dad8d918d516d7bfe30ea6b5779f4f50"
+    }
+  },
+  "code_sha256": "b2f4196629669ee152e667837ac8fff197b53645ae7288d6e25726fe43c5bd1b"
+}

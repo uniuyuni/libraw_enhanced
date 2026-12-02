@@ -1,0 +1,29 @@
+{
+  "script_sha256": "d67c1040dbb844e4a9422468e71ddc0ba3bcb8e02d913aa310299b2fe0167e2a",
+  "case": "roof",
+  "result": {
+    "dimensions": [
+      4016,
+      6020
+    ],
+    "pattern_shape": [
+      8,
+      2
+    ],
+    "clipped_RGB": [
+      1146,
+      829578,
+      350204
+    ],
+    "red_isolated_by_geometry": 0,
+    "red_eligible_for_bayer_predictor": 0,
+    "unconfined_projected_pixels": 0,
+    "unconfined_overlaps_2px_other_colour": 0,
+    "guarded_projected_pixels": 0,
+    "normal_cpu_shape": [
+      4016,
+      6020,
+      3
+    ]
+  }
+}

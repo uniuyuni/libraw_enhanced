@@ -1,0 +1,468 @@
+{
+  "cases": {
+    "sun": {
+      "active": 3345,
+      "scored": 3418,
+      "checks": [
+        {
+          "measured_edges": 771,
+          "lower_projected": 0
+        },
+        {
+          "measured_edges": 3728,
+          "lower_projected": 159
+        },
+        {
+          "measured_edges": 1505,
+          "lower_projected": 0
+        }
+      ],
+      "metrics": {
+        "fusion": {
+          "peak": 1.8828351497650146,
+          "hf": 0.023222083896131843,
+          "rgb_MAE": 0.07094337865843581,
+          "q_MAE": 0.06307796650127574
+        },
+        "prior": {
+          "peak": 1.8584388526605597,
+          "hf": 0.018849385921070046,
+          "rgb_MAE": 0.008311675235519695,
+          "q_MAE": 0.004031044723179963
+        },
+        "gradient": {
+          "peak": 1.8587679666685462,
+          "hf": 0.019809829933221355,
+          "rgb_MAE": 0.01642894234127071,
+          "q_MAE": 0.013384370501158229
+        }
+      },
+      "input_sha256": "e8f3d73a62e13ae076d34757a6caa15edef380024c42a52df3d641732d792f63"
+    },
+    "flower_petals": {
+      "active": 3631,
+      "scored": 4495,
+      "checks": [
+        {
+          "measured_edges": 1722,
+          "lower_projected": 0
+        },
+        {
+          "measured_edges": 3115,
+          "lower_projected": 8
+        },
+        {
+          "measured_edges": 1625,
+          "lower_projected": 0
+        }
+      ],
+      "metrics": {
+        "fusion": {
+          "peak": 2.023486614227295,
+          "hf": 0.03357000696135509
+        },
+        "prior": {
+          "peak": 2.0234867241309904,
+          "hf": 0.013928743398099927
+        },
+        "gradient": {
+          "peak": 2.0231859737833378,
+          "hf": 0.01348170528650207
+        }
+      },
+      "input_sha256": "3c24273bbf58a345c8e2cd4c2a19540100df03b8ce4786c1c910cb8632097f1b"
+    },
+    "flower_leaf": {
+      "active": 132,
+      "scored": 8981,
+      "checks": [
+        {
+          "measured_edges": 106,
+          "lower_projected": 0
+        },
+        {
+          "measured_edges": 356,
+          "lower_projected": 131
+        },
+        {
+          "measured_edges": 108,
+          "lower_projected": 0
+        }
+      ],
+      "metrics": {
+        "fusion": {
+          "peak": 2.059358596801758,
+          "hf": 0.03615295449212962
+        },
+        "prior": {
+          "peak": 2.059358596801758,
+          "hf": 0.036816411823592396
+        },
+        "gradient": {
+          "peak": 2.059358596801758,
+          "hf": 0.03681684997765747
+        }
+      },
+      "input_sha256": "59e7f864242e1056018a983876e1f5dd4face8510a8297cef8d6728d18144d3b"
+    },
+    "sky": {
+      "active": 1382,
+      "scored": 72999,
+      "checks": [
+        {
+          "measured_edges": 1701,
+          "lower_projected": 0
+        },
+        {
+          "measured_edges": 2586,
+          "lower_projected": 540
+        },
+        {
+          "measured_edges": 1673,
+          "lower_projected": 0
+        }
+      ],
+      "metrics": {
+        "fusion": {
+          "peak": 2.0680389404296875,
+          "hf": 0.018434293184701984
+        },
+        "prior": {
+          "peak": 2.016932487487793,
+          "hf": 0.019673120872258497
+        },
+        "gradient": {
+          "peak": 2.016932487487793,
+          "hf": 0.019673027772371437
+        }
+      },
+      "input_sha256": "6c33554e2f2757276f5b7e50a283b14aa8b099a9a7a274cc0fcf6b896e6ab057"
+    },
+    "room": {
+      "active": 363,
+      "scored": 13062,
+      "checks": [
+        {
+          "measured_edges": 299,
+          "lower_projected": 0
+        },
+        {
+          "measured_edges": 1047,
+          "lower_projected": 84
+        },
+        {
+          "measured_edges": 296,
+          "lower_projected": 0
+        }
+      ],
+      "metrics": {
+        "fusion": {
+          "peak": 1.3741306066513062,
+          "hf": 0.04946201594804598
+        },
+        "prior": {
+          "peak": 1.3733205795288086,
+          "hf": 0.0492885325673854
+        },
+        "gradient": {
+          "peak": 1.3733205795288086,
+          "hf": 0.049298189609123515
+        }
+      },
+      "input_sha256": "58d721ce502382f3daf7503ffbc13e38896c0b4fce8af8de159853ac38465627"
+    },
+    "warm_to_neutral": {
+      "active": 3062,
+      "scored": 3631,
+      "checks": [
+        {
+          "measured_edges": 682,
+          "lower_projected": 0
+        },
+        {
+          "measured_edges": 4308,
+          "lower_projected": 38
+        },
+        {
+          "measured_edges": 1415,
+          "lower_projected": 0
+        }
+      ],
+      "metrics": {
+        "fusion": {
+          "peak": 1.2288345098495483,
+          "hf": 0.005322966812711698,
+          "rgb_MAE": 0.0167029349435472,
+          "q_MAE": 0.01520715696607445
+        },
+        "prior": {
+          "peak": 1.2332721639484103,
+          "hf": 0.0052151858093012204,
+          "rgb_MAE": 0.024510398478454605,
+          "q_MAE": 0.024155032043045102
+        },
+        "gradient": {
+          "peak": 1.23291050780579,
+          "hf": 0.005213594371623139,
+          "rgb_MAE": 0.024173701725269347,
+          "q_MAE": 0.023787317968438006
+        }
+      },
+      "input_sha256": "c576b1b1049a8943f98bc14102b757b730fe34bad3b5ce48a086f1893ef03ce7"
+    },
+    "true_magenta": {
+      "active": 4484,
+      "scored": 4965,
+      "checks": [
+        {
+          "measured_edges": 698,
+          "lower_projected": 0
+        },
+        {
+          "measured_edges": 8590,
+          "lower_projected": 0
+        },
+        {
+          "measured_edges": 757,
+          "lower_projected": 0
+        }
+      ],
+      "metrics": {
+        "fusion": {
+          "peak": 1.0662988424301147,
+          "hf": 0.0070274547831695065,
+          "rgb_MAE": 0.09210284243577045,
+          "q_MAE": 0.07802524940892856
+        },
+        "prior": {
+          "peak": 1.0478742906482517,
+          "hf": 0.010517588814275483,
+          "rgb_MAE": 0.15258387652837763,
+          "q_MAE": 0.15126289116428962
+        },
+        "gradient": {
+          "peak": 1.0481199159731176,
+          "hf": 0.01033193356364487,
+          "rgb_MAE": 0.15221153813941324,
+          "q_MAE": 0.15344522843413727
+        }
+      },
+      "input_sha256": "b9b0d381771650d3411399fb5dadde4f3af942f58789fb54f57e0a12d85a8cac"
+    },
+    "colour_boundary": {
+      "active": 5085,
+      "scored": 5815,
+      "checks": [
+        {
+          "measured_edges": 1587,
+          "lower_projected": 0
+        },
+        {
+          "measured_edges": 6154,
+          "lower_projected": 540
+        },
+        {
+          "measured_edges": 1717,
+          "lower_projected": 0
+        }
+      ],
+      "metrics": {
+        "fusion": {
+          "peak": 1.1987160444259644,
+          "hf": 0.0043567394370301864,
+          "rgb_MAE": 0.0939241879691249,
+          "q_MAE": 0.0666909510969872
+        },
+        "prior": {
+          "peak": 1.226233342223629,
+          "hf": 0.004581782434580643,
+          "rgb_MAE": 0.0991732195606667,
+          "q_MAE": 0.07339343382400258
+        },
+        "gradient": {
+          "peak": 1.2262862289185987,
+          "hf": 0.004565895122114413,
+          "rgb_MAE": 0.09845070250452156,
+          "q_MAE": 0.07269644339444119
+        }
+      },
+      "input_sha256": "1bccece49d188bcf2d201681e9497221777166053bd840e6ca945f2eb4e3282a"
+    },
+    "no_op": {
+      "active": 0,
+      "scored": 0,
+      "checks": [],
+      "metrics": {},
+      "input_sha256": "2fea7e7df249fa0b17be04f755a1afe813592de5493cc8f1e493fe0ac91c34a8"
+    },
+    "magenta_warm_line_bayer_p0": {
+      "active": 4015,
+      "scored": 4940,
+      "checks": [
+        {
+          "measured_edges": 870,
+          "lower_projected": 0
+        },
+        {
+          "measured_edges": 6889,
+          "lower_projected": 11
+        },
+        {
+          "measured_edges": 2646,
+          "lower_projected": 0
+        }
+      ],
+      "metrics": {
+        "fusion": {
+          "peak": 1.5256574153900146,
+          "hf": 0.02368570247086226,
+          "rgb_MAE": 0.06668176352551068,
+          "q_MAE": 0.05434749676752997,
+          "line_Ystep_p95": 0.2291117668377808
+        },
+        "prior": {
+          "peak": 1.3598583335270942,
+          "hf": 0.024269875184116826,
+          "rgb_MAE": 0.11238075331721153,
+          "q_MAE": 0.11074441381418006,
+          "line_Ystep_p95": 0.23218379971289055
+        },
+        "gradient": {
+          "peak": 1.358778266150671,
+          "hf": 0.024275068253967063,
+          "rgb_MAE": 0.11161433576429539,
+          "q_MAE": 0.11108369296351545,
+          "line_Ystep_p95": 0.23066776937404196
+        }
+      },
+      "input_sha256": "0e8150d43a895b14aac05c8ceefd17a10cee3c229c87adfc3bd533f60c131fe6"
+    },
+    "magenta_warm_line_bayer_p1": {
+      "active": 4034,
+      "scored": 4960,
+      "checks": [
+        {
+          "measured_edges": 881,
+          "lower_projected": 0
+        },
+        {
+          "measured_edges": 6918,
+          "lower_projected": 8
+        },
+        {
+          "measured_edges": 2681,
+          "lower_projected": 0
+        }
+      ],
+      "metrics": {
+        "fusion": {
+          "peak": 1.539674997329712,
+          "hf": 0.023681359113893644,
+          "rgb_MAE": 0.06664188988260632,
+          "q_MAE": 0.05450070370489368,
+          "line_Ystep_p95": 0.2311936749732719
+        },
+        "prior": {
+          "peak": 1.360252139394152,
+          "hf": 0.02419276511513635,
+          "rgb_MAE": 0.11105083565096574,
+          "q_MAE": 0.10886196394965802,
+          "line_Ystep_p95": 0.2326997940613036
+        },
+        "gradient": {
+          "peak": 1.3591709824847351,
+          "hf": 0.02419876147818723,
+          "rgb_MAE": 0.11033491217548214,
+          "q_MAE": 0.1092370797605984,
+          "line_Ystep_p95": 0.23238890167910123
+        }
+      },
+      "input_sha256": "20e8833eba98b998decf8ad4d7fe39891b6000e38ad6fead54a9d690d98677d0"
+    },
+    "magenta_warm_line_xtrans_p0": {
+      "active": 4030,
+      "scored": 4914,
+      "checks": [
+        {
+          "measured_edges": 640,
+          "lower_projected": 0
+        },
+        {
+          "measured_edges": 7634,
+          "lower_projected": 12
+        },
+        {
+          "measured_edges": 1419,
+          "lower_projected": 0
+        }
+      ],
+      "metrics": {
+        "fusion": {
+          "peak": 1.5074816942214966,
+          "hf": 0.02363728096518926,
+          "rgb_MAE": 0.06934936955537462,
+          "q_MAE": 0.0568918918478479,
+          "line_Ystep_p95": 0.23208119590452692
+        },
+        "prior": {
+          "peak": 1.3611194626383298,
+          "hf": 0.02408871237975441,
+          "rgb_MAE": 0.11097046565900041,
+          "q_MAE": 0.10852155693449225,
+          "line_Ystep_p95": 0.2314023037412627
+        },
+        "gradient": {
+          "peak": 1.3608312493463424,
+          "hf": 0.024096754352384304,
+          "rgb_MAE": 0.11097772984633389,
+          "q_MAE": 0.10987356909108978,
+          "line_Ystep_p95": 0.23119444462259187
+        }
+      },
+      "input_sha256": "4988c6fd78a6a8563f6529e4ef8f3e50dcf473ea57b7f1811dce9687bc5fdc6c"
+    },
+    "magenta_warm_line_xtrans_p1": {
+      "active": 4038,
+      "scored": 4967,
+      "checks": [
+        {
+          "measured_edges": 635,
+          "lower_projected": 0
+        },
+        {
+          "measured_edges": 7718,
+          "lower_projected": 8
+        },
+        {
+          "measured_edges": 1449,
+          "lower_projected": 0
+        }
+      ],
+      "metrics": {
+        "fusion": {
+          "peak": 1.526443362236023,
+          "hf": 0.02378676748072692,
+          "rgb_MAE": 0.06705754416594747,
+          "q_MAE": 0.05518614046916177,
+          "line_Ystep_p95": 0.23091138465598884
+        },
+        "prior": {
+          "peak": 1.3609739110111532,
+          "hf": 0.02423464766405678,
+          "rgb_MAE": 0.10875053502684867,
+          "q_MAE": 0.10613408561985878,
+          "line_Ystep_p95": 0.22989321329087684
+        },
+        "gradient": {
+          "peak": 1.3603405246156142,
+          "hf": 0.02427711120233079,
+          "rgb_MAE": 0.10877646616002037,
+          "q_MAE": 0.10745680483862266,
+          "line_Ystep_p95": 0.22940236310407883
+        }
+      },
+      "input_sha256": "be26e0787dc3c0283be7d81f4d383db5dad8d918d516d7bfe30ea6b5779f4f50"
+    }
+  },
+  "code_sha256": "15c6e2542a45ada6099da12c504d1dd61a6838129a4c30a45b6b7d3dab0dc381"
+}

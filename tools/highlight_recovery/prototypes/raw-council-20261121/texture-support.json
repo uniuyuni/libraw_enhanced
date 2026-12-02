@@ -1,0 +1,83 @@
+{
+  "description": "7x7 valid anchors excluding core, harmonic extension using existing green guide. No prior or strength; unsupported or nonfinite estimates fallback to original t. Other fusion fields held fixed. Not a quality conclusion.",
+  "code_sha256": "3d6d5f2bc25582b3512e4a7507808677ed369aaa66004c408d4937e6294f5e57",
+  "harmonic_code_sha256": "5a0245074115f55154bbb7d88496291f4468d66a825cc8206049a6cf9668a7f3",
+  "cases": {
+    "sun": {
+      "exact_original_t": true,
+      "anchor_count": 81473,
+      "anchor_roi": 2681,
+      "anchors_in_core": 0,
+      "harmonic": {
+        "anchor_count": 81473,
+        "supported_count": 98304,
+        "gradient_scale": 0.0026040077209472656,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+      },
+      "fallback_pixels": 0,
+      "fallback_eligible_roi_pixels": 0,
+      "t_old_range": [
+        0.0,
+        1.0
+      ],
+      "t_new_range": [
+        0.04986071785039792,
+        1.0000004451660318
+      ],
+      "t_difference_eligible_roi_max": 0.7275751741576892,
+      "t_difference_eligible_roi_rms": 0.2729505195809018,
+      "changed_fraction_eligible_roi": 0.9113924050632911,
+      "output_min": 0.011106669902801514,
+      "output_max": 1.8828368186950684,
+      "output_above_one_count": 39748,
+      "finite": true,
+      "core_preserved": true,
+      "weight_zero_preserved": true,
+      "green_floor_ok": true,
+      "input_sha256": {
+        "/Users/uniuyuni/Prototype/raw-council-20261121/replay/sun/inputs.npz": "e8f3d73a62e13ae076d34757a6caa15edef380024c42a52df3d641732d792f63",
+        "/Users/uniuyuni/Prototype/raw-council-20261121/replay/sun/result.npz": "575044a87cfc494ff717f2d7215cc61286cf7b263084b2be5aabb817c1743f33",
+        "/Users/uniuyuni/Prototype/raw-council-20261121/sun-decomposition-v2.npz": "23c4ec859b6de2f5561bb28b4bb9bd6d247f6ea7331d0add29a55dd4228ce31f"
+      },
+      "output_sha256": "54d562f3adb3e557a45c915f6d6423e73cf9dc68a2d02b4d269c1faa8d1030e3"
+    },
+    "flower_petals": {
+      "exact_original_t": true,
+      "anchor_count": 32994,
+      "anchor_roi": 15128,
+      "anchors_in_core": 0,
+      "harmonic": {
+        "anchor_count": 32994,
+        "supported_count": 41616,
+        "gradient_scale": 0.005906984210014343,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+      },
+      "fallback_pixels": 0,
+      "fallback_eligible_roi_pixels": 0,
+      "t_old_range": [
+        0.0,
+        1.0
+      ],
+      "t_new_range": [
+        0.011234156219851799,
+        1.0000004034819832
+      ],
+      "t_difference_eligible_roi_max": 0.7872398212470408,
+      "t_difference_eligible_roi_rms": 0.1891911299371781,
+      "changed_fraction_eligible_roi": 0.6941045606229144,
+      "output_min": 0.024737972766160965,
+      "output_max": 2.207465648651123,
+      "output_above_one_count": 18281,
+      "finite": true,
+      "core_preserved": true,
+      "weight_zero_preserved": true,
+      "green_floor_ok": true,
+      "input_sha256": {
+        "/Users/uniuyuni/Prototype/raw-council-20261121/replay/flower_petals/inputs.npz": "3c24273bbf58a345c8e2cd4c2a19540100df03b8ce4786c1c910cb8632097f1b",
+        "/Users/uniuyuni/Prototype/raw-council-20261121/replay/flower_petals/result.npz": "88fbcdb697989b390611ae136df90b265a8e0aa477207be82401459e45897636",
+        "/Users/uniuyuni/Prototype/raw-council-20261121/flower_petals-decomposition-v2.npz": "3702b4589aea6d3a4db847feb11ee407f9ad4a1870d4147ca76cef313721f3ef"
+      },
+      "output_sha256": "95293c8cb8088e6964ee440b014f248488cb5ad6e4f3e13b0939af634a7307c0"
+    }
+  }
+}

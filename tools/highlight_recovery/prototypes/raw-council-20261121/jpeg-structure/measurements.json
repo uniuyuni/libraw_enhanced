@@ -1,0 +1,616 @@
+{
+  "reproduce": "Flower JPEG ordinal evidence availability, no RAW development or candidate scoring.\n\nReproduce from the ShadeWave workspace with:\npixi run python -B /Users/uniuyuni/Prototype/raw-council-20261121/jpeg-structure/inspect_jpeg_structure.py\n",
+  "environment": {
+    "opencv": "5.0.0",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "pillow": "12.3.0",
+    "exiftool": "13.42"
+  },
+  "inputs": {
+    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json": "82f4e9203b1a133a7587fc258a1276d1aa0ef5399ab9938ec6e324f6800a61ee",
+    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws/_DSF4124/_DSF4124.RAF": "3f9414a35a3992eb9793f4af5988159b3751cbc48c7eee9ff55120f93bf2d9b0",
+    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF": "afab62cab26bb22acb23a6394de7a4e1af29dfc595cdb778e252f43ced3b5a16",
+    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.JPG": "50df6c6e1862f0764c52bc1a67945e3554fbf48d16e17b63f6dc87d3cc90e7b1",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/flower_petals.npz": "40c7a0c8db889cd59c8513f05de613ad148dc09592cfb0ab6042085329389edd",
+    "/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117/fusion-on-v1/real/flower_petals/result.npz": "88fbcdb697989b390611ae136df90b265a8e0aa477207be82401459e45897636",
+    "/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117/fusion-on-v1/real/results.json": "951d14ea79613dff3ffd8a9ae7c2fdaa3cfe787650a10192955cea1484cee21f",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/source.json": "2f0c692883520924009913db7d9cd2c99955a558cf5c33db4d441317330cdd7d"
+  },
+  "inventory": {
+    "flower": {
+      "SourceFile": "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws/_DSF4124/_DSF4124.RAF",
+      "Orientation": 8,
+      "ImageSize": "7728 5152",
+      "Model": "X-T5",
+      "Software": "Digital Camera X-T5 Ver4.31",
+      "DateTimeOriginal": "2026:06:06 16:05:50",
+      "RawImageCroppedSize": "7728 5152",
+      "RawImageCropTopLeft": "21 12",
+      "preview_size": [
+        4416,
+        2944
+      ],
+      "preview_orientation": 8,
+      "preview_bytes": 5011283,
+      "preview_sha256": "a74effa267fbb42001d9c273c44df79861f97e81b63d3a137240431fc3caef4a"
+    },
+    "sun": {
+      "SourceFile": "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF",
+      "Orientation": 8,
+      "ImageSize": "7728 5152",
+      "Model": "X-T5",
+      "Software": "Digital Camera X-T5 Ver4.31",
+      "DateTimeOriginal": "2026:01:17 07:03:40",
+      "RawImageCroppedSize": "7728 5152",
+      "RawImageCropTopLeft": "21 12",
+      "preview_size": [
+        4416,
+        2944
+      ],
+      "preview_orientation": 8,
+      "preview_bytes": 4460235,
+      "preview_sha256": "f43bb11523b03eb5d9cf92c7135ff2e0ad9c9a1773614efa2255c43baa3e3197"
+    },
+    "flower_standalone_jpeg_in_manifest": false,
+    "sun_standalone": {
+      "size": [
+        7728,
+        5152
+      ],
+      "camera_model": "X-T5",
+      "orientation": 8,
+      "datetime_original": "2026:01:17 07:03:40"
+    }
+  },
+  "sensor_crop_origin_yx": [
+    2600,
+    5700
+  ],
+  "cache_roi_xywh": [
+    1080,
+    880,
+    140,
+    140
+  ],
+  "full_visible_roi_xywh": [
+    6780,
+    3480,
+    140,
+    140
+  ],
+  "jpeg_nearest_sample_bounds_xyxy_inclusive": [
+    3922,
+    1996,
+    4000,
+    2078
+  ],
+  "size_before_display_rotation": [
+    80,
+    80
+  ],
+  "png_orientation": "EXIF 8, rotate 90 degrees counterclockwise",
+  "roi_warp": "Nearest camera samples to fitted unrotated JPEG positions. Active RAW mask area-averaged to 80x80, then >=0.5.",
+  "alignment": {
+    "measurements": [
+      {
+        "raw_crop_xy": [
+          960,
+          755
+        ],
+        "offset_xy": [
+          3308,
+          1493
+        ],
+        "ncc": 0.7044505476951599,
+        "held_out_error_px": 1.518375967552384
+      },
+      {
+        "raw_crop_xy": [
+          1100,
+          755
+        ],
+        "offset_xy": [
+          3307,
+          1494
+        ],
+        "ncc": 0.66781085729599,
+        "held_out_error_px": 2.1834181656824025
+      },
+      {
+        "raw_crop_xy": [
+          1240,
+          755
+        ],
+        "offset_xy": [
+          3304,
+          1491
+        ],
+        "ncc": 0.7255892157554626,
+        "held_out_error_px": 1.0236757348392223
+      },
+      {
+        "raw_crop_xy": [
+          960,
+          885
+        ],
+        "offset_xy": [
+          3307,
+          1495
+        ],
+        "ncc": 0.8414086699485779,
+        "held_out_error_px": 0.6875169990743291
+      },
+      {
+        "raw_crop_xy": [
+          1240,
+          885
+        ],
+        "offset_xy": [
+          3303,
+          1493
+        ],
+        "ncc": 0.3646734952926636,
+        "held_out_error_px": 0.297614879643084
+      },
+      {
+        "raw_crop_xy": [
+          960,
+          1035
+        ],
+        "offset_xy": [
+          3305,
+          1498
+        ],
+        "ncc": 0.4856771230697632,
+        "held_out_error_px": 1.1045361028933152
+      },
+      {
+        "raw_crop_xy": [
+          1100,
+          1035
+        ],
+        "offset_xy": [
+          3303,
+          1496
+        ],
+        "ncc": 0.6159691214561462,
+        "held_out_error_px": 0.35398572045020565
+      },
+      {
+        "raw_crop_xy": [
+          1240,
+          1035
+        ],
+        "offset_xy": [
+          3301,
+          1495
+        ],
+        "ncc": 0.6037384867668152,
+        "held_out_error_px": 0.17402489710338598
+      }
+    ],
+    "patch_preview_px": 54,
+    "search_radius_preview_px": 85,
+    "seed_sensor_xy_subtract_before_resizing": [
+      12,
+      13
+    ],
+    "held_out_median_px": 0.8555963669567757,
+    "held_out_max_px": 2.1834181656824025,
+    "formula": "(Jx,Jy) = (u,v) + [u,v,1] @ fit; (u,v) are 4/7-scaled cached RAW crop coordinates, half-pixel center convention.",
+    "fit": [
+      [
+        -0.02499999999418325,
+        -0.014583333330730532
+      ],
+      [
+        -0.020878048787596255,
+        0.022991869915515824
+      ],
+      [
+        3332.3562926829277,
+        1491.600780487806
+      ]
+    ],
+    "filter": "log(positive linear Y), log1p(camera code Y), both minus gaussian sigma 3, normalized cross-correlation"
+  },
+  "all_roi": {
+    "R": {
+      "count": {
+        "zero": 0,
+        "at_255": 4635,
+        "below_5": 0,
+        "above_250": 5164,
+        "outside_5_250": 5164,
+        "in_5_250": 1236
+      },
+      "fraction": {
+        "zero": 0.0,
+        "at_255": 0.72421875,
+        "below_5": 0.0,
+        "above_250": 0.806875,
+        "outside_5_250": 0.806875,
+        "in_5_250": 0.193125
+      },
+      "min": 134,
+      "max": 255,
+      "unique_values": 111,
+      "p01_p50_p99": [
+        168.0,
+        255.0,
+        255.0
+      ]
+    },
+    "G": {
+      "count": {
+        "zero": 0,
+        "at_255": 827,
+        "below_5": 0,
+        "above_250": 1556,
+        "outside_5_250": 1556,
+        "in_5_250": 4844
+      },
+      "fraction": {
+        "zero": 0.0,
+        "at_255": 0.12921875,
+        "below_5": 0.0,
+        "above_250": 0.243125,
+        "outside_5_250": 0.243125,
+        "in_5_250": 0.756875
+      },
+      "min": 75,
+      "max": 255,
+      "unique_values": 181,
+      "p01_p50_p99": [
+        86.0,
+        201.0,
+        255.0
+      ]
+    },
+    "B": {
+      "count": {
+        "zero": 0,
+        "at_255": 5041,
+        "below_5": 0,
+        "above_250": 5298,
+        "outside_5_250": 5298,
+        "in_5_250": 1102
+      },
+      "fraction": {
+        "zero": 0.0,
+        "at_255": 0.78765625,
+        "below_5": 0.0,
+        "above_250": 0.8278125,
+        "outside_5_250": 0.8278125,
+        "in_5_250": 0.1721875
+      },
+      "min": 178,
+      "max": 255,
+      "unique_values": 70,
+      "p01_p50_p99": [
+        205.0,
+        255.0,
+        255.0
+      ]
+    }
+  },
+  "active_roi": {
+    "R": {
+      "count": {
+        "zero": 0,
+        "at_255": 1373,
+        "below_5": 0,
+        "above_250": 1475,
+        "outside_5_250": 1475,
+        "in_5_250": 0
+      },
+      "fraction": {
+        "zero": 0.0,
+        "at_255": 0.9308474576271186,
+        "below_5": 0.0,
+        "above_250": 1.0,
+        "outside_5_250": 1.0,
+        "in_5_250": 0.0
+      },
+      "min": 252,
+      "max": 255,
+      "unique_values": 4,
+      "p01_p50_p99": [
+        254.0,
+        255.0,
+        255.0
+      ]
+    },
+    "G": {
+      "count": {
+        "zero": 0,
+        "at_255": 616,
+        "below_5": 0,
+        "above_250": 1271,
+        "outside_5_250": 1271,
+        "in_5_250": 204
+      },
+      "fraction": {
+        "zero": 0.0,
+        "at_255": 0.4176271186440678,
+        "below_5": 0.0,
+        "above_250": 0.8616949152542372,
+        "outside_5_250": 0.8616949152542372,
+        "in_5_250": 0.13830508474576272
+      },
+      "min": 213,
+      "max": 255,
+      "unique_values": 39,
+      "p01_p50_p99": [
+        226.0,
+        254.0,
+        255.0
+      ]
+    },
+    "B": {
+      "count": {
+        "zero": 0,
+        "at_255": 1381,
+        "below_5": 0,
+        "above_250": 1473,
+        "outside_5_250": 1473,
+        "in_5_250": 2
+      },
+      "fraction": {
+        "zero": 0.0,
+        "at_255": 0.936271186440678,
+        "below_5": 0.0,
+        "above_250": 0.9986440677966102,
+        "outside_5_250": 0.9986440677966102,
+        "in_5_250": 0.0013559322033898306
+      },
+      "min": 250,
+      "max": 255,
+      "unique_values": 6,
+      "p01_p50_p99": [
+        253.0,
+        255.0,
+        255.0
+      ]
+    }
+  },
+  "counts": {
+    "roi": 6400,
+    "active": 1475,
+    "all_rgb_valid_in_roi": 404,
+    "all_rgb_valid_in_active": 0
+  },
+  "ordinal_protocol": "Fixed [5,250] inclusive; endpoints within ROI, >=1 endpoint active; all samples within each endpoint square must pass required channel test; whole code intervals separated by >2; two radii include initial diagnostic and ceil(max held-out residual). Each listed pair counted once per axis/distance.",
+  "admissible_pairs_by_position_radius": {
+    "2": {
+      "original_all_rgb_for_code_luma": [
+        {
+          "distance_px": 2,
+          "axis_on_unrotated_preview": "vertical",
+          "affected_pairs": 1697,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 2,
+          "axis_on_unrotated_preview": "horizontal",
+          "affected_pairs": 1655,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 4,
+          "axis_on_unrotated_preview": "vertical",
+          "affected_pairs": 1911,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 4,
+          "axis_on_unrotated_preview": "horizontal",
+          "affected_pairs": 1815,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 8,
+          "axis_on_unrotated_preview": "vertical",
+          "affected_pairs": 2272,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 8,
+          "axis_on_unrotated_preview": "horizontal",
+          "affected_pairs": 2002,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        }
+      ],
+      "separate_green_code_only": [
+        {
+          "distance_px": 2,
+          "axis_on_unrotated_preview": "vertical",
+          "affected_pairs": 1697,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 2,
+          "axis_on_unrotated_preview": "horizontal",
+          "affected_pairs": 1655,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 4,
+          "axis_on_unrotated_preview": "vertical",
+          "affected_pairs": 1911,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 4,
+          "axis_on_unrotated_preview": "horizontal",
+          "affected_pairs": 1815,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 8,
+          "axis_on_unrotated_preview": "vertical",
+          "affected_pairs": 2272,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 8,
+          "axis_on_unrotated_preview": "horizontal",
+          "affected_pairs": 2002,
+          "ordered_pairs": 1,
+          "rising": 1,
+          "falling": 0,
+          "occupied_start_blocks20": 1
+        }
+      ]
+    },
+    "3": {
+      "original_all_rgb_for_code_luma": [
+        {
+          "distance_px": 2,
+          "axis_on_unrotated_preview": "vertical",
+          "affected_pairs": 1697,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 2,
+          "axis_on_unrotated_preview": "horizontal",
+          "affected_pairs": 1655,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 4,
+          "axis_on_unrotated_preview": "vertical",
+          "affected_pairs": 1911,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 4,
+          "axis_on_unrotated_preview": "horizontal",
+          "affected_pairs": 1815,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 8,
+          "axis_on_unrotated_preview": "vertical",
+          "affected_pairs": 2272,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 8,
+          "axis_on_unrotated_preview": "horizontal",
+          "affected_pairs": 2002,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        }
+      ],
+      "separate_green_code_only": [
+        {
+          "distance_px": 2,
+          "axis_on_unrotated_preview": "vertical",
+          "affected_pairs": 1697,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 2,
+          "axis_on_unrotated_preview": "horizontal",
+          "affected_pairs": 1655,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 4,
+          "axis_on_unrotated_preview": "vertical",
+          "affected_pairs": 1911,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 4,
+          "axis_on_unrotated_preview": "horizontal",
+          "affected_pairs": 1815,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 8,
+          "axis_on_unrotated_preview": "vertical",
+          "affected_pairs": 2272,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        },
+        {
+          "distance_px": 8,
+          "axis_on_unrotated_preview": "horizontal",
+          "affected_pairs": 2002,
+          "ordered_pairs": 0,
+          "rising": 0,
+          "falling": 0,
+          "occupied_start_blocks20": 0
+        }
+      ]
+    }
+  },
+  "interpretation": "Original all-channel diagnostic unknown. The G-only diagnostic measures camera JPEG green code ranks; neither recovery-candidate ranking nor ground truth. Overlapping pairs and blocks are not independent samples."
+}

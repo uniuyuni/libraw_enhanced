@@ -1,0 +1,77 @@
+{
+  "code_sha256": "dc380ae579b71566fed545fbdd1c9b32abdf0d5dcaf161df02ada39ab58bfd79",
+  "cases": {
+    "magenta_warm_line_bayer_p0-inputs.npz": {
+      "positive_core_samples_changed": 0,
+      "roi_sites": 1491,
+      "translation": [
+        {
+          "shift": [
+            0,
+            1
+          ],
+          "changed": 0,
+          "max": 0.0,
+          "p95": 0.0,
+          "mae": 0.0
+        },
+        {
+          "shift": [
+            1,
+            0
+          ],
+          "changed": 0,
+          "max": 0.0,
+          "p95": 0.0,
+          "mae": 0.0
+        },
+        {
+          "shift": [
+            1,
+            1
+          ],
+          "changed": 0,
+          "max": 0.0,
+          "p95": 0.0,
+          "mae": 0.0
+        }
+      ]
+    },
+    "magenta_warm_line_bayer_p1-inputs.npz": {
+      "positive_core_samples_changed": 0,
+      "roi_sites": 1486,
+      "translation": [
+        {
+          "shift": [
+            0,
+            1
+          ],
+          "changed": 0,
+          "max": 0.0,
+          "p95": 0.0,
+          "mae": 0.0
+        },
+        {
+          "shift": [
+            1,
+            0
+          ],
+          "changed": 0,
+          "max": 0.0,
+          "p95": 0.0,
+          "mae": 0.0
+        },
+        {
+          "shift": [
+            1,
+            1
+          ],
+          "changed": 0,
+          "max": 0.0,
+          "p95": 0.0,
+          "mae": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,276 @@
+{
+  "method": "Restoration hard-overwrites editable, valid, nonnegative own CFA observations; infeasible G points retain current. Rendering: sigma 3 normalized Gaussian of log(priorY/restorationY), scalar RGB gain, G floor, with exact fallback for float rounding. No truth for candidate generation.",
+  "cases": {
+    "sun": {
+      "fixed_CFA": 2218,
+      "infeasible_G": 1,
+      "rendered": 3345,
+      "rounding_fallback": 0,
+      "metrics": {
+        "current": {
+          "peak": 1.8828351497650146,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.07341652363538742,
+          "edit_CFA_MAE": 0.06242574378848076,
+          "RGB_MAE": 0.07094337865843581,
+          "Y_MAE": 0.036881553524255054,
+          "q_MAE": 0.06307796650127574
+        },
+        "restoration": {
+          "peak": 1.9948688745498657,
+          "negative_count": 0,
+          "valid_CFA_MAE": 1.737668185342045e-06,
+          "edit_CFA_MAE": 0.0,
+          "RGB_MAE": 0.0784295018286277,
+          "Y_MAE": 0.03844516280007385,
+          "q_MAE": 0.07076194240818183
+        },
+        "rendered": {
+          "peak": 2.051980495452881,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.019733542576432228,
+          "edit_CFA_MAE": 0.0167709793895483,
+          "RGB_MAE": 0.08275731328601757,
+          "Y_MAE": 0.035236049328544274,
+          "q_MAE": 0.0707619433271485
+        }
+      }
+    },
+    "flower_petals": {
+      "fixed_CFA": 4167,
+      "infeasible_G": 42,
+      "rendered": 3631,
+      "rounding_fallback": 0,
+      "metrics": {
+        "current": {
+          "peak": 2.023486614227295,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.11557640135288239,
+          "edit_CFA_MAE": 0.11109428107738495
+        },
+        "restoration": {
+          "peak": 2.023486614227295,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.0007262627477757633,
+          "edit_CFA_MAE": 0.0
+        },
+        "rendered": {
+          "peak": 2.0951647758483887,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.03731854259967804,
+          "edit_CFA_MAE": 0.0278750229626894
+        }
+      }
+    },
+    "magenta_warm_line_bayer_p0": {
+      "fixed_CFA": 3755,
+      "infeasible_G": 0,
+      "rendered": 4015,
+      "rounding_fallback": 0,
+      "metrics": {
+        "current": {
+          "peak": 1.5256574153900146,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.0070485577041361795,
+          "edit_CFA_MAE": 0.007541592730663111,
+          "RGB_MAE": 0.06668176352551068,
+          "Y_MAE": 0.032540230761030825,
+          "q_MAE": 0.05434749676752997
+        },
+        "restoration": {
+          "peak": 1.5256574153900146,
+          "negative_count": 0,
+          "valid_CFA_MAE": 1.6644692760511204e-11,
+          "edit_CFA_MAE": 0.0,
+          "RGB_MAE": 0.06497860115253733,
+          "Y_MAE": 0.03185636371569988,
+          "q_MAE": 0.05201005979714867
+        },
+        "rendered": {
+          "peak": 1.5256576538085938,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.0044891405034018644,
+          "edit_CFA_MAE": 0.004343796998619557,
+          "RGB_MAE": 0.06762328219394162,
+          "Y_MAE": 0.03397641010634365,
+          "q_MAE": 0.05201005898125198
+        }
+      }
+    },
+    "magenta_warm_line_bayer_p1": {
+      "fixed_CFA": 3736,
+      "infeasible_G": 0,
+      "rendered": 4034,
+      "rounding_fallback": 0,
+      "metrics": {
+        "current": {
+          "peak": 1.539674997329712,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.006695226702634586,
+          "edit_CFA_MAE": 0.007152552754325071,
+          "RGB_MAE": 0.06664188988260632,
+          "Y_MAE": 0.032280887437800075,
+          "q_MAE": 0.05450070370489368
+        },
+        "restoration": {
+          "peak": 1.539674997329712,
+          "negative_count": 0,
+          "valid_CFA_MAE": 2.4793945414056e-11,
+          "edit_CFA_MAE": 0.0,
+          "RGB_MAE": 0.06501937865346501,
+          "Y_MAE": 0.03160109638845224,
+          "q_MAE": 0.05229977431252404
+        },
+        "rendered": {
+          "peak": 1.539675235748291,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.003910964597646753,
+          "edit_CFA_MAE": 0.003800215909548694,
+          "RGB_MAE": 0.06736439096095861,
+          "Y_MAE": 0.03350119263309024,
+          "q_MAE": 0.05229977341719123
+        }
+      }
+    },
+    "magenta_warm_line_xtrans_p0": {
+      "fixed_CFA": 3788,
+      "infeasible_G": 5,
+      "rendered": 4030,
+      "rounding_fallback": 0,
+      "metrics": {
+        "current": {
+          "peak": 1.5074816942214966,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.007346363907138223,
+          "edit_CFA_MAE": 0.007528861565662915,
+          "RGB_MAE": 0.06934936955537462,
+          "Y_MAE": 0.033258487363968636,
+          "q_MAE": 0.0568918918478479
+        },
+        "restoration": {
+          "peak": 1.5074816942214966,
+          "negative_count": 0,
+          "valid_CFA_MAE": 1.4353185122061589e-05,
+          "edit_CFA_MAE": 0.0,
+          "RGB_MAE": 0.06753999237167793,
+          "Y_MAE": 0.03232818562644618,
+          "q_MAE": 0.05421828982259175
+        },
+        "rendered": {
+          "peak": 1.5074819326400757,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.0036506513445963237,
+          "edit_CFA_MAE": 0.003523537411168611,
+          "RGB_MAE": 0.06959288207649066,
+          "Y_MAE": 0.03392322093477498,
+          "q_MAE": 0.05421828885132985
+        }
+      }
+    },
+    "magenta_warm_line_xtrans_p1": {
+      "fixed_CFA": 3827,
+      "infeasible_G": 6,
+      "rendered": 4038,
+      "rounding_fallback": 0,
+      "metrics": {
+        "current": {
+          "peak": 1.526443362236023,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.007462906807717333,
+          "edit_CFA_MAE": 0.0076958664503364175,
+          "RGB_MAE": 0.06705754416594747,
+          "Y_MAE": 0.03271607770983443,
+          "q_MAE": 0.05518614046916177
+        },
+        "restoration": {
+          "peak": 1.526443362236023,
+          "negative_count": 0,
+          "valid_CFA_MAE": 2.3198249946555136e-05,
+          "edit_CFA_MAE": 0.0,
+          "RGB_MAE": 0.06520673003658209,
+          "Y_MAE": 0.031770841186599064,
+          "q_MAE": 0.05232465513219594
+        },
+        "rendered": {
+          "peak": 1.526443600654602,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.0035764437690397333,
+          "edit_CFA_MAE": 0.0034809812673676378,
+          "RGB_MAE": 0.0669855127938384,
+          "Y_MAE": 0.03297023705764036,
+          "q_MAE": 0.05232465392968204
+        }
+      }
+    },
+    "warm_to_neutral": {
+      "fixed_CFA": 2752,
+      "infeasible_G": 75,
+      "rendered": 3062,
+      "rounding_fallback": 0,
+      "metrics": {
+        "current": {
+          "peak": 1.2288345098495483,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.006524907061095323,
+          "edit_CFA_MAE": 0.0070010195269660895,
+          "RGB_MAE": 0.0167029349435472,
+          "Y_MAE": 0.009345744191735393,
+          "q_MAE": 0.01520715696607445
+        },
+        "restoration": {
+          "peak": 1.2288345098495483,
+          "negative_count": 0,
+          "valid_CFA_MAE": 4.216226286456983e-07,
+          "edit_CFA_MAE": 0.0,
+          "RGB_MAE": 0.01493420403197796,
+          "Y_MAE": 0.009092170846435533,
+          "q_MAE": 0.014419718885767202
+        },
+        "rendered": {
+          "peak": 1.228834629058838,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.0006937912125689193,
+          "edit_CFA_MAE": 0.0007279341780515604,
+          "RGB_MAE": 0.015300623309175948,
+          "Y_MAE": 0.00957373823797187,
+          "q_MAE": 0.014419716754947982
+        }
+      }
+    },
+    "true_magenta": {
+      "fixed_CFA": 3301,
+      "infeasible_G": 117,
+      "rendered": 4484,
+      "rounding_fallback": 0,
+      "metrics": {
+        "current": {
+          "peak": 1.0662988424301147,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.004935495793331767,
+          "edit_CFA_MAE": 0.005640704743394849,
+          "RGB_MAE": 0.09210284243577045,
+          "Y_MAE": 0.04266799702779746,
+          "q_MAE": 0.07802524940892856
+        },
+        "restoration": {
+          "peak": 1.0662988424301147,
+          "negative_count": 0,
+          "valid_CFA_MAE": 2.4718930268860265e-05,
+          "edit_CFA_MAE": 0.0,
+          "RGB_MAE": 0.09085363718155247,
+          "Y_MAE": 0.04134337734049043,
+          "q_MAE": 0.07528292127456228
+        },
+        "rendered": {
+          "peak": 1.0662989616394043,
+          "negative_count": 0,
+          "valid_CFA_MAE": 0.0005158149856286491,
+          "edit_CFA_MAE": 0.0005788213915624102,
+          "RGB_MAE": 0.09100799607738329,
+          "Y_MAE": 0.04120958591745208,
+          "q_MAE": 0.07528292144623548
+        }
+      }
+    }
+  }
+}

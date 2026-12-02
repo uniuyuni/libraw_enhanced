@@ -107,41 +107,22 @@ public:
                   float chroma_threshold    = 0.15f,  // Relative chroma excess threshold
                   float strength            = 10.0f,  // Purple-branch correction strength + detection sensitivity
                   bool  defringe_green      = false,  // Also correct green fringes
-                  float green_strength_scale = 0.3f); // Green-branch amount multiplier [0,1]
+                  float green_strength_scale = 0.3f, // Green-branch amount multiplier [0,1]
+                  // Fixed normalisation references. <= 0: derive from the image
+                  // (global max G / global max Sobel edge, scene highlight gate on).
+                  // reference_level > 0 also keeps the scene highlight gate open.
+                  float reference_level     = 0.f,
+                  float edge_reference      = 0.f);
 
-    // Lateral chromatic aberration registration (post-demosaic dense RGB).
+    // Lateral chromatic aberration: the shift field is estimated by
+    // lca2_estimate (lateral_ca_estimator.h), not here.
     //
-    // Estimates per-cell sub-pixel shifts of R and B channels relative to G
-    // using pyramidal Lucas-Kanade optical flow on the green channel as a
-    // reference structure.  Each cell produces (dx, dy) shifts which are
-    // smoothed across the image and applied via per-pixel bilinear
-    // resampling.  Designed to run AFTER demosaic (dense R/G/B) and BEFORE
-    // defringe / color-matrix / gamma, so chroma cleanup sees properly
-    // registered channels.
-    //
-    //   cell_size      : LK estimation cell footprint in pixels at full
-    //                    resolution (default 96).  Smaller → more spatial
-    //                    detail but noisier estimates.
-    //   max_iterations : LK iteration count per pyramid level (default 3).
-    //   max_shift      : Hard cap on per-axis shift magnitude in pixels at
-    //                    the finest level (clamp + safety; default 6.0).
-    //   min_confidence : Cells whose gradient structure tensor minimum
-    //                    eigenvalue is below this fraction of the image
-    //                    maximum are treated as untrustworthy and fall back
-    //                    to zero shift before smoothing (default 0.02).
-    //   pyramid_levels : Number of resolution levels used by the pyramidal
-    //                    LK.  N=1 reduces to a single-level estimate.  N=3
-    //                    (default) handles shifts up to ~24 px at the
-    //                    original resolution.
-    //
-    // Returns false on input failure.  In-place safe (output may alias input).
-    bool ca_register_lateral(const ImageBufferFloat& rgb_input,
-                             ImageBufferFloat& rgb_output,
-                             int   cell_size      = 96,
-                             int   max_iterations = 3,
-                             float max_shift      = 6.0f,
-                             float min_confidence = 0.02f,
-                             int   pyramid_levels = 3);
+    // Shifts R/B of `rgb_input` by `field` into
+    // `rgb_output` (G untouched).  In-place safe.  Returns false if the field
+    // is invalid or was estimated for a different image size.
+    bool ca_apply_lateral(const ImageBufferFloat& rgb_input,
+                          ImageBufferFloat& rgb_output,
+                          const LateralCaField& field);
 
     // Cross-channel guided filter for axial chromatic aberration removal.
     //
@@ -169,7 +150,10 @@ public:
                           ImageBufferFloat& rgb_output,
                           int   radius   = 6,
                           float epsilon  = 1e-4f,
-                          float strength = 0.3f);
+                          float strength = 0.3f,
+                          // > 0: fixed normalisation reference replacing the
+                          // image-global max(G); <= 0: use max(G).
+                          float reference_level = 0.f);
 
 private: 
     bool initialized_ = false;

@@ -1,0 +1,114 @@
+{
+  "method": "Two passes: row-stripe exact per-colour near-white histogram, then 128px tile peak counts and 3x3 tile minima; clipped output generated row-stripe. Input arrays are assumed supplied; this prototype does not claim chunked decoder I/O.",
+  "code_sha256": "d4e3fffc5c1801f9b93318572e52428a071323b39b58092195f19dcd8b4b4902",
+  "cases": {
+    "61x77_chunk37": {
+      "peak_equal": true,
+      "tile_level_exact": true,
+      "clipped_map_exact": true,
+      "peak_counts": [
+        1,
+        1,
+        1
+      ],
+      "clipped": 3,
+      "chunk_rows": 37
+    },
+    "61x77_chunk128": {
+      "peak_equal": true,
+      "tile_level_exact": true,
+      "clipped_map_exact": true,
+      "peak_counts": [
+        1,
+        1,
+        1
+      ],
+      "clipped": 3,
+      "chunk_rows": 128
+    },
+    "61x77_chunk173": {
+      "peak_equal": true,
+      "tile_level_exact": true,
+      "clipped_map_exact": true,
+      "peak_counts": [
+        1,
+        1,
+        1
+      ],
+      "clipped": 3,
+      "chunk_rows": 173
+    },
+    "259x391_chunk37": {
+      "peak_equal": true,
+      "tile_level_exact": true,
+      "clipped_map_exact": true,
+      "peak_counts": [
+        2,
+        2,
+        2
+      ],
+      "clipped": 11655,
+      "chunk_rows": 37
+    },
+    "259x391_chunk128": {
+      "peak_equal": true,
+      "tile_level_exact": true,
+      "clipped_map_exact": true,
+      "peak_counts": [
+        2,
+        2,
+        2
+      ],
+      "clipped": 11655,
+      "chunk_rows": 128
+    },
+    "259x391_chunk173": {
+      "peak_equal": true,
+      "tile_level_exact": true,
+      "clipped_map_exact": true,
+      "peak_counts": [
+        2,
+        2,
+        2
+      ],
+      "clipped": 11655,
+      "chunk_rows": 173
+    },
+    "512x277_chunk37": {
+      "peak_equal": true,
+      "tile_level_exact": true,
+      "clipped_map_exact": true,
+      "peak_counts": [
+        2,
+        2,
+        2
+      ],
+      "clipped": 12528,
+      "chunk_rows": 37
+    },
+    "512x277_chunk128": {
+      "peak_equal": true,
+      "tile_level_exact": true,
+      "clipped_map_exact": true,
+      "peak_counts": [
+        2,
+        2,
+        2
+      ],
+      "clipped": 12528,
+      "chunk_rows": 128
+    },
+    "512x277_chunk173": {
+      "peak_equal": true,
+      "tile_level_exact": true,
+      "clipped_map_exact": true,
+      "peak_counts": [
+        2,
+        2,
+        2
+      ],
+      "clipped": 12528,
+      "chunk_rows": 173
+    }
+  }
+}

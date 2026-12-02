@@ -1,0 +1,320 @@
+{
+  "cases": {
+    "sun": {
+      "phase": [
+        1,
+        1
+      ],
+      "normalization": 15361.0,
+      "comparison_max": 0.07609891891479492,
+      "comparison_p95": 0.0,
+      "comparison_mean": 2.1906615074840374e-05,
+      "input_sha256": "e8f3d73a62e13ae076d34757a6caa15edef380024c42a52df3d641732d792f63",
+      "models": {
+        "fusion": {
+          "changed_raw": 893,
+          "max_written_raw": 1.7682374715805054,
+          "changed_virtual_valid": 1729
+        },
+        "appearance": {
+          "changed_raw": 828,
+          "max_written_raw": 1.7682374715805054,
+          "changed_virtual_valid": 1820
+        }
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.8828351497650146,
+          "hf": 0.023222083896131843,
+          "rgb_MAE": 0.07094337865843581,
+          "q_MAE": 0.06307796650127574,
+          "valid_CFA_MAE": 0.07341652363538742
+        },
+        "post_pin": {
+          "peak": 1.9948688745498657,
+          "hf": 0.02978387341513726,
+          "rgb_MAE": 0.0784295018286277,
+          "q_MAE": 0.07076194240818183,
+          "valid_CFA_MAE": 1.737668185342045e-06
+        },
+        "appearance": {
+          "peak": 1.8584388526605597,
+          "hf": 0.018849385921070046,
+          "rgb_MAE": 0.008311675235519695,
+          "q_MAE": 0.004031044723179963,
+          "valid_CFA_MAE": 0.10285185592476341
+        },
+        "fusion_model_reference_delta": {
+          "peak": 2.1036202907562256,
+          "hf": 0.030945052094370522,
+          "rgb_MAE": 0.0970481486753511,
+          "q_MAE": 0.08701611926264534,
+          "valid_CFA_MAE": 0.00035861919118430896
+        },
+        "fusion_reference_delta_only": {
+          "peak": 2.1036202907562256,
+          "hf": 0.030945052094370522,
+          "rgb_MAE": 0.0970481486753511,
+          "q_MAE": 0.08701611926264534,
+          "valid_CFA_MAE": 0.00035861919118430896
+        },
+        "appearance_model_reference_delta": {
+          "peak": 2.0110374072314325,
+          "hf": 0.032297601142580686,
+          "rgb_MAE": 0.0767945607889775,
+          "q_MAE": 0.07714636672603975,
+          "valid_CFA_MAE": 0.00035862242019888167
+        },
+        "appearance_reference_delta_only": {
+          "peak": 2.2612987756729126,
+          "hf": 0.031324000569304705,
+          "rgb_MAE": 0.11065594999086133,
+          "q_MAE": 0.09790757612647451,
+          "valid_CFA_MAE": 0.04107144272014171
+        }
+      }
+    },
+    "flower_petals": {
+      "phase": [
+        1,
+        1
+      ],
+      "normalization": 15361.0,
+      "comparison_max": 0.04081904888153076,
+      "comparison_p95": 0.0,
+      "comparison_mean": 4.8497531679458916e-05,
+      "input_sha256": "3c24273bbf58a345c8e2cd4c2a19540100df03b8ce4786c1c910cb8632097f1b",
+      "models": {
+        "fusion": {
+          "changed_raw": 1583,
+          "max_written_raw": 1.8605787754058838,
+          "changed_virtual_valid": 4106
+        },
+        "appearance": {
+          "changed_raw": 1401,
+          "max_written_raw": 1.8605787754058838,
+          "changed_virtual_valid": 4006
+        }
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 2.023486614227295,
+          "hf": 0.03357000696135509,
+          "valid_CFA_MAE": 0.11557640135288239
+        },
+        "post_pin": {
+          "peak": 2.023486614227295,
+          "hf": 0.05335979500386946,
+          "valid_CFA_MAE": 0.0007262627477757633
+        },
+        "appearance": {
+          "peak": 2.0234867241309904,
+          "hf": 0.02084087210136143,
+          "valid_CFA_MAE": 0.16131749795072853
+        },
+        "fusion_model_reference_delta": {
+          "peak": 2.277889370918274,
+          "hf": 0.04115365525533014,
+          "valid_CFA_MAE": 0.019815493969584288
+        },
+        "fusion_reference_delta_only": {
+          "peak": 2.277889370918274,
+          "hf": 0.04115365525533014,
+          "valid_CFA_MAE": 0.019815493969584288
+        },
+        "appearance_model_reference_delta": {
+          "peak": 2.1639475769469225,
+          "hf": 0.031318211152119094,
+          "valid_CFA_MAE": 0.019815497990716434
+        },
+        "appearance_reference_delta_only": {
+          "peak": 2.6462501287460327,
+          "hf": 0.04212598594019956,
+          "valid_CFA_MAE": 0.06577838283190475
+        }
+      }
+    },
+    "flower_leaf": {
+      "phase": [
+        2,
+        2
+      ],
+      "normalization": 15361.0,
+      "comparison_max": 0.24500656127929688,
+      "comparison_p95": 0.0,
+      "comparison_mean": 0.0003090064274147153,
+      "input_sha256": "59e7f864242e1056018a983876e1f5dd4face8510a8297cef8d6728d18144d3b",
+      "models": {
+        "fusion": {
+          "changed_raw": 6433,
+          "max_written_raw": 1.8605787754058838,
+          "changed_virtual_valid": 6777
+        },
+        "appearance": {
+          "changed_raw": 6431,
+          "max_written_raw": 1.8605787754058838,
+          "changed_virtual_valid": 6765
+        }
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 2.059358596801758,
+          "hf": 0.03615295449212962,
+          "valid_CFA_MAE": 0.07560410350561142
+        },
+        "post_pin": {
+          "peak": 2.059358596801758,
+          "hf": 0.039756216333338805,
+          "valid_CFA_MAE": 1.4900244423188269e-05
+        },
+        "appearance": {
+          "peak": 2.059358596801758,
+          "hf": 0.0361601124389711,
+          "valid_CFA_MAE": 0.07573175757394082
+        },
+        "fusion_model_reference_delta": {
+          "peak": 2.2275023460388184,
+          "hf": 0.041680483653829946,
+          "valid_CFA_MAE": 0.00040225878564889475
+        },
+        "fusion_reference_delta_only": {
+          "peak": 2.2275023460388184,
+          "hf": 0.041680483653829946,
+          "valid_CFA_MAE": 0.00040225878564889475
+        },
+        "appearance_model_reference_delta": {
+          "peak": 2.2275023460388184,
+          "hf": 0.04168462882365853,
+          "valid_CFA_MAE": 0.0004022588864764678
+        },
+        "appearance_reference_delta_only": {
+          "peak": 2.2275023460388184,
+          "hf": 0.04167724152654636,
+          "valid_CFA_MAE": 0.0006434453166881764
+        }
+      }
+    },
+    "sky": {
+      "phase": [
+        0,
+        0
+      ],
+      "normalization": 16319.0,
+      "comparison_max": 0.033790409564971924,
+      "comparison_p95": 0.00231338432058692,
+      "comparison_mean": 0.0004251281498000026,
+      "input_sha256": "6c33554e2f2757276f5b7e50a283b14aa8b099a9a7a274cc0fcf6b896e6ab057",
+      "models": {
+        "fusion": {
+          "changed_raw": 13468,
+          "max_written_raw": 2.013530969619751,
+          "changed_virtual_valid": 88639
+        },
+        "appearance": {
+          "changed_raw": 13441,
+          "max_written_raw": 2.013530969619751,
+          "changed_virtual_valid": 88635
+        }
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 2.0680389404296875,
+          "hf": 0.018434293184701984,
+          "valid_CFA_MAE": 0.03016301989555359
+        },
+        "post_pin": {
+          "peak": 2.116149663925171,
+          "hf": 0.02088063771913129,
+          "valid_CFA_MAE": 0.0060357749462127686
+        },
+        "appearance": {
+          "peak": 2.0680389404296875,
+          "hf": 0.019632423056078308,
+          "valid_CFA_MAE": 0.031576163377309854
+        },
+        "fusion_model_reference_delta": {
+          "peak": 2.263685703277588,
+          "hf": 0.02188584851949212,
+          "valid_CFA_MAE": 0.0012600852311844817
+        },
+        "fusion_reference_delta_only": {
+          "peak": 2.263685703277588,
+          "hf": 0.02188584851949212,
+          "valid_CFA_MAE": 0.0012600852311844817
+        },
+        "appearance_model_reference_delta": {
+          "peak": 2.263685703277588,
+          "hf": 0.022014959701532888,
+          "valid_CFA_MAE": 0.0012600852951209435
+        },
+        "appearance_reference_delta_only": {
+          "peak": 2.263685703277588,
+          "hf": 0.021917793638875308,
+          "valid_CFA_MAE": 0.002010765943672503
+        }
+      }
+    },
+    "room": {
+      "phase": [
+        2,
+        0
+      ],
+      "normalization": 15361.0,
+      "comparison_max": 0.12704730033874512,
+      "comparison_p95": 0.0,
+      "comparison_mean": 0.00015375651128124446,
+      "input_sha256": "58d721ce502382f3daf7503ffbc13e38896c0b4fce8af8de159853ac38465627",
+      "models": {
+        "fusion": {
+          "changed_raw": 3095,
+          "max_written_raw": 1.3715299367904663,
+          "changed_virtual_valid": 16459
+        },
+        "appearance": {
+          "changed_raw": 3088,
+          "max_written_raw": 1.3715299367904663,
+          "changed_virtual_valid": 16430
+        }
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.3741306066513062,
+          "hf": 0.04946201594804598,
+          "valid_CFA_MAE": 0.02734275721013546
+        },
+        "post_pin": {
+          "peak": 1.660725474357605,
+          "hf": 0.05276578046552359,
+          "valid_CFA_MAE": 3.300169191788882e-05
+        },
+        "appearance": {
+          "peak": 1.3741306066513062,
+          "hf": 0.049404581772915394,
+          "valid_CFA_MAE": 0.027399896589360685
+        },
+        "fusion_model_reference_delta": {
+          "peak": 1.6607255935668945,
+          "hf": 0.05316654217752661,
+          "valid_CFA_MAE": 0.0013130942200901225
+        },
+        "fusion_reference_delta_only": {
+          "peak": 1.6607255935668945,
+          "hf": 0.05316654217752661,
+          "valid_CFA_MAE": 0.0013130942200901225
+        },
+        "appearance_model_reference_delta": {
+          "peak": 1.6607255935668945,
+          "hf": 0.05315597139647111,
+          "valid_CFA_MAE": 0.0013130942347901035
+        },
+        "appearance_reference_delta_only": {
+          "peak": 1.6607255935668945,
+          "hf": 0.053165518210796674,
+          "valid_CFA_MAE": 0.0014736827541423018
+        }
+      }
+    }
+  },
+  "code_sha256": "e4e918f260fdff0329e5b402fe260f17eb2520077b931c237a9306627511990d",
+  "CFA_helper_sha256": "19a648ce80ac70a330ee516875edd5a7477ac2bc5daefd1cb4ee311e0fa63606"
+}

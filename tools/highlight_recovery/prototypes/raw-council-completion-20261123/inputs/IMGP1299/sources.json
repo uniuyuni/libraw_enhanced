@@ -1,0 +1,14 @@
+{
+  "IMGP1299.PEF": {
+    "original": "/Users/uniuyuni/Pictures/Photos/K-70/2026/2026-10-10 Yamate/IMGP1299.PEF",
+    "copy": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/inputs/IMGP1299/IMGP1299.PEF",
+    "sha256": "e0d06ed08d6c51ac97ef07f1cc2f250117eed51316c1016c027b13ebffae5151",
+    "bytes": 30325300
+  },
+  "IMGP1299.JPG": {
+    "original": "/Users/uniuyuni/Pictures/Photos/K-70/2026/2026-10-10 Yamate/IMGP1299.JPG",
+    "copy": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/inputs/IMGP1299/IMGP1299.JPG",
+    "sha256": "35320e62dd50e303c5a685a96ba3340507a3d0bfca57d372356b33057958f24f",
+    "bytes": 5792361
+  }
+}

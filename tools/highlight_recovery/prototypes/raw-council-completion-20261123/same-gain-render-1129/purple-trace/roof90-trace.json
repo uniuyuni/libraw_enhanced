@@ -1,0 +1,108 @@
+{
+  "script_sha256": "4085c7699034caa1d85e497a207c000f3cdc9ad21981951799e01b4e1e8ffd12",
+  "replay_sha256": "a83906d3f0292a80f5a803d911321626670667ad5647fcb709b2c65f29e2f721",
+  "scored": 7958,
+  "stages": {
+    "recovery": {
+      "purple_pixels": {
+        "base": 30,
+        "truth": 30,
+        "candidate": 271
+      },
+      "new_false_purple": 241,
+      "final_suspect_already_new_false": 58,
+      "suspect_delta_margin_median": 0.2298450469970703,
+      "suspect_margin_median": 0.051179300993680954
+    },
+    "tone_microcontrast": {
+      "purple_pixels": {
+        "base": 30,
+        "truth": 30,
+        "candidate": 271
+      },
+      "new_false_purple": 241,
+      "final_suspect_already_new_false": 58,
+      "suspect_delta_margin_median": 0.2298450469970703,
+      "suspect_margin_median": 0.051179300993680954
+    },
+    "axial": {
+      "purple_pixels": {
+        "base": 23,
+        "truth": 24,
+        "candidate": 90
+      },
+      "new_false_purple": 67,
+      "final_suspect_already_new_false": 58,
+      "suspect_delta_margin_median": 0.18665733933448792,
+      "suspect_margin_median": 0.012050580233335495
+    },
+    "defringe": {
+      "purple_pixels": {
+        "base": 5,
+        "truth": 6,
+        "candidate": 64
+      },
+      "new_false_purple": 58,
+      "final_suspect_already_new_false": 58,
+      "suspect_delta_margin_median": 0.18665733933448792,
+      "suspect_margin_median": 0.01100761815905571
+    },
+    "final": {
+      "purple_pixels": {
+        "base": 5,
+        "truth": 6,
+        "candidate": 64
+      },
+      "new_false_purple": 58,
+      "final_suspect_already_new_false": 58,
+      "suspect_delta_margin_median": 0.18665733933448792,
+      "suspect_margin_median": 0.01100761815905571
+    }
+  },
+  "suspect_n": 58,
+  "suspect_clusters": 26,
+  "cluster_sizes": [
+    10,
+    9,
+    4,
+    4,
+    4,
+    3,
+    2,
+    2,
+    2,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "suspect_box_yx_yx": [
+    101,
+    169,
+    227,
+    320
+  ],
+  "distance_to_artificial_cfa_p10_p50_p90": [
+    0.0,
+    1.0,
+    1.4142135623730951
+  ],
+  "final_margin_p10_p50_p90": [
+    0.0019566871225833895,
+    0.01100761815905571,
+    0.028696264326572428
+  ]
+}

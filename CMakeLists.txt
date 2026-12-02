@@ -133,6 +133,7 @@ set(CORE_SOURCES
     core/libraw_wrapper.cpp
     core/python_bindings.cpp
     core/camera_matrices.cpp
+    core/lateral_ca_estimator.cpp
 )
 
 if(APPLE_PLATFORM)

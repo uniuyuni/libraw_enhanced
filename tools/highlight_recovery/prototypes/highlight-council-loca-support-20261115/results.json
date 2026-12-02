@@ -1,0 +1,147 @@
+{
+  "version": "0.1.0",
+  "fixture": "passed: unsupported, floor, cap, 2px boundary, negative/HDR unchanged",
+  "hashes_unchanged": true,
+  "cases": {
+    "sun": {
+      "counts": {
+        "highlight": 10734,
+        "boundary_excluded": 0,
+        "local_gate_ratio_search": 0,
+        "missing": 0,
+        "ratio_below_095": 0,
+        "ratio_095_through_108": 0,
+        "ratio_above_108": 0
+      },
+      "missing_old_target_minus_current_G": {
+        "negative": 0,
+        "zero": 0,
+        "positive": 0,
+        "min": null,
+        "max": null
+      },
+      "supported_old_target_minus_limited_target": {
+        "negative": 0,
+        "zero": 0,
+        "positive": 0,
+        "min": null,
+        "max": null
+      },
+      "positive_g_missing_old": 0,
+      "positive_g_missing_supported_limited": 0,
+      "independent_scalar_sample_count": 0
+    },
+    "petals": {
+      "counts": {
+        "highlight": 31571,
+        "boundary_excluded": 844,
+        "local_gate_ratio_search": 26239,
+        "missing": 0,
+        "ratio_below_095": 26235,
+        "ratio_095_through_108": 4,
+        "ratio_above_108": 0
+      },
+      "missing_old_target_minus_current_G": {
+        "negative": 0,
+        "zero": 0,
+        "positive": 0,
+        "min": null,
+        "max": null
+      },
+      "supported_old_target_minus_limited_target": {
+        "negative": 0,
+        "zero": 4,
+        "positive": 26235,
+        "min": 0.0,
+        "max": 0.14281058311462402
+      },
+      "positive_g_missing_old": 26239,
+      "positive_g_missing_supported_limited": 12393,
+      "independent_scalar_sample_count": 12
+    },
+    "leaves": {
+      "counts": {
+        "highlight": 108057,
+        "boundary_excluded": 340,
+        "local_gate_ratio_search": 92371,
+        "missing": 0,
+        "ratio_below_095": 89727,
+        "ratio_095_through_108": 2628,
+        "ratio_above_108": 16
+      },
+      "missing_old_target_minus_current_G": {
+        "negative": 0,
+        "zero": 0,
+        "positive": 0,
+        "min": null,
+        "max": null
+      },
+      "supported_old_target_minus_limited_target": {
+        "negative": 0,
+        "zero": 2644,
+        "positive": 89727,
+        "min": 0.0,
+        "max": 0.14290809631347656
+      },
+      "positive_g_missing_old": 92371,
+      "positive_g_missing_supported_limited": 54226,
+      "independent_scalar_sample_count": 12
+    },
+    "true_magenta": {
+      "counts": {
+        "highlight": 10491,
+        "boundary_excluded": 0,
+        "local_gate_ratio_search": 4897,
+        "missing": 4897,
+        "ratio_below_095": 0,
+        "ratio_095_through_108": 0,
+        "ratio_above_108": 0
+      },
+      "missing_old_target_minus_current_G": {
+        "negative": 0,
+        "zero": 0,
+        "positive": 4897,
+        "min": 0.17269539833068848,
+        "max": 0.351992130279541
+      },
+      "supported_old_target_minus_limited_target": {
+        "negative": 0,
+        "zero": 0,
+        "positive": 0,
+        "min": null,
+        "max": null
+      },
+      "positive_g_missing_old": 4897,
+      "positive_g_missing_supported_limited": 0,
+      "independent_scalar_sample_count": 12
+    },
+    "colour_boundary": {
+      "counts": {
+        "highlight": 8366,
+        "boundary_excluded": 0,
+        "local_gate_ratio_search": 929,
+        "missing": 0,
+        "ratio_below_095": 263,
+        "ratio_095_through_108": 666,
+        "ratio_above_108": 0
+      },
+      "missing_old_target_minus_current_G": {
+        "negative": 0,
+        "zero": 0,
+        "positive": 0,
+        "min": null,
+        "max": null
+      },
+      "supported_old_target_minus_limited_target": {
+        "negative": 0,
+        "zero": 666,
+        "positive": 263,
+        "min": 0.0,
+        "max": 0.004928469657897949
+      },
+      "positive_g_missing_old": 421,
+      "positive_g_missing_supported_limited": 235,
+      "independent_scalar_sample_count": 12
+    }
+  }
+}

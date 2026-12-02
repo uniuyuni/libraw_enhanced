@@ -1,0 +1,20 @@
+{
+  "script_sha256": "2951e906ba6ea4c4ed93061df1ae4e142035e7e7b6f7eb054a239d56ff34ebc8",
+  "data": {
+    "short": "_07A5798.CR2",
+    "long": "_07A5800.CR2",
+    "offset_yx": [
+      -2,
+      -4
+    ],
+    "ratio_global": 59.7803955078125,
+    "alignment_median_relative_error": 0.08733845502138138,
+    "used_alignment_samples": 5414,
+    "same_cfa_geometry": true,
+    "long_saturation_RGB": [
+      0,
+      2004101,
+      914606
+    ]
+  }
+}

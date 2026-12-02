@@ -1,0 +1,71 @@
+{
+  "magenta": {
+    "source": "/Users/uniuyuni/PythonProjects/ShadeWave_proto/photos/X-T5/2026/2026-06-06 Shimomaruko/_DSF4164.TIF",
+    "source_sha256": "996339f1dd54e1b79da78e6147d5faed304af5ad43fce64120109db45b3c484f",
+    "source_size": [
+      7728,
+      5152
+    ],
+    "encoded_size": [
+      1800,
+      1200
+    ],
+    "source_crop": [
+      3272,
+      2406,
+      3473,
+      2607
+    ],
+    "inliers": 25,
+    "mean_preview_pixel_error": 0.4404938890421133,
+    "source_profile": "Adobe RGB (1998)",
+    "exposure_compensation_ev": -4,
+    "exposure_source": "user confirmed"
+  },
+  "sky": {
+    "source": "/Users/uniuyuni/PythonProjects/ShadeWave_proto/photos/K-70/2026/2026-11-06 Gumyouji/IMGP1858.TIF",
+    "source_sha256": "3802b1a562412170aabd351016f94ad7fd0bce4d256d61defc62575d29cb4682",
+    "source_size": [
+      6000,
+      4000
+    ],
+    "encoded_size": [
+      1800,
+      1200
+    ],
+    "source_crop": [
+      3793,
+      1670,
+      4144,
+      1901
+    ],
+    "inliers": 7088,
+    "mean_preview_pixel_error": 0.19225622486812985,
+    "source_profile": "Exif sRGB",
+    "exposure_compensation_ev": 0,
+    "exposure_source": "user confirmed"
+  },
+  "sky-alt": {
+    "source": "/Users/uniuyuni/PythonProjects/ShadeWave_proto/photos/K-70/2026/2026-11-06 Gumyouji/IMGP1858-1.TIF",
+    "source_sha256": "e0bac3bb1c789c8c9fe420e2f1aa99e74abb37722264f02ff6b6da568c9d2cd3",
+    "source_size": [
+      6000,
+      4000
+    ],
+    "encoded_size": [
+      1800,
+      1200
+    ],
+    "source_crop": [
+      3794,
+      1670,
+      4145,
+      1901
+    ],
+    "inliers": 2313,
+    "mean_preview_pixel_error": 0.24679821211360395,
+    "source_profile": "Exif sRGB",
+    "exposure_compensation_ev": -4,
+    "exposure_source": "user confirmed"
+  }
+}

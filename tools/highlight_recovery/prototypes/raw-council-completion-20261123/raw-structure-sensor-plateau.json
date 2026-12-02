@@ -1,0 +1,146 @@
+{
+  "code_sha256": "79ae46ead779d34a8d9fb52b029ad0b84bf9dd4a66a9d20f313f0ff7cd5cde12",
+  "cases": {
+    "sun": {
+      "tight": {
+        "context_raw_box": [
+          2596,
+          1834,
+          192,
+          512
+        ],
+        "peaks": {
+          "0": [
+            16383
+          ],
+          "1": [
+            16383
+          ],
+          "2": [
+            16323
+          ]
+        },
+        "missed": 0,
+        "new": 0,
+        "green_disagreement": 0
+      },
+      "tile_context": {
+        "context_raw_box": [
+          2432,
+          1664,
+          512,
+          896
+        ],
+        "peaks": {
+          "0": [
+            16383
+          ],
+          "1": [
+            16383
+          ],
+          "2": [
+            16323
+          ]
+        },
+        "missed": 0,
+        "new": 0,
+        "green_disagreement": 0
+      }
+    },
+    "sky": {
+      "tight": {
+        "context_raw_box": [
+          1670,
+          3828,
+          294,
+          414
+        ],
+        "peaks": {
+          "0": [
+            16377
+          ],
+          "1": [
+            16377
+          ],
+          "2": [
+            16377
+          ]
+        },
+        "missed": 0,
+        "new": 0,
+        "green_disagreement": 0
+      },
+      "tile_context": {
+        "context_raw_box": [
+          1536,
+          3584,
+          640,
+          896
+        ],
+        "peaks": {
+          "0": [
+            16377
+          ],
+          "1": [
+            16377
+          ],
+          "2": [
+            16377
+          ]
+        },
+        "missed": 0,
+        "new": 0,
+        "green_disagreement": 0
+      }
+    },
+    "flower_petals": {
+      "tight": {
+        "context_raw_box": [
+          3454,
+          6748,
+          204,
+          204
+        ],
+        "peaks": {
+          "0": [
+            16383
+          ],
+          "1": [
+            16383
+          ],
+          "2": [
+            16323
+          ]
+        },
+        "missed": 0,
+        "new": 0,
+        "green_disagreement": 0
+      },
+      "tile_context": {
+        "context_raw_box": [
+          3200,
+          6528,
+          640,
+          640
+        ],
+        "peaks": {
+          "0": [
+            16383
+          ],
+          "1": [
+            16383
+          ],
+          "2": [
+            16345,
+            16338,
+            16330,
+            16323
+          ]
+        },
+        "missed": 0,
+        "new": 0,
+        "green_disagreement": 0
+      }
+    }
+  }
+}
