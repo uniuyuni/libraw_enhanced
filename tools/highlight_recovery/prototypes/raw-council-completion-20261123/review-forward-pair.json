@@ -1,0 +1,138 @@
+{
+  "script_sha256": "2a4bd5374571b4676d9919198934f7de8e8626054e1719ae86c6374c810829cb",
+  "method": "Fit a shared-centre Gaussian with channel-specific widths only to live RAW samples. Add the unclipped-minus-clipped native demosaic delta, optionally projecting to baseline Y.",
+  "cases": {
+    "bayer": {
+      "smooth_control": {
+        "fit_raw_mae": 1.0664096203904453e-08,
+        "lost": 2034,
+        "edits": 3723,
+        "raw_untouched": true,
+        "same_demosaic_truth": true,
+        "clip": {
+          "rgb_mae": 0.13249869644641876,
+          "chroma_q_mae": 0.06460432579676334,
+          "detail_y_mae": 0.0016861101573077606,
+          "line_detail_y_mae": null
+        },
+        "saved_fusion": null,
+        "paired": {
+          "rgb_mae": 1.3763128414723269e-08,
+          "chroma_q_mae": 1.3019996791206437e-08,
+          "detail_y_mae": 4.642802970676487e-07,
+          "line_detail_y_mae": null
+        },
+        "fusion_y_paired_chroma": null,
+        "paired_fixed_y": {
+          "rgb_mae": 0.09313887357711792,
+          "chroma_q_mae": 2.8097578789224033e-08,
+          "detail_y_mae": 0.0016861100538149952,
+          "line_detail_y_mae": null
+        }
+      },
+      "coloured_edge_and_line": {
+        "fit_raw_mae": 0.05395160932144349,
+        "lost": 1491,
+        "edits": 4397,
+        "raw_untouched": true,
+        "same_demosaic_truth": true,
+        "clip": {
+          "rgb_mae": 0.10808385163545609,
+          "chroma_q_mae": 0.08738324691083918,
+          "detail_y_mae": 0.007203396927487958,
+          "line_detail_y_mae": 0.03678241413423594
+        },
+        "saved_fusion": {
+          "rgb_mae": 0.075677290558815,
+          "chroma_q_mae": 0.06036118944088722,
+          "detail_y_mae": 0.007614399039958074,
+          "line_detail_y_mae": 0.03345027381902633
+        },
+        "paired": {
+          "rgb_mae": 0.05956926569342613,
+          "chroma_q_mae": 0.04703871521740211,
+          "detail_y_mae": 0.007997402173966729,
+          "line_detail_y_mae": 0.0373929918667075
+        },
+        "fusion_y_paired_chroma": {
+          "rgb_mae": 0.06509051471948624,
+          "chroma_q_mae": 0.047038715216314246,
+          "detail_y_mae": 0.007614399057428082,
+          "line_detail_y_mae": 0.03345027423918229
+        },
+        "paired_fixed_y": {
+          "rgb_mae": 0.09117227792739868,
+          "chroma_q_mae": 0.04703871507781814,
+          "detail_y_mae": 0.00720339697657443,
+          "line_detail_y_mae": 0.036782413370604096
+        }
+      }
+    },
+    "xtrans": {
+      "smooth_control": {
+        "fit_raw_mae": 1.0581215589804914e-08,
+        "lost": 1958,
+        "edits": 3704,
+        "raw_untouched": true,
+        "same_demosaic_truth": true,
+        "clip": {
+          "rgb_mae": 0.13345986604690552,
+          "chroma_q_mae": 0.06505477911356786,
+          "detail_y_mae": 0.002388145269067456,
+          "line_detail_y_mae": null
+        },
+        "saved_fusion": null,
+        "paired": {
+          "rgb_mae": 1.453362074244069e-06,
+          "chroma_q_mae": 9.5941752010859e-07,
+          "detail_y_mae": 8.061012523038304e-06,
+          "line_detail_y_mae": null
+        },
+        "fusion_y_paired_chroma": null,
+        "paired_fixed_y": {
+          "rgb_mae": 0.09378417581319809,
+          "chroma_q_mae": 9.772854337313043e-07,
+          "detail_y_mae": 0.002388145278205129,
+          "line_detail_y_mae": null
+        }
+      },
+      "coloured_edge_and_line": {
+        "fit_raw_mae": 0.05506674780759951,
+        "lost": 1408,
+        "edits": 4370,
+        "raw_untouched": true,
+        "same_demosaic_truth": true,
+        "clip": {
+          "rgb_mae": 0.10901644080877304,
+          "chroma_q_mae": 0.08831387136288041,
+          "detail_y_mae": 0.008083625012387123,
+          "line_detail_y_mae": 0.03833022950300794
+        },
+        "saved_fusion": {
+          "rgb_mae": 0.07809443026781082,
+          "chroma_q_mae": 0.06274505638907966,
+          "detail_y_mae": 0.008412057781603144,
+          "line_detail_y_mae": 0.034479395131782706
+        },
+        "paired": {
+          "rgb_mae": 0.04481986165046692,
+          "chroma_q_mae": 0.042611005968954375,
+          "detail_y_mae": 0.008604507477629583,
+          "line_detail_y_mae": 0.039574575312361235
+        },
+        "fusion_y_paired_chroma": {
+          "rgb_mae": 0.060044292360544205,
+          "chroma_q_mae": 0.042611006219596716,
+          "detail_y_mae": 0.008412057651495988,
+          "line_detail_y_mae": 0.03447939422548443
+        },
+        "paired_fixed_y": {
+          "rgb_mae": 0.0869523137807846,
+          "chroma_q_mae": 0.04261100583906554,
+          "detail_y_mae": 0.008083625051350466,
+          "line_detail_y_mae": 0.0383302294748876
+        }
+      }
+    }
+  }
+}

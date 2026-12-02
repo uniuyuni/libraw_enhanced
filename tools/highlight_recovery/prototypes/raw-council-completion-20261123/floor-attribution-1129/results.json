@@ -1,0 +1,1374 @@
+{
+  "script_sha256": "057e1c4bd3d4344b056ff62ee27542cf98604433d063dbfa22c9cc259ab2767a",
+  "distance": "Euclidean pixels to nearest valid photosite of the same CFA colour; calculated across padded crop",
+  "scope": "ROI missing samples; held errors only on fixed originally valid scoring domain",
+  "no_prediction": "includes ineligible sites and sites lacking finite predictor support",
+  "native_reference": "no ground-truth error for naturally missing samples",
+  "magenta": {
+    "native": {
+      "holdout_floor_dn": null,
+      "cfa": {
+        "0": {
+          "all": {
+            "no_prediction": {
+              "count": 2212,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 43,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 292,
+              "held_count": 0
+            }
+          },
+          "le_2": {
+            "no_prediction": {
+              "count": 1,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 18,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 62,
+              "held_count": 0
+            }
+          },
+          "gt_2_le_4": {
+            "no_prediction": {
+              "count": 46,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 24,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 204,
+              "held_count": 0
+            }
+          },
+          "gt_4_le_8": {
+            "no_prediction": {
+              "count": 454,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 1,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 26,
+              "held_count": 0
+            }
+          },
+          "gt_8": {
+            "no_prediction": {
+              "count": 1711,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          }
+        },
+        "1": {
+          "all": {
+            "no_prediction": {
+              "count": 1217,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 312,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 1425,
+              "held_count": 0
+            }
+          },
+          "le_2": {
+            "no_prediction": {
+              "count": 4,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 286,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 497,
+              "held_count": 0
+            }
+          },
+          "gt_2_le_4": {
+            "no_prediction": {
+              "count": 30,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 25,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 687,
+              "held_count": 0
+            }
+          },
+          "gt_4_le_8": {
+            "no_prediction": {
+              "count": 697,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 1,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 241,
+              "held_count": 0
+            }
+          },
+          "gt_8": {
+            "no_prediction": {
+              "count": 486,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          }
+        },
+        "2": {
+          "all": {
+            "no_prediction": {
+              "count": 41,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          },
+          "le_2": {
+            "no_prediction": {
+              "count": 19,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          },
+          "gt_2_le_4": {
+            "no_prediction": {
+              "count": 17,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          },
+          "gt_4_le_8": {
+            "no_prediction": {
+              "count": 5,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          },
+          "gt_8": {
+            "no_prediction": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          }
+        }
+      }
+    },
+    "0.9": {
+      "holdout_floor_dn": 6484,
+      "cfa": {
+        "0": {
+          "all": {
+            "no_prediction": {
+              "count": 3473,
+              "held_count": 546,
+              "floor_mae_dn": 5223.91748046875,
+              "constrained_mae_dn": 5223.91748046875
+            },
+            "supported_at_or_below_floor": {
+              "count": 20,
+              "held_count": 17,
+              "floor_mae_dn": 743.7058715820312,
+              "constrained_mae_dn": 743.7058715820312,
+              "prediction_mae_dn": 1124.9098230249758
+            },
+            "supported_raised": {
+              "count": 364,
+              "held_count": 343,
+              "floor_mae_dn": 1475.89794921875,
+              "constrained_mae_dn": 598.5531005859375,
+              "prediction_mae_dn": 598.553113059573
+            }
+          },
+          "le_2": {
+            "no_prediction": {
+              "count": 2,
+              "held_count": 2,
+              "floor_mae_dn": 3442.0,
+              "constrained_mae_dn": 3442.0
+            },
+            "supported_at_or_below_floor": {
+              "count": 9,
+              "held_count": 8,
+              "floor_mae_dn": 852.875,
+              "constrained_mae_dn": 852.875,
+              "prediction_mae_dn": 1057.0379736817117
+            },
+            "supported_raised": {
+              "count": 90,
+              "held_count": 89,
+              "floor_mae_dn": 844.7303466796875,
+              "constrained_mae_dn": 512.0376586914062,
+              "prediction_mae_dn": 512.0376576998362
+            }
+          },
+          "gt_2_le_4": {
+            "no_prediction": {
+              "count": 61,
+              "held_count": 50,
+              "floor_mae_dn": 3774.5,
+              "constrained_mae_dn": 3774.5
+            },
+            "supported_at_or_below_floor": {
+              "count": 11,
+              "held_count": 9,
+              "floor_mae_dn": 646.6666870117188,
+              "constrained_mae_dn": 646.6666870117188,
+              "prediction_mae_dn": 1185.240355774544
+            },
+            "supported_raised": {
+              "count": 241,
+              "held_count": 226,
+              "floor_mae_dn": 1580.6593017578125,
+              "constrained_mae_dn": 621.8025512695312,
+              "prediction_mae_dn": 621.8025219200789
+            }
+          },
+          "gt_4_le_8": {
+            "no_prediction": {
+              "count": 519,
+              "held_count": 222,
+              "floor_mae_dn": 4427.41455078125,
+              "constrained_mae_dn": 4427.41455078125
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 33,
+              "held_count": 28,
+              "floor_mae_dn": 2636.53564453125,
+              "constrained_mae_dn": 685.8927001953125,
+              "prediction_mae_dn": 685.8927246503663
+            }
+          },
+          "gt_8": {
+            "no_prediction": {
+              "count": 2891,
+              "held_count": 272,
+              "floor_mae_dn": 6153.5439453125,
+              "constrained_mae_dn": 6153.5439453125
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          }
+        },
+        "1": {
+          "all": {
+            "no_prediction": {
+              "count": 7738,
+              "held_count": 708,
+              "floor_mae_dn": 3231.706298828125,
+              "constrained_mae_dn": 3231.706298828125
+            },
+            "supported_at_or_below_floor": {
+              "count": 198,
+              "held_count": 186,
+              "floor_mae_dn": 715.0430297851562,
+              "constrained_mae_dn": 715.0430297851562,
+              "prediction_mae_dn": 1118.4840217849744
+            },
+            "supported_raised": {
+              "count": 979,
+              "held_count": 623,
+              "floor_mae_dn": 1450.4735107421875,
+              "constrained_mae_dn": 734.9033203125,
+              "prediction_mae_dn": 734.9033003717009
+            }
+          },
+          "le_2": {
+            "no_prediction": {
+              "count": 2,
+              "held_count": 2,
+              "floor_mae_dn": 3262.0,
+              "constrained_mae_dn": 3262.0
+            },
+            "supported_at_or_below_floor": {
+              "count": 196,
+              "held_count": 184,
+              "floor_mae_dn": 696.271728515625,
+              "constrained_mae_dn": 696.271728515625,
+              "prediction_mae_dn": 1102.992629196151
+            },
+            "supported_raised": {
+              "count": 384,
+              "held_count": 310,
+              "floor_mae_dn": 1093.396728515625,
+              "constrained_mae_dn": 649.9752807617188,
+              "prediction_mae_dn": 649.9752521714586
+            }
+          },
+          "gt_2_le_4": {
+            "no_prediction": {
+              "count": 204,
+              "held_count": 87,
+              "floor_mae_dn": 4140.6435546875,
+              "constrained_mae_dn": 4140.6435546875
+            },
+            "supported_at_or_below_floor": {
+              "count": 2,
+              "held_count": 2,
+              "floor_mae_dn": 2442.0,
+              "constrained_mae_dn": 2442.0,
+              "prediction_mae_dn": 2543.692139956725
+            },
+            "supported_raised": {
+              "count": 489,
+              "held_count": 268,
+              "floor_mae_dn": 1835.88427734375,
+              "constrained_mae_dn": 882.5955810546875,
+              "prediction_mae_dn": 882.5955801621188
+            }
+          },
+          "gt_4_le_8": {
+            "no_prediction": {
+              "count": 1227,
+              "held_count": 269,
+              "floor_mae_dn": 3170.936767578125,
+              "constrained_mae_dn": 3170.936767578125
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 106,
+              "held_count": 45,
+              "floor_mae_dn": 1615.0,
+              "constrained_mae_dn": 440.3735656738281,
+              "prediction_mae_dn": 440.37361055488014
+            }
+          },
+          "gt_8": {
+            "no_prediction": {
+              "count": 6305,
+              "held_count": 350,
+              "floor_mae_dn": 3052.302978515625,
+              "constrained_mae_dn": 3052.302978515625
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          }
+        },
+        "2": {
+          "all": {
+            "no_prediction": {
+              "count": 3057,
+              "held_count": 247,
+              "floor_mae_dn": 1353.174072265625,
+              "constrained_mae_dn": 1353.174072265625
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          },
+          "le_2": {
+            "no_prediction": {
+              "count": 107,
+              "held_count": 34,
+              "floor_mae_dn": 673.0294189453125,
+              "constrained_mae_dn": 673.0294189453125
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          },
+          "gt_2_le_4": {
+            "no_prediction": {
+              "count": 334,
+              "held_count": 94,
+              "floor_mae_dn": 998.3297729492188,
+              "constrained_mae_dn": 998.3297729492188
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          },
+          "gt_4_le_8": {
+            "no_prediction": {
+              "count": 552,
+              "held_count": 50,
+              "floor_mae_dn": 1693.0,
+              "constrained_mae_dn": 1693.0
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          },
+          "gt_8": {
+            "no_prediction": {
+              "count": 2064,
+              "held_count": 69,
+              "floor_mae_dn": 1925.478271484375,
+              "constrained_mae_dn": 1925.478271484375
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          }
+        }
+      }
+    },
+    "0.97": {
+      "holdout_floor_dn": 10034,
+      "cfa": {
+        "0": {
+          "all": {
+            "no_prediction": {
+              "count": 3042,
+              "held_count": 275,
+              "floor_mae_dn": 2685.421875,
+              "constrained_mae_dn": 2685.421875
+            },
+            "supported_at_or_below_floor": {
+              "count": 17,
+              "held_count": 15,
+              "floor_mae_dn": 274.5333251953125,
+              "constrained_mae_dn": 274.5333251953125,
+              "prediction_mae_dn": 591.0644489357461
+            },
+            "supported_raised": {
+              "count": 358,
+              "held_count": 189,
+              "floor_mae_dn": 1152.3809814453125,
+              "constrained_mae_dn": 496.4351806640625,
+              "prediction_mae_dn": 496.43521560734365
+            }
+          },
+          "le_2": {
+            "no_prediction": {
+              "count": 1,
+              "held_count": 1,
+              "floor_mae_dn": 782.0,
+              "constrained_mae_dn": 782.0
+            },
+            "supported_at_or_below_floor": {
+              "count": 6,
+              "held_count": 5,
+              "floor_mae_dn": 356.3999938964844,
+              "constrained_mae_dn": 356.3999938964844,
+              "prediction_mae_dn": 523.2399168104308
+            },
+            "supported_raised": {
+              "count": 76,
+              "held_count": 27,
+              "floor_mae_dn": 532.25927734375,
+              "constrained_mae_dn": 508.5037841796875,
+              "prediction_mae_dn": 508.50374118614104
+            }
+          },
+          "gt_2_le_4": {
+            "no_prediction": {
+              "count": 47,
+              "held_count": 21,
+              "floor_mae_dn": 1678.952392578125,
+              "constrained_mae_dn": 1678.952392578125
+            },
+            "supported_at_or_below_floor": {
+              "count": 10,
+              "held_count": 10,
+              "floor_mae_dn": 233.60000610351562,
+              "constrained_mae_dn": 233.60000610351562,
+              "prediction_mae_dn": 624.9767149984038
+            },
+            "supported_raised": {
+              "count": 255,
+              "held_count": 152,
+              "floor_mae_dn": 1215.269775390625,
+              "constrained_mae_dn": 500.0030822753906,
+              "prediction_mae_dn": 500.0031450464594
+            }
+          },
+          "gt_4_le_8": {
+            "no_prediction": {
+              "count": 510,
+              "held_count": 126,
+              "floor_mae_dn": 2288.738037109375,
+              "constrained_mae_dn": 2288.738037109375
+            },
+            "supported_at_or_below_floor": {
+              "count": 1,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 27,
+              "held_count": 10,
+              "floor_mae_dn": 1870.800048828125,
+              "constrained_mae_dn": 409.61749267578125,
+              "prediction_mae_dn": 409.6176690700302
+            }
+          },
+          "gt_8": {
+            "no_prediction": {
+              "count": 2484,
+              "held_count": 127,
+              "floor_mae_dn": 3260.393798828125,
+              "constrained_mae_dn": 3260.393798828125
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          }
+        },
+        "1": {
+          "all": {
+            "no_prediction": {
+              "count": 5313,
+              "held_count": 23,
+              "floor_mae_dn": 2065.86962890625,
+              "constrained_mae_dn": 2065.86962890625
+            },
+            "supported_at_or_below_floor": {
+              "count": 220,
+              "held_count": 55,
+              "floor_mae_dn": 376.0545349121094,
+              "constrained_mae_dn": 376.0545349121094,
+              "prediction_mae_dn": 726.0552644323432
+            },
+            "supported_raised": {
+              "count": 1356,
+              "held_count": 241,
+              "floor_mae_dn": 1575.6473388671875,
+              "constrained_mae_dn": 635.298095703125,
+              "prediction_mae_dn": 635.2980226624752
+            }
+          },
+          "le_2": {
+            "no_prediction": {
+              "count": 13,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 157,
+              "held_count": 52,
+              "floor_mae_dn": 385.44232177734375,
+              "constrained_mae_dn": 385.44232177734375,
+              "prediction_mae_dn": 753.462229999258
+            },
+            "supported_raised": {
+              "count": 532,
+              "held_count": 109,
+              "floor_mae_dn": 1008.0183715820312,
+              "constrained_mae_dn": 514.2293701171875,
+              "prediction_mae_dn": 514.2294464116826
+            }
+          },
+          "gt_2_le_4": {
+            "no_prediction": {
+              "count": 125,
+              "held_count": 4,
+              "floor_mae_dn": 2419.75,
+              "constrained_mae_dn": 2419.75
+            },
+            "supported_at_or_below_floor": {
+              "count": 31,
+              "held_count": 3,
+              "floor_mae_dn": 213.3333282470703,
+              "constrained_mae_dn": 213.3333282470703,
+              "prediction_mae_dn": 251.00119460582331
+            },
+            "supported_raised": {
+              "count": 672,
+              "held_count": 114,
+              "floor_mae_dn": 2102.184326171875,
+              "constrained_mae_dn": 755.4393310546875,
+              "prediction_mae_dn": 755.4392738630418
+            }
+          },
+          "gt_4_le_8": {
+            "no_prediction": {
+              "count": 1269,
+              "held_count": 19,
+              "floor_mae_dn": 1991.368408203125,
+              "constrained_mae_dn": 1991.368408203125
+            },
+            "supported_at_or_below_floor": {
+              "count": 32,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 152,
+              "held_count": 18,
+              "floor_mae_dn": 1678.22216796875,
+              "constrained_mae_dn": 607.5408935546875,
+              "prediction_mae_dn": 607.540921244239
+            }
+          },
+          "gt_8": {
+            "no_prediction": {
+              "count": 3906,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          }
+        },
+        "2": {
+          "all": {
+            "no_prediction": {
+              "count": 1642,
+              "held_count": 3,
+              "floor_mae_dn": 316.6666564941406,
+              "constrained_mae_dn": 316.6666564941406
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          },
+          "le_2": {
+            "no_prediction": {
+              "count": 144,
+              "held_count": 1,
+              "floor_mae_dn": 98.0,
+              "constrained_mae_dn": 98.0
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          },
+          "gt_2_le_4": {
+            "no_prediction": {
+              "count": 338,
+              "held_count": 2,
+              "floor_mae_dn": 426.0,
+              "constrained_mae_dn": 426.0
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          },
+          "gt_4_le_8": {
+            "no_prediction": {
+              "count": 526,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          },
+          "gt_8": {
+            "no_prediction": {
+              "count": 634,
+              "held_count": 0
+            },
+            "supported_at_or_below_floor": {
+              "count": 0,
+              "held_count": 0
+            },
+            "supported_raised": {
+              "count": 0,
+              "held_count": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "IMGP1299_red": {
+    "native": {
+      "holdout_floor_dn": null,
+      "algorithms": {
+        "local": {
+          "0": {
+            "all": {
+              "no_prediction": {
+                "count": 6,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 45,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 194,
+                "held_count": 0
+              }
+            },
+            "le_2": {
+              "no_prediction": {
+                "count": 6,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 44,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 184,
+                "held_count": 0
+              }
+            },
+            "gt_2_le_4": {
+              "no_prediction": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 1,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 10,
+                "held_count": 0
+              }
+            },
+            "gt_4_le_8": {
+              "no_prediction": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 0,
+                "held_count": 0
+              }
+            },
+            "gt_8": {
+              "no_prediction": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 0,
+                "held_count": 0
+              }
+            }
+          }
+        },
+        "four_origin": {
+          "0": {
+            "all": {
+              "no_prediction": {
+                "count": 6,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 19,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 220,
+                "held_count": 0
+              }
+            },
+            "le_2": {
+              "no_prediction": {
+                "count": 6,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 19,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 209,
+                "held_count": 0
+              }
+            },
+            "gt_2_le_4": {
+              "no_prediction": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 11,
+                "held_count": 0
+              }
+            },
+            "gt_4_le_8": {
+              "no_prediction": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 0,
+                "held_count": 0
+              }
+            },
+            "gt_8": {
+              "no_prediction": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 0,
+                "held_count": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "0.9": {
+      "holdout_floor_dn": 7869.0,
+      "algorithms": {
+        "local": {
+          "0": {
+            "all": {
+              "no_prediction": {
+                "count": 786,
+                "held_count": 141,
+                "floor_mae_dn": 2827.212646484375,
+                "constrained_mae_dn": 2827.212646484375
+              },
+              "supported_at_or_below_floor": {
+                "count": 78,
+                "held_count": 40,
+                "floor_mae_dn": 1118.5,
+                "constrained_mae_dn": 1118.5,
+                "prediction_mae_dn": 2062.022233061806
+              },
+              "supported_raised": {
+                "count": 247,
+                "held_count": 144,
+                "floor_mae_dn": 2038.013916015625,
+                "constrained_mae_dn": 1621.568115234375,
+                "prediction_mae_dn": 1621.568209160847
+              }
+            },
+            "le_2": {
+              "no_prediction": {
+                "count": 44,
+                "held_count": 29,
+                "floor_mae_dn": 943.4483032226562,
+                "constrained_mae_dn": 943.4483032226562
+              },
+              "supported_at_or_below_floor": {
+                "count": 71,
+                "held_count": 40,
+                "floor_mae_dn": 1118.5,
+                "constrained_mae_dn": 1118.5,
+                "prediction_mae_dn": 2062.022233061806
+              },
+              "supported_raised": {
+                "count": 187,
+                "held_count": 113,
+                "floor_mae_dn": 1680.389404296875,
+                "constrained_mae_dn": 1538.8695068359375,
+                "prediction_mae_dn": 1538.86956862941
+              }
+            },
+            "gt_2_le_4": {
+              "no_prediction": {
+                "count": 168,
+                "held_count": 50,
+                "floor_mae_dn": 2974.280029296875,
+                "constrained_mae_dn": 2974.280029296875
+              },
+              "supported_at_or_below_floor": {
+                "count": 7,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 60,
+                "held_count": 31,
+                "floor_mae_dn": 3341.61279296875,
+                "constrained_mae_dn": 1923.0181884765625,
+                "prediction_mae_dn": 1923.0180923883445
+              }
+            },
+            "gt_4_le_8": {
+              "no_prediction": {
+                "count": 361,
+                "held_count": 54,
+                "floor_mae_dn": 3723.5185546875,
+                "constrained_mae_dn": 3723.5185546875
+              },
+              "supported_at_or_below_floor": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 0,
+                "held_count": 0
+              }
+            },
+            "gt_8": {
+              "no_prediction": {
+                "count": 213,
+                "held_count": 8,
+                "floor_mae_dn": 2686.625,
+                "constrained_mae_dn": 2686.625
+              },
+              "supported_at_or_below_floor": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 0,
+                "held_count": 0
+              }
+            }
+          }
+        },
+        "four_origin": {
+          "0": {
+            "all": {
+              "no_prediction": {
+                "count": 10,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 155,
+                "held_count": 60,
+                "floor_mae_dn": 754.5333251953125,
+                "constrained_mae_dn": 754.5333251953125,
+                "prediction_mae_dn": 1528.315284240856
+              },
+              "supported_raised": {
+                "count": 946,
+                "held_count": 265,
+                "floor_mae_dn": 2609.732177734375,
+                "constrained_mae_dn": 1487.6685791015625,
+                "prediction_mae_dn": 1487.6686005528538
+              }
+            },
+            "le_2": {
+              "no_prediction": {
+                "count": 2,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 81,
+                "held_count": 48,
+                "floor_mae_dn": 676.2916870117188,
+                "constrained_mae_dn": 676.2916870117188,
+                "prediction_mae_dn": 1442.6675796411084
+              },
+              "supported_raised": {
+                "count": 219,
+                "held_count": 134,
+                "floor_mae_dn": 1712.8507080078125,
+                "constrained_mae_dn": 1066.526123046875,
+                "prediction_mae_dn": 1066.5260664841078
+              }
+            },
+            "gt_2_le_4": {
+              "no_prediction": {
+                "count": 2,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 26,
+                "held_count": 6,
+                "floor_mae_dn": 905.1666870117188,
+                "constrained_mae_dn": 905.1666870117188,
+                "prediction_mae_dn": 1860.6700028426276
+              },
+              "supported_raised": {
+                "count": 207,
+                "held_count": 75,
+                "floor_mae_dn": 3291.639892578125,
+                "constrained_mae_dn": 1699.792236328125,
+                "prediction_mae_dn": 1699.7920972019679
+              }
+            },
+            "gt_4_le_8": {
+              "no_prediction": {
+                "count": 6,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 36,
+                "held_count": 4,
+                "floor_mae_dn": 1319.75,
+                "constrained_mae_dn": 1319.75,
+                "prediction_mae_dn": 1782.2755367474522
+              },
+              "supported_raised": {
+                "count": 319,
+                "held_count": 50,
+                "floor_mae_dn": 3915.820068359375,
+                "constrained_mae_dn": 2316.128662109375,
+                "prediction_mae_dn": 2316.1284587327655
+              }
+            },
+            "gt_8": {
+              "no_prediction": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 12,
+                "held_count": 2,
+                "floor_mae_dn": 1050.0,
+                "constrained_mae_dn": 1050.0,
+                "prediction_mae_dn": 2078.875533816281
+              },
+              "supported_raised": {
+                "count": 201,
+                "held_count": 6,
+                "floor_mae_dn": 3232.166748046875,
+                "constrained_mae_dn": 1337.8092041015625,
+                "prediction_mae_dn": 1337.8093351416665
+              }
+            }
+          }
+        }
+      }
+    },
+    "0.97": {
+      "holdout_floor_dn": 10897.0,
+      "algorithms": {
+        "local": {
+          "0": {
+            "all": {
+              "no_prediction": {
+                "count": 459,
+                "held_count": 14,
+                "floor_mae_dn": 3143.78564453125,
+                "constrained_mae_dn": 3143.78564453125
+              },
+              "supported_at_or_below_floor": {
+                "count": 82,
+                "held_count": 25,
+                "floor_mae_dn": 1339.280029296875,
+                "constrained_mae_dn": 1339.280029296875,
+                "prediction_mae_dn": 2801.1355091184164
+              },
+              "supported_raised": {
+                "count": 234,
+                "held_count": 59,
+                "floor_mae_dn": 1723.6610107421875,
+                "constrained_mae_dn": 1737.07568359375,
+                "prediction_mae_dn": 1737.0757610217127
+              }
+            },
+            "le_2": {
+              "no_prediction": {
+                "count": 23,
+                "held_count": 2,
+                "floor_mae_dn": 1222.0,
+                "constrained_mae_dn": 1222.0
+              },
+              "supported_at_or_below_floor": {
+                "count": 69,
+                "held_count": 23,
+                "floor_mae_dn": 1200.565185546875,
+                "constrained_mae_dn": 1200.565185546875,
+                "prediction_mae_dn": 2690.532969655746
+              },
+              "supported_raised": {
+                "count": 181,
+                "held_count": 50,
+                "floor_mae_dn": 1412.5400390625,
+                "constrained_mae_dn": 1655.1885986328125,
+                "prediction_mae_dn": 1655.188561707552
+              }
+            },
+            "gt_2_le_4": {
+              "no_prediction": {
+                "count": 142,
+                "held_count": 8,
+                "floor_mae_dn": 3622.625,
+                "constrained_mae_dn": 3622.625
+              },
+              "supported_at_or_below_floor": {
+                "count": 13,
+                "held_count": 2,
+                "floor_mae_dn": 2934.5,
+                "constrained_mae_dn": 2934.5,
+                "prediction_mae_dn": 4073.0647129391236
+              },
+              "supported_raised": {
+                "count": 53,
+                "held_count": 9,
+                "floor_mae_dn": 3452.111083984375,
+                "constrained_mae_dn": 2192.00439453125,
+                "prediction_mae_dn": 2192.004646100382
+              }
+            },
+            "gt_4_le_8": {
+              "no_prediction": {
+                "count": 260,
+                "held_count": 4,
+                "floor_mae_dn": 3147.0,
+                "constrained_mae_dn": 3147.0
+              },
+              "supported_at_or_below_floor": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 0,
+                "held_count": 0
+              }
+            },
+            "gt_8": {
+              "no_prediction": {
+                "count": 34,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 0,
+                "held_count": 0
+              }
+            }
+          }
+        },
+        "four_origin": {
+          "0": {
+            "all": {
+              "no_prediction": {
+                "count": 10,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 94,
+                "held_count": 24,
+                "floor_mae_dn": 908.9166870117188,
+                "constrained_mae_dn": 908.9166870117188,
+                "prediction_mae_dn": 1881.3789119094342
+              },
+              "supported_raised": {
+                "count": 671,
+                "held_count": 74,
+                "floor_mae_dn": 2126.71630859375,
+                "constrained_mae_dn": 1560.4375,
+                "prediction_mae_dn": 1560.43761376609
+              }
+            },
+            "le_2": {
+              "no_prediction": {
+                "count": 2,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 57,
+                "held_count": 21,
+                "floor_mae_dn": 893.8571166992188,
+                "constrained_mae_dn": 893.8571166992188,
+                "prediction_mae_dn": 1860.759150063305
+              },
+              "supported_raised": {
+                "count": 214,
+                "held_count": 54,
+                "floor_mae_dn": 1516.9073486328125,
+                "constrained_mae_dn": 1540.9005126953125,
+                "prediction_mae_dn": 1540.9005511077105
+              }
+            },
+            "gt_2_le_4": {
+              "no_prediction": {
+                "count": 5,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 16,
+                "held_count": 2,
+                "floor_mae_dn": 932.5,
+                "constrained_mae_dn": 932.5,
+                "prediction_mae_dn": 1776.4513332511597
+              },
+              "supported_raised": {
+                "count": 187,
+                "held_count": 17,
+                "floor_mae_dn": 3767.88232421875,
+                "constrained_mae_dn": 1808.6505126953125,
+                "prediction_mae_dn": 1808.650573772117
+              }
+            },
+            "gt_4_le_8": {
+              "no_prediction": {
+                "count": 3,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 20,
+                "held_count": 1,
+                "floor_mae_dn": 1178.0,
+                "constrained_mae_dn": 1178.0,
+                "prediction_mae_dn": 2524.2490679946914
+              },
+              "supported_raised": {
+                "count": 237,
+                "held_count": 3,
+                "floor_mae_dn": 3803.333251953125,
+                "constrained_mae_dn": 505.5647888183594,
+                "prediction_mae_dn": 505.5646349161113
+              }
+            },
+            "gt_8": {
+              "no_prediction": {
+                "count": 0,
+                "held_count": 0
+              },
+              "supported_at_or_below_floor": {
+                "count": 1,
+                "held_count": 0
+              },
+              "supported_raised": {
+                "count": 33,
+                "held_count": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

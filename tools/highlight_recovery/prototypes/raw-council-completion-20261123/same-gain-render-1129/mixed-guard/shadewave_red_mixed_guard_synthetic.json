@@ -1,0 +1,66 @@
+{
+  "script_sha256": "d67c1040dbb844e4a9422468e71ddc0ba3bcb8e02d913aa310299b2fe0167e2a",
+  "case": "synthetic",
+  "result": {
+    "3": {
+      "estimated": {
+        "seeds": 0,
+        "old_protected_overlap": 0,
+        "new_protected_overlap": 0,
+        "old_mixed_pixels": 0,
+        "new_mixed_pixels": 0,
+        "old_red_pixels": 0,
+        "new_red_pixels": 0
+      },
+      "admissible_red_edge": {
+        "seeds": 18,
+        "old_protected_overlap": 109,
+        "new_protected_overlap": 0,
+        "old_mixed_pixels": 72,
+        "new_mixed_pixels": 0,
+        "old_red_pixels": 222,
+        "new_red_pixels": 222
+      }
+    },
+    "6": {
+      "estimated": {
+        "seeds": 0,
+        "old_protected_overlap": 0,
+        "new_protected_overlap": 0,
+        "old_mixed_pixels": 0,
+        "new_mixed_pixels": 0,
+        "old_red_pixels": 0,
+        "new_red_pixels": 0
+      },
+      "admissible_red_edge": {
+        "seeds": 18,
+        "old_protected_overlap": 49,
+        "new_protected_overlap": 0,
+        "old_mixed_pixels": 9,
+        "new_mixed_pixels": 0,
+        "old_red_pixels": 222,
+        "new_red_pixels": 222
+      }
+    },
+    "9": {
+      "estimated": {
+        "seeds": 0,
+        "old_protected_overlap": 0,
+        "new_protected_overlap": 0,
+        "old_mixed_pixels": 0,
+        "new_mixed_pixels": 0,
+        "old_red_pixels": 0,
+        "new_red_pixels": 0
+      },
+      "admissible_red_edge": {
+        "seeds": 18,
+        "old_protected_overlap": 0,
+        "new_protected_overlap": 0,
+        "old_mixed_pixels": 0,
+        "new_mixed_pixels": 0,
+        "old_red_pixels": 222,
+        "new_red_pixels": 222
+      }
+    }
+  }
+}

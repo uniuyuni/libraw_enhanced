@@ -1,0 +1,236 @@
+{
+  "petals": {
+    "offset_y": 144,
+    "rows": [
+      {
+        "target": [
+          0,
+          24
+        ],
+        "missing": 50,
+        "state": "provisional",
+        "raw_mae": 0.24632958188151757,
+        "clip_mae": 0.21666037797927856,
+        "holdout_rmse": 0.11966674833461143,
+        "candidate_span": 0.8396873632673298,
+        "rgb_mae_clip": 0.07264149934053421,
+        "rgb_mae_post": 0.08968592435121536
+      },
+      {
+        "target": [
+          0,
+          36
+        ],
+        "missing": 15,
+        "state": "provisional",
+        "raw_mae": 0.06551222633499172,
+        "clip_mae": 0.08030292987823487,
+        "holdout_rmse": 0.23426119147094712,
+        "candidate_span": 0.5029546193032945,
+        "rgb_mae_clip": 0.010618496686220169,
+        "rgb_mae_post": 0.009960941039025784
+      },
+      {
+        "target": [
+          0,
+          264
+        ],
+        "missing": 1,
+        "state": "provisional",
+        "raw_mae": 0.0014972686767578125,
+        "clip_mae": 0.0014972686767578125,
+        "holdout_rmse": 0.1515905569956093,
+        "candidate_span": 1.1102230246251565e-16,
+        "rgb_mae_clip": 4.765612175106071e-06,
+        "rgb_mae_post": 4.765612175106071e-06
+      },
+      {
+        "target": [
+          12,
+          48
+        ],
+        "missing": 100,
+        "state": "provisional",
+        "raw_mae": 0.2087458688806775,
+        "clip_mae": 0.17398086547851563,
+        "holdout_rmse": 0.23372770893749661,
+        "candidate_span": 0.5649737067003735,
+        "rgb_mae_clip": 0.13414062559604645,
+        "rgb_mae_post": 0.14798328280448914
+      },
+      {
+        "target": [
+          12,
+          60
+        ],
+        "missing": 15,
+        "state": "provisional",
+        "raw_mae": 0.11118283993164413,
+        "clip_mae": 0.0951630671819051,
+        "holdout_rmse": 0.1612533159127325,
+        "candidate_span": 0.5807886487027454,
+        "rgb_mae_clip": 0.013049977831542492,
+        "rgb_mae_post": 0.018463056534528732
+      },
+      {
+        "target": [
+          24,
+          60
+        ],
+        "missing": 48,
+        "state": "provisional",
+        "raw_mae": 0.10060038979507951,
+        "clip_mae": 0.1476981764038404,
+        "holdout_rmse": 0.14592657970564837,
+        "candidate_span": 0.3813674796439446,
+        "rgb_mae_clip": 0.07029107213020325,
+        "rgb_mae_post": 0.04671512544155121
+      },
+      {
+        "target": [
+          24,
+          72
+        ],
+        "missing": 2,
+        "state": "provisional",
+        "raw_mae": 0.06296572358078434,
+        "clip_mae": 0.0802682638168335,
+        "holdout_rmse": 0.0702770578133196,
+        "candidate_span": 0.09489788303788105,
+        "rgb_mae_clip": 0.0031841443851590157,
+        "rgb_mae_post": 0.0035340040922164917
+      },
+      {
+        "target": [
+          36,
+          72
+        ],
+        "missing": 8,
+        "state": "provisional",
+        "raw_mae": 0.05659888428950888,
+        "clip_mae": 0.08700607717037201,
+        "holdout_rmse": 0.21047370689455233,
+        "candidate_span": 0.3921487426479022,
+        "rgb_mae_clip": 0.009526115842163563,
+        "rgb_mae_post": 0.004907038528472185
+      }
+    ]
+  },
+  "leaves": {
+    "offset_y": 300,
+    "rows": [
+      {
+        "target": [
+          0,
+          132
+        ],
+        "missing": 39,
+        "state": "provisional",
+        "raw_mae": 0.24245014392264452,
+        "clip_mae": 0.4356804383106721,
+        "holdout_rmse": 0.2133499052494715,
+        "candidate_span": 1.1923931964557168,
+        "rgb_mae_clip": 0.11546395719051361,
+        "rgb_mae_post": 0.06279465556144714
+      },
+      {
+        "target": [
+          0,
+          324
+        ],
+        "missing": 2,
+        "state": "provisional",
+        "raw_mae": 0.08577416558590945,
+        "clip_mae": 0.16060149669647217,
+        "holdout_rmse": 0.06816741878306301,
+        "candidate_span": 0.292377710795827,
+        "rgb_mae_clip": 0.0010357467690482736,
+        "rgb_mae_post": 0.0005685043870471418
+      },
+      {
+        "target": [
+          0,
+          360
+        ],
+        "missing": 6,
+        "state": "provisional",
+        "raw_mae": 0.05236940488762942,
+        "clip_mae": 0.21183518568674722,
+        "holdout_rmse": 0.173220625500648,
+        "candidate_span": 0.3099414378696057,
+        "rgb_mae_clip": 0.012460163794457912,
+        "rgb_mae_post": 0.0032091294415295124
+      },
+      {
+        "target": [
+          0,
+          372
+        ],
+        "missing": 5,
+        "state": "provisional",
+        "raw_mae": 0.10187514425567548,
+        "clip_mae": 0.16049737930297853,
+        "holdout_rmse": 0.11731105482728363,
+        "candidate_span": 1.1924820069025739,
+        "rgb_mae_clip": 0.006115250755101442,
+        "rgb_mae_post": 0.006005692295730114
+      },
+      {
+        "target": [
+          0,
+          384
+        ],
+        "missing": 63,
+        "state": "provisional",
+        "raw_mae": 0.12129372151171733,
+        "clip_mae": 0.20459460455273826,
+        "holdout_rmse": 0.14238577939833502,
+        "candidate_span": 0.7421160562952431,
+        "rgb_mae_clip": 0.0899350717663765,
+        "rgb_mae_post": 0.05719034746289253
+      },
+      {
+        "target": [
+          0,
+          396
+        ],
+        "missing": 19,
+        "state": "provisional",
+        "raw_mae": 0.059899616754806484,
+        "clip_mae": 0.16393875448327316,
+        "holdout_rmse": 0.1087990856599679,
+        "candidate_span": 0.28276676039452564,
+        "rgb_mae_clip": 0.022201526910066605,
+        "rgb_mae_post": 0.0069660609588027
+      },
+      {
+        "target": [
+          0,
+          408
+        ],
+        "missing": 8,
+        "state": "provisional",
+        "raw_mae": 0.11220609401743836,
+        "clip_mae": 0.09701517224311829,
+        "holdout_rmse": 0.1808677637309259,
+        "candidate_span": 0.24132512697705666,
+        "rgb_mae_clip": 0.006213206332176924,
+        "rgb_mae_post": 0.006195912603288889
+      },
+      {
+        "target": [
+          12,
+          336
+        ],
+        "missing": 4,
+        "state": "provisional",
+        "raw_mae": 0.13889692231183176,
+        "clip_mae": 0.13241323828697205,
+        "holdout_rmse": 0.1211513707272291,
+        "candidate_span": 0.9646326330379211,
+        "rgb_mae_clip": 0.004204984754323959,
+        "rgb_mae_post": 0.004416235722601414
+      }
+    ]
+  }
+}

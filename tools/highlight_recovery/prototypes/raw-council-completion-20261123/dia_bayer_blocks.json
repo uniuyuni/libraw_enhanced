@@ -1,0 +1,142 @@
+{
+  "method": "2x2 4-slot half-resolution sensor-domain input; WB normalized; pairwise harmonic log ratios anchored only at jointly valid positive blocks; interpolate supported pairs, average available log predictions for each missing slot; max with original; all-invalid blocks and pixels outside blocks unchanged; no mask blending, no all-saturated rendering, no 0.97 threshold. Native demosaic output is diagnostic and may change outside input correction. Truth scoring only.",
+  "code_sha256": "ba965c0e2f395df1ffccb84ad2b81af5485d85d1ea799789de99017884fcad06",
+  "cases": {
+    "magenta_warm_line_bayer_p0": {
+      "metrics": {
+        "unmodified": {
+          "RGB_MAE": 0.09683982393333773,
+          "q_MAE": 0.08002906451765117,
+          "line_Y_MAE": 0.11891575669379947,
+          "peak": 1.1933798789978027,
+          "negative_count": 0
+        },
+        "blocks_0": {
+          "RGB_MAE": 0.053736823164725,
+          "q_MAE": 0.040975266819363004,
+          "line_Y_MAE": 0.07564333566036419,
+          "peak": 1.7828881740570068,
+          "negative_count": 0
+        },
+        "blocks_1": {
+          "RGB_MAE": 0.05445319858947885,
+          "q_MAE": 0.04215904568951257,
+          "line_Y_MAE": 0.07835762235016573,
+          "peak": 1.7555001974105835,
+          "negative_count": 0
+        }
+      },
+      "blocks": {
+        "blocks_0": {
+          "partial_blocks": 748,
+          "filled_samples": 1403,
+          "unsupported_partial": 0,
+          "anchors": {
+            "01": 13634,
+            "02": 13634,
+            "03": 13630,
+            "10": 13634,
+            "12": 14213,
+            "13": 13878,
+            "20": 13634,
+            "21": 14213,
+            "23": 13867,
+            "30": 13630,
+            "31": 13878,
+            "32": 13867
+          }
+        },
+        "blocks_1": {
+          "partial_blocks": 744,
+          "filled_samples": 1387,
+          "unsupported_partial": 0,
+          "anchors": {
+            "01": 13647,
+            "02": 13639,
+            "03": 13392,
+            "10": 13647,
+            "12": 13967,
+            "13": 13394,
+            "20": 13639,
+            "21": 13967,
+            "23": 13395,
+            "30": 13392,
+            "31": 13394,
+            "32": 13395
+          }
+        }
+      },
+      "block_offsets_raw_differ": 953,
+      "CFA_valid_bit_identical": true,
+      "original_demosaic_bit_identical": true
+    },
+    "magenta_warm_line_bayer_p1": {
+      "metrics": {
+        "unmodified": {
+          "RGB_MAE": 0.09610476711647276,
+          "q_MAE": 0.07941439418619613,
+          "line_Y_MAE": 0.11864688695004279,
+          "peak": 1.1916191577911377,
+          "negative_count": 0
+        },
+        "blocks_0": {
+          "RGB_MAE": 0.05619389119079104,
+          "q_MAE": 0.043500009342983856,
+          "line_Y_MAE": 0.07205139446916639,
+          "peak": 1.7909066677093506,
+          "negative_count": 0
+        },
+        "blocks_1": {
+          "RGB_MAE": 0.053491734210904425,
+          "q_MAE": 0.040882675288802205,
+          "line_Y_MAE": 0.07904377603557664,
+          "peak": 1.744168758392334,
+          "negative_count": 0
+        }
+      },
+      "blocks": {
+        "blocks_0": {
+          "partial_blocks": 756,
+          "filled_samples": 1398,
+          "unsupported_partial": 0,
+          "anchors": {
+            "01": 13629,
+            "02": 13628,
+            "03": 13623,
+            "10": 13629,
+            "12": 14206,
+            "13": 13877,
+            "20": 13628,
+            "21": 14206,
+            "23": 13884,
+            "30": 13623,
+            "31": 13877,
+            "32": 13884
+          }
+        },
+        "blocks_1": {
+          "partial_blocks": 753,
+          "filled_samples": 1398,
+          "unsupported_partial": 0,
+          "anchors": {
+            "01": 13649,
+            "02": 13638,
+            "03": 13386,
+            "10": 13649,
+            "12": 13974,
+            "13": 13390,
+            "20": 13638,
+            "21": 13974,
+            "23": 13390,
+            "30": 13386,
+            "31": 13390,
+            "32": 13390
+          }
+        }
+      },
+      "block_offsets_raw_differ": 1001,
+      "CFA_valid_bit_identical": true,
+      "original_demosaic_bit_identical": true
+    }
+  }
+}

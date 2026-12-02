@@ -1,0 +1,16 @@
+{
+  "actual_directory": "/Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/highlight-council-nonlocal-20261117",
+  "notes": "Original specification transcribed after first run from prior parent instructions. Constrained specification saved before constrained run. Masked-observation invariance tested in constrained.py for both algorithms.",
+  "sha256": {
+    "README.md": "0e1171872b71000b23d833c4469a1bcb01b520228cd24a1dd9151eb4f896a731",
+    "constrained-README.md": "de3d9e8beb710b2f03a27f4eb25bdea262611d28c4e9015ad5176d40a529097f",
+    "constrained-ledger.json": "285b564561f13a789ed0a9c3a9656e4d63e79204c0f64659585ac6b8f8c920db",
+    "constrained-results.npz": "34190e8d29e40732bf4d3a68ceacdae4e9854be9c589872076d428a6fed64c0c",
+    "constrained-spec.md": "dcb97e824a9989f9b2cdc761e119454d6906af6a620ade3390204f9d591acbf9",
+    "constrained.py": "63125b3a1dfe065dcceeafc0f4e3deeb8d99ff4227021311a87046348e1e1b42",
+    "ledger.json": "40bcc90ba7614fd7362fc686cea5bc2e432fb12c9392f4ee41dd4db9e4793a79",
+    "results.npz": "3849225af641ea4893c833c8cdeafa1f2c9caf6052a25c1ed23c60dda79a0112",
+    "run.py": "b320e8bc591f258e69c8c74c75c2465a838336b3f65d914c1ee4df41877e8fec",
+    "spec.md": "e99380aeed05415b8f93e9aed2ea7a20a8504fb44c2e30e507dc7c1fa28330bc"
+  }
+}

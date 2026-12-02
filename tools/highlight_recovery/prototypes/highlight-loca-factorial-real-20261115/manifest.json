@@ -1,0 +1,53 @@
+{
+  "spec": {
+    "version": "0.1.0",
+    "raw": "_DSF4124",
+    "CPU_only": true,
+    "phase": 3,
+    "policies": {
+      "legacy": "fallback 1; floor .95",
+      "skip_only": "skip missing; floor .95",
+      "floor_only": "fallback 1; no floor",
+      "both": "skip missing; no floor"
+    },
+    "unchanged": "full-frame global ratios, scan order, max_val, upper cap, original alpha, all other bridge logic; shared headroom, retain_green and full-frame 24px colour field",
+    "rois": {
+      "petals": [
+        3168,
+        6528,
+        300,
+        300
+      ],
+      "leaves": [
+        4300,
+        1850,
+        600,
+        600
+      ]
+    },
+    "views": "fixed same source.json transform/exposure/flip; EV 0 and -4; crop 128x128 ROI center nearest 400%",
+    "CFA": "valid observed mosaic * white balance, color separate; empirical saturation, not calibrated",
+    "selection": "no fake-color positive label asserted; no thresholds or ROI alteration after results",
+    "unresolved": "one real RAW only; true positive unknown; no product adoption"
+  },
+  "input_sha256": {
+    "/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115/run.py": "8a7e4157ffdd40dee48ed02cc06add241546d6c6ab0bf07ff35cda9999e8c05f",
+    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json": "82f4e9203b1a133a7587fc258a1276d1aa0ef5399ab9938ec6e324f6800a61ee",
+    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws/_DSF4124/_DSF4124.RAF": "3f9414a35a3992eb9793f4af5988159b3751cbc48c7eee9ff55120f93bf2d9b0",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/rb-blend-support-v1/bridge/ablation.cpp": "5dce9909a10ca26a99b130559eaa66fd0606d8742494c447ca94e54f58290bba",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/source-linear.npy": "4dbb1d22c04abe243806d64dfece22d53b52c32e144c43aeffe6ed78a0d6c9de",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/green-linear.npy": "3d6fafbf60dab712aadee952ab38053bbdefa892d8dba9bd04d301784a62564c",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/weight.npy": "450e4d72d769d43ec98005aba8e7b8ac3cb6cd36d0fa023960f79bee5cd7c66a",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/source.json": "2f0c692883520924009913db7d9cd2c99955a558cf5c33db4d441317330cdd7d",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/evaluate_sun_colour_gain.py": "9ac56690ffabf51310fd990d94f390e03e83ba9c1488407c640f71a73e480871",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/evaluate_sun_no_rb.py": "4b44b9298d4780abf068fca057ae154e3803e98752c06f421bac4f737793c0d0",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/evaluate_highlight_masked_rgb.py": "90152277d3c668aecf65839a62450ee6454b669688f09a2111a1d1039e4f1980",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/highlight_gate_trials.py": "4720d24c707d49482d25786c3c2a93adba3471b4312fed29342031e1f44bfb9a",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/highlight_chroma_frame.py": "24eb12ed5248ea0a58aa8d1519ae4976b778dddd33771be6952f854f3360d47b",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/highlight_chroma_field.py": "49bd089c45e9b0662b414695ff7b9e0d52530ae46c69b9498f92e30ff26e6908",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/highlight_trial_native.py": "c928902ac138982795ad50ec063fe1bd35b48a6656f73755739955375fbfeaba",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/evaluate_highlight_recovery.py": "85298d3e3d6047b8caf0eed137bbd8cad42f7211505f87b11f254d36e0dc3254",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/evaluate_luminance_detail.py": "133eac87ea8be1095206da91f19574a8c78159261367fc86a44c7ff869a6b091",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/local_highlight_fill.py": "55515f5eaf6c5daa666693672d58bff752daf59ca43aefb2eb91e15ea3e38502"
+  }
+}

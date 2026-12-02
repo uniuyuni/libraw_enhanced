@@ -1,0 +1,88 @@
+{
+  "script_sha256": "4085c7699034caa1d85e497a207c000f3cdc9ad21981951799e01b4e1e8ffd12",
+  "replay_sha256": "a83906d3f0292a80f5a803d911321626670667ad5647fcb709b2c65f29e2f721",
+  "scored": 2777,
+  "stages": {
+    "recovery": {
+      "purple_pixels": {
+        "base": 2,
+        "truth": 2,
+        "candidate": 22
+      },
+      "new_false_purple": 20,
+      "final_suspect_already_new_false": 11,
+      "suspect_delta_margin_median": 0.16024251282215118,
+      "suspect_margin_median": 0.02856285125017166
+    },
+    "tone_microcontrast": {
+      "purple_pixels": {
+        "base": 2,
+        "truth": 2,
+        "candidate": 22
+      },
+      "new_false_purple": 20,
+      "final_suspect_already_new_false": 11,
+      "suspect_delta_margin_median": 0.1565927416086197,
+      "suspect_margin_median": 0.02797473967075348
+    },
+    "axial": {
+      "purple_pixels": {
+        "base": 1,
+        "truth": 1,
+        "candidate": 12
+      },
+      "new_false_purple": 11,
+      "final_suspect_already_new_false": 11,
+      "suspect_delta_margin_median": 0.1572839319705963,
+      "suspect_margin_median": 0.027810342609882355
+    },
+    "defringe": {
+      "purple_pixels": {
+        "base": 1,
+        "truth": 1,
+        "candidate": 12
+      },
+      "new_false_purple": 11,
+      "final_suspect_already_new_false": 11,
+      "suspect_delta_margin_median": 0.1572839319705963,
+      "suspect_margin_median": 0.027810342609882355
+    },
+    "final": {
+      "purple_pixels": {
+        "base": 1,
+        "truth": 1,
+        "candidate": 12
+      },
+      "new_false_purple": 11,
+      "final_suspect_already_new_false": 11,
+      "suspect_delta_margin_median": 0.1572839319705963,
+      "suspect_margin_median": 0.027810342609882355
+    }
+  },
+  "suspect_n": 11,
+  "suspect_clusters": 6,
+  "cluster_sizes": [
+    4,
+    3,
+    1,
+    1,
+    1,
+    1
+  ],
+  "suspect_box_yx_yx": [
+    75,
+    166,
+    122,
+    336
+  ],
+  "distance_to_artificial_cfa_p10_p50_p90": [
+    0.0,
+    1.0,
+    1.4142135623730951
+  ],
+  "final_margin_p10_p50_p90": [
+    0.004387505352497101,
+    0.027810342609882355,
+    0.0503782257437706
+  ]
+}

@@ -1,0 +1,490 @@
+{
+  "cases": {
+    "sun": {
+      "active": 3302,
+      "scored": 3418,
+      "checks": {
+        "measured_edges": 6004,
+        "converged": false,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "iterations": 450,
+        "energy": [
+          5.164957976907458,
+          3.9525280531705924
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.8828351497650146,
+          "hf": 0.023222083896131843,
+          "rgb_MAE": 0.07094337865843581,
+          "q_MAE": 0.06307796650127574
+        },
+        "prior": {
+          "peak": 1.8584388526605597,
+          "hf": 0.018849385921070046,
+          "rgb_MAE": 0.008311675235519695,
+          "q_MAE": 0.004031044723179963
+        },
+        "nominal": {
+          "peak": 1.8828351497650146,
+          "hf": 0.02067499131310046,
+          "rgb_MAE": 0.06279895663222236,
+          "q_MAE": 0.057488976116257966
+        },
+        "constrained": {
+          "peak": 1.8584388518577013,
+          "hf": 0.020084540196360766,
+          "rgb_MAE": 0.05867357746457396,
+          "q_MAE": 0.05211223494341539
+        }
+      },
+      "input_sha256": "e8f3d73a62e13ae076d34757a6caa15edef380024c42a52df3d641732d792f63"
+    },
+    "flower_petals": {
+      "active": 3489,
+      "scored": 4495,
+      "checks": {
+        "measured_edges": 6462,
+        "converged": false,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "iterations": 450,
+        "energy": [
+          6.635768371229696,
+          5.139044133159557
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 2.023486614227295,
+          "hf": 0.03357000696135509
+        },
+        "prior": {
+          "peak": 2.0234867241309904,
+          "hf": 0.013928743398099927
+        },
+        "nominal": {
+          "peak": 2.0234866966550666,
+          "hf": 0.030418313686830803
+        },
+        "constrained": {
+          "peak": 2.0234866966550507,
+          "hf": 0.02807391681530935
+        }
+      },
+      "input_sha256": "3c24273bbf58a345c8e2cd4c2a19540100df03b8ce4786c1c910cb8632097f1b"
+    },
+    "flower_leaf": {
+      "active": 115,
+      "scored": 8981,
+      "checks": {
+        "measured_edges": 570,
+        "converged": true,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "iterations": 94,
+        "energy": [
+          0.1318995388218323,
+          0.12853575999194441
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 2.059358596801758,
+          "hf": 0.03615295449212962
+        },
+        "prior": {
+          "peak": 2.059358596801758,
+          "hf": 0.036816411823592396
+        },
+        "nominal": {
+          "peak": 2.059358596801758,
+          "hf": 0.03615295449212962
+        },
+        "constrained": {
+          "peak": 2.059358596801758,
+          "hf": 0.03615355507322717
+        }
+      },
+      "input_sha256": "59e7f864242e1056018a983876e1f5dd4face8510a8297cef8d6728d18144d3b"
+    },
+    "sky": {
+      "active": 984,
+      "scored": 72999,
+      "checks": {
+        "measured_edges": 5960,
+        "converged": false,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "iterations": 450,
+        "energy": [
+          0.23704144787434328,
+          0.21899999424284097
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 2.0680389404296875,
+          "hf": 0.018434293184701984
+        },
+        "prior": {
+          "peak": 2.016932487487793,
+          "hf": 0.019673120872258497
+        },
+        "nominal": {
+          "peak": 2.0680389404296875,
+          "hf": 0.018434293184701984
+        },
+        "constrained": {
+          "peak": 2.0680389404296875,
+          "hf": 0.01843437743684827
+        }
+      },
+      "input_sha256": "6c33554e2f2757276f5b7e50a283b14aa8b099a9a7a274cc0fcf6b896e6ab057"
+    },
+    "room": {
+      "active": 323,
+      "scored": 13062,
+      "checks": {
+        "measured_edges": 1642,
+        "converged": true,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "iterations": 197,
+        "energy": [
+          0.2173367585665102,
+          0.2019827174711927
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.3741306066513062,
+          "hf": 0.04946201594804598
+        },
+        "prior": {
+          "peak": 1.3733205795288086,
+          "hf": 0.0492885325673854
+        },
+        "nominal": {
+          "peak": 1.3741306066513062,
+          "hf": 0.04946201594804598
+        },
+        "constrained": {
+          "peak": 1.3741306066513062,
+          "hf": 0.049451403000472495
+        }
+      },
+      "input_sha256": "58d721ce502382f3daf7503ffbc13e38896c0b4fce8af8de159853ac38465627"
+    },
+    "warm_to_neutral": {
+      "active": 2981,
+      "scored": 3631,
+      "checks": {
+        "measured_edges": 6405,
+        "converged": false,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "iterations": 450,
+        "energy": [
+          0.13571025811245743,
+          0.11312626587384954
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.2288345098495483,
+          "hf": 0.005322966812711698,
+          "rgb_MAE": 0.0167029349435472,
+          "q_MAE": 0.01520715696607445
+        },
+        "prior": {
+          "peak": 1.2332721639484103,
+          "hf": 0.0052151858093012204,
+          "rgb_MAE": 0.024510398478454605,
+          "q_MAE": 0.024155032043045102
+        },
+        "nominal": {
+          "peak": 1.2297486999683362,
+          "hf": 0.005314627993270029,
+          "rgb_MAE": 0.017104970714779157,
+          "q_MAE": 0.015603792056001068
+        },
+        "constrained": {
+          "peak": 1.2294167771935345,
+          "hf": 0.005297445525063691,
+          "rgb_MAE": 0.017823738884456417,
+          "q_MAE": 0.01644433792484079
+        }
+      },
+      "input_sha256": "c576b1b1049a8943f98bc14102b757b730fe34bad3b5ce48a086f1893ef03ce7"
+    },
+    "true_magenta": {
+      "active": 4368,
+      "scored": 4965,
+      "checks": {
+        "measured_edges": 10045,
+        "converged": false,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "iterations": 450,
+        "energy": [
+          0.15380659041783626,
+          0.12019042324506984
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.0662988424301147,
+          "hf": 0.0070274547831695065,
+          "rgb_MAE": 0.09210284243577045,
+          "q_MAE": 0.07802524940892856
+        },
+        "prior": {
+          "peak": 1.0478742906482517,
+          "hf": 0.010517588814275483,
+          "rgb_MAE": 0.15258387652837763,
+          "q_MAE": 0.15126289116428962
+        },
+        "nominal": {
+          "peak": 1.0662988424301147,
+          "hf": 0.007059790632908752,
+          "rgb_MAE": 0.09258594943044308,
+          "q_MAE": 0.07845795384605864
+        },
+        "constrained": {
+          "peak": 1.0650379685775249,
+          "hf": 0.0069778502775261625,
+          "rgb_MAE": 0.09314456975518932,
+          "q_MAE": 0.07932357737914472
+        }
+      },
+      "input_sha256": "b9b0d381771650d3411399fb5dadde4f3af942f58789fb54f57e0a12d85a8cac"
+    },
+    "colour_boundary": {
+      "active": 4858,
+      "scored": 5815,
+      "checks": {
+        "measured_edges": 9458,
+        "converged": false,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "iterations": 450,
+        "energy": [
+          0.1619626691651409,
+          0.1353263496297943
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.1987160444259644,
+          "hf": 0.0043567394370301864,
+          "rgb_MAE": 0.0939241879691249,
+          "q_MAE": 0.0666909510969872
+        },
+        "prior": {
+          "peak": 1.226233342223629,
+          "hf": 0.004581782434580643,
+          "rgb_MAE": 0.0991732195606667,
+          "q_MAE": 0.07339343382400258
+        },
+        "nominal": {
+          "peak": 1.1987160444259644,
+          "hf": 0.004370063504576694,
+          "rgb_MAE": 0.09393256277102065,
+          "q_MAE": 0.06668501757298767
+        },
+        "constrained": {
+          "peak": 1.1987160444259644,
+          "hf": 0.004347658549252849,
+          "rgb_MAE": 0.09419704223430345,
+          "q_MAE": 0.06709935918252893
+        }
+      },
+      "input_sha256": "1bccece49d188bcf2d201681e9497221777166053bd840e6ca945f2eb4e3282a"
+    },
+    "no_op": {
+      "active": 0,
+      "scored": 0,
+      "checks": {
+        "measured_edges": 0
+      },
+      "metrics": {},
+      "input_sha256": "2fea7e7df249fa0b17be04f755a1afe813592de5493cc8f1e493fe0ac91c34a8"
+    },
+    "magenta_warm_line_bayer_p0": {
+      "active": 3938,
+      "scored": 4940,
+      "checks": {
+        "measured_edges": 10405,
+        "converged": false,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "iterations": 450,
+        "energy": [
+          0.666060330330451,
+          0.4817424270239379
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.5256574153900146,
+          "hf": 0.02368570247086226,
+          "rgb_MAE": 0.06668176352551068,
+          "q_MAE": 0.05434749676752997,
+          "line_Ystep_p95": 0.2291117668377808
+        },
+        "prior": {
+          "peak": 1.3598583335270942,
+          "hf": 0.024269875184116826,
+          "rgb_MAE": 0.11238075331721153,
+          "q_MAE": 0.11074441381418006,
+          "line_Ystep_p95": 0.23218379971289055
+        },
+        "nominal": {
+          "peak": 1.515583593616916,
+          "hf": 0.023755519102774455,
+          "rgb_MAE": 0.06749149036229367,
+          "q_MAE": 0.054955199757402304,
+          "line_Ystep_p95": 0.2291117668377808
+        },
+        "constrained": {
+          "peak": 1.5163996137742848,
+          "hf": 0.023630099180070897,
+          "rgb_MAE": 0.06764850006316843,
+          "q_MAE": 0.055300334780269834,
+          "line_Ystep_p95": 0.22945794013703624
+        }
+      },
+      "input_sha256": "0e8150d43a895b14aac05c8ceefd17a10cee3c229c87adfc3bd533f60c131fe6"
+    },
+    "magenta_warm_line_bayer_p1": {
+      "active": 3955,
+      "scored": 4960,
+      "checks": {
+        "measured_edges": 10480,
+        "converged": false,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "iterations": 450,
+        "energy": [
+          0.5437040045135885,
+          0.4202761097184177
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.539674997329712,
+          "hf": 0.023681359113893644,
+          "rgb_MAE": 0.06664188988260632,
+          "q_MAE": 0.05450070370489368,
+          "line_Ystep_p95": 0.2311936749732719
+        },
+        "prior": {
+          "peak": 1.360252139394152,
+          "hf": 0.02419276511513635,
+          "rgb_MAE": 0.11105083565096574,
+          "q_MAE": 0.10886196394965802,
+          "line_Ystep_p95": 0.2326997940613036
+        },
+        "nominal": {
+          "peak": 1.5287555319299473,
+          "hf": 0.023753480669411093,
+          "rgb_MAE": 0.06733556014627025,
+          "q_MAE": 0.05500620041744966,
+          "line_Ystep_p95": 0.2311936749732719
+        },
+        "constrained": {
+          "peak": 1.5255766535115876,
+          "hf": 0.023590307019576675,
+          "rgb_MAE": 0.0676420412383043,
+          "q_MAE": 0.05538101225592251,
+          "line_Ystep_p95": 0.23114918950665192
+        }
+      },
+      "input_sha256": "20e8833eba98b998decf8ad4d7fe39891b6000e38ad6fead54a9d690d98677d0"
+    },
+    "magenta_warm_line_xtrans_p0": {
+      "active": 3943,
+      "scored": 4914,
+      "checks": {
+        "measured_edges": 9693,
+        "converged": false,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "iterations": 450,
+        "energy": [
+          0.34232364119156006,
+          0.24444542897260663
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.5074816942214966,
+          "hf": 0.02363728096518926,
+          "rgb_MAE": 0.06934936955537462,
+          "q_MAE": 0.0568918918478479,
+          "line_Ystep_p95": 0.23208119590452692
+        },
+        "prior": {
+          "peak": 1.3611194626383298,
+          "hf": 0.02408871237975441,
+          "rgb_MAE": 0.11097046565900041,
+          "q_MAE": 0.10852155693449225,
+          "line_Ystep_p95": 0.2314023037412627
+        },
+        "nominal": {
+          "peak": 1.4979278566951717,
+          "hf": 0.023715882942051354,
+          "rgb_MAE": 0.07004077230011249,
+          "q_MAE": 0.057387367260289174,
+          "line_Ystep_p95": 0.23208119558174556
+        },
+        "constrained": {
+          "peak": 1.4937425188601516,
+          "hf": 0.02360579198188885,
+          "rgb_MAE": 0.0703157988439981,
+          "q_MAE": 0.05786744332216365,
+          "line_Ystep_p95": 0.2321348997318179
+        }
+      },
+      "input_sha256": "4988c6fd78a6a8563f6529e4ef8f3e50dcf473ea57b7f1811dce9687bc5fdc6c"
+    },
+    "magenta_warm_line_xtrans_p1": {
+      "active": 3961,
+      "scored": 4967,
+      "checks": {
+        "measured_edges": 9802,
+        "converged": false,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "iterations": 450,
+        "energy": [
+          0.2966544877692388,
+          0.2091121995241218
+        ]
+      },
+      "metrics": {
+        "fusion": {
+          "peak": 1.526443362236023,
+          "hf": 0.02378676748072692,
+          "rgb_MAE": 0.06705754416594747,
+          "q_MAE": 0.05518614046916177,
+          "line_Ystep_p95": 0.23091138465598884
+        },
+        "prior": {
+          "peak": 1.3609739110111532,
+          "hf": 0.02423464766405678,
+          "rgb_MAE": 0.10875053502684867,
+          "q_MAE": 0.10613408561985878,
+          "line_Ystep_p95": 0.22989321329087684
+        },
+        "nominal": {
+          "peak": 1.5180950164794922,
+          "hf": 0.023855891452535697,
+          "rgb_MAE": 0.06768865874864304,
+          "q_MAE": 0.055634326633003,
+          "line_Ystep_p95": 0.23091138465598884
+        },
+        "constrained": {
+          "peak": 1.5137817648232947,
+          "hf": 0.023743908009137314,
+          "rgb_MAE": 0.06786407357168091,
+          "q_MAE": 0.05593214342301678,
+          "line_Ystep_p95": 0.23108531480706565
+        }
+      },
+      "input_sha256": "be26e0787dc3c0283be7d81f4d383db5dad8d918d516d7bfe30ea6b5779f4f50"
+    }
+  },
+  "code_sha256": "96b40e7def32e96228f9e244a376bc1b48d1f914c5ead9967e0d43239bd665c4"
+}

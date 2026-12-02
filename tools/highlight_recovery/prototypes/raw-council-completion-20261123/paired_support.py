@@ -1,0 +1,90 @@
+"""Directional CFA support diagnostic using a shared, pre-recovery G guide."""
+import sys,json,hashlib
+from pathlib import Path
+import numpy as np
+from scipy.ndimage import correlate, uniform_filter
+O=Path(__file__).resolve().parent
+R=Path('/Users/uniuyuni/PythonProjects/ShadeWave')
+P=O.parent/'raw-council-20261123'
+sys.path.insert(0,str(R/'scripts'))
+from local_highlight_fill import implement_local_fill
+
+
+def construct(d, hull, fusion, shared):
+    base, before, cfa, valid, w, core, coeff=(d[k] for k in ('base','before','cfa','valid','weight','core','y_coeff'))
+    _, filled, maps, _ = implement_local_fill(base,before,valid,cfa,coeff,preserve_mask=core)
+    active = maps['affected'] & (w>0) & ~core
+    prior = base.astype(float).copy()
+    proposal = filled[active] * np.maximum(1.,before[...,1][active]/filled[...,1][active])[:,None]
+    prior[active] += w[active,None]*(proposal-prior[active]);
+    def count(x): return uniform_filter(x.astype(float),7,mode='constant')
+    coverage=[]
+    for k in range(3):
+        den = count(cfa==k)
+        coverage.append(np.divide(count(valid&(cfa==k)),den,out=np.zeros_like(den),where=den>1e-10))
+    contrast=np.clip(coverage[1]-np.maximum(coverage[0],coverage[2]),-1,1)
+    a=np.where(shared,np.maximum(contrast,0),0)
+    b=np.where(active,np.maximum(-contrast,0),0)
+    fusion=fusion.astype(float)
+    old=fusion+a[...,None]*(hull-fusion)+b[...,None]*(prior-fusion)
+    # Every pair uses disjoint RAW observations. Nearness to base must agree on both sides.
+    yy,xx=np.mgrid[-3:4,-3:4]
+    sides=[xx<0,xx>0,yy<0,yy>0]
+    g=before[...,1].astype(float)
+    raw=(d['mosaic']*d['wb'][cfa]).astype(float)
+    positives=(g>0)&(raw>0)&np.isfinite(g)&np.isfinite(raw)
+    lr=np.zeros_like(g)
+    lr[positives]=np.log(raw[positives])-np.log(g[positives])
+    brighter=np.zeros_like(g,dtype=bool); contradicted=brighter.copy()
+    for k in (0,2):
+        use=positives & valid & (cfa==k)
+        positive_models=(base[...,1]>0)&(base[...,k]>0)&(old[...,1]>0)&(old[...,k]>0)
+        base_ratio=np.zeros_like(g); old_ratio=np.zeros_like(g)
+        base_ratio[positive_models]=np.log(base[...,k][positive_models].astype(float))-np.log(base[...,1][positive_models].astype(float))
+        old_ratio[positive_models]=np.log(old[...,k][positive_models])-np.log(old[...,1][positive_models])
+        estimates=[]; supports=[]
+        for side in sides:
+            n=correlate(use.astype(float),side,mode='constant')
+            mean=correlate(np.where(use,lr,0.),side,mode='constant')/np.maximum(n,1)
+            estimates.append(np.abs(mean-old_ratio)-np.abs(mean-base_ratio)); supports.append((n>=2)&positive_models)
+        for l,r in ((0,1),(2,3)):
+            pair=supports[l]&supports[r]; m1,m2=estimates[l],estimates[r]
+            brighter |= pair & (m1>1e-10) & (m2>1e-10)
+            contradicted |= pair & ((m1<-1e-10)|(m2<-1e-10))
+    protect=brighter & ~contradicted & (w>0) & ~core & (b>1e-12)
+    # Keep the coverage branch structure; replace the supported branch with its original source.
+    out=old.copy(); out[protect]=base[protect]
+    fixed=(w==0)|core
+    assert np.isfinite(out).all() and np.array_equal(out[fixed],base[fixed])
+    assert (out[...,1][protect] >= before[...,1][protect]).all()
+    return dict(coverage=old, paired=out, fusion=fusion, base=base),protect
+
+
+def score(images, mask, coeff, truth):
+    scores={}
+    for label, im in images.items():
+        v=im[mask].astype(float); entry={'peak':float(v.max())}
+        if truth is not None:
+            t=truth[mask]; vy=v@coeff; ty=t@coeff
+            assert (vy>0).all() and (ty>0).all()
+            entry.update(rgb_MAE=float(abs(v-t).mean()), q_MAE=float(abs(v/vy[:,None]-t/ty[:,None]).mean()))
+        scores[label]=entry
+    return scores
+
+
+def run():
+    results={}
+    for name,row in json.loads((P/'results.json').read_text())['cases'].items():
+        with np.load(row['input']) as f: d=dict(f)
+        with np.load(P/(name+'.npz')) as f: z=dict(f)
+        images,protected=construct(d,z['hull_direct'],z['evidence_linear'],z['common'])
+        truth=None
+        if name!='flower_leaf':
+            path=R/('tests/results/local-highlight-fill-v2/linear.npz' if name=='sun' else 'tests/results/no-rb-synthetic/'+name+'.npz')
+            with np.load(path) as f: truth=f['colour-y' if name=='sun' else 'truth']
+        count=int((protected&z['score']).sum()); scores=score(images,z['score'],d['y_coeff'],truth)
+        results[name]=dict(protected=count,evaluated=int(z['score'].sum()),scores=scores)
+    (O/'paired-support.json').write_text(json.dumps({'cases':results,'code_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()},indent=2)+'\n')
+    print(json.dumps(results))
+
+if __name__=='__main__': run()

@@ -1,0 +1,522 @@
+{
+  "warm_gradient_bayer_p0": {
+    "reader_COLOR_period6": [
+      [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        1,
+        2,
+        1,
+        2
+      ],
+      [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        1,
+        2,
+        1,
+        2
+      ],
+      [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        1,
+        2,
+        1,
+        2
+      ]
+    ],
+    "crop_offset": [
+      12,
+      12
+    ],
+    "cfa_verified": true,
+    "score_n": 4123,
+    "saturated_cfa": 1331,
+    "core": 0,
+    "current_q_MAE": 0.001566900826388145,
+    "current_RGB_MAE": 0.04022013748245048,
+    "current_peak": 1.3494994640350342,
+    "center_outside_unchanged": true,
+    "truth_sha256": "53899b0c8d2ca5cb2933d3057716de201b38771f7b4aa78306de4ced378c8487"
+  },
+  "magenta_warm_line_bayer_p0": {
+    "reader_COLOR_period6": [
+      [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        1,
+        2,
+        1,
+        2
+      ],
+      [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        1,
+        2,
+        1,
+        2
+      ],
+      [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        1,
+        2,
+        1,
+        2
+      ]
+    ],
+    "crop_offset": [
+      12,
+      12
+    ],
+    "cfa_verified": true,
+    "score_n": 4940,
+    "saturated_cfa": 1491,
+    "core": 0,
+    "current_q_MAE": 0.0599408912021683,
+    "current_RGB_MAE": 0.07035713019348916,
+    "current_peak": 1.5555766820907593,
+    "center_outside_unchanged": true,
+    "truth_sha256": "a13e7b6873e3b40f62147bbe5180f91268d136c3779f1db785b6bd586dad41f7"
+  },
+  "warm_gradient_bayer_p1": {
+    "reader_COLOR_period6": [
+      [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        1,
+        2,
+        1,
+        2
+      ],
+      [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        1,
+        2,
+        1,
+        2
+      ],
+      [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        1,
+        2,
+        1,
+        2
+      ]
+    ],
+    "crop_offset": [
+      13,
+      13
+    ],
+    "cfa_verified": true,
+    "score_n": 4133,
+    "saturated_cfa": 1333,
+    "core": 0,
+    "current_q_MAE": 0.0015854573419922507,
+    "current_RGB_MAE": 0.04015380616941131,
+    "current_peak": 1.3494644165039062,
+    "center_outside_unchanged": true,
+    "truth_sha256": "53899b0c8d2ca5cb2933d3057716de201b38771f7b4aa78306de4ced378c8487"
+  },
+  "magenta_warm_line_bayer_p1": {
+    "reader_COLOR_period6": [
+      [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        1,
+        2,
+        1,
+        2
+      ],
+      [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        1,
+        2,
+        1,
+        2
+      ],
+      [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        1,
+        2,
+        1,
+        2
+      ]
+    ],
+    "crop_offset": [
+      13,
+      13
+    ],
+    "cfa_verified": true,
+    "score_n": 4960,
+    "saturated_cfa": 1486,
+    "core": 0,
+    "current_q_MAE": 0.060193794936697256,
+    "current_RGB_MAE": 0.07067800740010415,
+    "current_peak": 1.5582051277160645,
+    "center_outside_unchanged": true,
+    "truth_sha256": "a13e7b6873e3b40f62147bbe5180f91268d136c3779f1db785b6bd586dad41f7"
+  },
+  "warm_gradient_xtrans_p0": {
+    "reader_COLOR_period6": [
+      [
+        1,
+        1,
+        0,
+        1,
+        1,
+        2
+      ],
+      [
+        1,
+        1,
+        2,
+        1,
+        1,
+        0
+      ],
+      [
+        2,
+        0,
+        1,
+        0,
+        2,
+        1
+      ],
+      [
+        1,
+        1,
+        2,
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        1,
+        1,
+        2
+      ],
+      [
+        0,
+        2,
+        1,
+        2,
+        0,
+        1
+      ]
+    ],
+    "crop_offset": [
+      12,
+      12
+    ],
+    "cfa_verified": true,
+    "score_n": 4137,
+    "saturated_cfa": 1324,
+    "core": 0,
+    "current_q_MAE": 0.0015589383359689115,
+    "current_RGB_MAE": 0.04043953300058649,
+    "current_peak": 1.3495135307312012,
+    "center_outside_unchanged": true,
+    "truth_sha256": "53899b0c8d2ca5cb2933d3057716de201b38771f7b4aa78306de4ced378c8487"
+  },
+  "magenta_warm_line_xtrans_p0": {
+    "reader_COLOR_period6": [
+      [
+        1,
+        1,
+        0,
+        1,
+        1,
+        2
+      ],
+      [
+        1,
+        1,
+        2,
+        1,
+        1,
+        0
+      ],
+      [
+        2,
+        0,
+        1,
+        0,
+        2,
+        1
+      ],
+      [
+        1,
+        1,
+        2,
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        1,
+        1,
+        2
+      ],
+      [
+        0,
+        2,
+        1,
+        2,
+        0,
+        1
+      ]
+    ],
+    "crop_offset": [
+      12,
+      12
+    ],
+    "cfa_verified": true,
+    "score_n": 4914,
+    "saturated_cfa": 1408,
+    "core": 0,
+    "current_q_MAE": 0.06180292032179688,
+    "current_RGB_MAE": 0.07268197093337593,
+    "current_peak": 1.5480871200561523,
+    "center_outside_unchanged": true,
+    "truth_sha256": "a13e7b6873e3b40f62147bbe5180f91268d136c3779f1db785b6bd586dad41f7"
+  },
+  "warm_gradient_xtrans_p1": {
+    "reader_COLOR_period6": [
+      [
+        1,
+        1,
+        0,
+        1,
+        1,
+        2
+      ],
+      [
+        1,
+        1,
+        2,
+        1,
+        1,
+        0
+      ],
+      [
+        2,
+        0,
+        1,
+        0,
+        2,
+        1
+      ],
+      [
+        1,
+        1,
+        2,
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        1,
+        1,
+        2
+      ],
+      [
+        0,
+        2,
+        1,
+        2,
+        0,
+        1
+      ]
+    ],
+    "crop_offset": [
+      13,
+      13
+    ],
+    "cfa_verified": true,
+    "score_n": 4170,
+    "saturated_cfa": 1330,
+    "core": 0,
+    "current_q_MAE": 0.0015701866116186458,
+    "current_RGB_MAE": 0.04013005360086885,
+    "current_peak": 1.3498353958129883,
+    "center_outside_unchanged": true,
+    "truth_sha256": "53899b0c8d2ca5cb2933d3057716de201b38771f7b4aa78306de4ced378c8487"
+  },
+  "magenta_warm_line_xtrans_p1": {
+    "reader_COLOR_period6": [
+      [
+        1,
+        1,
+        0,
+        1,
+        1,
+        2
+      ],
+      [
+        1,
+        1,
+        2,
+        1,
+        1,
+        0
+      ],
+      [
+        2,
+        0,
+        1,
+        0,
+        2,
+        1
+      ],
+      [
+        1,
+        1,
+        2,
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        1,
+        1,
+        2
+      ],
+      [
+        0,
+        2,
+        1,
+        2,
+        0,
+        1
+      ]
+    ],
+    "crop_offset": [
+      13,
+      13
+    ],
+    "cfa_verified": true,
+    "score_n": 4967,
+    "saturated_cfa": 1392,
+    "core": 0,
+    "current_q_MAE": 0.06020647485752014,
+    "current_RGB_MAE": 0.07061732429720702,
+    "current_peak": 1.577964425086975,
+    "center_outside_unchanged": true,
+    "truth_sha256": "a13e7b6873e3b40f62147bbe5180f91268d136c3779f1db785b6bd586dad41f7"
+  }
+}

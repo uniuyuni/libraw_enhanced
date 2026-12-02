@@ -1,0 +1,38 @@
+{
+  "spec": {
+    "version": "0.1.0",
+    "cases": [
+      "sun",
+      "petals",
+      "leaves",
+      "true_magenta",
+      "colour_boundary"
+    ],
+    "thresholds": {
+      "sun": 0.5008292198181152,
+      "petals": 0.5024958848953247,
+      "leaves": 0.5024958848953247,
+      "true_magenta": 0.5,
+      "colour_boundary": 0.5
+    },
+    "synthetic_threshold_source": "scripts/audit_rb_blend_support.py fixed 0.5",
+    "highlight": "before R>=threshold and B>=threshold",
+    "boundary": "exclude 2 pixels each ROI edge",
+    "gate": "ablation.cpp local maximum, 3x3 contrast, RB/G",
+    "support": "fixed rb_added 5x5, same gates and float32 ratio, float64 weighted sum, float32 cast",
+    "ratio_categories": "missing; [0.70,0.95); [0.95,1.08]; (1.08,1.35]",
+    "target": "missing old target-current G; supported old target-limited target, before alpha; no correction",
+    "scope": "ROI from full-frame stage; fixed neighbourhood, not in-place trajectory; no RAW decode; no alpha or global ratio recomputation"
+  },
+  "sha256_before": {
+    "/Users/uniuyuni/Prototype/highlight-council-loca-support-20261115/loca_support_audit.py": "def194b77efcb569ed1b2870f37302bfd9f8052e1f3e0e23ee6758dd5502950d",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/rb-blend-support-v1/results.json": "7be5eeb5b6a0126195b3a9a2de580368fdf4b96a2937d7da02d431e2f8648c33",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/rb-blend-support-v1/bridge/ablation.cpp": "5dce9909a10ca26a99b130559eaa66fd0606d8742494c447ca94e54f58290bba",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/audit_rb_blend_support.py": "214b40283d4048b6b1d769eef31abca9d2f2d2637f2a7cfd8db4b247f43f3523",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/rb-blend-support-v1/sun/maps.npz": "683854adec758b48d5020043c3308e6f1f63dd8c3aeabbd1816b622ab9c04c46",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/rb-blend-support-v1/petals/maps.npz": "39b4be679f19e1489af07f65e0e81a933e1d57495df2166a5e09ddec42683657",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/rb-blend-support-v1/leaves/maps.npz": "3bb0637e25192294db0e018d2e922a607b79529c87305c893a29a5a3ed83279a",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/rb-blend-support-v1/true_magenta/maps.npz": "760a566899c68c54c32bed65e35ced92bdf72aa0fe412280baf9eb125e38520f",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/rb-blend-support-v1/colour_boundary/maps.npz": "214e40097bf277c6bcd82eb540b21e66d5bbd700dfddf03c48e41c24f42057c9"
+  }
+}

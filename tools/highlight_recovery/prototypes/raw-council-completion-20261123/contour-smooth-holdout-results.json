@@ -1,0 +1,1302 @@
+{
+  "structure-fixtures": {
+    "colour_boundary_bayer_p0": {
+      "scored": 923,
+      "selected": 244,
+      "mean_positive": 0.2974333017209078,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 1333,
+          "tested": 801,
+          "fitted": 692,
+          "below_threshold": 208,
+          "score_quantiles": [
+            0.015715323535233274,
+            0.04267970503616837,
+            0.32473304630783784
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1167,
+          "tested": 716,
+          "fitted": 716,
+          "below_threshold": 380,
+          "score_quantiles": [
+            0.013817730882583753,
+            0.024299644142781747,
+            0.05048259719355963
+          ]
+        },
+        {
+          "color": 2,
+          "near": 1055,
+          "tested": 676,
+          "fitted": 598,
+          "below_threshold": 102,
+          "score_quantiles": [
+            0.019120043029635922,
+            0.05631727918641982,
+            0.3815054692721861
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "colour_boundary_bayer_p1": {
+      "scored": 885,
+      "selected": 180,
+      "mean_positive": 0.22649820330853518,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 1339,
+          "tested": 793,
+          "fitted": 680,
+          "below_threshold": 66,
+          "score_quantiles": [
+            0.02534300621542616,
+            0.05826237643139617,
+            0.32292722757880016
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1167,
+          "tested": 716,
+          "fitted": 716,
+          "below_threshold": 380,
+          "score_quantiles": [
+            0.013817730882583753,
+            0.024299644142781747,
+            0.05048259719355963
+          ]
+        },
+        {
+          "color": 2,
+          "near": 1091,
+          "tested": 683,
+          "fitted": 605,
+          "below_threshold": 154,
+          "score_quantiles": [
+            0.01726630814114103,
+            0.04472538081136181,
+            0.3826429635603537
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "colour_boundary_xtrans_p0": {
+      "scored": 870,
+      "selected": 215,
+      "mean_positive": 0.2200119017295896,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 1351,
+          "tested": 808,
+          "fitted": 661,
+          "below_threshold": 127,
+          "score_quantiles": [
+            0.019907821420673304,
+            0.04612786463529718,
+            0.3217331756131512
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1168,
+          "tested": 716,
+          "fitted": 716,
+          "below_threshold": 420,
+          "score_quantiles": [
+            0.012633459216147763,
+            0.02221658558298668,
+            0.043683193243426385
+          ]
+        },
+        {
+          "color": 2,
+          "near": 1101,
+          "tested": 710,
+          "fitted": 606,
+          "below_threshold": 129,
+          "score_quantiles": [
+            0.0189609311693101,
+            0.047860310608545745,
+            0.3817272804528289
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "colour_boundary_xtrans_p1": {
+      "scored": 877,
+      "selected": 216,
+      "mean_positive": 0.3130611047974591,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 1357,
+          "tested": 814,
+          "fitted": 664,
+          "below_threshold": 133,
+          "score_quantiles": [
+            0.019403680599299967,
+            0.04234318967918458,
+            0.32910818003998016
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1168,
+          "tested": 714,
+          "fitted": 714,
+          "below_threshold": 308,
+          "score_quantiles": [
+            0.013615320682011418,
+            0.02649417135840732,
+            0.04537422951923672
+          ]
+        },
+        {
+          "color": 2,
+          "near": 1098,
+          "tested": 708,
+          "fitted": 608,
+          "below_threshold": 125,
+          "score_quantiles": [
+            0.014606002565254208,
+            0.059197233847197016,
+            0.3767056336291267
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "diagonal_line_bayer_p0": {
+      "scored": 836,
+      "selected": 264,
+      "mean_positive": 0.23098955554307304,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2055,
+          "tested": 992,
+          "fitted": 854,
+          "below_threshold": 273,
+          "score_quantiles": [
+            0.01826935851062291,
+            0.032560867988421824,
+            0.3901319205778438
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1178,
+          "tested": 721,
+          "fitted": 721,
+          "below_threshold": 168,
+          "score_quantiles": [
+            0.017843898167924997,
+            0.05408912335448904,
+            0.3742537867306668
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "diagonal_line_bayer_p1": {
+      "scored": 837,
+      "selected": 263,
+      "mean_positive": 0.23212431290326307,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2055,
+          "tested": 992,
+          "fitted": 860,
+          "below_threshold": 272,
+          "score_quantiles": [
+            0.018313975920715278,
+            0.032736053942308364,
+            0.34772414365756255
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1178,
+          "tested": 721,
+          "fitted": 721,
+          "below_threshold": 168,
+          "score_quantiles": [
+            0.017843898167924997,
+            0.05408912335448904,
+            0.3742537867306668
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "diagonal_line_xtrans_p0": {
+      "scored": 821,
+      "selected": 285,
+      "mean_positive": 0.2528639797306915,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2073,
+          "tested": 1006,
+          "fitted": 834,
+          "below_threshold": 289,
+          "score_quantiles": [
+            0.016232770504865893,
+            0.0333222838397189,
+            0.3501981193438737
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1176,
+          "tested": 725,
+          "fitted": 723,
+          "below_threshold": 257,
+          "score_quantiles": [
+            0.014799134903430409,
+            0.035289270399972136,
+            0.3611581262671898
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "diagonal_line_xtrans_p1": {
+      "scored": 828,
+      "selected": 261,
+      "mean_positive": 0.24314504564725936,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2080,
+          "tested": 1006,
+          "fitted": 834,
+          "below_threshold": 262,
+          "score_quantiles": [
+            0.01700906302828779,
+            0.03379281944476232,
+            0.3336426516793566
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1174,
+          "tested": 730,
+          "fitted": 727,
+          "below_threshold": 130,
+          "score_quantiles": [
+            0.019190199707918153,
+            0.04253370449639378,
+            0.377374756382738
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "ellipse_bayer_p0": {
+      "scored": 839,
+      "selected": 327,
+      "mean_positive": 0.25002166414331206,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2063,
+          "tested": 988,
+          "fitted": 846,
+          "below_threshold": 336,
+          "score_quantiles": [
+            0.01598241967942932,
+            0.029572386548020326,
+            0.061366330570696744
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1184,
+          "tested": 724,
+          "fitted": 724,
+          "below_threshold": 340,
+          "score_quantiles": [
+            0.013558586038952748,
+            0.02588644625163497,
+            0.058235401689903876
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "ellipse_bayer_p1": {
+      "scored": 839,
+      "selected": 327,
+      "mean_positive": 0.25002166414331195,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2063,
+          "tested": 988,
+          "fitted": 846,
+          "below_threshold": 336,
+          "score_quantiles": [
+            0.015982419679429427,
+            0.029572386548020337,
+            0.061366330570696744
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1184,
+          "tested": 724,
+          "fitted": 724,
+          "below_threshold": 340,
+          "score_quantiles": [
+            0.013558586038952748,
+            0.02588644625163497,
+            0.058235401689903876
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "ellipse_xtrans_p0": {
+      "scored": 815,
+      "selected": 338,
+      "mean_positive": 0.23676267935709003,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2084,
+          "tested": 994,
+          "fitted": 822,
+          "below_threshold": 341,
+          "score_quantiles": [
+            0.016236480540995003,
+            0.028386723417224206,
+            0.04961447351534682
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1182,
+          "tested": 722,
+          "fitted": 722,
+          "below_threshold": 426,
+          "score_quantiles": [
+            0.01175468279916961,
+            0.02168266894236935,
+            0.04420959224117357
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "ellipse_xtrans_p1": {
+      "scored": 820,
+      "selected": 296,
+      "mean_positive": 0.25259971602227427,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2088,
+          "tested": 998,
+          "fitted": 824,
+          "below_threshold": 302,
+          "score_quantiles": [
+            0.01553061085187378,
+            0.030094774837415503,
+            0.04705271870887662
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1180,
+          "tested": 720,
+          "fitted": 720,
+          "below_threshold": 244,
+          "score_quantiles": [
+            0.008404687793942496,
+            0.032240842314004016,
+            0.05208797681835285
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "warm_gradient_bayer_p0": {
+      "scored": 832,
+      "selected": 302,
+      "mean_positive": 0.22379906586849452,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2067,
+          "tested": 989,
+          "fitted": 844,
+          "below_threshold": 324,
+          "score_quantiles": [
+            0.0169966912510753,
+            0.02935513982309248,
+            0.06045508229490699
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1178,
+          "tested": 718,
+          "fitted": 718,
+          "below_threshold": 414,
+          "score_quantiles": [
+            0.013382767993702348,
+            0.022477164451837953,
+            0.042313518074307506
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "warm_gradient_bayer_p1": {
+      "scored": 846,
+      "selected": 417,
+      "mean_positive": 0.24007869729640685,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2077,
+          "tested": 991,
+          "fitted": 861,
+          "below_threshold": 438,
+          "score_quantiles": [
+            0.015565335527800261,
+            0.0246464331037392,
+            0.042540519558971986
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1178,
+          "tested": 718,
+          "fitted": 718,
+          "below_threshold": 414,
+          "score_quantiles": [
+            0.013382767993702348,
+            0.022477164451837953,
+            0.042313518074307506
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "warm_gradient_xtrans_p0": {
+      "scored": 810,
+      "selected": 336,
+      "mean_positive": 0.23638682742033995,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2079,
+          "tested": 993,
+          "fitted": 821,
+          "below_threshold": 339,
+          "score_quantiles": [
+            0.016577982214615348,
+            0.02854305400587189,
+            0.050944660721275244
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1177,
+          "tested": 716,
+          "fitted": 716,
+          "below_threshold": 399,
+          "score_quantiles": [
+            0.013295566090579579,
+            0.023646484078298245,
+            0.03930711666020025
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    },
+    "warm_gradient_xtrans_p1": {
+      "scored": 811,
+      "selected": 344,
+      "mean_positive": 0.2504023708349268,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2082,
+          "tested": 1000,
+          "fitted": 827,
+          "below_threshold": 353,
+          "score_quantiles": [
+            0.015369817922911118,
+            0.027055256337581372,
+            0.05595334661803641
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1180,
+          "tested": 712,
+          "fitted": 712,
+          "below_threshold": 258,
+          "score_quantiles": [
+            0.01621238548308208,
+            0.028228264846485017,
+            0.046640275892994854
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0,
+        "object_boundary": 0
+      }
+    }
+  },
+  "contour-holdout": {
+    "directional_background_bayer_p0": {
+      "scored": 743,
+      "selected": 515,
+      "mean_positive": 0.36504222102593215,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 1711,
+          "tested": 880,
+          "fitted": 775,
+          "below_threshold": 621,
+          "score_quantiles": [
+            0.008628565919556427,
+            0.016379555148549513,
+            0.02929094023307245
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1273,
+          "tested": 750,
+          "fitted": 750,
+          "below_threshold": 618,
+          "score_quantiles": [
+            0.008692749774457194,
+            0.015742007523217146,
+            0.03019156817205287
+          ]
+        },
+        {
+          "color": 2,
+          "near": 729,
+          "tested": 524,
+          "fitted": 477,
+          "below_threshold": 271,
+          "score_quantiles": [
+            0.011401951865400762,
+            0.02248132847901844,
+            0.03909387754990264
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "directional_background_bayer_p1": {
+      "scored": 719,
+      "selected": 403,
+      "mean_positive": 0.23417759679960942,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 1685,
+          "tested": 875,
+          "fitted": 751,
+          "below_threshold": 485,
+          "score_quantiles": [
+            0.013724762267635516,
+            0.02229149446220671,
+            0.0343676636966849
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1273,
+          "tested": 750,
+          "fitted": 750,
+          "below_threshold": 618,
+          "score_quantiles": [
+            0.008692749774457194,
+            0.015742007523217146,
+            0.03019156817205287
+          ]
+        },
+        {
+          "color": 2,
+          "near": 743,
+          "tested": 524,
+          "fitted": 484,
+          "below_threshold": 399,
+          "score_quantiles": [
+            0.00869097718076792,
+            0.01614510132935454,
+            0.027919496632886506
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "directional_background_xtrans_p0": {
+      "scored": 704,
+      "selected": 423,
+      "mean_positive": 0.3374233635345176,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 1703,
+          "tested": 879,
+          "fitted": 731,
+          "below_threshold": 498,
+          "score_quantiles": [
+            0.010725081564642197,
+            0.019725620302337064,
+            0.03152765138932079
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1275,
+          "tested": 746,
+          "fitted": 746,
+          "below_threshold": 628,
+          "score_quantiles": [
+            0.006265055252375465,
+            0.013766100396525923,
+            0.029050149330910456
+          ]
+        },
+        {
+          "color": 2,
+          "near": 745,
+          "tested": 528,
+          "fitted": 472,
+          "below_threshold": 332,
+          "score_quantiles": [
+            0.010590324647100257,
+            0.018373656864036247,
+            0.04019482101709436
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "directional_background_xtrans_p1": {
+      "scored": 715,
+      "selected": 535,
+      "mean_positive": 0.32840823710251354,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 1719,
+          "tested": 889,
+          "fitted": 744,
+          "below_threshold": 628,
+          "score_quantiles": [
+            0.010679640477728184,
+            0.01637606428345966,
+            0.02780096660022544
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1272,
+          "tested": 744,
+          "fitted": 744,
+          "below_threshold": 631,
+          "score_quantiles": [
+            0.009148514904618292,
+            0.015201046513804514,
+            0.027109311006397407
+          ]
+        },
+        {
+          "color": 2,
+          "near": 747,
+          "tested": 529,
+          "fitted": 478,
+          "below_threshold": 352,
+          "score_quantiles": [
+            0.008734022437587518,
+            0.01825086146534287,
+            0.03313399522388797
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "warm_object_bayer_p0": {
+      "scored": 960,
+      "selected": 688,
+      "mean_positive": 0.2915392262290818,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2623,
+          "tested": 1134,
+          "fitted": 960,
+          "below_threshold": 688,
+          "score_quantiles": [
+            0.012053691190894745,
+            0.021343380929151202,
+            0.03386557814179308
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1181,
+          "tested": 724,
+          "fitted": 724,
+          "below_threshold": 570,
+          "score_quantiles": [
+            0.007806817778551202,
+            0.015426219007155583,
+            0.03268818339489788
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "warm_object_bayer_p1": {
+      "scored": 1004,
+      "selected": 862,
+      "mean_positive": 0.3797036726743562,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2691,
+          "tested": 1152,
+          "fitted": 1004,
+          "below_threshold": 862,
+          "score_quantiles": [
+            0.008463045979428313,
+            0.01754955711153686,
+            0.026246515459088324
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1181,
+          "tested": 724,
+          "fitted": 724,
+          "below_threshold": 570,
+          "score_quantiles": [
+            0.007806817778551202,
+            0.015426219007155583,
+            0.03268818339489788
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "warm_object_xtrans_p0": {
+      "scored": 939,
+      "selected": 735,
+      "mean_positive": 0.3257237480897512,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2674,
+          "tested": 1158,
+          "fitted": 939,
+          "below_threshold": 735,
+          "score_quantiles": [
+            0.01161812395163729,
+            0.019003495525595132,
+            0.02901403194760368
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1183,
+          "tested": 717,
+          "fitted": 717,
+          "below_threshold": 552,
+          "score_quantiles": [
+            0.006473056515046163,
+            0.01579859677889373,
+            0.0310715576348716
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "warm_object_xtrans_p1": {
+      "scored": 929,
+      "selected": 723,
+      "mean_positive": 0.32955420757522996,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2651,
+          "tested": 1146,
+          "fitted": 929,
+          "below_threshold": 723,
+          "score_quantiles": [
+            0.009558578005606945,
+            0.019644295927610713,
+            0.029886236406220526
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1185,
+          "tested": 724,
+          "fitted": 724,
+          "below_threshold": 584,
+          "score_quantiles": [
+            0.006304502366299169,
+            0.012740046205856937,
+            0.03022958257903872
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "wavelength_radius_bayer_p0": {
+      "scored": 837,
+      "selected": 579,
+      "mean_positive": 0.3487482231852011,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2065,
+          "tested": 980,
+          "fitted": 863,
+          "below_threshold": 637,
+          "score_quantiles": [
+            0.010299396671774087,
+            0.019373386042770835,
+            0.03736781144038586
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1280,
+          "tested": 759,
+          "fitted": 759,
+          "below_threshold": 561,
+          "score_quantiles": [
+            0.009118150643715722,
+            0.018829501976056828,
+            0.0322648383905112
+          ]
+        },
+        {
+          "color": 2,
+          "near": 863,
+          "tested": 578,
+          "fitted": 528,
+          "below_threshold": 205,
+          "score_quantiles": [
+            0.016435174385067176,
+            0.029543593299113026,
+            0.059158860856394754
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "wavelength_radius_bayer_p1": {
+      "scored": 834,
+      "selected": 602,
+      "mean_positive": 0.38802015086918495,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2051,
+          "tested": 976,
+          "fitted": 860,
+          "below_threshold": 664,
+          "score_quantiles": [
+            0.008865695848472254,
+            0.017705432918716527,
+            0.028828155923469018
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1280,
+          "tested": 759,
+          "fitted": 759,
+          "below_threshold": 561,
+          "score_quantiles": [
+            0.009118150643715722,
+            0.018829501976056828,
+            0.0322648383905112
+          ]
+        },
+        {
+          "color": 2,
+          "near": 833,
+          "tested": 570,
+          "fitted": 515,
+          "below_threshold": 139,
+          "score_quantiles": [
+            0.015427673874369567,
+            0.034115442426192855,
+            0.04656353721542785
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "wavelength_radius_xtrans_p0": {
+      "scored": 794,
+      "selected": 534,
+      "mean_positive": 0.33774977920417604,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2067,
+          "tested": 988,
+          "fitted": 815,
+          "below_threshold": 560,
+          "score_quantiles": [
+            0.011896966494813577,
+            0.019574720763582278,
+            0.03589073185795814
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1279,
+          "tested": 756,
+          "fitted": 756,
+          "below_threshold": 484,
+          "score_quantiles": [
+            0.011509746753711685,
+            0.020056531825282782,
+            0.03910679357100763
+          ]
+        },
+        {
+          "color": 2,
+          "near": 869,
+          "tested": 585,
+          "fitted": 520,
+          "below_threshold": 188,
+          "score_quantiles": [
+            0.017632625245565213,
+            0.02977765955672607,
+            0.05034052973763588
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "wavelength_radius_xtrans_p1": {
+      "scored": 787,
+      "selected": 557,
+      "mean_positive": 0.3079342349234755,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 2062,
+          "tested": 988,
+          "fitted": 809,
+          "below_threshold": 589,
+          "score_quantiles": [
+            0.010272774478546758,
+            0.02021540113223922,
+            0.030874856417537466
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1292,
+          "tested": 758,
+          "fitted": 758,
+          "below_threshold": 642,
+          "score_quantiles": [
+            0.008670964554475845,
+            0.017261372472463662,
+            0.028290900451258587
+          ]
+        },
+        {
+          "color": 2,
+          "near": 869,
+          "tested": 584,
+          "fitted": 512,
+          "below_threshold": 164,
+          "score_quantiles": [
+            0.015415928710756107,
+            0.034072358528079855,
+            0.060023446311188264
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "weak_diagonal_line_bayer_p0": {
+      "scored": 742,
+      "selected": 378,
+      "mean_positive": 0.3439116651011795,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 1703,
+          "tested": 889,
+          "fitted": 786,
+          "below_threshold": 457,
+          "score_quantiles": [
+            0.009380846238989632,
+            0.022042223472286723,
+            0.13503932996816742
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1267,
+          "tested": 754,
+          "fitted": 752,
+          "below_threshold": 382,
+          "score_quantiles": [
+            0.010550484719105767,
+            0.02386638969366177,
+            0.1409450490320464
+          ]
+        },
+        {
+          "color": 2,
+          "near": 721,
+          "tested": 525,
+          "fitted": 490,
+          "below_threshold": 140,
+          "score_quantiles": [
+            0.013346540907340916,
+            0.08231739748195988,
+            0.1860589782654824
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "weak_diagonal_line_bayer_p1": {
+      "scored": 715,
+      "selected": 313,
+      "mean_positive": 0.23576989826136427,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 1669,
+          "tested": 871,
+          "fitted": 758,
+          "below_threshold": 386,
+          "score_quantiles": [
+            0.014712902812007267,
+            0.024736081895734396,
+            0.15060608642184728
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1267,
+          "tested": 754,
+          "fitted": 752,
+          "below_threshold": 382,
+          "score_quantiles": [
+            0.010550484719105767,
+            0.02386638969366177,
+            0.1409450490320464
+          ]
+        },
+        {
+          "color": 2,
+          "near": 723,
+          "tested": 526,
+          "fitted": 484,
+          "below_threshold": 178,
+          "score_quantiles": [
+            0.012733597133102606,
+            0.06280999445404065,
+            0.14794383774995248
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "weak_diagonal_line_xtrans_p0": {
+      "scored": 698,
+      "selected": 260,
+      "mean_positive": 0.3108128141229905,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 1695,
+          "tested": 895,
+          "fitted": 738,
+          "below_threshold": 309,
+          "score_quantiles": [
+            0.013553908805545365,
+            0.027961032645212294,
+            0.14525789484166166
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1271,
+          "tested": 754,
+          "fitted": 749,
+          "below_threshold": 390,
+          "score_quantiles": [
+            0.007979594378621023,
+            0.023293793833484424,
+            0.13853913621078365
+          ]
+        },
+        {
+          "color": 2,
+          "near": 726,
+          "tested": 532,
+          "fitted": 480,
+          "below_threshold": 153,
+          "score_quantiles": [
+            0.014173104687318302,
+            0.051923062499384144,
+            0.15028241529667433
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    },
+    "weak_diagonal_line_xtrans_p1": {
+      "scored": 715,
+      "selected": 348,
+      "mean_positive": 0.2906615804160993,
+      "channel_scores": [
+        {
+          "color": 0,
+          "near": 1708,
+          "tested": 901,
+          "fitted": 748,
+          "below_threshold": 424,
+          "score_quantiles": [
+            0.011734625417040874,
+            0.022424965900395454,
+            0.10962122353914011
+          ]
+        },
+        {
+          "color": 1,
+          "near": 1261,
+          "tested": 751,
+          "fitted": 749,
+          "below_threshold": 390,
+          "score_quantiles": [
+            0.010788542704465495,
+            0.023634619913310697,
+            0.14537532084685903
+          ]
+        },
+        {
+          "color": 2,
+          "near": 726,
+          "tested": 530,
+          "fitted": 473,
+          "below_threshold": 142,
+          "score_quantiles": [
+            0.013782008479992692,
+            0.03739088974782213,
+            0.13548480247711
+          ]
+        }
+      ],
+      "geometry": {
+        "line_mask": 0
+      }
+    }
+  }
+}

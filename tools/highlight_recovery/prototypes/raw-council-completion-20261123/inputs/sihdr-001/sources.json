@@ -1,0 +1,16 @@
+{
+  "dataset": "SI-HDR, Hanji et al.",
+  "dataset_doi": "10.17863/CAM.87333",
+  "licence": "CC BY 4.0 as described by the repository",
+  "source": "https://www.repository.cam.ac.uk/items/c02ccdde-db20-4acd-8941-7816ef6b7dc7",
+  "files": {
+    "_07A5798.CR2": {
+      "entry": "sihdr/raw/001/_07A5798.CR2",
+      "sha256": "46dfaeb5d7d1544283dc0c64aba0b8db0419be0a7835ddc9b64e2f70bc3fcfff"
+    },
+    "_07A5800.CR2": {
+      "entry": "sihdr/raw/001/_07A5800.CR2",
+      "sha256": "cb7ce6c8eb36bafc38ac19bb88619640b974f890251ad20f47b6ef519fa7170a"
+    }
+  }
+}

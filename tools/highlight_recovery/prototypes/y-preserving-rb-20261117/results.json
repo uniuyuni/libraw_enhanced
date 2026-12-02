@@ -1,0 +1,319 @@
+{
+  "warm_to_neutral": {
+    "eligible": 3631,
+    "metrics": {
+      "legacy": {
+        "direction_mae": 0.01228083087526497,
+        "Y_mae": 0.010197030969558084,
+        "G_mae": 0.009533348591955737,
+        "g_below_before": 233,
+        "cfa_mae": {
+          "0": 0.00027704419335350394,
+          "1": 4.4240943680051714e-05,
+          "2": 0.003702648915350437
+        },
+        "max_Y_step_x": 0.06585897443294542,
+        "finite": true,
+        "peak": 1.2521675825119019
+      },
+      "skip_only": {
+        "direction_mae": 0.01228083087526497,
+        "Y_mae": 0.010197030969558084,
+        "G_mae": 0.009533348591955737,
+        "g_below_before": 233,
+        "cfa_mae": {
+          "0": 0.00027704419335350394,
+          "1": 4.4240943680051714e-05,
+          "2": 0.003702648915350437
+        },
+        "max_Y_step_x": 0.06585897443294542,
+        "finite": true,
+        "peak": 1.2521675825119019
+      },
+      "skip_bound": {
+        "direction_mae": 0.012413457119298959,
+        "Y_mae": 0.01019703104033183,
+        "G_mae": 0.009514769471601592,
+        "g_below_before": 0,
+        "cfa_mae": {
+          "0": 0.0002485675213392824,
+          "1": 4.1914729081327096e-05,
+          "2": 0.003663198323920369
+        },
+        "max_Y_step_x": 0.06585897443294542,
+        "finite": true,
+        "peak": 1.2521675825119019
+      },
+      "axis": {
+        "direction_mae": 0.021329239014394003,
+        "Y_mae": 0.01756845874780472,
+        "G_mae": 0.009596609717110266,
+        "g_below_before": 187,
+        "cfa_mae": {
+          "0": 0.00019109815184492618,
+          "1": 5.327942926669493e-05,
+          "2": 0.0059983148239552975
+        },
+        "max_Y_step_x": 0.06380347576141365,
+        "finite": true,
+        "peak": 1.096415400505066
+      }
+    },
+    "axis_counter": {
+      "attempted": 8821,
+      "skipped": 0
+    },
+    "axis_stage2_Y_max_delta_from_g_only": 1.4996528626548544e-08,
+    "axis_stage2_G_max_delta_from_g_only": 0.0,
+    "axis_stage_G_max_delta_vs_legacy": 1.1920928955078125e-07,
+    "axis_noop": null
+  },
+  "true_magenta": {
+    "eligible": 4965,
+    "metrics": {
+      "legacy": {
+        "direction_mae": 0.17231129039231907,
+        "Y_mae": 0.07939345749640081,
+        "G_mae": 0.08590731475201112,
+        "g_below_before": 5,
+        "cfa_mae": {
+          "0": 0.0015498665161430836,
+          "1": 0.01303931511938572,
+          "2": 0.0025760000571608543
+        },
+        "max_Y_step_x": 0.13838488093614565,
+        "finite": true,
+        "peak": 1.0102161169052124
+      },
+      "skip_only": {
+        "direction_mae": 0.07732830783987307,
+        "Y_mae": 0.04182487706466235,
+        "G_mae": 0.0033733545205103512,
+        "g_below_before": 229,
+        "cfa_mae": {
+          "0": 0.0004426766827236861,
+          "1": 5.4184067266760394e-05,
+          "2": 0.0007083429954946041
+        },
+        "max_Y_step_x": 0.07071523653268807,
+        "finite": true,
+        "peak": 1.0490145683288574
+      },
+      "skip_bound": {
+        "direction_mae": 0.07754213429782285,
+        "Y_mae": 0.04182487709645149,
+        "G_mae": 0.003429097235528398,
+        "g_below_before": 0,
+        "cfa_mae": {
+          "0": 0.0003249672881793231,
+          "1": 5.337192487786524e-05,
+          "2": 0.0005680584581568837
+        },
+        "max_Y_step_x": 0.07071523653268807,
+        "finite": true,
+        "peak": 1.0490145683288574
+      },
+      "axis": {
+        "direction_mae": 0.17287000898161317,
+        "Y_mae": 0.07946019559074327,
+        "G_mae": 0.08083982531083732,
+        "g_below_before": 5,
+        "cfa_mae": {
+          "0": 0.0014879170339554548,
+          "1": 0.012220467440783978,
+          "2": 0.0027543259784579277
+        },
+        "max_Y_step_x": 0.1349266165733337,
+        "finite": true,
+        "peak": 1.0048389434814453
+      }
+    },
+    "axis_counter": {
+      "attempted": 10491,
+      "skipped": 0
+    },
+    "axis_stage2_Y_max_delta_from_g_only": 1.4650821686043591e-08,
+    "axis_stage2_G_max_delta_from_g_only": 0.0,
+    "axis_stage_G_max_delta_vs_legacy": 0.04936623573303223,
+    "axis_noop": null
+  },
+  "colour_boundary": {
+    "eligible": 5815,
+    "metrics": {
+      "legacy": {
+        "direction_mae": 0.10120204200760011,
+        "Y_mae": 0.07935963385605231,
+        "G_mae": 0.056673412799121414,
+        "g_below_before": 173,
+        "cfa_mae": {
+          "0": 0.0016890277620404959,
+          "1": 0.00015192446880973876,
+          "2": 0.0064224256202578545
+        },
+        "max_Y_step_x": 0.11898366107940661,
+        "finite": true,
+        "peak": 1.0895799398422241
+      },
+      "skip_only": {
+        "direction_mae": 0.10120204200760011,
+        "Y_mae": 0.07935963385605231,
+        "G_mae": 0.056673412799121414,
+        "g_below_before": 173,
+        "cfa_mae": {
+          "0": 0.0016890277620404959,
+          "1": 0.00015192446880973876,
+          "2": 0.0064224256202578545
+        },
+        "max_Y_step_x": 0.11898366107940661,
+        "finite": true,
+        "peak": 1.0895799398422241
+      },
+      "skip_bound": {
+        "direction_mae": 0.10111011502496287,
+        "Y_mae": 0.0793596338930246,
+        "G_mae": 0.056682364185753446,
+        "g_below_before": 0,
+        "cfa_mae": {
+          "0": 0.001623118412680924,
+          "1": 0.00014939538959879428,
+          "2": 0.006362601183354855
+        },
+        "max_Y_step_x": 0.11898366107940661,
+        "finite": true,
+        "peak": 1.0895799398422241
+      },
+      "axis": {
+        "direction_mae": 0.10110559784546791,
+        "Y_mae": 0.07749449222337587,
+        "G_mae": 0.056544990580192266,
+        "g_below_before": 188,
+        "cfa_mae": {
+          "0": 0.0014265015488490462,
+          "1": 0.00012851083010900766,
+          "2": 0.008115682750940323
+        },
+        "max_Y_step_x": 0.12036112159490575,
+        "finite": true,
+        "peak": 1.1279304027557373
+      }
+    },
+    "axis_counter": {
+      "attempted": 8366,
+      "skipped": 0
+    },
+    "axis_stage2_Y_max_delta_from_g_only": 1.0466575623563346e-08,
+    "axis_stage2_G_max_delta_from_g_only": 0.0,
+    "axis_stage_G_max_delta_vs_legacy": 0.02330613136291504,
+    "axis_noop": null
+  },
+  "no_op": {
+    "eligible": 0,
+    "metrics": {
+      "legacy": {
+        "direction_mae": null,
+        "Y_mae": null,
+        "G_mae": null,
+        "g_below_before": 0,
+        "cfa_mae": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0
+        },
+        "max_Y_step_x": 1.065731047855678e-08,
+        "finite": true,
+        "peak": 0.20000001788139343
+      },
+      "skip_only": {
+        "direction_mae": null,
+        "Y_mae": null,
+        "G_mae": null,
+        "g_below_before": 0,
+        "cfa_mae": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0
+        },
+        "max_Y_step_x": 1.065731047855678e-08,
+        "finite": true,
+        "peak": 0.20000001788139343
+      },
+      "skip_bound": {
+        "direction_mae": null,
+        "Y_mae": null,
+        "G_mae": null,
+        "g_below_before": 0,
+        "cfa_mae": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0
+        },
+        "max_Y_step_x": 1.065731047855678e-08,
+        "finite": true,
+        "peak": 0.20000001788139343
+      },
+      "axis": {
+        "direction_mae": null,
+        "Y_mae": null,
+        "G_mae": null,
+        "g_below_before": 0,
+        "cfa_mae": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0
+        },
+        "max_Y_step_x": 1.065731047855678e-08,
+        "finite": true,
+        "peak": 0.20000001788139343
+      }
+    },
+    "axis_counter": {
+      "attempted": 0,
+      "skipped": 0
+    },
+    "axis_stage2_Y_max_delta_from_g_only": 0.0,
+    "axis_stage2_G_max_delta_from_g_only": 0.0,
+    "axis_stage_G_max_delta_vs_legacy": 0.0,
+    "axis_noop": true
+  },
+  "sun": {
+    "coeff": [
+      0.33771660923957825,
+      1.0422401428222656,
+      -0.37096235156059265
+    ],
+    "denominator": -0.033245742321014404,
+    "target_count": 10734,
+    "sl_min": 0.0012067807838320732,
+    "sl_max": 0.9966886043548584,
+    "valid_new_axis": 0,
+    "skipped": 10734,
+    "old_replay_max_abs": 2.384185791015625e-07,
+    "new_Y_max_diff": 0.0,
+    "new_G_max_diff": 0.0,
+    "L_negative": 0,
+    "L_positive": 10734,
+    "target_negative": 10734,
+    "all_target_min": -15.822932043588613,
+    "all_target_max": -0.7769757706664854,
+    "target_min": null,
+    "target_max": null,
+    "note": "k=1; 16-direction stage analysis only; no full-frame LoCA",
+    "valleys_16_sectors": {
+      "g_only": {
+        "count": 0,
+        "max_depth_ev": null,
+        "sum_depth_ev": 0
+      },
+      "old": {
+        "count": 7,
+        "max_depth_ev": 0.025579999594945498,
+        "sum_depth_ev": 0.1190889627403699
+      },
+      "new": {
+        "count": 0,
+        "max_depth_ev": null,
+        "sum_depth_ev": 0
+      }
+    }
+  }
+}

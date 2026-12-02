@@ -1,0 +1,74 @@
+{
+  "status": "passed",
+  "numpy": "2.4.6",
+  "input": {
+    "shape": [
+      32,
+      32
+    ],
+    "cfa": "RGGB",
+    "missing": "G sites only, within the central 12×12 square",
+    "mosaic": 0.5,
+    "before_rgb": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "base_green_in_square": 0.8
+  },
+  "continuity": [
+    {
+      "weight": 0.0,
+      "legacy_max_rgb_delta": 0.0,
+      "once_max_rgb_delta": 0.0
+    },
+    {
+      "weight": 1e-08,
+      "legacy_max_rgb_delta": 0.2999999999999998,
+      "once_max_rgb_delta": 3.000000026176508e-09
+    },
+    {
+      "weight": 0.0001,
+      "legacy_max_rgb_delta": 0.2999999999999998,
+      "once_max_rgb_delta": 2.999999999997449e-05
+    },
+    {
+      "weight": 0.5,
+      "legacy_max_rgb_delta": 0.2999999999999998,
+      "once_max_rgb_delta": 0.1499999999999999
+    },
+    {
+      "weight": 1.0,
+      "legacy_max_rgb_delta": 0.2999999999999998,
+      "once_max_rgb_delta": 0.2999999999999998
+    }
+  ],
+  "binary_weight_legacy_max_rgb_delta": 0.0,
+  "active_hdr_peak": 2.2813201919622976,
+  "float32_verified": {
+    "core_outside_negative_pixels_bitwise_unchanged": true,
+    "finite_and_dtype_preserved": true,
+    "hdr_values_preserved": true,
+    "active_green_floor": true,
+    "zero_weight_bitwise_noop": true,
+    "legacy_active_negative_pixel_max_rgb_delta": 0.5514390468597412,
+    "once_active_negative_pixel_max_rgb_delta": 0.0
+  },
+  "validation": {
+    "invalid_weights_rejected": [
+      "negative",
+      "above_one",
+      "NaN",
+      "inf"
+    ],
+    "active_base_below_green_floor_rejected": true,
+    "integer_rgb_rejected": true,
+    "cfa_3_rejected": true,
+    "four_entry_wb_fourth_unused": true
+  },
+  "sha256": {
+    "test_fusion_once.py": "201dc1161877bf0b3aa702fa905d4ce4a8f2f2d4186781ebbc07807ac471a9fe",
+    "ratio_fusion_once.py": "1dbfb2072e8c3fbec78017efe29c9c810d9ed402c5c0b83a876abf430f3bc402",
+    "ratio_fusion.py": "3c2abd86e81ecf266c605b2b8bdc666619e39c04669c5015de5e11157a48e103"
+  }
+}

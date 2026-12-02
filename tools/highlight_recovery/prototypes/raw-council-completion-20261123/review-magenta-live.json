@@ -1,0 +1,12 @@
+{
+  "source_name": "_DSF4164.RAF",
+  "source_sha256": "43671aa3a9833629db43c28716357f0b5dce5a3108575e7fe66c03b0a4278f8f",
+  "cfa_and_dn_match": true,
+  "cached_plateau_match": true,
+  "counts": [
+    2547,
+    2954,
+    41
+  ],
+  "targets": "Independently reproduced empirical saturation mask, not physical truth"
+}

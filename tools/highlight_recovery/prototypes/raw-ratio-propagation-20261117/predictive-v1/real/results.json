@@ -1,0 +1,452 @@
+{
+  "inputs": {
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/local-fill-gallery-v2/sun/result.npz": "eebcc79ae1bbbe9081c2b4e2447bf12431149212fceaf48e1ef8a4a450350f95",
+    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz": "d9776622c4e468eece7b4dd416ffc8c68894bc5bed076b1cf3600949997c8177",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/sun-no-rb-comparison/linear.npz": "3ff2f7c433a26c7273df939b08810e800178109f66de908d6e6bee37fea0a64c",
+    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison/source-linear.npy": "5db6c62d4eedd3b94d5071bd96c28e8dc06164df68e34c5e77f55d258b2d8dd9",
+    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison/colour-linear.npy": "d5ad4b944b6b0e8d7f1c9db3ba66c68cf7640e5716b2e2d396840634e22141e8",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/local-fill-gallery-v2/sky/result.npz": "c71864b13d909202bda145f865d966a80e977b1cee0ca4bfe15b13c8980ed100",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/sky.npz": "282752209d402462a032d78033449e179cca66b11d0e4a2c90854446355cafb6",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858/source.json": "3b75621ae9b37e61383b4ab7f9c63345f21556f9ee3a01f6bc12d90b269b58d4",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858/weight.npy": "d353e70204837dc8061a256eed0147535c77886919f6d2414aaf4fe5cd20c86e",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858/source-linear.npy": "cb8f4d1ce041da4e399a7f8c113896d2a91b567becc6bf20988c40848b6626c6",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858/green-linear.npy": "b52dcbb4b7cafebf1bdf893037cf4a6705b8f44560fcfc30774c5736a9389a17",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/local-fill-gallery-v2/flower_petals/result.npz": "935e44f1ae3f2c727fe8f653007a426cb7a0ecbc08851bb207afc13143bd7ab4",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/flower_petals.npz": "40c7a0c8db889cd59c8513f05de613ad148dc09592cfb0ab6042085329389edd",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/source.json": "2f0c692883520924009913db7d9cd2c99955a558cf5c33db4d441317330cdd7d",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/weight.npy": "450e4d72d769d43ec98005aba8e7b8ac3cb6cd36d0fa023960f79bee5cd7c66a",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/source-linear.npy": "4dbb1d22c04abe243806d64dfece22d53b52c32e144c43aeffe6ed78a0d6c9de",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/green-linear.npy": "3d6fafbf60dab712aadee952ab38053bbdefa892d8dba9bd04d301784a62564c",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/local-fill-gallery-v2/flower_leaf/result.npz": "79eafe5d957ceaf39f71b18b517acb5a22dbcfab3cc6c19e4fd21c6ca5e374c2",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/flower_leaf.npz": "c2b0d22a0222ca1fae4229d70d77e3819dd7bbc04ad122ab3364891c413357e5",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/local-fill-gallery-v2/room/result.npz": "3166ba77fff0b0bf77194329e43adaac3846448c9018c826b9f07b130c1510f3",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/room.npz": "e6b8d901166c01a8b24d9ed6a158b0d044d2374d8cad5ae9b714c9c33d80f6f7",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/source.json": "73394c9d039616b8fe9f2a71c29df2ae4aec0e1b3f2d6baf771e482b24eabea1",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/weight.npy": "147e5e6e3e0a738ae266e3cb3879c4c23fca487088b75e3e5782412c0341770b",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/source-linear.npy": "9ee0f880381a5d3e193ad4c1ead2e6e4ab3dc0df811e4c9498c98cc8e69fd8fa",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/green-linear.npy": "525826e815ebedf04f241698e6e7374fefbf2d70894cedfc9ffb0020691ce22c",
+    "/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117/ratio_predictive.py": "f324b6c56ec82cfbb97c1f44cda5f8a2fa53a35894cf719f4fc3352765763b54",
+    "/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117/hull.py": "07a4c5d1154358cecd418509618000958a5d773bb12fc293b11292d6877fc8c1",
+    "/Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/green-bound-field/bound.py": "252b98c2c9d1c1909a7b87885da94bd5709828f768be31fcc6e3c9e163db3aa3",
+    "/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117/evaluate_real_predictive.py": "de3107cbc1fbf94fa9746f8bddc13a27e09b9436e7fbfa6c54186c290d008c17"
+  },
+  "cases": {
+    "sun": {
+      "crop_yx_yx": [
+        0,
+        0,
+        192,
+        512
+      ],
+      "roi_affected": 1294,
+      "bound": {
+        "limited": 386,
+        "rounding_fallback": 0
+      },
+      "ratio_meta": {
+        "ratio_R": {
+          "anchor_count": 90698,
+          "supported_count": 98304,
+          "gradient_scale": 0.0026040077209472656,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 1980,
+          "max_model_influence": 14.767367721214345,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "ratio_B": {
+          "anchor_count": 90698,
+          "supported_count": 98304,
+          "gradient_scale": 0.0026040077209472656,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 2007,
+          "max_model_influence": 12.509464873658747,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "editable": 3751,
+        "changed": 3345,
+        "model": "PRESS-weighted local colour priors with observed/native and display anchors kept separate"
+      },
+      "changed": 3589,
+      "roi_changed": 1252,
+      "core_changed": 0,
+      "outside_weight_changed": 0,
+      "metrics": {
+        "bounded_base": {
+          "cfa_mae_rgb": [
+            0.0001775526034180075,
+            0.002094870898872614,
+            0.0263874102383852
+          ],
+          "Y_ratio_p10_p50_p90": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "HF_rms": 0.06707925674063991,
+          "gradient_corr": 1.0,
+          "finite": true,
+          "min": 0.011106669902801514,
+          "max": 2.1574478149414062,
+          "above_one": 39815
+        },
+        "ratio": {
+          "cfa_mae_rgb": [
+            0.014256766065955162,
+            0.0009745560237206519,
+            0.05975016579031944
+          ],
+          "Y_ratio_p10_p50_p90": [
+            0.7902499220843598,
+            0.9447566658139731,
+            1.0000804131745786
+          ],
+          "HF_rms": 0.04995623394299712,
+          "gradient_corr": 0.6356332568865847,
+          "finite": true,
+          "min": 0.011106669902801514,
+          "max": 1.9451799392700195,
+          "above_one": 40048
+        }
+      },
+      "sun_valleys": {
+        "base": {
+          "count": 7,
+          "max_ev": 0.025579999594945498,
+          "sum_ev": 0.1190889627403699
+        },
+        "ratio": {
+          "count": 1,
+          "max_ev": 0.0002710242014924857,
+          "sum_ev": 0.0002710242014924857
+        }
+      },
+      "bound_source_refined": "saved matching pair",
+      "weight": "saved"
+    },
+    "sky": {
+      "crop_yx_yx": [
+        438,
+        868,
+        732,
+        1282
+      ],
+      "roi_affected": 25601,
+      "bound": {
+        "limited": 2501,
+        "rounding_fallback": 0
+      },
+      "ratio_meta": {
+        "ratio_R": {
+          "anchor_count": 80583,
+          "supported_count": 121716,
+          "gradient_scale": 0.004863142967224121,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 5150,
+          "max_model_influence": 63.64582126677156,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "ratio_B": {
+          "anchor_count": 80583,
+          "supported_count": 121716,
+          "gradient_scale": 0.004863142967224121,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 5516,
+          "max_model_influence": 74.12327258009313,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "editable": 103375,
+        "changed": 102975,
+        "model": "PRESS-weighted local colour priors with observed/native and display anchors kept separate"
+      },
+      "changed": 103118,
+      "roi_changed": 72797,
+      "core_changed": 0,
+      "outside_weight_changed": 0,
+      "metrics": {
+        "bounded_base": {
+          "cfa_mae_rgb": [
+            0.10916386544704437,
+            0.12838438153266907,
+            0.10469916462898254
+          ],
+          "Y_ratio_p10_p50_p90": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "HF_rms": 0.03878984761382914,
+          "gradient_corr": 0.9999999999999999,
+          "finite": true,
+          "min": 0.009919403120875359,
+          "max": 2.0676589012145996,
+          "above_one": 209115
+        },
+        "ratio": {
+          "cfa_mae_rgb": [
+            0.04711572453379631,
+            0.012322083115577698,
+            0.052799124270677567
+          ],
+          "Y_ratio_p10_p50_p90": [
+            0.7884041232512528,
+            0.9544098842620339,
+            1.007730757704062
+          ],
+          "HF_rms": 0.031011552688789714,
+          "gradient_corr": 0.9710407429766843,
+          "finite": true,
+          "min": 0.009919403120875359,
+          "max": 3.132330894470215,
+          "above_one": 142884
+        }
+      },
+      "sun_valleys": null,
+      "bound_source_refined": "saved matching pair",
+      "weight": "saved"
+    },
+    "flower_petals": {
+      "crop_yx_yx": [
+        848,
+        1048,
+        1052,
+        1252
+      ],
+      "roi_affected": 3690,
+      "bound": {
+        "limited": 78,
+        "rounding_fallback": 0
+      },
+      "ratio_meta": {
+        "ratio_R": {
+          "anchor_count": 34240,
+          "supported_count": 41616,
+          "gradient_scale": 0.005906984210014343,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 2394,
+          "max_model_influence": 120.2096531137591,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "ratio_B": {
+          "anchor_count": 34240,
+          "supported_count": 41616,
+          "gradient_scale": 0.005906984210014343,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 2572,
+          "max_model_influence": 140.16870905691687,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "editable": 6368,
+        "changed": 6342,
+        "model": "PRESS-weighted local colour priors with observed/native and display anchors kept separate"
+      },
+      "changed": 6365,
+      "roi_changed": 4492,
+      "core_changed": 0,
+      "outside_weight_changed": 0,
+      "metrics": {
+        "bounded_base": {
+          "cfa_mae_rgb": [
+            0.02157590538263321,
+            0.019565459340810776,
+            0.02302050217986107
+          ],
+          "Y_ratio_p10_p50_p90": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "HF_rms": 0.022928491308065315,
+          "gradient_corr": 0.9999999999999999,
+          "finite": true,
+          "min": 0.024737972766160965,
+          "max": 2.066545009613037,
+          "above_one": 19626
+        },
+        "ratio": {
+          "cfa_mae_rgb": [
+            0.02470305748283863,
+            0.0056410133838653564,
+            0.01601841300725937
+          ],
+          "Y_ratio_p10_p50_p90": [
+            0.8097345262440169,
+            0.9300821968828901,
+            0.9959328738430496
+          ],
+          "HF_rms": 0.021484324239799117,
+          "gradient_corr": 0.7278441286001834,
+          "finite": true,
+          "min": 0.024737972766160965,
+          "max": 2.9531540870666504,
+          "above_one": 18707
+        }
+      },
+      "sun_valleys": null,
+      "bound_source_refined": "saved matching pair",
+      "weight": "saved"
+    },
+    "flower_leaf": {
+      "crop_yx_yx": [
+        758,
+        598,
+        962,
+        802
+      ],
+      "roi_affected": 8979,
+      "bound": {
+        "limited": 769,
+        "rounding_fallback": 0
+      },
+      "ratio_meta": {
+        "ratio_R": {
+          "anchor_count": 25153,
+          "supported_count": 41616,
+          "gradient_scale": 0.0071226805448532104,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 3177,
+          "max_model_influence": 29.592583721242757,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "ratio_B": {
+          "anchor_count": 25153,
+          "supported_count": 41616,
+          "gradient_scale": 0.0071226805448532104,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 3262,
+          "max_model_influence": 31.9513766937322,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "editable": 14825,
+        "changed": 14696,
+        "model": "PRESS-weighted local colour priors with observed/native and display anchors kept separate"
+      },
+      "changed": 14748,
+      "roi_changed": 8940,
+      "core_changed": 0,
+      "outside_weight_changed": 0,
+      "metrics": {
+        "bounded_base": {
+          "cfa_mae_rgb": [
+            0.030932137742638588,
+            0.0013809524243697524,
+            0.0313921794295311
+          ],
+          "Y_ratio_p10_p50_p90": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "HF_rms": 0.05522384261393941,
+          "gradient_corr": 1.0,
+          "finite": true,
+          "min": 0.0,
+          "max": 2.0593602657318115,
+          "above_one": 31668
+        },
+        "ratio": {
+          "cfa_mae_rgb": [
+            0.04330470785498619,
+            0.0006952082621864974,
+            0.035564180463552475
+          ],
+          "Y_ratio_p10_p50_p90": [
+            0.9480959138345797,
+            0.9868247175430682,
+            1.000036457691702
+          ],
+          "HF_rms": 0.05015710577305435,
+          "gradient_corr": 0.9713423175622276,
+          "finite": true,
+          "min": 0.0,
+          "max": 2.2855193614959717,
+          "above_one": 32644
+        }
+      },
+      "sun_valleys": null,
+      "bound_source_refined": "saved matching pair",
+      "weight": "saved"
+    },
+    "room": {
+      "crop_yx_yx": [
+        248,
+        1268,
+        472,
+        1492
+      ],
+      "roi_affected": 10340,
+      "bound": {
+        "limited": 2706,
+        "rounding_fallback": 0
+      },
+      "ratio_meta": {
+        "ratio_R": {
+          "anchor_count": 31095,
+          "supported_count": 50176,
+          "gradient_scale": 0.02372148633003235,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 7544,
+          "max_model_influence": 35.33608280203949,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "ratio_B": {
+          "anchor_count": 31095,
+          "supported_count": 50176,
+          "gradient_scale": 0.02372148633003235,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 6282,
+          "max_model_influence": 25.578281463095426,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "editable": 22011,
+        "changed": 21248,
+        "model": "PRESS-weighted local colour priors with observed/native and display anchors kept separate"
+      },
+      "changed": 21633,
+      "roi_changed": 12831,
+      "core_changed": 0,
+      "outside_weight_changed": 0,
+      "metrics": {
+        "bounded_base": {
+          "cfa_mae_rgb": [
+            0.010723129846155643,
+            0.011159563437104225,
+            0.014248291961848736
+          ],
+          "Y_ratio_p10_p50_p90": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "HF_rms": 0.05691609911508443,
+          "gradient_corr": 0.9999999999999999,
+          "finite": true,
+          "min": 0.049728550016880035,
+          "max": 1.5172953605651855,
+          "above_one": 17373
+        },
+        "ratio": {
+          "cfa_mae_rgb": [
+            0.019513916224241257,
+            0.0035051140002906322,
+            0.023507339879870415
+          ],
+          "Y_ratio_p10_p50_p90": [
+            0.9163421310269737,
+            0.975238059225954,
+            0.999786950212957
+          ],
+          "HF_rms": 0.05228933355799595,
+          "gradient_corr": 0.9503538551750212,
+          "finite": true,
+          "min": 0.049728550016880035,
+          "max": 1.5963881015777588,
+          "above_one": 18379
+        }
+      },
+      "sun_valleys": null,
+      "bound_source_refined": "saved matching pair",
+      "weight": "saved"
+    }
+  },
+  "limitations": "ROI plus 32 pixel halo; harmonic boundary differs from full saved frame. No ground truth. 400% uses same EV 0 per comparison."
+}

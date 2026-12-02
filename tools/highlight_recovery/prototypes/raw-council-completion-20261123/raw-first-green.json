@@ -1,0 +1,179 @@
+{
+  "code_sha256": "6f09463e1bf18fae4e9337c17f913abcf19baed014256d9d5408089a0be86876",
+  "synthetic": {
+    "magenta_warm_line_bayer_p0-inputs.npz": {
+      "support": {
+        "direct": 0,
+        "raw_green_plane": 1005,
+        "native_green": 726
+      },
+      "missing": 1491,
+      "score": {
+        "direct": {
+          "rgb": 0.05318315559424691,
+          "q": 0.03971372645029044,
+          "line_y": 0.0830463686811863,
+          "missing_CFA": 0.17460579662351638,
+          "above_one": 3606
+        },
+        "raw_green_plane": {
+          "rgb": 0.055014223931886194,
+          "q": 0.04127820719217783,
+          "line_y": 0.09885290592877417,
+          "missing_CFA": 0.18045949131515776,
+          "above_one": 3569
+        },
+        "native_green": {
+          "rgb": 0.05318315559424691,
+          "q": 0.03971372645029044,
+          "line_y": 0.0830463686811863,
+          "missing_CFA": 0.17460579662351638,
+          "above_one": 3606
+        }
+      }
+    },
+    "magenta_warm_line_bayer_p1-inputs.npz": {
+      "support": {
+        "direct": 0,
+        "raw_green_plane": 1006,
+        "native_green": 734
+      },
+      "missing": 1486,
+      "score": {
+        "direct": {
+          "rgb": 0.052625389002355846,
+          "q": 0.03952743907700542,
+          "line_y": 0.08228554118461077,
+          "missing_CFA": 0.1706709623322613,
+          "above_one": 3597
+        },
+        "raw_green_plane": {
+          "rgb": 0.054427913035951535,
+          "q": 0.04105465514728539,
+          "line_y": 0.09838008122768876,
+          "missing_CFA": 0.17670367427364908,
+          "above_one": 3555
+        },
+        "native_green": {
+          "rgb": 0.052625389002355846,
+          "q": 0.03952743907700542,
+          "line_y": 0.08228554118461077,
+          "missing_CFA": 0.1706709623322613,
+          "above_one": 3597
+        }
+      }
+    },
+    "magenta_warm_line_xtrans_p0-inputs.npz": {
+      "support": {
+        "direct": 0,
+        "raw_green_plane": 896,
+        "native_green": 660
+      },
+      "missing": 1408,
+      "score": {
+        "direct": {
+          "rgb": 0.053168876723376786,
+          "q": 0.03952691818393199,
+          "line_y": 0.08417781201590403,
+          "missing_CFA": 0.17129904613708533,
+          "above_one": 3957
+        },
+        "raw_green_plane": {
+          "rgb": 0.05459856248475283,
+          "q": 0.04088419303324517,
+          "line_y": 0.09894073889644878,
+          "missing_CFA": 0.17580022107740784,
+          "above_one": 3950
+        },
+        "native_green": {
+          "rgb": 0.053168876723376786,
+          "q": 0.03952691818393199,
+          "line_y": 0.08417781201590403,
+          "missing_CFA": 0.17129904613708533,
+          "above_one": 3957
+        }
+      }
+    },
+    "magenta_warm_line_xtrans_p1-inputs.npz": {
+      "support": {
+        "direct": 0,
+        "raw_green_plane": 890,
+        "native_green": 660
+      },
+      "missing": 1392,
+      "score": {
+        "direct": {
+          "rgb": 0.05316809376050174,
+          "q": 0.03989974908622147,
+          "line_y": 0.08406209628870957,
+          "missing_CFA": 0.17228714269611403,
+          "above_one": 3912
+        },
+        "raw_green_plane": {
+          "rgb": 0.05473458672393606,
+          "q": 0.04130233669568908,
+          "line_y": 0.0986287183263246,
+          "missing_CFA": 0.17737711275854975,
+          "above_one": 3924
+        },
+        "native_green": {
+          "rgb": 0.05316809376050174,
+          "q": 0.03989974908622147,
+          "line_y": 0.08406209628870957,
+          "missing_CFA": 0.17228714269611403,
+          "above_one": 3912
+        }
+      }
+    }
+  },
+  "real": {
+    "sun": {
+      "support": {
+        "direct": 0,
+        "raw_green_plane": 99,
+        "native_green": 0
+      },
+      "missing": 1532,
+      "score": {
+        "direct": 0.17393676823548077,
+        "raw_green_plane": 0.17393676823548077,
+        "native_green": 0.17393676823548077,
+        "fusion": 0.07094337865843581
+      },
+      "phase": [
+        1,
+        1
+      ]
+    },
+    "flower_petals": {
+      "support": {
+        "direct": 0,
+        "raw_green_plane": 11,
+        "native_green": 0
+      },
+      "missing": 2159,
+      "score": {
+        "direct": {
+          "peak": 2.545164108276367,
+          "hf": 0.05527812812043674
+        },
+        "raw_green_plane": {
+          "peak": 2.545164108276367,
+          "hf": 0.05527812812043674
+        },
+        "native_green": {
+          "peak": 2.545164108276367,
+          "hf": 0.05527812812043674
+        },
+        "fusion": {
+          "peak": 2.023486614227295,
+          "hf": 0.03357000696135509
+        }
+      },
+      "phase": [
+        1,
+        1
+      ]
+    }
+  }
+}

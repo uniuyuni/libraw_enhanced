@@ -1,0 +1,273 @@
+{
+  "code_sha256": "11274ef37ec188ba189c4e80c74b6893567e6b3953522a6c6c975ff0d2058273",
+  "purpose": "Does an additive mixing model improve out-of-block prediction outside the clipped component?",
+  "cases": {
+    "sun": {
+      "outer_train": {
+        "n": [
+          304,
+          924,
+          368
+        ],
+        "methods": {
+          "proportional": {
+            "relative_mae": 0.07457365166833767,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.043734938889695776,
+              0.07414204031556933,
+              0.10113282986036232
+            ],
+            "non_positive": 0
+          },
+          "additive": {
+            "relative_mae": 0.0625339536919126,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.05501763165864606,
+              0.05542610548174358,
+              0.08658996902970931
+            ],
+            "non_positive": 0
+          }
+        }
+      },
+      "alternate_arcs_0": {
+        "n": [
+          562,
+          1462,
+          570
+        ],
+        "methods": {
+          "proportional": {
+            "relative_mae": 0.04670777578365304,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.05109778687263741,
+              0.04069207535191873,
+              0.05780912279976941
+            ],
+            "non_positive": 0
+          },
+          "additive": {
+            "relative_mae": 0.0490700824873981,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.043432261318319246,
+              0.04634927983018543,
+              0.06160739649067399
+            ],
+            "non_positive": 0
+          }
+        }
+      },
+      "alternate_arcs_1": {
+        "n": [
+          562,
+          1459,
+          569
+        ],
+        "methods": {
+          "proportional": {
+            "relative_mae": 0.06674326014366483,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.03227003126706062,
+              0.06715534135739296,
+              0.0997357524772716
+            ],
+            "non_positive": 0
+          },
+          "additive": {
+            "relative_mae": 0.05317000361849844,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.03732922535933645,
+              0.05058756599147279,
+              0.07543765542777697
+            ],
+            "non_positive": 0
+          }
+        }
+      }
+    },
+    "warm": {
+      "outer_train": {
+        "n": [
+          244,
+          772,
+          301
+        ],
+        "methods": {
+          "proportional": {
+            "relative_mae": 0.05600464631499289,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.09703709966941769,
+              0.05457872383677298,
+              0.026399641446906912
+            ],
+            "non_positive": 0
+          },
+          "additive": {
+            "relative_mae": 0.05999807213899455,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.06555387904784417,
+              0.06323385750166746,
+              0.04719527085745702
+            ],
+            "non_positive": 0
+          }
+        }
+      },
+      "alternate_arcs_0": {
+        "n": [
+          467,
+          1218,
+          475
+        ],
+        "methods": {
+          "proportional": {
+            "relative_mae": 0.04033081293512306,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.03519556027063219,
+              0.031024360902073757,
+              0.06924327939948367
+            ],
+            "non_positive": 0
+          },
+          "additive": {
+            "relative_mae": 0.02971984421404309,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.030314019490056795,
+              0.029816983116458626,
+              0.028886591504484093
+            ],
+            "non_positive": 0
+          }
+        }
+      },
+      "alternate_arcs_1": {
+        "n": [
+          468,
+          1218,
+          474
+        ],
+        "methods": {
+          "proportional": {
+            "relative_mae": 0.040401179031857984,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.03612297591702034,
+              0.030825867190031202,
+              0.0692301429160121
+            ],
+            "non_positive": 0
+          },
+          "additive": {
+            "relative_mae": 0.029822356124682526,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.03100917299747399,
+              0.029858427247515872,
+              0.028557873162493846
+            ],
+            "non_positive": 0
+          }
+        }
+      }
+    },
+    "reflection": {
+      "outer_train": {
+        "n": [
+          292,
+          922,
+          357
+        ],
+        "methods": {
+          "proportional": {
+            "relative_mae": 0.14957718826144337,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.02318029318810226,
+              0.12321054496411937,
+              0.32105600753748914
+            ],
+            "non_positive": 0
+          },
+          "additive": {
+            "relative_mae": 0.1214950422640802,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.0797924863061656,
+              0.08650659061881052,
+              0.24596702757682448
+            ],
+            "non_positive": 0
+          }
+        }
+      },
+      "alternate_arcs_0": {
+        "n": [
+          553,
+          1439,
+          564
+        ],
+        "methods": {
+          "proportional": {
+            "relative_mae": 0.14738333121434893,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.02960310293972571,
+              0.12433650414192907,
+              0.3216685269467582
+            ],
+            "non_positive": 0
+          },
+          "additive": {
+            "relative_mae": 0.14299531435364862,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.047503596532339626,
+              0.1036803903611236,
+              0.3369334270849028
+            ],
+            "non_positive": 0
+          }
+        }
+      },
+      "alternate_arcs_1": {
+        "n": [
+          552,
+          1419,
+          556
+        ],
+        "methods": {
+          "proportional": {
+            "relative_mae": 0.14549764376375604,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.024919418081555844,
+              0.11819489314231864,
+              0.33488934108101176
+            ],
+            "non_positive": 0
+          },
+          "additive": {
+            "relative_mae": 0.13892685764635362,
+            "converged": true,
+            "relative_mae_RGB": [
+              0.04532529498173957,
+              0.09572735181982946,
+              0.3421070039749593
+            ],
+            "non_positive": 0
+          }
+        }
+      }
+    }
+  }
+}

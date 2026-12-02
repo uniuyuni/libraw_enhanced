@@ -1,0 +1,1526 @@
+{
+  "script_sha256": "6b7ba3a57d700db7c5fa6e281a0fb50a0c5c8fe0bcb3f08a603e7d56ff433f14",
+  "split_sha256": "a12b2fd837487d2c5e89f8c0ef471a5eee830d3db4ade7f8f13d57f80c985a34",
+  "cases": {
+    "block_clipping": {
+      "sun": {
+        "original": {
+          "folds": [
+            {
+              "shift": 0,
+              "parity": 0,
+              "censored": 229,
+              "eligible_per_colour": [
+                94,
+                114,
+                21
+              ],
+              "gain_by_colour": [
+                0.2046837284937485,
+                0.023435619898282484,
+                -0.8213837419316048
+              ],
+              "equal_colour_gain": -0.1977547978465246,
+              "blocks_with_all_colours": 5,
+              "blocks_outer_wins": 0
+            },
+            {
+              "shift": 0,
+              "parity": 1,
+              "censored": 243,
+              "eligible_per_colour": [
+                87,
+                140,
+                15
+              ],
+              "gain_by_colour": [
+                0.20366313787554158,
+                0.01863176024797847,
+                -0.8434641428177571
+              ],
+              "equal_colour_gain": -0.207056414898079,
+              "blocks_with_all_colours": 5,
+              "blocks_outer_wins": 0
+            },
+            {
+              "shift": 3,
+              "parity": 0,
+              "censored": 249,
+              "eligible_per_colour": [
+                99,
+                134,
+                16
+              ],
+              "gain_by_colour": [
+                0.20843596521332194,
+                0.01850703072973396,
+                -0.828854445019946
+              ],
+              "equal_colour_gain": -0.2006371496922967,
+              "blocks_with_all_colours": 4,
+              "blocks_outer_wins": 0
+            },
+            {
+              "shift": 3,
+              "parity": 1,
+              "censored": 223,
+              "eligible_per_colour": [
+                82,
+                120,
+                20
+              ],
+              "gain_by_colour": [
+                0.19914287787520202,
+                0.023738919411479025,
+                -0.8319427081473421
+              ],
+              "equal_colour_gain": -0.20302030362022036,
+              "blocks_with_all_colours": 3,
+              "blocks_outer_wins": 0
+            }
+          ],
+          "pooled_switch": false,
+          "block_switch": false,
+          "scores": {
+            "clip": {
+              "pairs": 634,
+              "rgb_mae": 0.20772834583584382,
+              "high_pass_y_mae": 0.044098395114880014,
+              "luma_step_mae": 0.05636282973736957,
+              "q_step_mae": 0.03814507644128161
+            },
+            "fusion": {
+              "pairs": 634,
+              "rgb_mae": 0.07100412512421041,
+              "high_pass_y_mae": 0.020807385523825214,
+              "luma_step_mae": 0.03763849612111144,
+              "q_step_mae": 0.07692313959476554
+            },
+            "harmonic": {
+              "pairs": 634,
+              "rgb_mae": 0.008465386273103287,
+              "high_pass_y_mae": 0.007671093040186817,
+              "luma_step_mae": 0.021904866077745465,
+              "q_step_mae": 1.2135605897261342e-05
+            },
+            "outer": {
+              "pairs": 634,
+              "rgb_mae": 0.384085757413804,
+              "high_pass_y_mae": 0.06105759040412946,
+              "luma_step_mae": 0.07933042879603523,
+              "q_step_mae": 0.040067359369805294
+            },
+            "rgb_pooled": {
+              "pairs": 634,
+              "rgb_mae": 0.008465386273103287,
+              "high_pass_y_mae": 0.007671093040186817,
+              "luma_step_mae": 0.021904866077745465,
+              "q_step_mae": 1.2135605897261342e-05
+            },
+            "rgb_blocks": {
+              "pairs": 634,
+              "rgb_mae": 0.008465386273103287,
+              "high_pass_y_mae": 0.007671093040186817,
+              "luma_step_mae": 0.021904866077745465,
+              "q_step_mae": 1.2135605897261342e-05
+            }
+          }
+        },
+        "holdout": {
+          "folds": [
+            {
+              "shift": 0,
+              "parity": 0,
+              "censored": 1853,
+              "eligible_per_colour": [
+                0,
+                0,
+                0
+              ],
+              "gain_by_colour": [
+                null,
+                null,
+                null
+              ],
+              "equal_colour_gain": null,
+              "blocks_with_all_colours": 0,
+              "blocks_outer_wins": 0
+            },
+            {
+              "shift": 0,
+              "parity": 1,
+              "censored": 1868,
+              "eligible_per_colour": [
+                0,
+                0,
+                0
+              ],
+              "gain_by_colour": [
+                null,
+                null,
+                null
+              ],
+              "equal_colour_gain": null,
+              "blocks_with_all_colours": 0,
+              "blocks_outer_wins": 0
+            },
+            {
+              "shift": 3,
+              "parity": 0,
+              "censored": 1818,
+              "eligible_per_colour": [
+                0,
+                0,
+                0
+              ],
+              "gain_by_colour": [
+                null,
+                null,
+                null
+              ],
+              "equal_colour_gain": null,
+              "blocks_with_all_colours": 0,
+              "blocks_outer_wins": 0
+            },
+            {
+              "shift": 3,
+              "parity": 1,
+              "censored": 1903,
+              "eligible_per_colour": [
+                0,
+                0,
+                0
+              ],
+              "gain_by_colour": [
+                null,
+                null,
+                null
+              ],
+              "equal_colour_gain": null,
+              "blocks_with_all_colours": 0,
+              "blocks_outer_wins": 0
+            }
+          ],
+          "pooled_switch": false,
+          "block_switch": false,
+          "scores": {
+            "clip": {
+              "pairs": 153,
+              "rgb_mae": 0.034201543778181076,
+              "high_pass_y_mae": 0.00779205351839542,
+              "luma_step_mae": 0.008941000493349133,
+              "q_step_mae": 0.021499712543350348
+            },
+            "fusion": {
+              "pairs": 153,
+              "rgb_mae": 0.037534404546022415,
+              "high_pass_y_mae": 0.006046137470688523,
+              "luma_step_mae": 0.0061864167864220596,
+              "q_step_mae": 0.020588469860378895
+            },
+            "harmonic": {
+              "pairs": 153,
+              "rgb_mae": 0.15775747414359825,
+              "high_pass_y_mae": 0.007410972031572002,
+              "luma_step_mae": 0.0178842829100517,
+              "q_step_mae": 0.04567581844730501
+            },
+            "outer": {
+              "pairs": 153,
+              "rgb_mae": 0.02086101448899473,
+              "high_pass_y_mae": 0.0062813166592922,
+              "luma_step_mae": 0.006326581970734838,
+              "q_step_mae": 0.012101265777438615
+            },
+            "rgb_pooled": {
+              "pairs": 153,
+              "rgb_mae": 0.15775747414359825,
+              "high_pass_y_mae": 0.007410972031572002,
+              "luma_step_mae": 0.0178842829100517,
+              "q_step_mae": 0.04567581844730501
+            },
+            "rgb_blocks": {
+              "pairs": 153,
+              "rgb_mae": 0.15775747414359825,
+              "high_pass_y_mae": 0.007410972031572002,
+              "luma_step_mae": 0.0178842829100517,
+              "q_step_mae": 0.04567581844730501
+            }
+          }
+        }
+      },
+      "reflection_xtrans_0": {
+        "folds": [
+          {
+            "shift": 0,
+            "parity": 0,
+            "censored": 644,
+            "eligible_per_colour": [
+              150,
+              343,
+              141
+            ],
+            "gain_by_colour": [
+              0.0,
+              -3.2368018210645963e-19,
+              5.5117455123234724e-18
+            ],
+            "equal_colour_gain": 1.7293551100723375e-18,
+            "blocks_with_all_colours": 3,
+            "blocks_outer_wins": 0
+          },
+          {
+            "shift": 0,
+            "parity": 1,
+            "censored": 612,
+            "eligible_per_colour": [
+              136,
+              324,
+              142
+            ],
+            "gain_by_colour": [
+              -1.3061447348531253e-17,
+              -3.4266142735344336e-19,
+              -1.407324960792452e-17
+            ],
+            "equal_colour_gain": -9.159119461269738e-18,
+            "blocks_with_all_colours": 5,
+            "blocks_outer_wins": 0
+          },
+          {
+            "shift": 3,
+            "parity": 0,
+            "censored": 591,
+            "eligible_per_colour": [
+              144,
+              296,
+              140
+            ],
+            "gain_by_colour": [
+              1.4648776019359705e-17,
+              7.50150692314295e-19,
+              4.758098676964957e-18
+            ],
+            "equal_colour_gain": 6.719008462879653e-18,
+            "blocks_with_all_colours": 7,
+            "blocks_outer_wins": 0
+          },
+          {
+            "shift": 3,
+            "parity": 1,
+            "censored": 665,
+            "eligible_per_colour": [
+              142,
+              371,
+              143
+            ],
+            "gain_by_colour": [
+              7.03662480396226e-18,
+              2.992514891172929e-19,
+              0.0
+            ],
+            "equal_colour_gain": 2.4452920976931844e-18,
+            "blocks_with_all_colours": 3,
+            "blocks_outer_wins": 0
+          }
+        ],
+        "pooled_switch": false,
+        "block_switch": false,
+        "scores": {
+          "clip": {
+            "pairs": 590,
+            "rgb_mae": 0.10708285011982963,
+            "high_pass_y_mae": 0.006755778817585147,
+            "luma_step_mae": 0.01062461895390721,
+            "q_step_mae": 0.020596232730253548,
+            "line_y_mae": 0.2192684882989219
+          },
+          "fusion": {
+            "pairs": 590,
+            "rgb_mae": 0.11161814906343331,
+            "high_pass_y_mae": 0.007324745081388079,
+            "luma_step_mae": 0.009536928990374532,
+            "q_step_mae": 0.020653367018933368,
+            "line_y_mae": 0.21376463703525975
+          },
+          "harmonic": {
+            "pairs": 590,
+            "rgb_mae": 0.1317283938878909,
+            "high_pass_y_mae": 0.00820585295827624,
+            "luma_step_mae": 0.010426947310123304,
+            "q_step_mae": 0.010497120610247596,
+            "line_y_mae": 0.2126082974400051
+          },
+          "outer": {
+            "pairs": 590,
+            "rgb_mae": 0.08787333415060755,
+            "high_pass_y_mae": 0.008775266860383126,
+            "luma_step_mae": 0.005753233411525065,
+            "q_step_mae": 0.0029950843393448034,
+            "line_y_mae": 0.18275605843160314
+          },
+          "rgb_pooled": {
+            "pairs": 590,
+            "rgb_mae": 0.1317283938878909,
+            "high_pass_y_mae": 0.00820585295827624,
+            "luma_step_mae": 0.010426947310123304,
+            "q_step_mae": 0.010497120610247596,
+            "line_y_mae": 0.2126082974400051
+          },
+          "rgb_blocks": {
+            "pairs": 590,
+            "rgb_mae": 0.1317283938878909,
+            "high_pass_y_mae": 0.00820585295827624,
+            "luma_step_mae": 0.010426947310123304,
+            "q_step_mae": 0.010497120610247596,
+            "line_y_mae": 0.2126082974400051
+          }
+        }
+      },
+      "reflection_xtrans_1": {
+        "folds": [
+          {
+            "shift": 0,
+            "parity": 0,
+            "censored": 649,
+            "eligible_per_colour": [
+              154,
+              337,
+              136
+            ],
+            "gain_by_colour": [
+              0.07605225050265955,
+              -0.012285119355051864,
+              -0.018745288166298783
+            ],
+            "equal_colour_gain": 0.015007280993769639,
+            "blocks_with_all_colours": 4,
+            "blocks_outer_wins": 4
+          },
+          {
+            "shift": 0,
+            "parity": 1,
+            "censored": 588,
+            "eligible_per_colour": [
+              127,
+              316,
+              121
+            ],
+            "gain_by_colour": [
+              0.07314606639587183,
+              -0.013773941257726845,
+              -0.033227575034311854
+            ],
+            "equal_colour_gain": 0.008714850034611045,
+            "blocks_with_all_colours": 5,
+            "blocks_outer_wins": 5
+          },
+          {
+            "shift": 3,
+            "parity": 0,
+            "censored": 597,
+            "eligible_per_colour": [
+              145,
+              296,
+              132
+            ],
+            "gain_by_colour": [
+              0.07732850206523009,
+              -0.013406343343147744,
+              -0.024278287634308234
+            ],
+            "equal_colour_gain": 0.013214623695924703,
+            "blocks_with_all_colours": 8,
+            "blocks_outer_wins": 8
+          },
+          {
+            "shift": 3,
+            "parity": 1,
+            "censored": 640,
+            "eligible_per_colour": [
+              136,
+              362,
+              127
+            ],
+            "gain_by_colour": [
+              0.07604526775348093,
+              -0.011827549183855444,
+              -0.016513707303207604
+            ],
+            "equal_colour_gain": 0.015901337088805964,
+            "blocks_with_all_colours": 4,
+            "blocks_outer_wins": 4
+          }
+        ],
+        "pooled_switch": true,
+        "block_switch": true,
+        "scores": {
+          "clip": {
+            "pairs": 586,
+            "rgb_mae": 0.1066572386639592,
+            "high_pass_y_mae": 0.006659968256337016,
+            "luma_step_mae": 0.010894857865148868,
+            "q_step_mae": 0.02064954010935497,
+            "line_y_mae": 0.22550382307271571
+          },
+          "fusion": {
+            "pairs": 586,
+            "rgb_mae": 0.11183380046365379,
+            "high_pass_y_mae": 0.007246778492698365,
+            "luma_step_mae": 0.009629870806165201,
+            "q_step_mae": 0.019330269796433448,
+            "line_y_mae": 0.22037080873396883
+          },
+          "harmonic": {
+            "pairs": 586,
+            "rgb_mae": 0.13173155641330617,
+            "high_pass_y_mae": 0.008148565572258147,
+            "luma_step_mae": 0.010558574127139406,
+            "q_step_mae": 0.009600843309492828,
+            "line_y_mae": 0.21863210294505428
+          },
+          "outer": {
+            "pairs": 586,
+            "rgb_mae": 0.08808486838281991,
+            "high_pass_y_mae": 0.008780451109942678,
+            "luma_step_mae": 0.005279572104178303,
+            "q_step_mae": 0.0019263914420956313,
+            "line_y_mae": 0.18713189808237066
+          },
+          "rgb_pooled": {
+            "pairs": 586,
+            "rgb_mae": 0.08808486838281991,
+            "high_pass_y_mae": 0.008780451109942678,
+            "luma_step_mae": 0.005279572104178303,
+            "q_step_mae": 0.0019263914420956313,
+            "line_y_mae": 0.18713189808237066
+          },
+          "rgb_blocks": {
+            "pairs": 586,
+            "rgb_mae": 0.08808486838281991,
+            "high_pass_y_mae": 0.008780451109942678,
+            "luma_step_mae": 0.005279572104178303,
+            "q_step_mae": 0.0019263914420956313,
+            "line_y_mae": 0.18713189808237066
+          }
+        }
+      },
+      "reflection_bayer_0": {
+        "folds": [
+          {
+            "shift": 0,
+            "parity": 0,
+            "censored": 648,
+            "eligible_per_colour": [
+              156,
+              312,
+              153
+            ],
+            "gain_by_colour": [
+              -4.981769982292369e-18,
+              -3.558407130208835e-19,
+              -3.6281798190364595e-18
+            ],
+            "equal_colour_gain": -2.988596838116571e-18,
+            "blocks_with_all_colours": 5,
+            "blocks_outer_wins": 0
+          },
+          {
+            "shift": 0,
+            "parity": 1,
+            "censored": 607,
+            "eligible_per_colour": [
+              125,
+              290,
+              151
+            ],
+            "gain_by_colour": [
+              1.3322676295501878e-17,
+              3.828355257328126e-19,
+              -1.3234446651160806e-17
+            ],
+            "equal_colour_gain": 1.5702172335796171e-19,
+            "blocks_with_all_colours": 4,
+            "blocks_outer_wins": 0
+          },
+          {
+            "shift": 3,
+            "parity": 0,
+            "censored": 600,
+            "eligible_per_colour": [
+              154,
+              270,
+              145
+            ],
+            "gain_by_colour": [
+              2.8836961678575496e-18,
+              4.1119371282413207e-19,
+              -4.594026308793751e-18
+            ],
+            "equal_colour_gain": -4.330454760373565e-19,
+            "blocks_with_all_colours": 7,
+            "blocks_outer_wins": 0
+          },
+          {
+            "shift": 3,
+            "parity": 1,
+            "censored": 655,
+            "eligible_per_colour": [
+              127,
+              332,
+              159
+            ],
+            "gain_by_colour": [
+              -5.245148147835385e-18,
+              3.34404525489505e-19,
+              6.982534746070167e-18
+            ],
+            "equal_colour_gain": 6.90597041241429e-19,
+            "blocks_with_all_colours": 4,
+            "blocks_outer_wins": 0
+          }
+        ],
+        "pooled_switch": false,
+        "block_switch": false,
+        "scores": {
+          "clip": {
+            "pairs": 636,
+            "rgb_mae": 0.10635909549486179,
+            "high_pass_y_mae": 0.006354586736427049,
+            "luma_step_mae": 0.01423214497557418,
+            "q_step_mae": 0.018722899571368752,
+            "line_y_mae": 0.22031341783949263
+          },
+          "fusion": {
+            "pairs": 636,
+            "rgb_mae": 0.11002587035360809,
+            "high_pass_y_mae": 0.007258573149703391,
+            "luma_step_mae": 0.012031010132558856,
+            "q_step_mae": 0.014865498947093601,
+            "line_y_mae": 0.21324674853377773
+          },
+          "harmonic": {
+            "pairs": 636,
+            "rgb_mae": 0.13088822587339266,
+            "high_pass_y_mae": 0.00797983948346294,
+            "luma_step_mae": 0.01154010748915017,
+            "q_step_mae": 0.009804749198952075,
+            "line_y_mae": 0.21361217270801738
+          },
+          "outer": {
+            "pairs": 636,
+            "rgb_mae": 0.08497403375690833,
+            "high_pass_y_mae": 0.008689563171019784,
+            "luma_step_mae": 0.007007706634458325,
+            "q_step_mae": 0.0025173400342148526,
+            "line_y_mae": 0.18349141532298538
+          },
+          "rgb_pooled": {
+            "pairs": 636,
+            "rgb_mae": 0.13088822587339266,
+            "high_pass_y_mae": 0.00797983948346294,
+            "luma_step_mae": 0.01154010748915017,
+            "q_step_mae": 0.009804749198952075,
+            "line_y_mae": 0.21361217270801738
+          },
+          "rgb_blocks": {
+            "pairs": 636,
+            "rgb_mae": 0.13088822587339266,
+            "high_pass_y_mae": 0.00797983948346294,
+            "luma_step_mae": 0.01154010748915017,
+            "q_step_mae": 0.009804749198952075,
+            "line_y_mae": 0.21361217270801738
+          }
+        }
+      },
+      "reflection_bayer_1": {
+        "folds": [
+          {
+            "shift": 0,
+            "parity": 0,
+            "censored": 667,
+            "eligible_per_colour": [
+              145,
+              312,
+              171
+            ],
+            "gain_by_colour": [
+              -1.5313421029312504e-18,
+              3.558407130208835e-19,
+              -7.791038769299344e-18
+            ],
+            "equal_colour_gain": -2.9888467197365702e-18,
+            "blocks_with_all_colours": 5,
+            "blocks_outer_wins": 0
+          },
+          {
+            "shift": 0,
+            "parity": 1,
+            "censored": 595,
+            "eligible_per_colour": [
+              125,
+              290,
+              146
+            ],
+            "gain_by_colour": [
+              -1.509903313490213e-17,
+              -7.656710514656252e-19,
+              1.6729388042296878e-17
+            ],
+            "equal_colour_gain": 2.882279519763739e-19,
+            "blocks_with_all_colours": 4,
+            "blocks_outer_wins": 0
+          },
+          {
+            "shift": 3,
+            "parity": 0,
+            "censored": 611,
+            "eligible_per_colour": [
+              139,
+              270,
+              169
+            ],
+            "gain_by_colour": [
+              0.0,
+              0.0,
+              5.2554936076930486e-18
+            ],
+            "equal_colour_gain": 1.7518312025643497e-18,
+            "blocks_with_all_colours": 8,
+            "blocks_outer_wins": 0
+          },
+          {
+            "shift": 3,
+            "parity": 1,
+            "censored": 651,
+            "eligible_per_colour": [
+              131,
+              332,
+              148
+            ],
+            "gain_by_colour": [
+              -1.6949969841605444e-17,
+              3.34404525489505e-19,
+              -4.50090415388577e-18
+            ],
+            "equal_colour_gain": -7.038823156667236e-18,
+            "blocks_with_all_colours": 4,
+            "blocks_outer_wins": 0
+          }
+        ],
+        "pooled_switch": false,
+        "block_switch": false,
+        "scores": {
+          "clip": {
+            "pairs": 636,
+            "rgb_mae": 0.10663932726837806,
+            "high_pass_y_mae": 0.006396415085900564,
+            "luma_step_mae": 0.014187924579696266,
+            "q_step_mae": 0.01903662325718814,
+            "line_y_mae": 0.22316461346175565
+          },
+          "fusion": {
+            "pairs": 636,
+            "rgb_mae": 0.11077781466451869,
+            "high_pass_y_mae": 0.007303117809913539,
+            "luma_step_mae": 0.011966420264068167,
+            "q_step_mae": 0.015047496923494413,
+            "line_y_mae": 0.21718861825375185
+          },
+          "harmonic": {
+            "pairs": 636,
+            "rgb_mae": 0.13113489731978065,
+            "high_pass_y_mae": 0.008003241879144044,
+            "luma_step_mae": 0.011424859903840246,
+            "q_step_mae": 0.009861053574677491,
+            "line_y_mae": 0.21592263569735776
+          },
+          "outer": {
+            "pairs": 636,
+            "rgb_mae": 0.08522887145945894,
+            "high_pass_y_mae": 0.00875054197291473,
+            "luma_step_mae": 0.00691788706628207,
+            "q_step_mae": 0.002505587542211986,
+            "line_y_mae": 0.1855169756040022
+          },
+          "rgb_pooled": {
+            "pairs": 636,
+            "rgb_mae": 0.13113489731978065,
+            "high_pass_y_mae": 0.008003241879144044,
+            "luma_step_mae": 0.011424859903840246,
+            "q_step_mae": 0.009861053574677491,
+            "line_y_mae": 0.21592263569735776
+          },
+          "rgb_blocks": {
+            "pairs": 636,
+            "rgb_mae": 0.13113489731978065,
+            "high_pass_y_mae": 0.008003241879144044,
+            "luma_step_mae": 0.011424859903840246,
+            "q_step_mae": 0.009861053574677491,
+            "line_y_mae": 0.21592263569735776
+          }
+        }
+      }
+    },
+    "fixed_geometry": {
+      "sun": {
+        "original": {
+          "folds": [
+            {
+              "shift": 0,
+              "parity": 0,
+              "censored": 229,
+              "eligible_per_colour": [
+                93,
+                114,
+                21
+              ],
+              "gain_by_colour": [
+                0.12192482045660406,
+                -0.0449897764164159,
+                -0.6376771924116925
+              ],
+              "equal_colour_gain": -0.18691404945716814,
+              "blocks_with_all_colours": 5,
+              "blocks_outer_wins": 0
+            },
+            {
+              "shift": 0,
+              "parity": 1,
+              "censored": 243,
+              "eligible_per_colour": [
+                87,
+                140,
+                15
+              ],
+              "gain_by_colour": [
+                0.12067851170168249,
+                -0.0567981526855241,
+                -0.6431279544913682
+              ],
+              "equal_colour_gain": -0.19308253182506993,
+              "blocks_with_all_colours": 5,
+              "blocks_outer_wins": 0
+            },
+            {
+              "shift": 3,
+              "parity": 0,
+              "censored": 249,
+              "eligible_per_colour": [
+                99,
+                134,
+                16
+              ],
+              "gain_by_colour": [
+                0.14327673577157146,
+                -0.04950330889230085,
+                -0.6385840934871052
+              ],
+              "equal_colour_gain": -0.18160355553594487,
+              "blocks_with_all_colours": 4,
+              "blocks_outer_wins": 0
+            },
+            {
+              "shift": 3,
+              "parity": 1,
+              "censored": 223,
+              "eligible_per_colour": [
+                82,
+                120,
+                20
+              ],
+              "gain_by_colour": [
+                0.1175078635231878,
+                -0.046628221824288815,
+                -0.6378008276339262
+              ],
+              "equal_colour_gain": -0.18897372864500905,
+              "blocks_with_all_colours": 3,
+              "blocks_outer_wins": 0
+            }
+          ],
+          "pooled_switch": false,
+          "block_switch": false,
+          "scores": {
+            "clip": {
+              "pairs": 634,
+              "rgb_mae": 0.20772834583584382,
+              "high_pass_y_mae": 0.044098395114880014,
+              "luma_step_mae": 0.05636282973736957,
+              "q_step_mae": 0.03814507644128161
+            },
+            "fusion": {
+              "pairs": 634,
+              "rgb_mae": 0.07100412512421041,
+              "high_pass_y_mae": 0.020807385523825214,
+              "luma_step_mae": 0.03763849612111144,
+              "q_step_mae": 0.07692313959476554
+            },
+            "harmonic": {
+              "pairs": 634,
+              "rgb_mae": 0.008465386273103287,
+              "high_pass_y_mae": 0.007671093040186817,
+              "luma_step_mae": 0.021904866077745465,
+              "q_step_mae": 1.2135605897261342e-05
+            },
+            "outer": {
+              "pairs": 634,
+              "rgb_mae": 0.384085757413804,
+              "high_pass_y_mae": 0.06105759040412946,
+              "luma_step_mae": 0.07933042879603523,
+              "q_step_mae": 0.040067359369805294
+            },
+            "rgb_pooled": {
+              "pairs": 634,
+              "rgb_mae": 0.008465386273103287,
+              "high_pass_y_mae": 0.007671093040186817,
+              "luma_step_mae": 0.021904866077745465,
+              "q_step_mae": 1.2135605897261342e-05
+            },
+            "rgb_blocks": {
+              "pairs": 634,
+              "rgb_mae": 0.008465386273103287,
+              "high_pass_y_mae": 0.007671093040186817,
+              "luma_step_mae": 0.021904866077745465,
+              "q_step_mae": 1.2135605897261342e-05
+            }
+          }
+        },
+        "holdout": {
+          "folds": [
+            {
+              "shift": 0,
+              "parity": 0,
+              "censored": 1853,
+              "eligible_per_colour": [
+                225,
+                1442,
+                15
+              ],
+              "gain_by_colour": [
+                0.00010952180265183692,
+                0.12025138341117972,
+                0.35425296481065865
+              ],
+              "equal_colour_gain": 0.15820462334149674,
+              "blocks_with_all_colours": 0,
+              "blocks_outer_wins": 0
+            },
+            {
+              "shift": 0,
+              "parity": 1,
+              "censored": 1868,
+              "eligible_per_colour": [
+                234,
+                1434,
+                16
+              ],
+              "gain_by_colour": [
+                -0.002148576155282351,
+                0.11870531052692238,
+                0.3108738473781716
+              ],
+              "equal_colour_gain": 0.14247686058327055,
+              "blocks_with_all_colours": 0,
+              "blocks_outer_wins": 0
+            },
+            {
+              "shift": 3,
+              "parity": 0,
+              "censored": 1818,
+              "eligible_per_colour": [
+                221,
+                1414,
+                19
+              ],
+              "gain_by_colour": [
+                -0.0013363461273784847,
+                0.11561744566903209,
+                0.41099810331278724
+              ],
+              "equal_colour_gain": 0.17509306761814694,
+              "blocks_with_all_colours": 0,
+              "blocks_outer_wins": 0
+            },
+            {
+              "shift": 3,
+              "parity": 1,
+              "censored": 1903,
+              "eligible_per_colour": [
+                238,
+                1462,
+                12
+              ],
+              "gain_by_colour": [
+                -0.000678184295248692,
+                0.1233042023250385,
+                0.21469194535175698
+              ],
+              "equal_colour_gain": 0.11243932112718226,
+              "blocks_with_all_colours": 0,
+              "blocks_outer_wins": 0
+            }
+          ],
+          "pooled_switch": true,
+          "block_switch": false,
+          "scores": {
+            "clip": {
+              "pairs": 153,
+              "rgb_mae": 0.034201543778181076,
+              "high_pass_y_mae": 0.00779205351839542,
+              "luma_step_mae": 0.008941000493349133,
+              "q_step_mae": 0.021499712543350348
+            },
+            "fusion": {
+              "pairs": 153,
+              "rgb_mae": 0.037534404546022415,
+              "high_pass_y_mae": 0.006046137470688523,
+              "luma_step_mae": 0.0061864167864220596,
+              "q_step_mae": 0.020588469860378895
+            },
+            "harmonic": {
+              "pairs": 153,
+              "rgb_mae": 0.15775747414359825,
+              "high_pass_y_mae": 0.007410972031572002,
+              "luma_step_mae": 0.0178842829100517,
+              "q_step_mae": 0.04567581844730501
+            },
+            "outer": {
+              "pairs": 153,
+              "rgb_mae": 0.02086101448899473,
+              "high_pass_y_mae": 0.0062813166592922,
+              "luma_step_mae": 0.006326581970734838,
+              "q_step_mae": 0.012101265777438615
+            },
+            "rgb_pooled": {
+              "pairs": 153,
+              "rgb_mae": 0.02086101448899473,
+              "high_pass_y_mae": 0.0062813166592922,
+              "luma_step_mae": 0.006326581970734838,
+              "q_step_mae": 0.012101265777438615
+            },
+            "rgb_blocks": {
+              "pairs": 153,
+              "rgb_mae": 0.15775747414359825,
+              "high_pass_y_mae": 0.007410972031572002,
+              "luma_step_mae": 0.0178842829100517,
+              "q_step_mae": 0.04567581844730501
+            }
+          }
+        }
+      },
+      "reflection_xtrans_0": {
+        "folds": [
+          {
+            "shift": 0,
+            "parity": 0,
+            "censored": 644,
+            "eligible_per_colour": [
+              150,
+              343,
+              141
+            ],
+            "gain_by_colour": [
+              0.007893897104487924,
+              -0.0036489976901929507,
+              -0.08027902149836362
+            ],
+            "equal_colour_gain": -0.025344707361356217,
+            "blocks_with_all_colours": 3,
+            "blocks_outer_wins": 3
+          },
+          {
+            "shift": 0,
+            "parity": 1,
+            "censored": 612,
+            "eligible_per_colour": [
+              136,
+              324,
+              142
+            ],
+            "gain_by_colour": [
+              0.009328462833336,
+              -0.002785352715839154,
+              -0.09167537286911086
+            ],
+            "equal_colour_gain": -0.02837742091720467,
+            "blocks_with_all_colours": 5,
+            "blocks_outer_wins": 3
+          },
+          {
+            "shift": 3,
+            "parity": 0,
+            "censored": 591,
+            "eligible_per_colour": [
+              144,
+              296,
+              140
+            ],
+            "gain_by_colour": [
+              0.007912709681539452,
+              -0.002278661410565287,
+              -0.08040483497662465
+            ],
+            "equal_colour_gain": -0.02492359556855016,
+            "blocks_with_all_colours": 7,
+            "blocks_outer_wins": 3
+          },
+          {
+            "shift": 3,
+            "parity": 1,
+            "censored": 665,
+            "eligible_per_colour": [
+              142,
+              371,
+              143
+            ],
+            "gain_by_colour": [
+              0.005227947060867651,
+              -0.0041076870255751,
+              -0.09230230190707421
+            ],
+            "equal_colour_gain": -0.030394013957260557,
+            "blocks_with_all_colours": 3,
+            "blocks_outer_wins": 0
+          }
+        ],
+        "pooled_switch": false,
+        "block_switch": false,
+        "scores": {
+          "clip": {
+            "pairs": 590,
+            "rgb_mae": 0.10708285011982963,
+            "high_pass_y_mae": 0.006755778817585147,
+            "luma_step_mae": 0.01062461895390721,
+            "q_step_mae": 0.020596232730253548,
+            "line_y_mae": 0.2192684882989219
+          },
+          "fusion": {
+            "pairs": 590,
+            "rgb_mae": 0.11161814906343331,
+            "high_pass_y_mae": 0.007324745081388079,
+            "luma_step_mae": 0.009536928990374532,
+            "q_step_mae": 0.020653367018933368,
+            "line_y_mae": 0.21376463703525975
+          },
+          "harmonic": {
+            "pairs": 590,
+            "rgb_mae": 0.1317283938878909,
+            "high_pass_y_mae": 0.00820585295827624,
+            "luma_step_mae": 0.010426947310123304,
+            "q_step_mae": 0.010497120610247596,
+            "line_y_mae": 0.2126082974400051
+          },
+          "outer": {
+            "pairs": 590,
+            "rgb_mae": 0.08787333415060755,
+            "high_pass_y_mae": 0.008775266860383126,
+            "luma_step_mae": 0.005753233411525065,
+            "q_step_mae": 0.0029950843393448034,
+            "line_y_mae": 0.18275605843160314
+          },
+          "rgb_pooled": {
+            "pairs": 590,
+            "rgb_mae": 0.1317283938878909,
+            "high_pass_y_mae": 0.00820585295827624,
+            "luma_step_mae": 0.010426947310123304,
+            "q_step_mae": 0.010497120610247596,
+            "line_y_mae": 0.2126082974400051
+          },
+          "rgb_blocks": {
+            "pairs": 590,
+            "rgb_mae": 0.1317283938878909,
+            "high_pass_y_mae": 0.00820585295827624,
+            "luma_step_mae": 0.010426947310123304,
+            "q_step_mae": 0.010497120610247596,
+            "line_y_mae": 0.2126082974400051
+          }
+        }
+      },
+      "reflection_xtrans_1": {
+        "folds": [
+          {
+            "shift": 0,
+            "parity": 0,
+            "censored": 649,
+            "eligible_per_colour": [
+              153,
+              341,
+              144
+            ],
+            "gain_by_colour": [
+              0.010090215952875776,
+              -0.004219592951131212,
+              -0.08520875511377034
+            ],
+            "equal_colour_gain": -0.026446044037341923,
+            "blocks_with_all_colours": 4,
+            "blocks_outer_wins": 4
+          },
+          {
+            "shift": 0,
+            "parity": 1,
+            "censored": 588,
+            "eligible_per_colour": [
+              127,
+              320,
+              130
+            ],
+            "gain_by_colour": [
+              0.006110476081051396,
+              -0.004049190324330114,
+              -0.09404425214147898
+            ],
+            "equal_colour_gain": -0.03066098879491923,
+            "blocks_with_all_colours": 5,
+            "blocks_outer_wins": 1
+          },
+          {
+            "shift": 3,
+            "parity": 0,
+            "censored": 597,
+            "eligible_per_colour": [
+              145,
+              299,
+              139
+            ],
+            "gain_by_colour": [
+              0.014324248053176624,
+              -0.0023512181506972194,
+              -0.08467841498990156
+            ],
+            "equal_colour_gain": -0.02423512836247405,
+            "blocks_with_all_colours": 8,
+            "blocks_outer_wins": 5
+          },
+          {
+            "shift": 3,
+            "parity": 1,
+            "censored": 640,
+            "eligible_per_colour": [
+              135,
+              362,
+              135
+            ],
+            "gain_by_colour": [
+              0.0033977440259248077,
+              -0.004665483217857142,
+              -0.09213171556236167
+            ],
+            "equal_colour_gain": -0.03113315158476467,
+            "blocks_with_all_colours": 4,
+            "blocks_outer_wins": 2
+          }
+        ],
+        "pooled_switch": false,
+        "block_switch": false,
+        "scores": {
+          "clip": {
+            "pairs": 586,
+            "rgb_mae": 0.1066572386639592,
+            "high_pass_y_mae": 0.006659968256337016,
+            "luma_step_mae": 0.010894857865148868,
+            "q_step_mae": 0.02064954010935497,
+            "line_y_mae": 0.22550382307271571
+          },
+          "fusion": {
+            "pairs": 586,
+            "rgb_mae": 0.11183380046365379,
+            "high_pass_y_mae": 0.007246778492698365,
+            "luma_step_mae": 0.009629870806165201,
+            "q_step_mae": 0.019330269796433448,
+            "line_y_mae": 0.22037080873396883
+          },
+          "harmonic": {
+            "pairs": 586,
+            "rgb_mae": 0.13173155641330617,
+            "high_pass_y_mae": 0.008148565572258147,
+            "luma_step_mae": 0.010558574127139406,
+            "q_step_mae": 0.009600843309492828,
+            "line_y_mae": 0.21863210294505428
+          },
+          "outer": {
+            "pairs": 586,
+            "rgb_mae": 0.08808486838281991,
+            "high_pass_y_mae": 0.008780451109942678,
+            "luma_step_mae": 0.005279572104178303,
+            "q_step_mae": 0.0019263914420956313,
+            "line_y_mae": 0.18713189808237066
+          },
+          "rgb_pooled": {
+            "pairs": 586,
+            "rgb_mae": 0.13173155641330617,
+            "high_pass_y_mae": 0.008148565572258147,
+            "luma_step_mae": 0.010558574127139406,
+            "q_step_mae": 0.009600843309492828,
+            "line_y_mae": 0.21863210294505428
+          },
+          "rgb_blocks": {
+            "pairs": 586,
+            "rgb_mae": 0.13173155641330617,
+            "high_pass_y_mae": 0.008148565572258147,
+            "luma_step_mae": 0.010558574127139406,
+            "q_step_mae": 0.009600843309492828,
+            "line_y_mae": 0.21863210294505428
+          }
+        }
+      },
+      "reflection_bayer_0": {
+        "folds": [
+          {
+            "shift": 0,
+            "parity": 0,
+            "censored": 648,
+            "eligible_per_colour": [
+              156,
+              312,
+              153
+            ],
+            "gain_by_colour": [
+              0.011097537704348407,
+              -0.004037522892609669,
+              -0.08244693280872581
+            ],
+            "equal_colour_gain": -0.025128972665662358,
+            "blocks_with_all_colours": 5,
+            "blocks_outer_wins": 4
+          },
+          {
+            "shift": 0,
+            "parity": 1,
+            "censored": 607,
+            "eligible_per_colour": [
+              125,
+              290,
+              151
+            ],
+            "gain_by_colour": [
+              0.01071661673689663,
+              -0.0028303954483251533,
+              -0.09722137822102125
+            ],
+            "equal_colour_gain": -0.02977838564414993,
+            "blocks_with_all_colours": 4,
+            "blocks_outer_wins": 2
+          },
+          {
+            "shift": 3,
+            "parity": 0,
+            "censored": 600,
+            "eligible_per_colour": [
+              154,
+              270,
+              145
+            ],
+            "gain_by_colour": [
+              0.014113043006927934,
+              -0.0016946470656289427,
+              -0.0872824253599162
+            ],
+            "equal_colour_gain": -0.024954676472872403,
+            "blocks_with_all_colours": 7,
+            "blocks_outer_wins": 2
+          },
+          {
+            "shift": 3,
+            "parity": 1,
+            "censored": 655,
+            "eligible_per_colour": [
+              127,
+              332,
+              159
+            ],
+            "gain_by_colour": [
+              0.005006492380741302,
+              -0.003522161199042644,
+              -0.09928707480107811
+            ],
+            "equal_colour_gain": -0.03260091453979315,
+            "blocks_with_all_colours": 4,
+            "blocks_outer_wins": 1
+          }
+        ],
+        "pooled_switch": false,
+        "block_switch": false,
+        "scores": {
+          "clip": {
+            "pairs": 636,
+            "rgb_mae": 0.10635909549486179,
+            "high_pass_y_mae": 0.006354586736427049,
+            "luma_step_mae": 0.01423214497557418,
+            "q_step_mae": 0.018722899571368752,
+            "line_y_mae": 0.22031341783949263
+          },
+          "fusion": {
+            "pairs": 636,
+            "rgb_mae": 0.11002587035360809,
+            "high_pass_y_mae": 0.007258573149703391,
+            "luma_step_mae": 0.012031010132558856,
+            "q_step_mae": 0.014865498947093601,
+            "line_y_mae": 0.21324674853377773
+          },
+          "harmonic": {
+            "pairs": 636,
+            "rgb_mae": 0.13088822587339266,
+            "high_pass_y_mae": 0.00797983948346294,
+            "luma_step_mae": 0.01154010748915017,
+            "q_step_mae": 0.009804749198952075,
+            "line_y_mae": 0.21361217270801738
+          },
+          "outer": {
+            "pairs": 636,
+            "rgb_mae": 0.08497403375690833,
+            "high_pass_y_mae": 0.008689563171019784,
+            "luma_step_mae": 0.007007706634458325,
+            "q_step_mae": 0.0025173400342148526,
+            "line_y_mae": 0.18349141532298538
+          },
+          "rgb_pooled": {
+            "pairs": 636,
+            "rgb_mae": 0.13088822587339266,
+            "high_pass_y_mae": 0.00797983948346294,
+            "luma_step_mae": 0.01154010748915017,
+            "q_step_mae": 0.009804749198952075,
+            "line_y_mae": 0.21361217270801738
+          },
+          "rgb_blocks": {
+            "pairs": 636,
+            "rgb_mae": 0.13088822587339266,
+            "high_pass_y_mae": 0.00797983948346294,
+            "luma_step_mae": 0.01154010748915017,
+            "q_step_mae": 0.009804749198952075,
+            "line_y_mae": 0.21361217270801738
+          }
+        }
+      },
+      "reflection_bayer_1": {
+        "folds": [
+          {
+            "shift": 0,
+            "parity": 0,
+            "censored": 667,
+            "eligible_per_colour": [
+              145,
+              312,
+              171
+            ],
+            "gain_by_colour": [
+              0.015226639912031952,
+              -0.003956858382093143,
+              -0.08772996621107693
+            ],
+            "equal_colour_gain": -0.02548672822704604,
+            "blocks_with_all_colours": 5,
+            "blocks_outer_wins": 4
+          },
+          {
+            "shift": 0,
+            "parity": 1,
+            "censored": 595,
+            "eligible_per_colour": [
+              125,
+              290,
+              146
+            ],
+            "gain_by_colour": [
+              0.012236991285960614,
+              -0.002849336946331611,
+              -0.09294305957121103
+            ],
+            "equal_colour_gain": -0.027851801743860677,
+            "blocks_with_all_colours": 4,
+            "blocks_outer_wins": 2
+          },
+          {
+            "shift": 3,
+            "parity": 0,
+            "censored": 611,
+            "eligible_per_colour": [
+              139,
+              270,
+              169
+            ],
+            "gain_by_colour": [
+              0.01452356036761637,
+              -0.0016486984211988476,
+              -0.08726880288345092
+            ],
+            "equal_colour_gain": -0.024797980312344464,
+            "blocks_with_all_colours": 8,
+            "blocks_outer_wins": 4
+          },
+          {
+            "shift": 3,
+            "parity": 1,
+            "censored": 651,
+            "eligible_per_colour": [
+              131,
+              332,
+              148
+            ],
+            "gain_by_colour": [
+              0.004678662635682981,
+              -0.0034665212248555267,
+              -0.09482963935190525
+            ],
+            "equal_colour_gain": -0.031205832647025932,
+            "blocks_with_all_colours": 4,
+            "blocks_outer_wins": 1
+          }
+        ],
+        "pooled_switch": false,
+        "block_switch": false,
+        "scores": {
+          "clip": {
+            "pairs": 636,
+            "rgb_mae": 0.10663932726837806,
+            "high_pass_y_mae": 0.006396415085900564,
+            "luma_step_mae": 0.014187924579696266,
+            "q_step_mae": 0.01903662325718814,
+            "line_y_mae": 0.22316461346175565
+          },
+          "fusion": {
+            "pairs": 636,
+            "rgb_mae": 0.11077781466451869,
+            "high_pass_y_mae": 0.007303117809913539,
+            "luma_step_mae": 0.011966420264068167,
+            "q_step_mae": 0.015047496923494413,
+            "line_y_mae": 0.21718861825375185
+          },
+          "harmonic": {
+            "pairs": 636,
+            "rgb_mae": 0.13113489731978065,
+            "high_pass_y_mae": 0.008003241879144044,
+            "luma_step_mae": 0.011424859903840246,
+            "q_step_mae": 0.009861053574677491,
+            "line_y_mae": 0.21592263569735776
+          },
+          "outer": {
+            "pairs": 636,
+            "rgb_mae": 0.08522887145945894,
+            "high_pass_y_mae": 0.00875054197291473,
+            "luma_step_mae": 0.00691788706628207,
+            "q_step_mae": 0.002505587542211986,
+            "line_y_mae": 0.1855169756040022
+          },
+          "rgb_pooled": {
+            "pairs": 636,
+            "rgb_mae": 0.13113489731978065,
+            "high_pass_y_mae": 0.008003241879144044,
+            "luma_step_mae": 0.011424859903840246,
+            "q_step_mae": 0.009861053574677491,
+            "line_y_mae": 0.21592263569735776
+          },
+          "rgb_blocks": {
+            "pairs": 636,
+            "rgb_mae": 0.13113489731978065,
+            "high_pass_y_mae": 0.008003241879144044,
+            "luma_step_mae": 0.011424859903840246,
+            "q_step_mae": 0.009861053574677491,
+            "line_y_mae": 0.21592263569735776
+          }
+        }
+      }
+    }
+  }
+}

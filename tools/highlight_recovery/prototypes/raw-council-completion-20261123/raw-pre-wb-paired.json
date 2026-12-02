@@ -1,0 +1,1717 @@
+{
+  "code_sha256": "b76a3ab41a918ca46b942d6a21f21c689c0ba471ed3879f99e80218b382729eb",
+  "cases": {
+    "warm_bayer_0": {
+      "unit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.05933537931994345,
+            "q": 0.05495508464884108,
+            "line_y": 0.04607900665554306
+          },
+          "majority": {
+            "rgb": 0.1105987636043427,
+            "q": 0.12036361440355772,
+            "line_y": 0.058099337134428115
+          },
+          "matched_green": {
+            "rgb": 0.05898997167694331,
+            "q": 0.0549550847488625,
+            "line_y": 0.044237170615320176
+          },
+          "matched_all": {
+            "rgb": 0.05908701111458833,
+            "q": 0.05495508476623918,
+            "line_y": 0.041458408303536906
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.059335378892754406,
+            "q": 0.05495508464884108,
+            "line_y": 0.046079003989834236
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4234,
+          "use": {
+            "matched_green": {
+              "pixels": 4234,
+              "lower_binds": 308,
+              "changed": 4008,
+              "max_log_gain": 0.01711717188239533
+            },
+            "matched_all": {
+              "pixels": 4234,
+              "lower_binds": 983,
+              "changed": 3363,
+              "max_log_gain": 0.01903220980668029
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4234,
+              "lower_binds": 690,
+              "changed": 1171,
+              "max_log_gain": 4.098495762534385e-08
+            }
+          }
+        }
+      },
+      "unit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.05933537931994345,
+            "q": 0.05495508464884108,
+            "line_y": 0.04607900665554306
+          },
+          "majority": {
+            "rgb": 0.1105987636043427,
+            "q": 0.12036361440355772,
+            "line_y": 0.058099337134428115
+          },
+          "matched_green": {
+            "rgb": 0.05898997167694331,
+            "q": 0.0549550847488625,
+            "line_y": 0.044237170615320176
+          },
+          "matched_all": {
+            "rgb": 0.05908701111458833,
+            "q": 0.05495508476623918,
+            "line_y": 0.041458408303536906
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.059335378892754406,
+            "q": 0.05495508464884108,
+            "line_y": 0.046079003989834236
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4234,
+          "use": {
+            "matched_green": {
+              "pixels": 4234,
+              "lower_binds": 308,
+              "changed": 4008,
+              "max_log_gain": 0.01711717188239533
+            },
+            "matched_all": {
+              "pixels": 4234,
+              "lower_binds": 983,
+              "changed": 3363,
+              "max_log_gain": 0.01903220980668029
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4234,
+              "lower_binds": 690,
+              "changed": 1171,
+              "max_log_gain": 4.098495762534385e-08
+            }
+          }
+        }
+      },
+      "nonunit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.18101666635996658,
+            "q": 0.15645414169971775,
+            "line_y": 0.08991664042892401
+          },
+          "majority": {
+            "rgb": 0.31026973751407116,
+            "q": 0.3862014721809181,
+            "line_y": 0.08491274838601755
+          },
+          "matched_green": {
+            "rgb": 0.191613195740306,
+            "q": 0.15645414178746334,
+            "line_y": 0.08418791247455554
+          },
+          "matched_all": {
+            "rgb": 0.18737520872680888,
+            "q": 0.1564541417464829,
+            "line_y": 0.08719328581132943
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.18101666582507048,
+            "q": 0.15645414169971775,
+            "line_y": 0.08991663743233667
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4234,
+          "use": {
+            "matched_green": {
+              "pixels": 4234,
+              "lower_binds": 200,
+              "changed": 4100,
+              "max_log_gain": 0.18123595966949957
+            },
+            "matched_all": {
+              "pixels": 4234,
+              "lower_binds": 139,
+              "changed": 4121,
+              "max_log_gain": 0.18123595966949957
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4234,
+              "lower_binds": 598,
+              "changed": 1263,
+              "max_log_gain": 4.098495762534385e-08
+            }
+          }
+        }
+      },
+      "nonunit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.1810100300789924,
+            "q": 0.15640574743127011,
+            "line_y": 0.09025209389704038
+          },
+          "majority": {
+            "rgb": 0.31039913734615554,
+            "q": 0.3860912392047235,
+            "line_y": 0.0864352350277041
+          },
+          "matched_green": {
+            "rgb": 0.19158150812334213,
+            "q": 0.15640574749146627,
+            "line_y": 0.08463489613488012
+          },
+          "matched_all": {
+            "rgb": 0.18735984589270407,
+            "q": 0.1564057474589542,
+            "line_y": 0.08764988139967682
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.18101002954355253,
+            "q": 0.15640574743127011,
+            "line_y": 0.09025209089933366
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4234,
+          "use": {
+            "matched_green": {
+              "pixels": 4234,
+              "lower_binds": 200,
+              "changed": 4100,
+              "max_log_gain": 0.18168487654058224
+            },
+            "matched_all": {
+              "pixels": 4234,
+              "lower_binds": 139,
+              "changed": 4121,
+              "max_log_gain": 0.18168487654058224
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4234,
+              "lower_binds": 598,
+              "changed": 1263,
+              "max_log_gain": 4.098495762534385e-08
+            }
+          }
+        }
+      }
+    },
+    "warm_bayer_1": {
+      "unit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.05926703944959379,
+            "q": 0.05490301011952235,
+            "line_y": 0.045892564049800286
+          },
+          "majority": {
+            "rgb": 0.11046423254831922,
+            "q": 0.12006496084934751,
+            "line_y": 0.0596956847509439
+          },
+          "matched_green": {
+            "rgb": 0.058931686182101935,
+            "q": 0.05490301020860559,
+            "line_y": 0.04421052271599157
+          },
+          "matched_all": {
+            "rgb": 0.05901688271837506,
+            "q": 0.05490301024229399,
+            "line_y": 0.04127891677030093
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.05926703911969263,
+            "q": 0.05490301011952235,
+            "line_y": 0.04589256362313073
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4242,
+          "use": {
+            "matched_green": {
+              "pixels": 4242,
+              "lower_binds": 319,
+              "changed": 4014,
+              "max_log_gain": 0.01707761145277544
+            },
+            "matched_all": {
+              "pixels": 4242,
+              "lower_binds": 982,
+              "changed": 3377,
+              "max_log_gain": 0.017576783417429697
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4242,
+              "lower_binds": 705,
+              "changed": 1130,
+              "max_log_gain": 3.787252911642287e-08
+            }
+          }
+        }
+      },
+      "unit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.05926703944959379,
+            "q": 0.05490301011952235,
+            "line_y": 0.045892564049800286
+          },
+          "majority": {
+            "rgb": 0.11046423254831922,
+            "q": 0.12006496084934751,
+            "line_y": 0.0596956847509439
+          },
+          "matched_green": {
+            "rgb": 0.058931686182101935,
+            "q": 0.05490301020860559,
+            "line_y": 0.04421052271599157
+          },
+          "matched_all": {
+            "rgb": 0.05901688271837506,
+            "q": 0.05490301024229399,
+            "line_y": 0.04127891677030093
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.05926703911969263,
+            "q": 0.05490301011952235,
+            "line_y": 0.04589256362313073
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4242,
+          "use": {
+            "matched_green": {
+              "pixels": 4242,
+              "lower_binds": 319,
+              "changed": 4014,
+              "max_log_gain": 0.01707761145277544
+            },
+            "matched_all": {
+              "pixels": 4242,
+              "lower_binds": 982,
+              "changed": 3377,
+              "max_log_gain": 0.017576783417429697
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4242,
+              "lower_binds": 705,
+              "changed": 1130,
+              "max_log_gain": 3.787252911642287e-08
+            }
+          }
+        }
+      },
+      "nonunit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.18063193541160735,
+            "q": 0.15627577005546367,
+            "line_y": 0.08868777336979171
+          },
+          "majority": {
+            "rgb": 0.3098575584068591,
+            "q": 0.38607595229013997,
+            "line_y": 0.09081835939124118
+          },
+          "matched_green": {
+            "rgb": 0.19117560430282787,
+            "q": 0.15627577012979932,
+            "line_y": 0.08275944774405515
+          },
+          "matched_all": {
+            "rgb": 0.18694878984314145,
+            "q": 0.15627577007871662,
+            "line_y": 0.0863437005479068
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.18063193504665223,
+            "q": 0.15627577005546367,
+            "line_y": 0.08868777420089448
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4242,
+          "use": {
+            "matched_green": {
+              "pixels": 4242,
+              "lower_binds": 215,
+              "changed": 4098,
+              "max_log_gain": 0.1842781285293271
+            },
+            "matched_all": {
+              "pixels": 4242,
+              "lower_binds": 159,
+              "changed": 4111,
+              "max_log_gain": 0.1842781285293271
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4242,
+              "lower_binds": 612,
+              "changed": 1223,
+              "max_log_gain": 3.787252911642287e-08
+            }
+          }
+        }
+      },
+      "nonunit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.18061919991993453,
+            "q": 0.15622481723306228,
+            "line_y": 0.08892744942587247
+          },
+          "majority": {
+            "rgb": 0.3099897356008942,
+            "q": 0.3859649645295437,
+            "line_y": 0.09195275116566401
+          },
+          "matched_green": {
+            "rgb": 0.19114137557953792,
+            "q": 0.1562248173035522,
+            "line_y": 0.08305376612407744
+          },
+          "matched_all": {
+            "rgb": 0.1869310365004055,
+            "q": 0.15622481726433812,
+            "line_y": 0.08667615083943156
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.18061919955536873,
+            "q": 0.15622481723306228,
+            "line_y": 0.08892745016543194
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4242,
+          "use": {
+            "matched_green": {
+              "pixels": 4242,
+              "lower_binds": 215,
+              "changed": 4098,
+              "max_log_gain": 0.18470588511079478
+            },
+            "matched_all": {
+              "pixels": 4242,
+              "lower_binds": 160,
+              "changed": 4110,
+              "max_log_gain": 0.18470588511079478
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4242,
+              "lower_binds": 612,
+              "changed": 1223,
+              "max_log_gain": 3.787252911642287e-08
+            }
+          }
+        }
+      }
+    },
+    "warm_xtrans_0": {
+      "unit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.06129613887307872,
+            "q": 0.05598153525622478,
+            "line_y": 0.04876949715202377
+          },
+          "majority": {
+            "rgb": 0.10805953026142749,
+            "q": 0.11544823974901097,
+            "line_y": 0.05994845466571361
+          },
+          "matched_green": {
+            "rgb": 0.0608433634986305,
+            "q": 0.05598153530903714,
+            "line_y": 0.046705861649807875
+          },
+          "matched_all": {
+            "rgb": 0.060732394972294323,
+            "q": 0.0559815352890757,
+            "line_y": 0.040647451729142886
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.06129613880330326,
+            "q": 0.05598153525622478,
+            "line_y": 0.048769497100955884
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4281,
+          "use": {
+            "matched_green": {
+              "pixels": 4281,
+              "lower_binds": 262,
+              "changed": 4041,
+              "max_log_gain": 0.0214165405778363
+            },
+            "matched_all": {
+              "pixels": 4281,
+              "lower_binds": 321,
+              "changed": 3969,
+              "max_log_gain": 0.024065264733243663
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4281,
+              "lower_binds": 87,
+              "changed": 836,
+              "max_log_gain": 2.5891967528950437e-08
+            }
+          }
+        }
+      },
+      "unit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.06129613887307872,
+            "q": 0.05598153525622478,
+            "line_y": 0.04876949715202377
+          },
+          "majority": {
+            "rgb": 0.10805953026142749,
+            "q": 0.11544823974901097,
+            "line_y": 0.05994845466571361
+          },
+          "matched_green": {
+            "rgb": 0.0608433634986305,
+            "q": 0.05598153530903714,
+            "line_y": 0.046705861649807875
+          },
+          "matched_all": {
+            "rgb": 0.060732394972294323,
+            "q": 0.0559815352890757,
+            "line_y": 0.040647451729142886
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.06129613880330326,
+            "q": 0.05598153525622478,
+            "line_y": 0.048769497100955884
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4281,
+          "use": {
+            "matched_green": {
+              "pixels": 4281,
+              "lower_binds": 262,
+              "changed": 4041,
+              "max_log_gain": 0.0214165405778363
+            },
+            "matched_all": {
+              "pixels": 4281,
+              "lower_binds": 321,
+              "changed": 3969,
+              "max_log_gain": 0.024065264733243663
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4281,
+              "lower_binds": 87,
+              "changed": 836,
+              "max_log_gain": 2.5891967528950437e-08
+            }
+          }
+        }
+      },
+      "nonunit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.18678820081657324,
+            "q": 0.15828023174536235,
+            "line_y": 0.10399840951907399
+          },
+          "majority": {
+            "rgb": 0.3032212193581914,
+            "q": 0.3758682869551759,
+            "line_y": 0.08530967022280077
+          },
+          "matched_green": {
+            "rgb": 0.19305648537369843,
+            "q": 0.15828023177304393,
+            "line_y": 0.09492145427258315
+          },
+          "matched_all": {
+            "rgb": 0.19105050456625858,
+            "q": 0.1582802317569549,
+            "line_y": 0.0936888259458602
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.18678820072371796,
+            "q": 0.15828023174536235,
+            "line_y": 0.10399840946736115
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4281,
+          "use": {
+            "matched_green": {
+              "pixels": 4281,
+              "lower_binds": 153,
+              "changed": 4161,
+              "max_log_gain": 0.17660927452381753
+            },
+            "matched_all": {
+              "pixels": 4281,
+              "lower_binds": 117,
+              "changed": 4176,
+              "max_log_gain": 0.17660927452381753
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4281,
+              "lower_binds": 65,
+              "changed": 858,
+              "max_log_gain": 2.5891967528950437e-08
+            }
+          }
+        }
+      },
+      "nonunit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.18678417706103528,
+            "q": 0.15824036028292218,
+            "line_y": 0.10473271867795489
+          },
+          "majority": {
+            "rgb": 0.303203257633336,
+            "q": 0.3758012675211805,
+            "line_y": 0.0867072165966948
+          },
+          "matched_green": {
+            "rgb": 0.19303994905785898,
+            "q": 0.15824036030264865,
+            "line_y": 0.09572611330383776
+          },
+          "matched_all": {
+            "rgb": 0.19105709259533396,
+            "q": 0.1582403602876916,
+            "line_y": 0.09444604314023573
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.18678417696815539,
+            "q": 0.15824036028292218,
+            "line_y": 0.10473271862626449
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4281,
+          "use": {
+            "matched_green": {
+              "pixels": 4281,
+              "lower_binds": 153,
+              "changed": 4161,
+              "max_log_gain": 0.17670915463401826
+            },
+            "matched_all": {
+              "pixels": 4281,
+              "lower_binds": 118,
+              "changed": 4175,
+              "max_log_gain": 0.17670915463401826
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4281,
+              "lower_binds": 65,
+              "changed": 858,
+              "max_log_gain": 2.5891967528950437e-08
+            }
+          }
+        }
+      }
+    },
+    "warm_xtrans_1": {
+      "unit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.061626320596064404,
+            "q": 0.056311564880806325,
+            "line_y": 0.04836414133167383
+          },
+          "majority": {
+            "rgb": 0.10949550116264341,
+            "q": 0.11785749133994947,
+            "line_y": 0.05770543837177961
+          },
+          "matched_green": {
+            "rgb": 0.06116012255829214,
+            "q": 0.05631156491467085,
+            "line_y": 0.04675850819068287
+          },
+          "matched_all": {
+            "rgb": 0.06106309359670409,
+            "q": 0.056311564915650036,
+            "line_y": 0.039551703109565156
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.06162632058563818,
+            "q": 0.056311564880806325,
+            "line_y": 0.04836414132990786
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4229,
+          "use": {
+            "matched_green": {
+              "pixels": 4229,
+              "lower_binds": 222,
+              "changed": 4025,
+              "max_log_gain": 0.01881754538120397
+            },
+            "matched_all": {
+              "pixels": 4229,
+              "lower_binds": 296,
+              "changed": 3955,
+              "max_log_gain": 0.026165202858045494
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4229,
+              "lower_binds": 551,
+              "changed": 655,
+              "max_log_gain": 3.064631269516694e-08
+            }
+          }
+        }
+      },
+      "unit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.061626320596064404,
+            "q": 0.056311564880806325,
+            "line_y": 0.04836414133167383
+          },
+          "majority": {
+            "rgb": 0.10949550116264341,
+            "q": 0.11785749133994947,
+            "line_y": 0.05770543837177961
+          },
+          "matched_green": {
+            "rgb": 0.06116012255829214,
+            "q": 0.05631156491467085,
+            "line_y": 0.04675850819068287
+          },
+          "matched_all": {
+            "rgb": 0.06106309359670409,
+            "q": 0.056311564915650036,
+            "line_y": 0.039551703109565156
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.06162632058563818,
+            "q": 0.056311564880806325,
+            "line_y": 0.04836414132990786
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4229,
+          "use": {
+            "matched_green": {
+              "pixels": 4229,
+              "lower_binds": 222,
+              "changed": 4025,
+              "max_log_gain": 0.01881754538120397
+            },
+            "matched_all": {
+              "pixels": 4229,
+              "lower_binds": 296,
+              "changed": 3955,
+              "max_log_gain": 0.026165202858045494
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4229,
+              "lower_binds": 551,
+              "changed": 655,
+              "max_log_gain": 3.064631269516694e-08
+            }
+          }
+        }
+      },
+      "nonunit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.1876344349583628,
+            "q": 0.15935753972869487,
+            "line_y": 0.11242821795119012
+          },
+          "majority": {
+            "rgb": 0.305861703339958,
+            "q": 0.38011033341592554,
+            "line_y": 0.08580388020922582
+          },
+          "matched_green": {
+            "rgb": 0.19405082581184643,
+            "q": 0.1593575397451059,
+            "line_y": 0.10395256036280937
+          },
+          "matched_all": {
+            "rgb": 0.1918870898945737,
+            "q": 0.15935753973833558,
+            "line_y": 0.10029750513141131
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.18763443499749216,
+            "q": 0.15935753972869487,
+            "line_y": 0.11242821794774026
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4229,
+          "use": {
+            "matched_green": {
+              "pixels": 4229,
+              "lower_binds": 129,
+              "changed": 4127,
+              "max_log_gain": 0.1822022331297234
+            },
+            "matched_all": {
+              "pixels": 4229,
+              "lower_binds": 92,
+              "changed": 4150,
+              "max_log_gain": 0.1822022331297234
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4229,
+              "lower_binds": 380,
+              "changed": 826,
+              "max_log_gain": 3.064631269516694e-08
+            }
+          }
+        }
+      },
+      "nonunit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.18763368187936,
+            "q": 0.1593144419536622,
+            "line_y": 0.11299794714187034
+          },
+          "majority": {
+            "rgb": 0.30581002666852675,
+            "q": 0.3800556433750605,
+            "line_y": 0.08754815209859579
+          },
+          "matched_green": {
+            "rgb": 0.19403913617500068,
+            "q": 0.15931444197202638,
+            "line_y": 0.10461252505439675
+          },
+          "matched_all": {
+            "rgb": 0.1918985001643285,
+            "q": 0.15931444195708494,
+            "line_y": 0.10090577640198878
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.18763368191849447,
+            "q": 0.1593144419536622,
+            "line_y": 0.11299794713840246
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4229,
+          "use": {
+            "matched_green": {
+              "pixels": 4229,
+              "lower_binds": 128,
+              "changed": 4128,
+              "max_log_gain": 0.18373923719350538
+            },
+            "matched_all": {
+              "pixels": 4229,
+              "lower_binds": 89,
+              "changed": 4151,
+              "max_log_gain": 0.18373923719350538
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4229,
+              "lower_binds": 380,
+              "changed": 826,
+              "max_log_gain": 3.064631269516694e-08
+            }
+          }
+        }
+      }
+    },
+    "reflection_bayer_0": {
+      "unit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.11000619787630533,
+            "q": 0.07838779756849859,
+            "line_y": 0.21327717219799533
+          },
+          "majority": {
+            "rgb": 0.1308861464882987,
+            "q": 0.10432179209818014,
+            "line_y": 0.2136952805992116
+          },
+          "matched_green": {
+            "rgb": 0.1098855034305412,
+            "q": 0.0783877976147706,
+            "line_y": 0.21284370073222875
+          },
+          "matched_all": {
+            "rgb": 0.10691799135930129,
+            "q": 0.07838779760542881,
+            "line_y": 0.2000876151897686
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.11000619766861004,
+            "q": 0.07838779756849858,
+            "line_y": 0.2132771717051239
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4992,
+          "use": {
+            "matched_green": {
+              "pixels": 4257,
+              "lower_binds": 188,
+              "changed": 2271,
+              "max_log_gain": 0.017665165770462593
+            },
+            "matched_all": {
+              "pixels": 4992,
+              "lower_binds": 1555,
+              "changed": 3422,
+              "max_log_gain": 0.0953983441139858
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4992,
+              "lower_binds": 1307,
+              "changed": 1580,
+              "max_log_gain": 3.274603933423764e-08
+            }
+          }
+        }
+      },
+      "unit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.11000619787630533,
+            "q": 0.07838779756849859,
+            "line_y": 0.21327717219799533
+          },
+          "majority": {
+            "rgb": 0.1308861464882987,
+            "q": 0.10432179209818014,
+            "line_y": 0.2136952805992116
+          },
+          "matched_green": {
+            "rgb": 0.1098855034305412,
+            "q": 0.0783877976147706,
+            "line_y": 0.21284370073222875
+          },
+          "matched_all": {
+            "rgb": 0.10691799135930129,
+            "q": 0.07838779760542881,
+            "line_y": 0.2000876151897686
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.11000619766861004,
+            "q": 0.07838779756849858,
+            "line_y": 0.2132771717051239
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4992,
+          "use": {
+            "matched_green": {
+              "pixels": 4257,
+              "lower_binds": 188,
+              "changed": 2271,
+              "max_log_gain": 0.017665165770462593
+            },
+            "matched_all": {
+              "pixels": 4992,
+              "lower_binds": 1555,
+              "changed": 3422,
+              "max_log_gain": 0.0953983441139858
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4992,
+              "lower_binds": 1307,
+              "changed": 1580,
+              "max_log_gain": 3.274603933423764e-08
+            }
+          }
+        }
+      },
+      "nonunit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.25299599194685524,
+            "q": 0.1876984563931918,
+            "line_y": 0.16380461802375412
+          },
+          "majority": {
+            "rgb": 0.32964647806074027,
+            "q": 0.3080261773741506,
+            "line_y": 0.20091321532180623
+          },
+          "matched_green": {
+            "rgb": 0.2560847867419298,
+            "q": 0.18769845644582167,
+            "line_y": 0.19766697792418592
+          },
+          "matched_all": {
+            "rgb": 0.2531829509069549,
+            "q": 0.18769845642405952,
+            "line_y": 0.17061767980836237
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.2529959917654132,
+            "q": 0.1876984563931918,
+            "line_y": 0.16380461791992998
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4992,
+          "use": {
+            "matched_green": {
+              "pixels": 4257,
+              "lower_binds": 192,
+              "changed": 4123,
+              "max_log_gain": 0.18723947161182694
+            },
+            "matched_all": {
+              "pixels": 4992,
+              "lower_binds": 168,
+              "changed": 4849,
+              "max_log_gain": 0.18146631276717382
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4992,
+              "lower_binds": 633,
+              "changed": 2254,
+              "max_log_gain": 3.274603933423764e-08
+            }
+          }
+        }
+      },
+      "nonunit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.2528895785568574,
+            "q": 0.1876232866661793,
+            "line_y": 0.16261355447912615
+          },
+          "majority": {
+            "rgb": 0.32947273570522906,
+            "q": 0.30790192695021656,
+            "line_y": 0.20177175972144876
+          },
+          "matched_green": {
+            "rgb": 0.25604369232321667,
+            "q": 0.18762328672182624,
+            "line_y": 0.19639091209838727
+          },
+          "matched_all": {
+            "rgb": 0.2531204303818351,
+            "q": 0.18762328669004347,
+            "line_y": 0.16967243158421957
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.2528895783750523,
+            "q": 0.1876232866661793,
+            "line_y": 0.16261355437843417
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4992,
+          "use": {
+            "matched_green": {
+              "pixels": 4257,
+              "lower_binds": 192,
+              "changed": 4123,
+              "max_log_gain": 0.1875592619441755
+            },
+            "matched_all": {
+              "pixels": 4992,
+              "lower_binds": 167,
+              "changed": 4850,
+              "max_log_gain": 0.1811158769100499
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4992,
+              "lower_binds": 633,
+              "changed": 2254,
+              "max_log_gain": 3.274603933423764e-08
+            }
+          }
+        }
+      }
+    },
+    "reflection_bayer_1": {
+      "unit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.1108180745046722,
+            "q": 0.07912176378933786,
+            "line_y": 0.21720017340871908
+          },
+          "majority": {
+            "rgb": 0.13113790579188153,
+            "q": 0.10444026941863872,
+            "line_y": 0.21585800299206964
+          },
+          "matched_green": {
+            "rgb": 0.11069818699922164,
+            "q": 0.07912176384118565,
+            "line_y": 0.21675775693709246
+          },
+          "matched_all": {
+            "rgb": 0.10772509971455922,
+            "q": 0.07912176382691785,
+            "line_y": 0.20400710170350286
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.11081807430704839,
+            "q": 0.07912176378933786,
+            "line_y": 0.21720017312474466
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4966,
+          "use": {
+            "matched_green": {
+              "pixels": 4243,
+              "lower_binds": 192,
+              "changed": 2266,
+              "max_log_gain": 0.017656809329557547
+            },
+            "matched_all": {
+              "pixels": 4966,
+              "lower_binds": 1529,
+              "changed": 3421,
+              "max_log_gain": 0.09614729853853803
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4966,
+              "lower_binds": 1504,
+              "changed": 1506,
+              "max_log_gain": 3.274603933423764e-08
+            }
+          }
+        }
+      },
+      "unit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.1108180745046722,
+            "q": 0.07912176378933786,
+            "line_y": 0.21720017340871908
+          },
+          "majority": {
+            "rgb": 0.13113790579188153,
+            "q": 0.10444026941863872,
+            "line_y": 0.21585800299206964
+          },
+          "matched_green": {
+            "rgb": 0.11069818699922164,
+            "q": 0.07912176384118565,
+            "line_y": 0.21675775693709246
+          },
+          "matched_all": {
+            "rgb": 0.10772509971455922,
+            "q": 0.07912176382691785,
+            "line_y": 0.20400710170350286
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.11081807430704839,
+            "q": 0.07912176378933786,
+            "line_y": 0.21720017312474466
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4966,
+          "use": {
+            "matched_green": {
+              "pixels": 4243,
+              "lower_binds": 192,
+              "changed": 2266,
+              "max_log_gain": 0.017656809329557547
+            },
+            "matched_all": {
+              "pixels": 4966,
+              "lower_binds": 1529,
+              "changed": 3421,
+              "max_log_gain": 0.09614729853853803
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4966,
+              "lower_binds": 1504,
+              "changed": 1506,
+              "max_log_gain": 3.274603933423764e-08
+            }
+          }
+        }
+      },
+      "nonunit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.25485316690074544,
+            "q": 0.18900289682489746,
+            "line_y": 0.17348297226224443
+          },
+          "majority": {
+            "rgb": 0.3314787967530046,
+            "q": 0.3097267154714145,
+            "line_y": 0.20650852390799865
+          },
+          "matched_green": {
+            "rgb": 0.25805531248238534,
+            "q": 0.1890028968807628,
+            "line_y": 0.2055979853781224
+          },
+          "matched_all": {
+            "rgb": 0.25510935326161194,
+            "q": 0.18900289685639307,
+            "line_y": 0.1789753699349248
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.2548531667361281,
+            "q": 0.1890028968248975,
+            "line_y": 0.17348297328797516
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4966,
+          "use": {
+            "matched_green": {
+              "pixels": 4243,
+              "lower_binds": 190,
+              "changed": 4118,
+              "max_log_gain": 0.18212797506234565
+            },
+            "matched_all": {
+              "pixels": 4966,
+              "lower_binds": 163,
+              "changed": 4832,
+              "max_log_gain": 0.18032539033763204
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4966,
+              "lower_binds": 642,
+              "changed": 2368,
+              "max_log_gain": 3.274603933423764e-08
+            }
+          }
+        }
+      },
+      "nonunit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.25470916937767646,
+            "q": 0.18889840824421797,
+            "line_y": 0.17248161379528923
+          },
+          "majority": {
+            "rgb": 0.33124772312964423,
+            "q": 0.3095594709713853,
+            "line_y": 0.20789525905714507
+          },
+          "matched_green": {
+            "rgb": 0.25797850745670003,
+            "q": 0.1888984083125156,
+            "line_y": 0.20476318073436392
+          },
+          "matched_all": {
+            "rgb": 0.2550281398016414,
+            "q": 0.18889840825990636,
+            "line_y": 0.17848342149020593
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.25470916921332026,
+            "q": 0.18889840824421797,
+            "line_y": 0.17248161482351454
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4966,
+          "use": {
+            "matched_green": {
+              "pixels": 4243,
+              "lower_binds": 190,
+              "changed": 4118,
+              "max_log_gain": 0.18185549271351997
+            },
+            "matched_all": {
+              "pixels": 4966,
+              "lower_binds": 163,
+              "changed": 4832,
+              "max_log_gain": 0.17991839310431
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4966,
+              "lower_binds": 642,
+              "changed": 2368,
+              "max_log_gain": 3.274603933423764e-08
+            }
+          }
+        }
+      }
+    },
+    "reflection_xtrans_0": {
+      "unit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.11175226719498697,
+            "q": 0.07933929876442979,
+            "line_y": 0.21383578669692974
+          },
+          "majority": {
+            "rgb": 0.13173770624852038,
+            "q": 0.10479120532676406,
+            "line_y": 0.21264323016975561
+          },
+          "matched_green": {
+            "rgb": 0.11157401825049718,
+            "q": 0.07933929877953524,
+            "line_y": 0.21326262296530898
+          },
+          "matched_all": {
+            "rgb": 0.10815426757672447,
+            "q": 0.07933929877442819,
+            "line_y": 0.1996065870700162
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.11175226713287108,
+            "q": 0.07933929876442979,
+            "line_y": 0.21383578657724456
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 5030,
+          "use": {
+            "matched_green": {
+              "pixels": 4247,
+              "lower_binds": 342,
+              "changed": 2508,
+              "max_log_gain": 0.017320099380817494
+            },
+            "matched_all": {
+              "pixels": 5030,
+              "lower_binds": 1096,
+              "changed": 3909,
+              "max_log_gain": 0.09003241822268514
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 5030,
+              "lower_binds": 870,
+              "changed": 922,
+              "max_log_gain": 3.776861062708365e-08
+            }
+          }
+        }
+      },
+      "unit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.11175226719498697,
+            "q": 0.07933929876442979,
+            "line_y": 0.21383578669692974
+          },
+          "majority": {
+            "rgb": 0.13173770624852038,
+            "q": 0.10479120532676406,
+            "line_y": 0.21264323016975561
+          },
+          "matched_green": {
+            "rgb": 0.11157401825049718,
+            "q": 0.07933929877953524,
+            "line_y": 0.21326262296530898
+          },
+          "matched_all": {
+            "rgb": 0.10815426757672447,
+            "q": 0.07933929877442819,
+            "line_y": 0.1996065870700162
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.11175226713287108,
+            "q": 0.07933929876442979,
+            "line_y": 0.21383578657724456
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 5030,
+          "use": {
+            "matched_green": {
+              "pixels": 4247,
+              "lower_binds": 342,
+              "changed": 2508,
+              "max_log_gain": 0.017320099380817494
+            },
+            "matched_all": {
+              "pixels": 5030,
+              "lower_binds": 1096,
+              "changed": 3909,
+              "max_log_gain": 0.09003241822268514
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 5030,
+              "lower_binds": 870,
+              "changed": 922,
+              "max_log_gain": 3.776861062708365e-08
+            }
+          }
+        }
+      },
+      "nonunit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.2581935446738255,
+            "q": 0.19098952579500547,
+            "line_y": 0.1946818805681962
+          },
+          "majority": {
+            "rgb": 0.32749148382843896,
+            "q": 0.30707554092539574,
+            "line_y": 0.2292521587640449
+          },
+          "matched_green": {
+            "rgb": 0.2601324541041783,
+            "q": 0.19098952581955173,
+            "line_y": 0.2203598749659786
+          },
+          "matched_all": {
+            "rgb": 0.2577520592854287,
+            "q": 0.19098952580515574,
+            "line_y": 0.19217360423519655
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.25819354468295286,
+            "q": 0.19098952579500547,
+            "line_y": 0.19468188039481976
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 5030,
+          "use": {
+            "matched_green": {
+              "pixels": 4247,
+              "lower_binds": 126,
+              "changed": 4150,
+              "max_log_gain": 0.17380655575093126
+            },
+            "matched_all": {
+              "pixels": 5030,
+              "lower_binds": 103,
+              "changed": 4941,
+              "max_log_gain": 0.17324753308686794
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 5030,
+              "lower_binds": 343,
+              "changed": 1449,
+              "max_log_gain": 3.776861062708365e-08
+            }
+          }
+        }
+      },
+      "nonunit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.2581167421702147,
+            "q": 0.19093246836523342,
+            "line_y": 0.19416981740868058
+          },
+          "majority": {
+            "rgb": 0.3274188268860106,
+            "q": 0.307092582057293,
+            "line_y": 0.22986674941407292
+          },
+          "matched_green": {
+            "rgb": 0.26008304008478134,
+            "q": 0.19093246838561784,
+            "line_y": 0.21989242863336167
+          },
+          "matched_all": {
+            "rgb": 0.2577259498533344,
+            "q": 0.19093246838066896,
+            "line_y": 0.19201640278729695
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.2581167421795508,
+            "q": 0.19093246836523342,
+            "line_y": 0.1941698172349189
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 5030,
+          "use": {
+            "matched_green": {
+              "pixels": 4247,
+              "lower_binds": 126,
+              "changed": 4150,
+              "max_log_gain": 0.1738569833310442
+            },
+            "matched_all": {
+              "pixels": 5030,
+              "lower_binds": 105,
+              "changed": 4939,
+              "max_log_gain": 0.1729498258937023
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 5030,
+              "lower_binds": 343,
+              "changed": 1449,
+              "max_log_gain": 3.776861062708365e-08
+            }
+          }
+        }
+      }
+    },
+    "reflection_xtrans_1": {
+      "unit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.1119816801873863,
+            "q": 0.07979934610395503,
+            "line_y": 0.22028192916874734
+          },
+          "majority": {
+            "rgb": 0.13172524738951755,
+            "q": 0.10506560886352156,
+            "line_y": 0.21864171051661563
+          },
+          "matched_green": {
+            "rgb": 0.11180126061334432,
+            "q": 0.07979934613038556,
+            "line_y": 0.21986140027789675
+          },
+          "matched_all": {
+            "rgb": 0.10845147957140826,
+            "q": 0.07979934612265507,
+            "line_y": 0.20542190008247288
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.11198168005876293,
+            "q": 0.07979934610395503,
+            "line_y": 0.22028192905896846
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4997,
+          "use": {
+            "matched_green": {
+              "pixels": 4242,
+              "lower_binds": 252,
+              "changed": 2624,
+              "max_log_gain": 0.01712917244306746
+            },
+            "matched_all": {
+              "pixels": 4997,
+              "lower_binds": 1063,
+              "changed": 3921,
+              "max_log_gain": 0.0949403330512967
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4997,
+              "lower_binds": 787,
+              "changed": 1144,
+              "max_log_gain": 3.3349479577253927e-08
+            }
+          }
+        }
+      },
+      "unit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.1119816801873863,
+            "q": 0.07979934610395503,
+            "line_y": 0.22028192916874734
+          },
+          "majority": {
+            "rgb": 0.13172524738951755,
+            "q": 0.10506560886352156,
+            "line_y": 0.21864171051661563
+          },
+          "matched_green": {
+            "rgb": 0.11180126061334432,
+            "q": 0.07979934613038556,
+            "line_y": 0.21986140027789675
+          },
+          "matched_all": {
+            "rgb": 0.10845147957140826,
+            "q": 0.07979934612265507,
+            "line_y": 0.20542190008247288
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.11198168005876293,
+            "q": 0.07979934610395503,
+            "line_y": 0.22028192905896846
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4997,
+          "use": {
+            "matched_green": {
+              "pixels": 4242,
+              "lower_binds": 252,
+              "changed": 2624,
+              "max_log_gain": 0.01712917244306746
+            },
+            "matched_all": {
+              "pixels": 4997,
+              "lower_binds": 1063,
+              "changed": 3921,
+              "max_log_gain": 0.0949403330512967
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4997,
+              "lower_binds": 787,
+              "changed": 1144,
+              "max_log_gain": 3.3349479577253927e-08
+            }
+          }
+        }
+      },
+      "nonunit_on": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.25773518165364667,
+            "q": 0.19079380083762215,
+            "line_y": 0.18735492720153513
+          },
+          "majority": {
+            "rgb": 0.32567592671216067,
+            "q": 0.3060144775407224,
+            "line_y": 0.22286153589872595
+          },
+          "matched_green": {
+            "rgb": 0.25940288574946146,
+            "q": 0.19079380086578443,
+            "line_y": 0.2176347859231617
+          },
+          "matched_all": {
+            "rgb": 0.2571165534038471,
+            "q": 0.19079380085026842,
+            "line_y": 0.1864130605446369
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.2577351816327666,
+            "q": 0.19079380083762218,
+            "line_y": 0.1873549276803996
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4997,
+          "use": {
+            "matched_green": {
+              "pixels": 4242,
+              "lower_binds": 137,
+              "changed": 4141,
+              "max_log_gain": 0.19305848891933183
+            },
+            "matched_all": {
+              "pixels": 4997,
+              "lower_binds": 107,
+              "changed": 4905,
+              "max_log_gain": 0.19271616387046106
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4997,
+              "lower_binds": 147,
+              "changed": 1784,
+              "max_log_gain": 3.3349479577253927e-08
+            }
+          }
+        }
+      },
+      "nonunit_off": {
+        "scores": {
+          "fusion": {
+            "rgb": 0.25758544970584424,
+            "q": 0.1906264935233547,
+            "line_y": 0.1868028170693858
+          },
+          "majority": {
+            "rgb": 0.32536950801478437,
+            "q": 0.305755544943382,
+            "line_y": 0.2238487061915003
+          },
+          "matched_green": {
+            "rgb": 0.2593231794226618,
+            "q": 0.19062649356051917,
+            "line_y": 0.21711014467898077
+          },
+          "matched_all": {
+            "rgb": 0.25703706152281125,
+            "q": 0.19062649353974698,
+            "line_y": 0.18615466276824708
+          },
+          "raw_delta_to_neutral": {
+            "rgb": 0.2575854496843568,
+            "q": 0.1906264935233547,
+            "line_y": 0.1868028175490804
+          }
+        },
+        "diagnostics": {
+          "supported_raw_color": 0,
+          "initial_appearance": 4997,
+          "use": {
+            "matched_green": {
+              "pixels": 4242,
+              "lower_binds": 137,
+              "changed": 4141,
+              "max_log_gain": 0.19091925849613886
+            },
+            "matched_all": {
+              "pixels": 4997,
+              "lower_binds": 107,
+              "changed": 4905,
+              "max_log_gain": 0.19072749964935465
+            },
+            "raw_delta_to_neutral": {
+              "pixels": 4997,
+              "lower_binds": 147,
+              "changed": 1784,
+              "max_log_gain": 3.3349479577253927e-08
+            }
+          }
+        }
+      }
+    }
+  }
+}

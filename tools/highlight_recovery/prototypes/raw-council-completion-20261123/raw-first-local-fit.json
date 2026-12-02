@@ -1,0 +1,285 @@
+{
+  "method": "Fixed radius-3 local affine correction of brightness against surviving CFA with frozen model and spatial hull support; only clipped samples replaced above input proxy lower bound; comparison direct same CPU demosaic.",
+  "cases": {
+    "magenta_warm_line_bayer_p0": {
+      "CFA_reader_COLOR_exact": true,
+      "original_demosaic_bit_exact": true,
+      "replaced_samples": 1491,
+      "others_mosaic_bit_exact": true,
+      "missing_cfa_mae_original_vs_estimate": [
+        0.29065181806259954,
+        0.17460579662351638,
+        0.17571161594549162
+      ],
+      "fit_support": 1456,
+      "pin_fixed": 3755,
+      "pin_infeasible_G": 0,
+      "guards": {
+        "direct": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 809
+        },
+        "raw_local_fit": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 786
+        }
+      },
+      "metrics": {
+        "current": {
+          "RGB_MAE": 0.06668176352551068,
+          "q_MAE": 0.05434749676752997,
+          "line_Y_MAE": 0.08728070301225996,
+          "line_n": 269,
+          "peak": 1.5295599699020386,
+          "negative_count": 0,
+          "above_one": 3188,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "pin": {
+          "RGB_MAE": 0.06497860115253733,
+          "q_MAE": 0.05201005979714867,
+          "line_Y_MAE": 0.08663105681248896,
+          "line_n": 269,
+          "peak": 1.5295599699020386,
+          "negative_count": 0,
+          "above_one": 3170,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "direct": {
+          "RGB_MAE": 0.05318315559424691,
+          "q_MAE": 0.03971372645029044,
+          "line_Y_MAE": 0.0830463686811863,
+          "line_n": 269,
+          "peak": 1.4884166717529297,
+          "negative_count": 0,
+          "above_one": 3606,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "raw_local_fit": {
+          "RGB_MAE": 0.05398583968999827,
+          "q_MAE": 0.0406349740108168,
+          "line_Y_MAE": 0.07665590449312015,
+          "line_n": 269,
+          "peak": 1.4902781248092651,
+          "negative_count": 0,
+          "above_one": 3801,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        }
+      }
+    },
+    "magenta_warm_line_bayer_p1": {
+      "CFA_reader_COLOR_exact": true,
+      "original_demosaic_bit_exact": true,
+      "replaced_samples": 1486,
+      "others_mosaic_bit_exact": true,
+      "missing_cfa_mae_original_vs_estimate": [
+        0.28786716223121506,
+        0.1706709623322613,
+        0.1717399494040781
+      ],
+      "fit_support": 1462,
+      "pin_fixed": 3736,
+      "pin_infeasible_G": 0,
+      "guards": {
+        "direct": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 872
+        },
+        "raw_local_fit": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 839
+        }
+      },
+      "metrics": {
+        "current": {
+          "RGB_MAE": 0.06664188988260632,
+          "q_MAE": 0.05450070370489368,
+          "line_Y_MAE": 0.08653527877615595,
+          "line_n": 269,
+          "peak": 1.539674997329712,
+          "negative_count": 0,
+          "above_one": 3197,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "pin": {
+          "RGB_MAE": 0.06501937865346501,
+          "q_MAE": 0.05229977431252404,
+          "line_Y_MAE": 0.08572289503845072,
+          "line_n": 269,
+          "peak": 1.539674997329712,
+          "negative_count": 0,
+          "above_one": 3181,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "direct": {
+          "RGB_MAE": 0.052625389002355846,
+          "q_MAE": 0.03952743907700542,
+          "line_Y_MAE": 0.08228554118461077,
+          "line_n": 269,
+          "peak": 1.4800903797149658,
+          "negative_count": 0,
+          "above_one": 3597,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "raw_local_fit": {
+          "RGB_MAE": 0.05343088391061195,
+          "q_MAE": 0.04044056718598749,
+          "line_Y_MAE": 0.0758278200206387,
+          "line_n": 269,
+          "peak": 1.4753016233444214,
+          "negative_count": 0,
+          "above_one": 3785,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        }
+      }
+    },
+    "magenta_warm_line_xtrans_p0": {
+      "CFA_reader_COLOR_exact": true,
+      "original_demosaic_bit_exact": true,
+      "replaced_samples": 1408,
+      "others_mosaic_bit_exact": true,
+      "missing_cfa_mae_original_vs_estimate": [
+        0.28022701213774254,
+        0.17129904613708533,
+        0.1718440378025983
+      ],
+      "fit_support": 1377,
+      "pin_fixed": 3788,
+      "pin_infeasible_G": 5,
+      "guards": {
+        "direct": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 374
+        },
+        "raw_local_fit": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 378
+        }
+      },
+      "metrics": {
+        "current": {
+          "RGB_MAE": 0.06934936955537462,
+          "q_MAE": 0.0568918918478479,
+          "line_Y_MAE": 0.08666468734751498,
+          "line_n": 264,
+          "peak": 1.542861819267273,
+          "negative_count": 0,
+          "above_one": 3117,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "pin": {
+          "RGB_MAE": 0.06753999237167793,
+          "q_MAE": 0.05421828982259175,
+          "line_Y_MAE": 0.08582340520170118,
+          "line_n": 264,
+          "peak": 1.542861819267273,
+          "negative_count": 0,
+          "above_one": 3107,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "direct": {
+          "RGB_MAE": 0.053168876723376786,
+          "q_MAE": 0.03952691818393199,
+          "line_Y_MAE": 0.08417781201590403,
+          "line_n": 264,
+          "peak": 1.5387343168258667,
+          "negative_count": 0,
+          "above_one": 3957,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "raw_local_fit": {
+          "RGB_MAE": 0.053907017703331304,
+          "q_MAE": 0.040426473997936974,
+          "line_Y_MAE": 0.07493504480202194,
+          "line_n": 264,
+          "peak": 1.5254366397857666,
+          "negative_count": 0,
+          "above_one": 4152,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        }
+      }
+    },
+    "magenta_warm_line_xtrans_p1": {
+      "CFA_reader_COLOR_exact": true,
+      "original_demosaic_bit_exact": true,
+      "replaced_samples": 1392,
+      "others_mosaic_bit_exact": true,
+      "missing_cfa_mae_original_vs_estimate": [
+        0.2830836636099659,
+        0.17228714269611403,
+        0.17319315077293912
+      ],
+      "fit_support": 1355,
+      "pin_fixed": 3827,
+      "pin_infeasible_G": 6,
+      "guards": {
+        "direct": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 344
+        },
+        "raw_local_fit": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 345
+        }
+      },
+      "metrics": {
+        "current": {
+          "RGB_MAE": 0.06705754416594747,
+          "q_MAE": 0.05518614046916177,
+          "line_Y_MAE": 0.08765968238189495,
+          "line_n": 269,
+          "peak": 1.5791692733764648,
+          "negative_count": 0,
+          "above_one": 3127,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "pin": {
+          "RGB_MAE": 0.06520673003658209,
+          "q_MAE": 0.05232465513219594,
+          "line_Y_MAE": 0.08694950006836366,
+          "line_n": 269,
+          "peak": 1.5791692733764648,
+          "negative_count": 0,
+          "above_one": 3116,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "direct": {
+          "RGB_MAE": 0.05316809376050174,
+          "q_MAE": 0.03989974908622147,
+          "line_Y_MAE": 0.08406209628870957,
+          "line_n": 269,
+          "peak": 1.484936237335205,
+          "negative_count": 0,
+          "above_one": 3912,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "raw_local_fit": {
+          "RGB_MAE": 0.05388321438363263,
+          "q_MAE": 0.04061377788658407,
+          "line_Y_MAE": 0.07671861665034653,
+          "line_n": 269,
+          "peak": 1.4821200370788574,
+          "negative_count": 0,
+          "above_one": 4074,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        }
+      }
+    }
+  }
+}

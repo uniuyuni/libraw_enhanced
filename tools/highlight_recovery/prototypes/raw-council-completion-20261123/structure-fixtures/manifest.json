@@ -1,0 +1,181 @@
+{
+  "description": "Synthetic noiseless direct clipped CFA, four scenes, two sensor patterns and two phases; truth and geometric line mask scoring only. WB=1; threshold=1.",
+  "scenes": {
+    "ellipse_bayer_p0": {
+      "sensor": "bayer",
+      "phase": [
+        0,
+        0
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 789,
+      "input_sha256": "d3c2292d3529127c35963aba269f26ad4b644971aa254381c6f58e459c72e12c",
+      "truth_sha256": "b8fd49e2de1cb95c5c91a1e67c709cfd6d9d704233b45e1a41df1fc7e5f5693a"
+    },
+    "diagonal_line_bayer_p0": {
+      "sensor": "bayer",
+      "phase": [
+        0,
+        0
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 757,
+      "input_sha256": "e9d41ed44c949ba3d09422094e9c710cb73caac0d5f3b080f61fbbdf9022d3fd",
+      "truth_sha256": "349bafe2562e55a10b168288d70b8561f1e439379a51a17dc4c92e0502730885"
+    },
+    "colour_boundary_bayer_p0": {
+      "sensor": "bayer",
+      "phase": [
+        0,
+        0
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 798,
+      "input_sha256": "e28afa3a3c00e21e51963dd0e13b66a5a1a847ba04b6ba0b589698c06c3600f3",
+      "truth_sha256": "0d3a8a72927a94db18d3769fc085ec3b7488e6be288a10f481e622fa3498e92b"
+    },
+    "warm_gradient_bayer_p0": {
+      "sensor": "bayer",
+      "phase": [
+        0,
+        0
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 789,
+      "input_sha256": "f7e8d60a8cb7987043c3fd71fc72a6d82c5edd09499528fdc619b10817439a7c",
+      "truth_sha256": "5ae8b27515e9445b2b608f11cf65eef472acb7735920e1d456f5fbdc33604d2e"
+    },
+    "ellipse_bayer_p1": {
+      "sensor": "bayer",
+      "phase": [
+        1,
+        1
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 789,
+      "input_sha256": "8c67ee667ab7bad62c9386b242b45d06cfa2a198191857d256f14d079ce7576e",
+      "truth_sha256": "b8fd49e2de1cb95c5c91a1e67c709cfd6d9d704233b45e1a41df1fc7e5f5693a"
+    },
+    "diagonal_line_bayer_p1": {
+      "sensor": "bayer",
+      "phase": [
+        1,
+        1
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 755,
+      "input_sha256": "2dee438fba9b9bc0911e4698848899c30772eee62101bb660719745ea8e486cd",
+      "truth_sha256": "349bafe2562e55a10b168288d70b8561f1e439379a51a17dc4c92e0502730885"
+    },
+    "colour_boundary_bayer_p1": {
+      "sensor": "bayer",
+      "phase": [
+        1,
+        1
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 811,
+      "input_sha256": "bdfd98cf4a158e15fe6cea58d9b2df05b0e84f9afc3ad5214a9ad16f5ce6211a",
+      "truth_sha256": "0d3a8a72927a94db18d3769fc085ec3b7488e6be288a10f481e622fa3498e92b"
+    },
+    "warm_gradient_bayer_p1": {
+      "sensor": "bayer",
+      "phase": [
+        1,
+        1
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 789,
+      "input_sha256": "c528dbb724f15e11dadebb3408bbd6d2c62672008e3b5cf9090ceccfa4326206",
+      "truth_sha256": "5ae8b27515e9445b2b608f11cf65eef472acb7735920e1d456f5fbdc33604d2e"
+    },
+    "ellipse_xtrans_p0": {
+      "sensor": "xtrans",
+      "phase": [
+        0,
+        0
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 788,
+      "input_sha256": "93d4e76e4b1e15e1845bc2464802f9b6ead52c19c8cd010f70085283e8a64996",
+      "truth_sha256": "b8fd49e2de1cb95c5c91a1e67c709cfd6d9d704233b45e1a41df1fc7e5f5693a"
+    },
+    "diagonal_line_xtrans_p0": {
+      "sensor": "xtrans",
+      "phase": [
+        0,
+        0
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 751,
+      "input_sha256": "77bfcf976b8de33eac346a1cfc97647fd4a8b7f3b6ecc4f8c9811e3e2537205b",
+      "truth_sha256": "349bafe2562e55a10b168288d70b8561f1e439379a51a17dc4c92e0502730885"
+    },
+    "colour_boundary_xtrans_p0": {
+      "sensor": "xtrans",
+      "phase": [
+        0,
+        0
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 801,
+      "input_sha256": "925c75dc70a7083c903c6d8add51d0c76760092b05887ac5dccbf7a61d354e27",
+      "truth_sha256": "0d3a8a72927a94db18d3769fc085ec3b7488e6be288a10f481e622fa3498e92b"
+    },
+    "warm_gradient_xtrans_p0": {
+      "sensor": "xtrans",
+      "phase": [
+        0,
+        0
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 786,
+      "input_sha256": "706cf0ecb96995d554720e5d4e7801c3cb589274ad177668457ecadc79c550fd",
+      "truth_sha256": "5ae8b27515e9445b2b608f11cf65eef472acb7735920e1d456f5fbdc33604d2e"
+    },
+    "ellipse_xtrans_p1": {
+      "sensor": "xtrans",
+      "phase": [
+        1,
+        1
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 794,
+      "input_sha256": "6fd8afb07bfdf1e6404d0eb420f76f9516697835cf473134d38462dbd732292f",
+      "truth_sha256": "b8fd49e2de1cb95c5c91a1e67c709cfd6d9d704233b45e1a41df1fc7e5f5693a"
+    },
+    "diagonal_line_xtrans_p1": {
+      "sensor": "xtrans",
+      "phase": [
+        1,
+        1
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 762,
+      "input_sha256": "84bc897f18c8e6d27fdf68baba6b11741efcd06a9e3c99a3fbe6d2e8ec0ccc1f",
+      "truth_sha256": "349bafe2562e55a10b168288d70b8561f1e439379a51a17dc4c92e0502730885"
+    },
+    "colour_boundary_xtrans_p1": {
+      "sensor": "xtrans",
+      "phase": [
+        1,
+        1
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 807,
+      "input_sha256": "27360b25dfeef22ac8dce864b02e65c64db22ee579019552bf1c82c5f4ab1586",
+      "truth_sha256": "0d3a8a72927a94db18d3769fc085ec3b7488e6be288a10f481e622fa3498e92b"
+    },
+    "warm_gradient_xtrans_p1": {
+      "sensor": "xtrans",
+      "phase": [
+        1,
+        1
+      ],
+      "cfa_reader_COLOR_verified": true,
+      "clipped_count": 791,
+      "input_sha256": "18134760c4a7efd361f87a95e9c71e45d78c4d5b5e5433bd775cb3834754a9a8",
+      "truth_sha256": "5ae8b27515e9445b2b608f11cf65eef472acb7735920e1d456f5fbdc33604d2e"
+    }
+  }
+}

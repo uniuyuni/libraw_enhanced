@@ -1,0 +1,97 @@
+{
+  "script_sha256": "a5320e7b89417cd5688f37c163dcdc2563e032951223425ff4b7c921a65f9f89",
+  "stages": {
+    "recovery": {
+      "standard": {
+        "white_250": 0,
+        "purple_direction": 0,
+        "detail_y_rms": 0.024274585810465803
+      },
+      "whole_frame": {
+        "changed": 0,
+        "outside_8": 0,
+        "hdr_ref": 39847,
+        "hdr_current": 39847,
+        "negative_changed": 0,
+        "negative_zero_changed": 0,
+        "new_nonfinite": 0,
+        "max_abs": 0.0
+      },
+      "candidate": {
+        "white_250": 0,
+        "purple_direction": 0,
+        "detail_y_rms": 0.024274585810465803
+      }
+    },
+    "tone_microcontrast": {
+      "standard": {
+        "white_250": 0,
+        "purple_direction": 0,
+        "detail_y_rms": 0.017748163093626212
+      },
+      "whole_frame": {
+        "changed": 0,
+        "outside_8": 0,
+        "hdr_ref": 0,
+        "hdr_current": 0,
+        "negative_changed": 0,
+        "negative_zero_changed": 0,
+        "new_nonfinite": 0,
+        "max_abs": 0.0
+      },
+      "candidate": {
+        "white_250": 0,
+        "purple_direction": 0,
+        "detail_y_rms": 0.017748163093626212
+      }
+    },
+    "axial": {
+      "standard": {
+        "white_250": 0,
+        "purple_direction": 0,
+        "detail_y_rms": 0.017859167439773126
+      },
+      "whole_frame": {
+        "changed": 0,
+        "outside_8": 0,
+        "hdr_ref": 0,
+        "hdr_current": 0,
+        "negative_changed": 0,
+        "negative_zero_changed": 0,
+        "new_nonfinite": 0,
+        "max_abs": 0.0
+      },
+      "candidate": {
+        "white_250": 0,
+        "purple_direction": 0,
+        "detail_y_rms": 0.017859167439773126
+      }
+    },
+    "defringe": {
+      "standard": {
+        "white_250": 0,
+        "purple_direction": 0,
+        "detail_y_rms": 0.017859167446718574
+      },
+      "whole_frame": {
+        "changed": 0,
+        "outside_8": 0,
+        "hdr_ref": 0,
+        "hdr_current": 0,
+        "negative_changed": 0,
+        "negative_zero_changed": 0,
+        "new_nonfinite": 0,
+        "max_abs": 0.0
+      },
+      "candidate": {
+        "white_250": 0,
+        "purple_direction": 0,
+        "detail_y_rms": 0.017859167446718574
+      },
+      "post_profile_prophoto_roi_negative": {
+        "standard": 0,
+        "candidate": 0
+      }
+    }
+  }
+}

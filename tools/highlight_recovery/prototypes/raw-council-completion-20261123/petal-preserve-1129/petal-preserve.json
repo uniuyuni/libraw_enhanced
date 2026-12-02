@@ -1,0 +1,361 @@
+{
+  "script_sha256": "35245d02503621b705e0070d41dd0a46b62b1c1e550b1faabfe50c8001e0d893",
+  "description": "fixed 2\u20135px taxicab taper of 80% trial correction; no additional RAW decode",
+  "cases": {
+    "petals": {
+      "archive": "/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/highlight-headroom-rgb-01/linear/_DSF4124/crop0.npz",
+      "cache": "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/flower_petals.npz",
+      "coordinate": [
+        3168,
+        6528,
+        300
+      ],
+      "stored_replay_exact": true,
+      "stored_target_png_exact": true,
+      "excluded_negative_or_nonfinite": 0,
+      "outside_geometric_support_diff_from_before": 0,
+      "zero_weight_pixels": 78724,
+      "full_weight_pixels": 9883,
+      "mid_weight_pixels": 1393,
+      "cfa_residuals": {
+        "before": {
+          "0": {
+            "residual": {
+              "count": 18642,
+              "mean": 1.6509018152532917e-08,
+              "p95": 1.1920928955078125e-07
+            },
+            "changed_over_0_001": 0,
+            "far_changed_over_0_001": 0
+          },
+          "1": {
+            "residual": {
+              "count": 45236,
+              "mean": 3.663031822309648e-10,
+              "p95": 0.0
+            },
+            "changed_over_0_001": 0,
+            "far_changed_over_0_001": 0
+          },
+          "2": {
+            "residual": {
+              "count": 18758,
+              "mean": 1.2311053509961312e-08,
+              "p95": 5.960464477539063e-08
+            },
+            "changed_over_0_001": 0,
+            "far_changed_over_0_001": 0
+          }
+        },
+        "legacy": {
+          "0": {
+            "residual": {
+              "count": 18642,
+              "mean": 0.03647276386618614,
+              "p95": 0.2478017508983612
+            },
+            "changed_over_0_001": 5593,
+            "far_changed_over_0_001": 4428
+          },
+          "1": {
+            "residual": {
+              "count": 45236,
+              "mean": 0.11706878989934921,
+              "p95": 0.6271654367446899
+            },
+            "changed_over_0_001": 12782,
+            "far_changed_over_0_001": 11341
+          },
+          "2": {
+            "residual": {
+              "count": 18758,
+              "mean": 0.02760457620024681,
+              "p95": 0.17697811126708984
+            },
+            "changed_over_0_001": 5711,
+            "far_changed_over_0_001": 4430
+          }
+        },
+        "trial": {
+          "0": {
+            "residual": {
+              "count": 18642,
+              "mean": 0.014465037733316422,
+              "p95": 0.10889842361211777
+            },
+            "changed_over_0_001": 2679,
+            "far_changed_over_0_001": 1523
+          },
+          "1": {
+            "residual": {
+              "count": 45236,
+              "mean": 0.03256872296333313,
+              "p95": 0.2907300591468811
+            },
+            "changed_over_0_001": 5443,
+            "far_changed_over_0_001": 4006
+          },
+          "2": {
+            "residual": {
+              "count": 18758,
+              "mean": 0.012824495323002338,
+              "p95": 0.1100371927022934
+            },
+            "changed_over_0_001": 2758,
+            "far_changed_over_0_001": 1483
+          }
+        },
+        "candidate": {
+          "0": {
+            "residual": {
+              "count": 18642,
+              "mean": 0.004784430842846632,
+              "p95": 0.019745904952287674
+            },
+            "changed_over_0_001": 1148,
+            "far_changed_over_0_001": 0
+          },
+          "1": {
+            "residual": {
+              "count": 45236,
+              "mean": 0.009375418536365032,
+              "p95": 3.725290298461914e-09
+            },
+            "changed_over_0_001": 1433,
+            "far_changed_over_0_001": 0
+          },
+          "2": {
+            "residual": {
+              "count": 18758,
+              "mean": 0.006109011825174093,
+              "p95": 0.03164329007267952
+            },
+            "changed_over_0_001": 1263,
+            "far_changed_over_0_001": 0
+          }
+        }
+      },
+      "display_difference_from_trial": {
+        "all": {
+          "pixels": 90000,
+          "all_channels_equal": 81571,
+          "mean_abs_8bit": 1.4611333333333334,
+          "p95_abs_8bit": 4.0
+        },
+        "near": {
+          "pixels": 11276,
+          "all_channels_equal": 9913,
+          "mean_abs_8bit": 1.0514071183634859,
+          "p95_abs_8bit": 6.0
+        },
+        "far": {
+          "pixels": 78724,
+          "all_channels_equal": 71658,
+          "mean_abs_8bit": 1.5198203004589874,
+          "p95_abs_8bit": 4.0
+        }
+      },
+      "boundary_fixed_pairs": {
+        "count": 1223,
+        "mean": 0.037405326259854245,
+        "p95": 0.11255982716878253
+      },
+      "candidate_nonfinite": 0,
+      "baseline_hdr_components": 52890,
+      "candidate_hdr_components": 49480,
+      "negative_trial_changed": 0
+    },
+    "leaf": {
+      "archive": "/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/highlight-headroom-rgb-01/linear/_DSF4124/crop1.npz",
+      "cache": "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/flower_leaf.npz",
+      "coordinate": [
+        4300,
+        1850,
+        600
+      ],
+      "stored_replay_exact": true,
+      "stored_target_png_exact": true,
+      "excluded_negative_or_nonfinite": 0,
+      "outside_geometric_support_diff_from_before": 0,
+      "zero_weight_pixels": 264373,
+      "full_weight_pixels": 87451,
+      "mid_weight_pixels": 8176,
+      "cfa_residuals": {
+        "before": {
+          "0": {
+            "residual": {
+              "count": 72770,
+              "mean": 1.3465493964304187e-07,
+              "p95": 5.960464477539063e-08
+            },
+            "changed_over_0_001": 0,
+            "far_changed_over_0_001": 0
+          },
+          "1": {
+            "residual": {
+              "count": 156362,
+              "mean": 3.4506619783769565e-10,
+              "p95": 0.0
+            },
+            "changed_over_0_001": 0,
+            "far_changed_over_0_001": 0
+          },
+          "2": {
+            "residual": {
+              "count": 73355,
+              "mean": 3.169299418459559e-07,
+              "p95": 5.960464477539063e-08
+            },
+            "changed_over_0_001": 0,
+            "far_changed_over_0_001": 0
+          }
+        },
+        "legacy": {
+          "0": {
+            "residual": {
+              "count": 72770,
+              "mean": 0.014657163992524147,
+              "p95": 0.10473078489303589
+            },
+            "changed_over_0_001": 16446,
+            "far_changed_over_0_001": 2986
+          },
+          "1": {
+            "residual": {
+              "count": 156362,
+              "mean": 0.008595100603997707,
+              "p95": 0.08236992359161377
+            },
+            "changed_over_0_001": 16380,
+            "far_changed_over_0_001": 8253
+          },
+          "2": {
+            "residual": {
+              "count": 73355,
+              "mean": 0.016534384340047836,
+              "p95": 0.11812080442905426
+            },
+            "changed_over_0_001": 17170,
+            "far_changed_over_0_001": 3126
+          }
+        },
+        "trial": {
+          "0": {
+            "residual": {
+              "count": 72770,
+              "mean": 0.014255830086767673,
+              "p95": 0.10466011613607407
+            },
+            "changed_over_0_001": 14432,
+            "far_changed_over_0_001": 1041
+          },
+          "1": {
+            "residual": {
+              "count": 156362,
+              "mean": 0.005395299755036831,
+              "p95": 0.040131863206624985
+            },
+            "changed_over_0_001": 11891,
+            "far_changed_over_0_001": 3817
+          },
+          "2": {
+            "residual": {
+              "count": 73355,
+              "mean": 0.0159266646951437,
+              "p95": 0.1181158497929573
+            },
+            "changed_over_0_001": 15136,
+            "far_changed_over_0_001": 1137
+          }
+        },
+        "candidate": {
+          "0": {
+            "residual": {
+              "count": 72770,
+              "mean": 0.013913247734308243,
+              "p95": 0.10444562882184982
+            },
+            "changed_over_0_001": 13213,
+            "far_changed_over_0_001": 0
+          },
+          "1": {
+            "residual": {
+              "count": 156362,
+              "mean": 0.003643364179879427,
+              "p95": 0.004500347189605236
+            },
+            "changed_over_0_001": 8051,
+            "far_changed_over_0_001": 0
+          },
+          "2": {
+            "residual": {
+              "count": 73355,
+              "mean": 0.01550169289112091,
+              "p95": 0.11797182261943817
+            },
+            "changed_over_0_001": 13893,
+            "far_changed_over_0_001": 0
+          }
+        }
+      },
+      "display_difference_from_trial": {
+        "all": {
+          "pixels": 360000,
+          "all_channels_equal": 347894,
+          "mean_abs_8bit": 0.08721111111111111,
+          "p95_abs_8bit": 0.0
+        },
+        "near": {
+          "pixels": 95627,
+          "all_channels_equal": 89584,
+          "mean_abs_8bit": 0.14866442880497488,
+          "p95_abs_8bit": 0.0
+        },
+        "far": {
+          "pixels": 264373,
+          "all_channels_equal": 258310,
+          "mean_abs_8bit": 0.06498268229609933,
+          "p95_abs_8bit": 0.0
+        }
+      },
+      "boundary_fixed_pairs": {
+        "count": 6167,
+        "mean": 0.009169872535459995,
+        "p95": 0.03229371309280395
+      },
+      "candidate_nonfinite": 0,
+      "baseline_hdr_components": 230428,
+      "candidate_hdr_components": 230523,
+      "negative_trial_changed": 0,
+      "leaf_lightroom": {
+        "reference": "Lightroom 1-0.png, display reference",
+        "gain_from_frozen_exterior": 0.3489835801474459,
+        "anchor_count": 122698,
+        "region_count": 95627,
+        "common_colour_count": 95627,
+        "metrics": {
+          "before": {
+            "colour_direction_mae": 0.6125114255972884,
+            "luma_mae": 0.17925208094471026,
+            "detail_mae": 0.01370350828144994
+          },
+          "legacy": {
+            "colour_direction_mae": 0.07525715074789976,
+            "luma_mae": 0.0022100471919330516,
+            "detail_mae": 0.001817523449568861
+          },
+          "trial": {
+            "colour_direction_mae": 0.07449547328679759,
+            "luma_mae": 0.0020241912135220085,
+            "detail_mae": 0.0016246975099200088
+          },
+          "candidate": {
+            "colour_direction_mae": 0.07214393439437855,
+            "luma_mae": 0.002683524532559813,
+            "detail_mae": 0.002095241861510154
+          }
+        }
+      }
+    }
+  }
+}

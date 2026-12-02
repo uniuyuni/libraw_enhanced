@@ -1,0 +1,18 @@
+import sys,json,subprocess,hashlib
+from pathlib import Path
+import numpy as np
+from scipy.ndimage import label,binary_dilation
+R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');O=Path(sys.argv[1]);O.mkdir(parents=True,exist_ok=True);sys.path[:0]=[str(R/'scripts'),str(P)]
+import highlight_trial_native as native
+from evaluate_loca_ratio_control import load
+from evaluate_sun_no_rb import apply
+from evaluate_highlight_masked_rgb import headroom_weight,masked_recovery
+from highlight_gate_trials import retain_green
+from local_highlight_fill import derive_preserve_mask
+from ratio_fusion import propagate
+root=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws');paths={'bayer':root/'IMGP1858/IMGP1858.PEF','xtrans':root/'_DSF4124/_DSF4124.RAF'};exe=P/'raw-reprojection-v1/real/cfa_color';lib=load(R/'tests/results/rb-blend-support-v1/bridge/no-rb.dylib');coeff=np.array([.2126,.7152,.0722]);wb=np.ones(3);report={};H=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout')
+for sensor,path in paths.items():
+ pattern=np.array([[int(v) for v in row.split()] for row in subprocess.check_output([str(exe),str(path)],text=True).splitlines()],np.uint8)
+ for phase in (0,1):
+  off=60+phase;yy,xx=np.indices((240,240));x=xx-off;y=yy-off;rr=((x-57)/35)**2+((y-61)/31)**2;brightness=.25+1.21*np.exp(-rr*.8);left=x<60;line=np.exp(-((y-(.32*x+38))/1.15)**2)*.55;v=brightness+line;truth=np.stack([v*np.where(left,1.18,1.17),v*np.where(left,.69,.86),v*np.where(left,1.12,.58)],-1);distance=np.maximum.reduce([-x,x-119,-y,y-119,np.zeros_like(x)]);u=np.clip(distance/24,0,1);fade=u*u*(3-2*u);truth=truth*(1-fade[...,None])+.20*fade[...,None];cfa=pattern[yy%6,xx%6];raw=np.take_along_axis(truth,cfa[...,None],-1)[...,0];mosaic=np.minimum(raw,1).astype(np.float32);valid=raw<1;before=native.demosaic(mosaic,path,np.ones(4,np.float32),1.);weight=headroom_weight(mosaic,cfa,~valid,wb);core=derive_preserve_mask(valid,cfa);stage=apply(lib,before,.5,3);masked=masked_recovery(before,stage,weight);base,_=retain_green(before,stage,masked,weight);out,_,_=propagate(mosaic,cfa,valid,wb,before,base,weight,core,y_coeff=coeff);roi=np.zeros((240,240),bool);sl=np.s_[off:off+120,off:off+120];roi[sl]=True;key=f'magenta_warm_line_{sensor}_p{phase}';old=np.load(H/(key+'-truth.npz'));oldinput=np.load(H/(key+'-inputs.npz'));assert np.array_equal(truth[sl],old['truth']);assert np.array_equal(cfa[sl],oldinput['cfa']);assert np.array_equal(mosaic[sl],oldinput['mosaic']);assert np.array_equal(valid[sl],oldinput['valid']);score=np.zeros_like(roi);score[sl]=old['score'];assert np.all(valid[[0,-1],:]) and np.all(valid[:,[0,-1]]);affected=(weight>0)&~core;assert not (affected[[0,-1],:].any() or affected[:,[0,-1]].any());components,num=label(~valid);touch=np.unique(np.r_[components[0,:],components[-1,:],components[:,0],components[:,-1]]);assert all(a==0 for a in touch);np.savez_compressed(O/(key+'-inputs.npz'),mosaic=mosaic,cfa=cfa,valid=valid,wb=wb,before=before,base=base,weight=weight,core=core,y_coeff=coeff,roi=roi);np.savez_compressed(O/(key+'-truth.npz'),truth=truth,score=score);np.savez_compressed(O/(key+'-current.npz'),current=out);report[key]={'offset':[off,off],'original_truth_cfa_mosaic_valid_bit_identical':True,'score_identical':True,'edge_valid_all':True,'edge_active_none':True,'edge_clipped_component_none':True,'roi_score':int(score.sum()),'all_clipped':int((~valid).sum()),'input_sha256':hashlib.sha256((O/(key+'-inputs.npz')).read_bytes()).hexdigest()};print(key,flush=True)
+(O/'results.json').write_text(json.dumps(report,indent=2)+'\n')

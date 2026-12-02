@@ -1,0 +1,408 @@
+{
+  "method": "3 per-channel radius-3 RAW local planes and own-colour convex hull support; normalize q by Y coefficients, retain previous local Y subject to G floor; all unsupported fall back to fusion. Scene target and truth only for scoring.",
+  "code_sha256": "ed30a3b0c383122418594a7a8aba8f2434a5f6b01993119a1c88e9c73dc09ef8",
+  "cases": {
+    "sun": {
+      "initial_appearance": 3345,
+      "changed": 3330,
+      "detail_support_rgb": [
+        2384,
+        3002,
+        3345
+      ],
+      "colour_support": 1034,
+      "raw_colour_fallback": 2311,
+      "green_floor_count": 20,
+      "solar_rgb": {
+        "fusion": 0.07094337865843581,
+        "majority": 0.008311675235519695,
+        "previous_local": 0.030037992161569268,
+        "raw_colour": 0.07584863655640475
+      },
+      "hf_RMS": {
+        "fusion": 0.023222083896131843,
+        "majority": 0.018849385921070046,
+        "previous_local": 0.020988496861420184,
+        "raw_colour": 0.025125373757079607
+      }
+    },
+    "flower_petals": {
+      "initial_appearance": 0,
+      "changed": 0,
+      "detail_support_rgb": [
+        0,
+        0,
+        0
+      ],
+      "colour_support": 0,
+      "raw_colour_fallback": 0,
+      "green_floor_count": 0,
+      "hf_RMS": {
+        "fusion": 0.03357000696135509,
+        "majority": 0.03357000696135509,
+        "previous_local": 0.03357000696135509,
+        "raw_colour": 0.03357000696135509
+      }
+    },
+    "flower_leaf": {
+      "initial_appearance": 0,
+      "changed": 0,
+      "detail_support_rgb": [
+        0,
+        0,
+        0
+      ],
+      "colour_support": 0,
+      "raw_colour_fallback": 0,
+      "green_floor_count": 0,
+      "hf_RMS": {
+        "fusion": 0.03615295449212962,
+        "majority": 0.03615295449212962,
+        "previous_local": 0.03615295449212962,
+        "raw_colour": 0.03615295449212962
+      }
+    },
+    "sky": {
+      "initial_appearance": 0,
+      "changed": 0,
+      "detail_support_rgb": [
+        0,
+        0,
+        0
+      ],
+      "colour_support": 0,
+      "raw_colour_fallback": 0,
+      "green_floor_count": 0,
+      "hf_RMS": {
+        "fusion": 0.018434293184701984,
+        "majority": 0.018434293184701984,
+        "previous_local": 0.018434293184701984,
+        "raw_colour": 0.018434293184701984
+      }
+    },
+    "room": {
+      "initial_appearance": 0,
+      "changed": 0,
+      "detail_support_rgb": [
+        0,
+        0,
+        0
+      ],
+      "colour_support": 0,
+      "raw_colour_fallback": 0,
+      "green_floor_count": 0,
+      "hf_RMS": {
+        "fusion": 0.04946201594804598,
+        "majority": 0.04946201594804598,
+        "previous_local": 0.04946201594804598,
+        "raw_colour": 0.04946201594804598
+      }
+    },
+    "old_warm": {
+      "initial_appearance": 3062,
+      "changed": 2698,
+      "detail_support_rgb": [
+        1973,
+        2959,
+        3062
+      ],
+      "colour_support": 882,
+      "raw_colour_fallback": 2180,
+      "green_floor_count": 735,
+      "score": {
+        "fusion": {
+          "rgb": 0.0167029349435472,
+          "q": 0.01520715696607445,
+          "line_y": 0.009345744191735393
+        },
+        "majority": {
+          "rgb": 0.02449307602186308,
+          "q": 0.02413058497176549,
+          "line_y": 0.010065984836364948
+        },
+        "previous_local": {
+          "rgb": 0.01719816414260669,
+          "q": 0.01584161331973491,
+          "line_y": 0.009274151653155073
+        },
+        "raw_colour": {
+          "rgb": 0.016708959131065678,
+          "q": 0.015216612224426483,
+          "line_y": 0.009345368326425468
+        }
+      }
+    },
+    "warm_bayer_0": {
+      "initial_appearance": 4234,
+      "changed": 4192,
+      "detail_support_rgb": [
+        2361,
+        4230,
+        2617
+      ],
+      "colour_support": 1169,
+      "raw_colour_fallback": 3065,
+      "green_floor_count": 766,
+      "score": {
+        "fusion": {
+          "rgb": 0.05933537931994345,
+          "q": 0.05495508464884108,
+          "line_y": 0.04607900665554306
+        },
+        "majority": {
+          "rgb": 0.1105987636043427,
+          "q": 0.12036361440355772,
+          "line_y": 0.058099337134428115
+        },
+        "previous_local": {
+          "rgb": 0.0772098912331202,
+          "q": 0.0731658108101818,
+          "line_y": 0.04879015744545947
+        },
+        "raw_colour": {
+          "rgb": 0.059691338070662577,
+          "q": 0.052792625578931746,
+          "line_y": 0.046489366415588325
+        }
+      }
+    },
+    "warm_bayer_1": {
+      "initial_appearance": 4242,
+      "changed": 4188,
+      "detail_support_rgb": [
+        2371,
+        4242,
+        2631
+      ],
+      "colour_support": 1180,
+      "raw_colour_fallback": 3062,
+      "green_floor_count": 774,
+      "score": {
+        "fusion": {
+          "rgb": 0.05926703944959379,
+          "q": 0.05490301011952235,
+          "line_y": 0.045892564049800286
+        },
+        "majority": {
+          "rgb": 0.11046423254831922,
+          "q": 0.12006496084934751,
+          "line_y": 0.0596956847509439
+        },
+        "previous_local": {
+          "rgb": 0.0772402150478879,
+          "q": 0.07322158237623896,
+          "line_y": 0.048824952587175514
+        },
+        "raw_colour": {
+          "rgb": 0.0595982783584745,
+          "q": 0.0527222350651236,
+          "line_y": 0.04614223207211428
+        }
+      }
+    },
+    "warm_xtrans_0": {
+      "initial_appearance": 4281,
+      "changed": 4217,
+      "detail_support_rgb": [
+        2388,
+        4279,
+        2637
+      ],
+      "colour_support": 1099,
+      "raw_colour_fallback": 3182,
+      "green_floor_count": 665,
+      "score": {
+        "fusion": {
+          "rgb": 0.06129613887307872,
+          "q": 0.05598153525622478,
+          "line_y": 0.04876949715202377
+        },
+        "majority": {
+          "rgb": 0.10805953026142749,
+          "q": 0.11544823974901097,
+          "line_y": 0.05994845466571361
+        },
+        "previous_local": {
+          "rgb": 0.07683623217117061,
+          "q": 0.07192058078048275,
+          "line_y": 0.049380086294407446
+        },
+        "raw_colour": {
+          "rgb": 0.061430893549799546,
+          "q": 0.05357431946039231,
+          "line_y": 0.048368824928099
+        }
+      }
+    },
+    "warm_xtrans_1": {
+      "initial_appearance": 4229,
+      "changed": 4162,
+      "detail_support_rgb": [
+        2374,
+        4229,
+        2643
+      ],
+      "colour_support": 1111,
+      "raw_colour_fallback": 3118,
+      "green_floor_count": 676,
+      "score": {
+        "fusion": {
+          "rgb": 0.061626320596064404,
+          "q": 0.056311564880806325,
+          "line_y": 0.04836414133167383
+        },
+        "majority": {
+          "rgb": 0.10949550116264341,
+          "q": 0.11785749133994947,
+          "line_y": 0.05770543837177961
+        },
+        "previous_local": {
+          "rgb": 0.07726972049804356,
+          "q": 0.07242557971821445,
+          "line_y": 0.048447971884418475
+        },
+        "raw_colour": {
+          "rgb": 0.06178967742862661,
+          "q": 0.05407445309251175,
+          "line_y": 0.04784607424106658
+        }
+      }
+    },
+    "reflection_bayer_0": {
+      "initial_appearance": 4992,
+      "changed": 4912,
+      "detail_support_rgb": [
+        2396,
+        4241,
+        3440
+      ],
+      "colour_support": 1188,
+      "raw_colour_fallback": 3804,
+      "green_floor_count": 477,
+      "score": {
+        "fusion": {
+          "rgb": 0.11000619787630533,
+          "q": 0.07838779756849859,
+          "line_y": 0.21327717219799533
+        },
+        "majority": {
+          "rgb": 0.1308861464882987,
+          "q": 0.10432179209818014,
+          "line_y": 0.2136952805992116
+        },
+        "previous_local": {
+          "rgb": 0.11395640133219534,
+          "q": 0.08207493723544529,
+          "line_y": 0.21085062150634404
+        },
+        "raw_colour": {
+          "rgb": 0.11017388597684617,
+          "q": 0.07771034900911157,
+          "line_y": 0.2132404506489062
+        }
+      }
+    },
+    "reflection_bayer_1": {
+      "initial_appearance": 4966,
+      "changed": 4903,
+      "detail_support_rgb": [
+        2388,
+        4222,
+        3446
+      ],
+      "colour_support": 1177,
+      "raw_colour_fallback": 3789,
+      "green_floor_count": 491,
+      "score": {
+        "fusion": {
+          "rgb": 0.1108180745046722,
+          "q": 0.07912176378933786,
+          "line_y": 0.21720017340871908
+        },
+        "majority": {
+          "rgb": 0.13113790579188153,
+          "q": 0.10444026941863872,
+          "line_y": 0.21585800299206964
+        },
+        "previous_local": {
+          "rgb": 0.11444005982394061,
+          "q": 0.08245638691930511,
+          "line_y": 0.21295100455127786
+        },
+        "raw_colour": {
+          "rgb": 0.11094014505558825,
+          "q": 0.07838124847514893,
+          "line_y": 0.21697065846265062
+        }
+      }
+    },
+    "reflection_xtrans_0": {
+      "initial_appearance": 5030,
+      "changed": 4946,
+      "detail_support_rgb": [
+        2394,
+        4218,
+        3539
+      ],
+      "colour_support": 1112,
+      "raw_colour_fallback": 3918,
+      "green_floor_count": 432,
+      "score": {
+        "fusion": {
+          "rgb": 0.11175226719498697,
+          "q": 0.07933929876442979,
+          "line_y": 0.21383578669692974
+        },
+        "majority": {
+          "rgb": 0.13173770624852038,
+          "q": 0.10479120532676406,
+          "line_y": 0.21264323016975561
+        },
+        "previous_local": {
+          "rgb": 0.11467433130265986,
+          "q": 0.08199134055253879,
+          "line_y": 0.20952074643396415
+        },
+        "raw_colour": {
+          "rgb": 0.11188732097845178,
+          "q": 0.07859842741923445,
+          "line_y": 0.21336079564549212
+        }
+      }
+    },
+    "reflection_xtrans_1": {
+      "initial_appearance": 4997,
+      "changed": 4904,
+      "detail_support_rgb": [
+        2392,
+        4219,
+        3497
+      ],
+      "colour_support": 1074,
+      "raw_colour_fallback": 3923,
+      "green_floor_count": 411,
+      "score": {
+        "fusion": {
+          "rgb": 0.1119816801873863,
+          "q": 0.07979934610395503,
+          "line_y": 0.22028192916874734
+        },
+        "majority": {
+          "rgb": 0.13172524738951755,
+          "q": 0.10506560886352156,
+          "line_y": 0.21864171051661563
+        },
+        "previous_local": {
+          "rgb": 0.1149347051808405,
+          "q": 0.08245889076133985,
+          "line_y": 0.21637201389578276
+        },
+        "raw_colour": {
+          "rgb": 0.11208892392932694,
+          "q": 0.07901072445205798,
+          "line_y": 0.22007751614271062
+        }
+      }
+    }
+  }
+}

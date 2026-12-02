@@ -1,0 +1,121 @@
+{
+  "code_sha256": "3293fb0940a2f113c4bf2fd80aba8d8e35ca2faaf368fcc82dc2cf984da220d8",
+  "notes": "External display references, without equality claim to sensor truth. Camera transform and one fixed unaffected-region Y gain; no tone-curve match.",
+  "cases": {
+    "petals": {
+      "accepted_colour_sites": 11182,
+      "evaluated": 11182,
+      "calibration_sites": 59203,
+      "fixed_gain": 0.3470822584250373,
+      "registration": {
+        "inliers": 9,
+        "mean_pixel_error": 0.38775113448682835,
+        "transform": [
+          [
+            0.9964557523234385,
+            0.00034476799641856306,
+            0.7386539705313395
+          ],
+          [
+            -0.00034476799641856306,
+            0.9964557523234385,
+            0.18366960585283762
+          ]
+        ]
+      },
+      "metrics": {
+        "0.0": {
+          "shape": 0.011370318144682163,
+          "colour_count": 11182,
+          "nominal_luma": 0.04791263632644238,
+          "colour_direction": 0.10902887008857907
+        },
+        "0.25": {
+          "shape": 0.011014016464017565,
+          "colour_count": 11182,
+          "nominal_luma": 0.046368461240783566,
+          "colour_direction": 0.08629405488102854
+        },
+        "0.5": {
+          "shape": 0.01092559594455915,
+          "colour_count": 11182,
+          "nominal_luma": 0.044881802244162584,
+          "colour_direction": 0.06759504464626537
+        },
+        "0.75": {
+          "shape": 0.0110919127683254,
+          "colour_count": 11182,
+          "nominal_luma": 0.043441598456458855,
+          "colour_direction": 0.05190856655474978
+        },
+        "1.0": {
+          "shape": 0.011502668401060918,
+          "colour_count": 11182,
+          "nominal_luma": 0.04207097314982141,
+          "colour_direction": 0.03992101097246143
+        }
+      }
+    },
+    "leaf": {
+      "accepted_colour_sites": 95624,
+      "evaluated": 95624,
+      "calibration_sites": 100454,
+      "fixed_gain": 0.34902311791213325,
+      "registration": {
+        "inliers": 152,
+        "mean_pixel_error": 0.3085833825310498,
+        "transform": [
+          [
+            0.9999602367862082,
+            -0.00016379570245821556,
+            0.0031856298494310565
+          ],
+          [
+            0.00016379570245821556,
+            0.9999602367862082,
+            -0.07456289582486132
+          ]
+        ]
+      },
+      "metrics": {
+        "0.0": {
+          "shape": 0.018288005237890235,
+          "colour_count": 95624,
+          "nominal_luma": 0.10878520054203489,
+          "colour_direction": 0.06417183484457767
+        },
+        "0.25": {
+          "shape": 0.016276272054627262,
+          "colour_count": 95624,
+          "nominal_luma": 0.11640719664833024,
+          "colour_direction": 0.06319480241438061
+        },
+        "0.5": {
+          "shape": 0.014624275893670163,
+          "colour_count": 95624,
+          "nominal_luma": 0.12549956247258393,
+          "colour_direction": 0.06353622840150264
+        },
+        "0.75": {
+          "shape": 0.013500987963486673,
+          "colour_count": 95624,
+          "nominal_luma": 0.13480448975515164,
+          "colour_direction": 0.06529222914726616
+        },
+        "1.0": {
+          "shape": 0.013239004803735663,
+          "colour_count": 95624,
+          "nominal_luma": 0.14416762640557185,
+          "colour_direction": 0.06816375296553866
+        }
+      }
+    },
+    "solar": {
+      "0.0": 0.07094337865843581,
+      "0.25": 0.0545360803961087,
+      "0.5": 0.03879341523697825,
+      "0.75": 0.023400297731122812,
+      "1.0": 0.008311675235519695
+    }
+  }
+}

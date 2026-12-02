@@ -1,0 +1,11 @@
+{
+  "code_sha256": "b85c37bf6b36c2c600b5a898194647bae82fa675aaa8cb972212ebf100c51c84",
+  "cases": {
+    "scale_RGB_max_error": 1.687538997430238e-14,
+    "no_op_bit_equal": true,
+    "protected_pixels": 94554,
+    "unchanged_negative_signed_zero": true,
+    "above_one": 162644,
+    "active_with_probe": 3329
+  }
+}

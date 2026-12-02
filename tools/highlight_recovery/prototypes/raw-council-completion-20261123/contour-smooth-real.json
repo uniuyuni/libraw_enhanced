@@ -1,0 +1,225 @@
+{
+  "cases": {
+    "sun": {
+      "edited_full_patch": 8,
+      "scored": 637,
+      "edited": 0,
+      "active": 1264,
+      "channels": [
+        {
+          "color": 0,
+          "near": 12633,
+          "tested": 2630,
+          "fitted": 2045,
+          "below_threshold": 113,
+          "score_quantiles": [
+            0.02776415788975488,
+            0.05204194610716138,
+            0.11697555780354052
+          ]
+        },
+        {
+          "color": 1,
+          "near": 12257,
+          "tested": 2675,
+          "fitted": 2675,
+          "below_threshold": 22,
+          "score_quantiles": [
+            0.03643629215315681,
+            0.06995569476733213,
+            0.14981911590903235
+          ]
+        },
+        {
+          "color": 2,
+          "near": 11010,
+          "tested": 2460,
+          "fitted": 1920,
+          "below_threshold": 0,
+          "score_quantiles": [
+            0.19044341480770874,
+            0.33299707144078083,
+            0.5534255475346112
+          ]
+        }
+      ],
+      "peak": [
+        1.8584388494491577,
+        1.8584388494491577
+      ],
+      "RGB_MAE": [
+        0.07094337865843581,
+        0.07092330838992647
+      ]
+    },
+    "flower_petals": {
+      "edited_full_patch": 0,
+      "scored": 2404,
+      "edited": 0,
+      "active": 4495,
+      "channels": [
+        {
+          "color": 0,
+          "near": 3438,
+          "tested": 2096,
+          "fitted": 1814,
+          "below_threshold": 1,
+          "score_quantiles": [
+            0.06399266421661057,
+            0.12760776263906243,
+            0.24571447178717093
+          ]
+        },
+        {
+          "color": 1,
+          "near": 6386,
+          "tested": 3219,
+          "fitted": 3218,
+          "below_threshold": 0,
+          "score_quantiles": [
+            0.062314322453261774,
+            0.14209421200169575,
+            0.3733260524384017
+          ]
+        },
+        {
+          "color": 2,
+          "near": 3428,
+          "tested": 2163,
+          "fitted": 1790,
+          "below_threshold": 0,
+          "score_quantiles": [
+            0.06269847657524877,
+            0.13739976252407424,
+            0.32682003374049057
+          ]
+        }
+      ],
+      "peak": [
+        2.023486614227295,
+        2.023486614227295
+      ]
+    },
+    "flower_leaf": {
+      "edited_full_patch": 0,
+      "scored": 3653,
+      "edited": 0,
+      "active": 8981,
+      "channels": [
+        {
+          "color": 0,
+          "near": 7974,
+          "tested": 4516,
+          "fitted": 3813,
+          "below_threshold": 0,
+          "score_quantiles": [
+            0.217910261490814,
+            0.5073673989552331,
+            1.2690923469137545
+          ]
+        },
+        {
+          "color": 1,
+          "near": 14708,
+          "tested": 5659,
+          "fitted": 5474,
+          "below_threshold": 0,
+          "score_quantiles": [
+            0.2110148682803596,
+            0.45200882640011575,
+            0.9321106715993908
+          ]
+        },
+        {
+          "color": 2,
+          "near": 7670,
+          "tested": 4301,
+          "fitted": 3684,
+          "below_threshold": 0,
+          "score_quantiles": [
+            0.21641434189026443,
+            0.5435299700314817,
+            1.4192580500766827
+          ]
+        }
+      ],
+      "peak": [
+        2.059358596801758,
+        2.059358596801758
+      ]
+    },
+    "sky": {
+      "edited_full_patch": 0,
+      "scored": 8781,
+      "edited": 0,
+      "active": 72999,
+      "channels": [
+        {
+          "color": 0,
+          "near": 5459,
+          "tested": 4540,
+          "fitted": 4346,
+          "below_threshold": 0,
+          "score_quantiles": [
+            0.09964366443295693,
+            0.4269876770802664,
+            1.5896345757655044
+          ]
+        },
+        {
+          "color": 1,
+          "near": 38298,
+          "tested": 12037,
+          "fitted": 11877,
+          "below_threshold": 2549,
+          "score_quantiles": [
+            0.011096161542999848,
+            0.2815923594707581,
+            1.2772613037914857
+          ]
+        },
+        {
+          "color": 2,
+          "near": 10791,
+          "tested": 8551,
+          "fitted": 7737,
+          "below_threshold": 5,
+          "score_quantiles": [
+            0.11249900300312142,
+            0.3701329094579506,
+            1.341583089468472
+          ]
+        }
+      ],
+      "peak": [
+        2.0680389404296875,
+        2.0680389404296875
+      ]
+    },
+    "room": {
+      "edited_full_patch": 0,
+      "scored": 5106,
+      "edited": 0,
+      "active": 13062,
+      "channels": [
+        {
+          "color": 1,
+          "near": 16708,
+          "tested": 7928,
+          "fitted": 7922,
+          "below_threshold": 0,
+          "score_quantiles": [
+            0.11512758265276597,
+            0.23273241971432573,
+            0.5601050867119637
+          ]
+        }
+      ],
+      "peak": [
+        1.3741306066513062,
+        1.3741306066513062
+      ]
+    }
+  },
+  "code_sha256": "ac5050390b62b9a9fc648f6bb566df7c0d0e625eeb794209b10db27eb7c66da8"
+}

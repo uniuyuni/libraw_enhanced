@@ -1,0 +1,213 @@
+{
+  "script_sha256": "b209c1d6016490f7604d9ff7e37b3a839e5a2ebe05f74b9c6e9385cedb5ad11e",
+  "cases": {
+    "petals": {
+      "archive": "/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/highlight-headroom-rgb-01/linear/_DSF4124/crop0.npz",
+      "cache": "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/flower_petals.npz",
+      "coordinate": [
+        3168,
+        6528,
+        300
+      ],
+      "stored_weight_replay_exact": true,
+      "baseline_alignment": {
+        "bit_equal": false,
+        "max_abs": 0.016135454177856445,
+        "mean_abs": 7.957195656167137e-07,
+        "differing_components": 5846
+      },
+      "stored_vs_current_clipped": 0,
+      "fresh_weight_max_difference": 0.0,
+      "fresh_weight_changed_pixels": 0,
+      "valid_sites": 82636,
+      "valid_changed_over_0_001": 10880,
+      "valid_outside_four_px_changed_over_0_001": 7013,
+      "mode0_valid_site_vs_sensor_mae": 6.7193712816049356e-09,
+      "residuals_by_colour": {
+        "before": {
+          "0": {
+            "count": 18642,
+            "mae": 1.6509018152532917e-08,
+            "p95": 1.1920928955078125e-07,
+            "changed_over_0_001": 0
+          },
+          "1": {
+            "count": 45236,
+            "mae": 3.663031822309648e-10,
+            "p95": 0.0,
+            "changed_over_0_001": 0
+          },
+          "2": {
+            "count": 18758,
+            "mae": 1.2311053509961312e-08,
+            "p95": 5.960464477539063e-08,
+            "changed_over_0_001": 0
+          }
+        },
+        "baseline": {
+          "0": {
+            "count": 18642,
+            "mae": 0.03647276386618614,
+            "p95": 0.2478017508983612,
+            "changed_over_0_001": 5593
+          },
+          "1": {
+            "count": 45236,
+            "mae": 0.11706878989934921,
+            "p95": 0.6271654367446899,
+            "changed_over_0_001": 12782
+          },
+          "2": {
+            "count": 18758,
+            "mae": 0.02760457620024681,
+            "p95": 0.17697811126708984,
+            "changed_over_0_001": 5711
+          }
+        },
+        "trial": {
+          "0": {
+            "count": 18642,
+            "mae": 0.014465037733316422,
+            "p95": 0.10889842361211777,
+            "changed_over_0_001": 2679
+          },
+          "1": {
+            "count": 45236,
+            "mae": 0.03256872296333313,
+            "p95": 0.2907300591468811,
+            "changed_over_0_001": 5443
+          },
+          "2": {
+            "count": 18758,
+            "mae": 0.012824495323002338,
+            "p95": 0.1100371927022934,
+            "changed_over_0_001": 2758
+          }
+        }
+      },
+      "display_vs_0_1_or_1_1": {
+        "shape_equal": true,
+        "bit_equal": true,
+        "different_pixels": 0,
+        "max_8bit": 0,
+        "mean_8bit": 0.0
+      }
+    },
+    "leaf": {
+      "archive": "/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/highlight-headroom-rgb-01/linear/_DSF4124/crop1.npz",
+      "cache": "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/flower_leaf.npz",
+      "coordinate": [
+        4300,
+        1850,
+        600
+      ],
+      "stored_weight_replay_exact": true,
+      "baseline_alignment": {
+        "bit_equal": false,
+        "max_abs": 0.3787648677825928,
+        "mean_abs": 5.27486734040967e-05,
+        "differing_components": 18511
+      },
+      "stored_vs_current_clipped": 0,
+      "fresh_weight_max_difference": 0.0,
+      "fresh_weight_changed_pixels": 0,
+      "valid_sites": 302487,
+      "valid_changed_over_0_001": 41459,
+      "valid_outside_four_px_changed_over_0_001": 5998,
+      "mode0_valid_site_vs_sensor_mae": 1.0943011119479706e-07,
+      "residuals_by_colour": {
+        "before": {
+          "0": {
+            "count": 72770,
+            "mae": 1.3465493964304187e-07,
+            "p95": 5.960464477539063e-08,
+            "changed_over_0_001": 0
+          },
+          "1": {
+            "count": 156362,
+            "mae": 3.4506619783769565e-10,
+            "p95": 0.0,
+            "changed_over_0_001": 0
+          },
+          "2": {
+            "count": 73355,
+            "mae": 3.169299418459559e-07,
+            "p95": 5.960464477539063e-08,
+            "changed_over_0_001": 0
+          }
+        },
+        "baseline": {
+          "0": {
+            "count": 72770,
+            "mae": 0.014657163992524147,
+            "p95": 0.10473078489303589,
+            "changed_over_0_001": 16446
+          },
+          "1": {
+            "count": 156362,
+            "mae": 0.008595100603997707,
+            "p95": 0.08236992359161377,
+            "changed_over_0_001": 16380
+          },
+          "2": {
+            "count": 73355,
+            "mae": 0.016534384340047836,
+            "p95": 0.11812080442905426,
+            "changed_over_0_001": 17170
+          }
+        },
+        "trial": {
+          "0": {
+            "count": 72770,
+            "mae": 0.014255830086767673,
+            "p95": 0.10466011613607407,
+            "changed_over_0_001": 14432
+          },
+          "1": {
+            "count": 156362,
+            "mae": 0.005395299755036831,
+            "p95": 0.040131863206624985,
+            "changed_over_0_001": 11891
+          },
+          "2": {
+            "count": 73355,
+            "mae": 0.0159266646951437,
+            "p95": 0.1181158497929573,
+            "changed_over_0_001": 15136
+          }
+        }
+      },
+      "display_vs_0_1_or_1_1": {
+        "shape_equal": true,
+        "bit_equal": true,
+        "different_pixels": 0,
+        "max_8bit": 0,
+        "mean_8bit": 0.0
+      },
+      "leaf_vs_lightroom": {
+        "reference": "Lightroom 1-0.png, rendering reference only",
+        "gain_from_exterior": 0.3489835801474459,
+        "anchors": 122698,
+        "score_pixels": 95624,
+        "colour_sites": 95624,
+        "metrics": {
+          "before": {
+            "colour_direction_mae": 0.6125268874113681,
+            "luma_mae": 0.17925641609649262,
+            "detail_mae": 0.0137034847356365
+          },
+          "legacy": {
+            "colour_direction_mae": 0.0752562046857745,
+            "luma_mae": 0.0022092493991157924,
+            "detail_mae": 0.0018170015388311292
+          },
+          "trial": {
+            "colour_direction_mae": 0.07449437493301225,
+            "luma_mae": 0.002023325021888893,
+            "detail_mae": 0.001624149909110913
+          }
+        }
+      }
+    }
+  }
+}

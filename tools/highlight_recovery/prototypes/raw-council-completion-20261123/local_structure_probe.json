@@ -1,0 +1,757 @@
+{
+  "method": "Fixed \u00b16-pixel same-colour CFA second difference, both axes, robust log-amplitude summaries, no tuned detection threshold; missing endpoints counted. Curvature, smooth nonlinear gradients and noise also contribute; not a line detector.",
+  "cases": {
+    "sun": {
+      "domain": "valid center within 8px dilation of clipped CFA, excluding six-pixel image border; same CFA colour at \u00b16; log WB RAW residual centre minus mean of endpoints",
+      "near_pixels": 13978,
+      "directions": {
+        "horizontal": {
+          "0": {
+            "central": 561,
+            "both_observed": 229,
+            "one_or_both_missing": 332,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.023749589920043945,
+              0.11214857101440438,
+              0.2585211110115051
+            ],
+            "max_location_yx": [
+              133,
+              200
+            ]
+          },
+          "1": {
+            "central": 1746,
+            "both_observed": 934,
+            "one_or_both_missing": 812,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.03610673546791077,
+              0.16993925869464876,
+              0.3755472004413604
+            ],
+            "max_location_yx": [
+              123,
+              197
+            ]
+          },
+          "2": {
+            "central": 914,
+            "both_observed": 604,
+            "one_or_both_missing": 310,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.11503100395202637,
+              0.668149650096894,
+              1.0762294697761536
+            ],
+            "max_location_yx": [
+              105,
+              196
+            ]
+          }
+        },
+        "vertical": {
+          "0": {
+            "central": 561,
+            "both_observed": 253,
+            "one_or_both_missing": 308,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.0203886479139328,
+              0.09239299893379213,
+              0.13175467073917385
+            ],
+            "max_location_yx": [
+              139,
+              206
+            ]
+          },
+          "1": {
+            "central": 1746,
+            "both_observed": 990,
+            "one_or_both_missing": 756,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.04167032241821289,
+              0.14779106080532076,
+              0.2354609739780426
+            ],
+            "max_location_yx": [
+              137,
+              206
+            ]
+          },
+          "2": {
+            "central": 914,
+            "both_observed": 626,
+            "one_or_both_missing": 288,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.10861292481422424,
+              0.5282679200172424,
+              0.8155501484870911
+            ],
+            "max_location_yx": [
+              154,
+              222
+            ]
+          }
+        }
+      }
+    },
+    "warm_to_neutral": {
+      "domain": "valid center within 8px dilation of clipped CFA, excluding six-pixel image border; same CFA colour at \u00b16; log WB RAW residual centre minus mean of endpoints",
+      "near_pixels": 9508,
+      "directions": {
+        "horizontal": {
+          "0": {
+            "central": 434,
+            "both_observed": 176,
+            "one_or_both_missing": 258,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.02948135265609019,
+              0.08171153318728863,
+              0.1568846368029007
+            ],
+            "max_location_yx": [
+              95,
+              40
+            ]
+          },
+          "1": {
+            "central": 1716,
+            "both_observed": 1108,
+            "one_or_both_missing": 608,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.04167845868610309,
+              0.10703404816617446,
+              0.1526535658807503
+            ],
+            "max_location_yx": [
+              95,
+              152
+            ]
+          },
+          "2": {
+            "central": 803,
+            "both_observed": 571,
+            "one_or_both_missing": 232,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.045096464481423126,
+              0.10194255930877338,
+              0.15262589212710953
+            ],
+            "max_location_yx": [
+              88,
+              41
+            ]
+          }
+        },
+        "vertical": {
+          "0": {
+            "central": 434,
+            "both_observed": 176,
+            "one_or_both_missing": 258,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.029801654301743308,
+              0.0908024683094335,
+              0.16265030106373354
+            ],
+            "max_location_yx": [
+              40,
+              98
+            ]
+          },
+          "1": {
+            "central": 1716,
+            "both_observed": 1108,
+            "one_or_both_missing": 608,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.04171760579826739,
+              0.1077143590121733,
+              0.15301722062937348
+            ],
+            "max_location_yx": [
+              152,
+              98
+            ]
+          },
+          "2": {
+            "central": 803,
+            "both_observed": 571,
+            "one_or_both_missing": 232,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.04489878793586416,
+              0.10041165750982206,
+              0.1513931808516719
+            ],
+            "max_location_yx": [
+              150,
+              83
+            ]
+          }
+        }
+      }
+    },
+    "magenta_warm_line_bayer_p0": {
+      "domain": "valid center within 8px dilation of clipped CFA, excluding six-pixel image border; same CFA colour at \u00b16; log WB RAW residual centre minus mean of endpoints",
+      "near_pixels": 5185,
+      "directions": {
+        "horizontal": {
+          "0": {
+            "central": 582,
+            "both_observed": 377,
+            "one_or_both_missing": 205,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.012815058549671299,
+              0.13251549146637095,
+              0.6503482226552064
+            ],
+            "max_location_yx": [
+              96,
+              54
+            ]
+          },
+          "1": {
+            "central": 2189,
+            "both_observed": 1937,
+            "one_or_both_missing": 252,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.01551148207267078,
+              0.1346695063114595,
+              0.6293543934018929
+            ],
+            "max_location_yx": [
+              137,
+              182
+            ]
+          },
+          "2": {
+            "central": 923,
+            "both_observed": 744,
+            "one_or_both_missing": 179,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.014981025314177887,
+              0.3142152774138488,
+              0.6267800482128805
+            ],
+            "max_location_yx": [
+              97,
+              57
+            ]
+          }
+        },
+        "vertical": {
+          "0": {
+            "central": 582,
+            "both_observed": 340,
+            "one_or_both_missing": 242,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.01900466449857486,
+              0.30373416563064265,
+              0.8039999756890341
+            ],
+            "max_location_yx": [
+              96,
+              54
+            ]
+          },
+          "1": {
+            "central": 2189,
+            "both_observed": 1951,
+            "one_or_both_missing": 238,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.019619564930804245,
+              0.2057933245149568,
+              0.774186489998977
+            ],
+            "max_location_yx": [
+              137,
+              182
+            ]
+          },
+          "2": {
+            "central": 923,
+            "both_observed": 788,
+            "one_or_both_missing": 135,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.019885725726772108,
+              0.24054495753450886,
+              0.7519276406462118
+            ],
+            "max_location_yx": [
+              97,
+              57
+            ]
+          }
+        }
+      }
+    },
+    "magenta_warm_line_bayer_p1": {
+      "domain": "valid center within 8px dilation of clipped CFA, excluding six-pixel image border; same CFA colour at \u00b16; log WB RAW residual centre minus mean of endpoints",
+      "near_pixels": 5172,
+      "directions": {
+        "horizontal": {
+          "0": {
+            "central": 573,
+            "both_observed": 374,
+            "one_or_both_missing": 199,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.012923196657166874,
+              0.1242245963794636,
+              0.6143601390719082
+            ],
+            "max_location_yx": [
+              98,
+              58
+            ]
+          },
+          "1": {
+            "central": 2183,
+            "both_observed": 1931,
+            "one_or_both_missing": 252,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.015476713867955655,
+              0.12824893558122902,
+              0.6200524675281864
+            ],
+            "max_location_yx": [
+              137,
+              180
+            ]
+          },
+          "2": {
+            "central": 930,
+            "both_observed": 745,
+            "one_or_both_missing": 185,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.014820317695449697,
+              0.3136295754326628,
+              0.5988932519220443
+            ],
+            "max_location_yx": [
+              97,
+              55
+            ]
+          }
+        },
+        "vertical": {
+          "0": {
+            "central": 573,
+            "both_observed": 333,
+            "one_or_both_missing": 240,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.018773995809136246,
+              0.29983011881902943,
+              0.8026854835578473
+            ],
+            "max_location_yx": [
+              98,
+              58
+            ]
+          },
+          "1": {
+            "central": 2183,
+            "both_observed": 1945,
+            "one_or_both_missing": 238,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.019461670159540922,
+              0.19711333620330004,
+              0.760849741056562
+            ],
+            "max_location_yx": [
+              137,
+              180
+            ]
+          },
+          "2": {
+            "central": 930,
+            "both_observed": 798,
+            "one_or_both_missing": 132,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.019793387553552227,
+              0.22920569247360487,
+              0.7582029692521948
+            ],
+            "max_location_yx": [
+              97,
+              55
+            ]
+          }
+        }
+      }
+    },
+    "magenta_warm_line_xtrans_p0": {
+      "domain": "valid center within 8px dilation of clipped CFA, excluding six-pixel image border; same CFA colour at \u00b16; log WB RAW residual centre minus mean of endpoints",
+      "near_pixels": 5110,
+      "directions": {
+        "horizontal": {
+          "0": {
+            "central": 430,
+            "both_observed": 251,
+            "one_or_both_missing": 179,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.0136619939607463,
+              0.20443953825354638,
+              0.4889938556718744
+            ],
+            "max_location_yx": [
+              96,
+              56
+            ]
+          },
+          "1": {
+            "central": 2494,
+            "both_observed": 2209,
+            "one_or_both_missing": 285,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.015166424962681002,
+              0.1277382718973172,
+              0.6044227081363984
+            ],
+            "max_location_yx": [
+              97,
+              57
+            ]
+          },
+          "2": {
+            "central": 778,
+            "both_observed": 620,
+            "one_or_both_missing": 158,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.015083871205593624,
+              0.31362298345471856,
+              0.6725734993131425
+            ],
+            "max_location_yx": [
+              97,
+              56
+            ]
+          }
+        },
+        "vertical": {
+          "0": {
+            "central": 430,
+            "both_observed": 218,
+            "one_or_both_missing": 212,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.01945951360545911,
+              0.3312075077888382,
+              0.7241779573420554
+            ],
+            "max_location_yx": [
+              97,
+              59
+            ]
+          },
+          "1": {
+            "central": 2494,
+            "both_observed": 2232,
+            "one_or_both_missing": 262,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.019096937111270307,
+              0.17455444976530846,
+              0.7382399829500202
+            ],
+            "max_location_yx": [
+              97,
+              57
+            ]
+          },
+          "2": {
+            "central": 778,
+            "both_observed": 657,
+            "one_or_both_missing": 121,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.020223587563326872,
+              0.1970358549756404,
+              0.8013649111298796
+            ],
+            "max_location_yx": [
+              97,
+              56
+            ]
+          }
+        }
+      }
+    },
+    "magenta_warm_line_xtrans_p1": {
+      "domain": "valid center within 8px dilation of clipped CFA, excluding six-pixel image border; same CFA colour at \u00b16; log WB RAW residual centre minus mean of endpoints",
+      "near_pixels": 5179,
+      "directions": {
+        "horizontal": {
+          "0": {
+            "central": 440,
+            "both_observed": 259,
+            "one_or_both_missing": 181,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.013068427532583693,
+              0.15923999145012413,
+              0.6382279864336796
+            ],
+            "max_location_yx": [
+              138,
+              182
+            ]
+          },
+          "1": {
+            "central": 2546,
+            "both_observed": 2264,
+            "one_or_both_missing": 282,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.015221671562682615,
+              0.12790046870934407,
+              0.6102069873868485
+            ],
+            "max_location_yx": [
+              138,
+              183
+            ]
+          },
+          "2": {
+            "central": 801,
+            "both_observed": 636,
+            "one_or_both_missing": 165,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.014977941321276514,
+              0.31308287673567753,
+              0.4819254767858938
+            ],
+            "max_location_yx": [
+              99,
+              62
+            ]
+          }
+        },
+        "vertical": {
+          "0": {
+            "central": 440,
+            "both_observed": 224,
+            "one_or_both_missing": 216,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.01974499945333489,
+              0.2685020278245777,
+              0.8137927441257539
+            ],
+            "max_location_yx": [
+              138,
+              182
+            ]
+          },
+          "1": {
+            "central": 2546,
+            "both_observed": 2282,
+            "one_or_both_missing": 264,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.01932474245153526,
+              0.20169042655166347,
+              0.7545982661943836
+            ],
+            "max_location_yx": [
+              138,
+              183
+            ]
+          },
+          "2": {
+            "central": 801,
+            "both_observed": 683,
+            "one_or_both_missing": 118,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.02012063004943504,
+              0.20667713044138036,
+              0.6708634805822388
+            ],
+            "max_location_yx": [
+              137,
+              181
+            ]
+          }
+        }
+      }
+    },
+    "reflection_bayer": {
+      "domain": "valid center within 8px dilation of clipped CFA, excluding six-pixel image border; same CFA colour at \u00b16; log WB RAW residual centre minus mean of endpoints",
+      "near_pixels": 13178,
+      "directions": {
+        "horizontal": {
+          "0": {
+            "central": 710,
+            "both_observed": 379,
+            "one_or_both_missing": 331,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.011899814960995847,
+              0.015075553565335789,
+              0.14113501309039284
+            ],
+            "max_location_yx": [
+              66,
+              154
+            ]
+          },
+          "1": {
+            "central": 2116,
+            "both_observed": 1522,
+            "one_or_both_missing": 594,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.011490552233130863,
+              0.016752895951850644,
+              0.18065837626020562
+            ],
+            "max_location_yx": [
+              67,
+              154
+            ]
+          },
+          "2": {
+            "central": 1351,
+            "both_observed": 1069,
+            "one_or_both_missing": 282,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.011420197229334295,
+              0.017693975664821185,
+              0.1382414286531493
+            ],
+            "max_location_yx": [
+              151,
+              179
+            ]
+          }
+        },
+        "vertical": {
+          "0": {
+            "central": 710,
+            "both_observed": 339,
+            "one_or_both_missing": 371,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.014313032190324981,
+              0.026032847472184886,
+              0.16994894667871532
+            ],
+            "max_location_yx": [
+              66,
+              154
+            ]
+          },
+          "1": {
+            "central": 2116,
+            "both_observed": 1412,
+            "one_or_both_missing": 704,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.012198999568163754,
+              0.09253796105982486,
+              0.16470244332258493
+            ],
+            "max_location_yx": [
+              150,
+              179
+            ]
+          },
+          "2": {
+            "central": 1351,
+            "both_observed": 1003,
+            "one_or_both_missing": 348,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.01271911291353428,
+              0.05470554925997061,
+              0.3068222837953566
+            ],
+            "max_location_yx": [
+              121,
+              61
+            ]
+          }
+        }
+      }
+    },
+    "reflection_xtrans": {
+      "domain": "valid center within 8px dilation of clipped CFA, excluding six-pixel image border; same CFA colour at \u00b16; log WB RAW residual centre minus mean of endpoints",
+      "near_pixels": 13153,
+      "directions": {
+        "horizontal": {
+          "0": {
+            "central": 527,
+            "both_observed": 237,
+            "one_or_both_missing": 290,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.012581741500812427,
+              0.015294055080129997,
+              0.18226354844762085
+            ],
+            "max_location_yx": [
+              151,
+              179
+            ]
+          },
+          "1": {
+            "central": 2469,
+            "both_observed": 1809,
+            "one_or_both_missing": 660,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.01103447604488017,
+              0.016593765077905803,
+              0.1813004187071817
+            ],
+            "max_location_yx": [
+              66,
+              154
+            ]
+          },
+          "2": {
+            "central": 1168,
+            "both_observed": 920,
+            "one_or_both_missing": 248,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.011522278703494898,
+              0.017580807158236792,
+              0.16571237825855134
+            ],
+            "max_location_yx": [
+              150,
+              179
+            ]
+          }
+        },
+        "vertical": {
+          "0": {
+            "central": 527,
+            "both_observed": 195,
+            "one_or_both_missing": 332,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.015180405406992947,
+              0.02699549996406886,
+              0.07599295625236024
+            ],
+            "max_location_yx": [
+              151,
+              179
+            ]
+          },
+          "1": {
+            "central": 2469,
+            "both_observed": 1686,
+            "one_or_both_missing": 783,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.012390844883169994,
+              0.10135839937731383,
+              0.16471193666028533
+            ],
+            "max_location_yx": [
+              66,
+              154
+            ]
+          },
+          "2": {
+            "central": 1168,
+            "both_observed": 856,
+            "one_or_both_missing": 312,
+            "abs_log_second_difference_p50_p90_p99": [
+              0.013210611230520142,
+              0.06823727891692294,
+              0.30671147587399633
+            ],
+            "max_location_yx": [
+              124,
+              179
+            ]
+          }
+        }
+      }
+    }
+  }
+}

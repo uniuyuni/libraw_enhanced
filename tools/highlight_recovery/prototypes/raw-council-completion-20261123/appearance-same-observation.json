@@ -1,0 +1,130 @@
+{
+  "code_sha256": "aa52bd700d1be7ae714a42106648d00554e4fd690a777c4386dd9587878c2a61",
+  "caveat": "Ideal clip, analytic camera RGB scene, configured simulated sensor, not inference about the real sun.",
+  "cases": [
+    {
+      "sensor": "bayer",
+      "phase": 0,
+      "input_mosaic_equal": true,
+      "valid_equal": true,
+      "score_pixels": 1658,
+      "stripe_pixels": 23,
+      "selected": 4832,
+      "selected_in_score": 1658,
+      "rgb_minimax_mae_bound": 0.03197807659929554,
+      "q_minimax_mae_bound": 0.03595217211034419,
+      "stripe_y_minimax_mae_bound": 0.03749781582270821,
+      "methods": {
+        "fusion": {
+          "rgb_a": 0.009942433192763502,
+          "rgb_b": 0.0738974965719858,
+          "q_a": 0.010257120278748887,
+          "q_b": 0.08210135144357511,
+          "stripe_y_a": 0.006184484753511422,
+          "stripe_y_b": 0.08035603256849402
+        },
+        "appearance": {
+          "rgb_a": 0.013396499380373444,
+          "rgb_b": 0.07733444082194135,
+          "q_a": 0.01206000979421754,
+          "q_b": 0.07542321596591338,
+          "stripe_y_a": 0.0054967961949810885,
+          "stripe_y_b": 0.07961594437579438
+        }
+      }
+    },
+    {
+      "sensor": "bayer",
+      "phase": 1,
+      "input_mosaic_equal": true,
+      "valid_equal": true,
+      "score_pixels": 1658,
+      "stripe_pixels": 23,
+      "selected": 4772,
+      "selected_in_score": 1658,
+      "rgb_minimax_mae_bound": 0.03197807659929554,
+      "q_minimax_mae_bound": 0.03595217211034419,
+      "stripe_y_minimax_mae_bound": 0.03749781582270821,
+      "methods": {
+        "fusion": {
+          "rgb_a": 0.009552298967691848,
+          "rgb_b": 0.07350845216628292,
+          "q_a": 0.009893195535199706,
+          "q_b": 0.0817761298538848,
+          "stripe_y_a": 0.006118137340694093,
+          "stripe_y_b": 0.08054667971861662
+        },
+        "appearance": {
+          "rgb_a": 0.012097769526729097,
+          "rgb_b": 0.07605204592723537,
+          "q_a": 0.010873031159839385,
+          "q_b": 0.07484377401261443,
+          "stripe_y_a": 0.005767620289731129,
+          "stripe_y_b": 0.08021992021969572
+        }
+      }
+    },
+    {
+      "sensor": "xtrans",
+      "phase": 0,
+      "input_mosaic_equal": true,
+      "valid_equal": true,
+      "score_pixels": 1658,
+      "stripe_pixels": 23,
+      "selected": 4898,
+      "selected_in_score": 1658,
+      "rgb_minimax_mae_bound": 0.03197807659929554,
+      "q_minimax_mae_bound": 0.03595217211034419,
+      "stripe_y_minimax_mae_bound": 0.03749781582270821,
+      "methods": {
+        "fusion": {
+          "rgb_a": 0.01044237411998422,
+          "rgb_b": 0.07439713803815452,
+          "q_a": 0.01045038918432537,
+          "q_b": 0.08233802630960103,
+          "stripe_y_a": 0.007554275407340933,
+          "stripe_y_b": 0.08148505581360058
+        },
+        "appearance": {
+          "rgb_a": 0.012285535621988862,
+          "rgb_b": 0.07621011298656627,
+          "q_a": 0.010515904614414684,
+          "q_b": 0.07535200031847959,
+          "stripe_y_a": 0.006634517732931019,
+          "stripe_y_b": 0.08042100122927198
+        }
+      }
+    },
+    {
+      "sensor": "xtrans",
+      "phase": 1,
+      "input_mosaic_equal": true,
+      "valid_equal": true,
+      "score_pixels": 1658,
+      "stripe_pixels": 23,
+      "selected": 4898,
+      "selected_in_score": 1658,
+      "rgb_minimax_mae_bound": 0.03197807659929554,
+      "q_minimax_mae_bound": 0.03595217211034419,
+      "stripe_y_minimax_mae_bound": 0.03749781582270821,
+      "methods": {
+        "fusion": {
+          "rgb_a": 0.01041893642128526,
+          "rgb_b": 0.07437403414463949,
+          "q_a": 0.010435187315450062,
+          "q_b": 0.0823242898310953,
+          "stripe_y_a": 0.006445123873092312,
+          "stripe_y_b": 0.08022693217579994
+        },
+        "appearance": {
+          "rgb_a": 0.01225526371708774,
+          "rgb_b": 0.07617835267380739,
+          "q_a": 0.0104856658927762,
+          "q_b": 0.07535724365184338,
+          "stripe_y_a": 0.006609044794328488,
+          "stripe_y_b": 0.08011976143185147
+        }
+      }
+    }
+  ]
+}

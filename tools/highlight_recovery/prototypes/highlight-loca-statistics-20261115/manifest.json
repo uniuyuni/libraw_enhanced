@@ -1,0 +1,20 @@
+{
+  "spec": {
+    "version": "0.1.0",
+    "inputs": "saved _DSF4124 factorial ROIs only",
+    "contrast": "absolute CFA residual both minus legacy; residual relative to mosaic*wb[cfa], empirical valid sites only",
+    "block": "fixed non-overlapping 24x24 ROI-aligned, complete blocks only, empty color blocks excluded; all-ROI pixel MAE separate",
+    "resampling": "2000 bootstrap resamples of nonempty block mean differences, equal block weighting, RNG numpy default_rng(seed+colour), reset per ROI",
+    "seed": 20261115,
+    "interval_percentiles": [
+      2.5,
+      97.5
+    ],
+    "scope": "descriptive resampling sensitivity interval; spatial dependence remains, selected ROIs from one image; no 95% coverage/population CI, p-values, or adoption decision"
+  },
+  "input_sha256": {
+    "/Users/uniuyuni/Prototype/highlight-loca-statistics-20261115/run.py": "9e590e89f4e887182cc447dfd9ceec5499968e0ac7928c85f13a1c990c95db10",
+    "/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115/petals/linear.npz": "b76841b48db688eb704d7b92f241540730e6e0fa769d4ae1daf8d292acc5b262",
+    "/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115/leaves/linear.npz": "65312aab2956726d3bf8bcc1fd63681a9692e2167799c4fe480dc9fdb000da39"
+  }
+}

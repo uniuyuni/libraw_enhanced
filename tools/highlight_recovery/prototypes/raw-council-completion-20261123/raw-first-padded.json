@@ -1,0 +1,381 @@
+{
+  "method": "Only clipped editable own CFA raised to max(observed,current/WB); fixed same domain direct D or current+D(recovered)-D(original); preserve center/outside, floor G, fallback on negative or nonfinite. WB=1. Ground truth score only.",
+  "cases": {
+    "magenta_warm_line_bayer_p0": {
+      "CFA_reader_COLOR_exact": true,
+      "original_demosaic_bit_exact": true,
+      "replaced_samples": 1491,
+      "others_mosaic_bit_exact": true,
+      "pin_fixed": 3755,
+      "pin_infeasible_G": 0,
+      "guards": {
+        "direct": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 809
+        },
+        "difference": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 744
+        },
+        "residual_current": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 883
+        },
+        "residual_prior": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 827
+        }
+      },
+      "metrics": {
+        "current": {
+          "RGB_MAE": 0.06668176352551068,
+          "q_MAE": 0.05434749676752997,
+          "line_Y_MAE": 0.08728070301225996,
+          "line_n": 269,
+          "peak": 1.5295599699020386,
+          "negative_count": 0,
+          "above_one": 3188,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "pin": {
+          "RGB_MAE": 0.06497860115253733,
+          "q_MAE": 0.05201005979714867,
+          "line_Y_MAE": 0.08663105681248896,
+          "line_n": 269,
+          "peak": 1.5295599699020386,
+          "negative_count": 0,
+          "above_one": 3170,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "direct": {
+          "RGB_MAE": 0.05318315559424691,
+          "q_MAE": 0.03971372645029044,
+          "line_Y_MAE": 0.0830463686811863,
+          "line_n": 269,
+          "peak": 1.4884166717529297,
+          "negative_count": 0,
+          "above_one": 3606,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "difference": {
+          "RGB_MAE": 0.08172605200056708,
+          "q_MAE": 0.08373273643357525,
+          "line_Y_MAE": 0.06474621594169044,
+          "line_n": 269,
+          "peak": 1.963155746459961,
+          "negative_count": 0,
+          "above_one": 3248,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "residual_current": {
+          "RGB_MAE": 0.06244312418259678,
+          "q_MAE": 0.04843860148153921,
+          "line_Y_MAE": 0.0839911409720924,
+          "line_n": 269,
+          "peak": 1.5305055379867554,
+          "negative_count": 0,
+          "above_one": 3182,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "residual_prior": {
+          "RGB_MAE": 0.09351778201809736,
+          "q_MAE": 0.07766876131836582,
+          "line_Y_MAE": 0.09045527461400509,
+          "line_n": 269,
+          "peak": 1.3569953441619873,
+          "negative_count": 0,
+          "above_one": 2274,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        }
+      }
+    },
+    "magenta_warm_line_bayer_p1": {
+      "CFA_reader_COLOR_exact": true,
+      "original_demosaic_bit_exact": true,
+      "replaced_samples": 1486,
+      "others_mosaic_bit_exact": true,
+      "pin_fixed": 3736,
+      "pin_infeasible_G": 0,
+      "guards": {
+        "direct": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 872
+        },
+        "difference": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 796
+        },
+        "residual_current": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 877
+        },
+        "residual_prior": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 846
+        }
+      },
+      "metrics": {
+        "current": {
+          "RGB_MAE": 0.06664188988260632,
+          "q_MAE": 0.05450070370489368,
+          "line_Y_MAE": 0.08653527877615595,
+          "line_n": 269,
+          "peak": 1.539674997329712,
+          "negative_count": 0,
+          "above_one": 3197,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "pin": {
+          "RGB_MAE": 0.06501937865346501,
+          "q_MAE": 0.05229977431252404,
+          "line_Y_MAE": 0.08572289503845072,
+          "line_n": 269,
+          "peak": 1.539674997329712,
+          "negative_count": 0,
+          "above_one": 3181,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "direct": {
+          "RGB_MAE": 0.052625389002355846,
+          "q_MAE": 0.03952743907700542,
+          "line_Y_MAE": 0.08228554118461077,
+          "line_n": 269,
+          "peak": 1.4800903797149658,
+          "negative_count": 0,
+          "above_one": 3597,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "difference": {
+          "RGB_MAE": 0.08267528795298648,
+          "q_MAE": 0.08481528313820123,
+          "line_Y_MAE": 0.06420355535967666,
+          "line_n": 269,
+          "peak": 1.9374905824661255,
+          "negative_count": 0,
+          "above_one": 3255,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "residual_current": {
+          "RGB_MAE": 0.06284741622809603,
+          "q_MAE": 0.04923111384064517,
+          "line_Y_MAE": 0.08332249856729258,
+          "line_n": 269,
+          "peak": 1.5402328968048096,
+          "negative_count": 0,
+          "above_one": 3184,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "residual_prior": {
+          "RGB_MAE": 0.09292262695086469,
+          "q_MAE": 0.07753852772727941,
+          "line_Y_MAE": 0.09058699537579196,
+          "line_n": 269,
+          "peak": 1.3579639196395874,
+          "negative_count": 0,
+          "above_one": 2302,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        }
+      }
+    },
+    "magenta_warm_line_xtrans_p0": {
+      "CFA_reader_COLOR_exact": true,
+      "original_demosaic_bit_exact": true,
+      "replaced_samples": 1408,
+      "others_mosaic_bit_exact": true,
+      "pin_fixed": 3788,
+      "pin_infeasible_G": 5,
+      "guards": {
+        "direct": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 374
+        },
+        "difference": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 313
+        },
+        "residual_current": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 504
+        },
+        "residual_prior": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 573
+        }
+      },
+      "metrics": {
+        "current": {
+          "RGB_MAE": 0.06934936955537462,
+          "q_MAE": 0.0568918918478479,
+          "line_Y_MAE": 0.08666468734751498,
+          "line_n": 264,
+          "peak": 1.542861819267273,
+          "negative_count": 0,
+          "above_one": 3117,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "pin": {
+          "RGB_MAE": 0.06753999237167793,
+          "q_MAE": 0.05421828982259175,
+          "line_Y_MAE": 0.08582340520170118,
+          "line_n": 264,
+          "peak": 1.542861819267273,
+          "negative_count": 0,
+          "above_one": 3107,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "direct": {
+          "RGB_MAE": 0.053168876723376786,
+          "q_MAE": 0.03952691818393199,
+          "line_Y_MAE": 0.08417781201590403,
+          "line_n": 264,
+          "peak": 1.5387343168258667,
+          "negative_count": 0,
+          "above_one": 3957,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "difference": {
+          "RGB_MAE": 0.08517557454264633,
+          "q_MAE": 0.08734600227837394,
+          "line_Y_MAE": 0.06592922332843755,
+          "line_n": 264,
+          "peak": 2.0774686336517334,
+          "negative_count": 0,
+          "above_one": 3191,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "residual_current": {
+          "RGB_MAE": 0.06505153639103753,
+          "q_MAE": 0.05105613765529314,
+          "line_Y_MAE": 0.08301129697379213,
+          "line_n": 264,
+          "peak": 1.544996976852417,
+          "negative_count": 0,
+          "above_one": 3113,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "residual_prior": {
+          "RGB_MAE": 0.09224525776773934,
+          "q_MAE": 0.07605970335935726,
+          "line_Y_MAE": 0.08790153405272279,
+          "line_n": 264,
+          "peak": 1.3643721342086792,
+          "negative_count": 0,
+          "above_one": 2327,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        }
+      }
+    },
+    "magenta_warm_line_xtrans_p1": {
+      "CFA_reader_COLOR_exact": true,
+      "original_demosaic_bit_exact": true,
+      "replaced_samples": 1392,
+      "others_mosaic_bit_exact": true,
+      "pin_fixed": 3827,
+      "pin_infeasible_G": 6,
+      "guards": {
+        "direct": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 344
+        },
+        "difference": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 280
+        },
+        "residual_current": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 498
+        },
+        "residual_prior": {
+          "negative_or_nonfinite_fallback": 0,
+          "green_floor_fixes": 556
+        }
+      },
+      "metrics": {
+        "current": {
+          "RGB_MAE": 0.06705754416594747,
+          "q_MAE": 0.05518614046916177,
+          "line_Y_MAE": 0.08765968238189495,
+          "line_n": 269,
+          "peak": 1.5791692733764648,
+          "negative_count": 0,
+          "above_one": 3127,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "pin": {
+          "RGB_MAE": 0.06520673003658209,
+          "q_MAE": 0.05232465513219594,
+          "line_Y_MAE": 0.08694950006836366,
+          "line_n": 269,
+          "peak": 1.5791692733764648,
+          "negative_count": 0,
+          "above_one": 3116,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "direct": {
+          "RGB_MAE": 0.05316809376050174,
+          "q_MAE": 0.03989974908622147,
+          "line_Y_MAE": 0.08406209628870957,
+          "line_n": 269,
+          "peak": 1.484936237335205,
+          "negative_count": 0,
+          "above_one": 3912,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "difference": {
+          "RGB_MAE": 0.08268914426630411,
+          "q_MAE": 0.08499547594529822,
+          "line_Y_MAE": 0.06614647611080669,
+          "line_n": 269,
+          "peak": 1.933016300201416,
+          "negative_count": 0,
+          "above_one": 3192,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "residual_current": {
+          "RGB_MAE": 0.06276496020083532,
+          "q_MAE": 0.04895944745896507,
+          "line_Y_MAE": 0.08388521317882301,
+          "line_n": 269,
+          "peak": 1.5826375484466553,
+          "negative_count": 0,
+          "above_one": 3124,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        },
+        "residual_prior": {
+          "RGB_MAE": 0.09031431398064374,
+          "q_MAE": 0.07452138811587294,
+          "line_Y_MAE": 0.08699411862289039,
+          "line_n": 269,
+          "peak": 1.3608198165893555,
+          "negative_count": 0,
+          "above_one": 2345,
+          "core_unchanged": true,
+          "outside_unchanged": true
+        }
+      }
+    }
+  }
+}

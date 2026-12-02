@@ -1,0 +1,468 @@
+{
+  "sun": {
+    "metrics": {
+      "base": {
+        "HF_rms": 0.038918598676450464,
+        "grad_corr_yx": [
+          0.9999999999999998,
+          1.0
+        ],
+        "CFA_MAE": [
+          2.4244473095791363e-08,
+          0.0011575750540941954,
+          0.02207029052078724
+        ],
+        "finite": true,
+        "peak": 2.1574478149414062,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.0,
+        "change_gradient_rms_1": 0.0,
+        "target_RGB_MAE": 0.18024532111792022,
+        "target_Y_MAE": 0.09934679652530998,
+        "target_q_MAE": 0.11882116937444928,
+        "core_band_RGB_MAE": 0.24502503772492829,
+        "valleys": {
+          "count": 0,
+          "max_ev": 0
+        }
+      },
+      "current": {
+        "HF_rms": 0.025820142131052937,
+        "grad_corr_yx": [
+          0.8695025271938666,
+          0.713362372013332
+        ],
+        "CFA_MAE": [
+          0.01595504768192768,
+          0.0023373314179480076,
+          0.05224700644612312
+        ],
+        "finite": true,
+        "peak": 1.8828351497650146,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.05094836223676572,
+        "change_gradient_rms_1": 0.07787046306533285,
+        "target_RGB_MAE": 0.07094337865843581,
+        "target_Y_MAE": 0.036881553524255054,
+        "target_q_MAE": 0.06307796650127574,
+        "core_band_RGB_MAE": 0.025288991365141518,
+        "valleys": {
+          "count": 0,
+          "max_ev": 0
+        }
+      },
+      "once": {
+        "HF_rms": 0.02581897308422342,
+        "grad_corr_yx": [
+          0.8695070516296318,
+          0.7133686530597942
+        ],
+        "CFA_MAE": [
+          0.015957223251461983,
+          0.002321436535567045,
+          0.052239034324884415
+        ],
+        "finite": true,
+        "peak": 1.8828351497650146,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.050947417720481905,
+        "change_gradient_rms_1": 0.07786899148610885,
+        "target_RGB_MAE": 0.07097958359010297,
+        "target_Y_MAE": 0.03688710060675924,
+        "target_q_MAE": 0.06312817963505868,
+        "core_band_RGB_MAE": 0.025288991365141518,
+        "valleys": {
+          "count": 0,
+          "max_ev": 0
+        }
+      },
+      "texture": {
+        "HF_rms": 0.02273598996749685,
+        "grad_corr_yx": [
+          0.879653981609667,
+          0.7430913458245487
+        ],
+        "CFA_MAE": [
+          0.017538154497742653,
+          0.0007557066273875535,
+          0.05119287595152855
+        ],
+        "finite": true,
+        "peak": 1.872955083847046,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.047369585852102804,
+        "change_gradient_rms_1": 0.07230346832862712,
+        "target_RGB_MAE": 0.07247673530874742,
+        "target_Y_MAE": 0.04342624501184778,
+        "target_q_MAE": 0.06307796619237968,
+        "core_band_RGB_MAE": 0.031055722515603835,
+        "valleys": {
+          "count": 0,
+          "max_ev": 0
+        }
+      },
+      "support": {
+        "HF_rms": 0.02125833734334357,
+        "grad_corr_yx": [
+          0.8921005421141975,
+          0.7985826347533251
+        ],
+        "CFA_MAE": [
+          0.015902971848845482,
+          0.0021144747734069824,
+          0.05099096894264221
+        ],
+        "finite": true,
+        "peak": 1.8828368186950684,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.04420703751851462,
+        "change_gradient_rms_1": 0.06491092570794812,
+        "target_RGB_MAE": 0.08002119823093691,
+        "target_Y_MAE": 0.04729154894446563,
+        "target_q_MAE": 0.0630779666904876,
+        "core_band_RGB_MAE": 0.056013121419392506,
+        "valleys": {
+          "count": 0,
+          "max_ev": 0
+        }
+      },
+      "display": {
+        "HF_rms": 0.02771860290871346,
+        "grad_corr_yx": [
+          0.9354054116469177,
+          0.8677573636484508
+        ],
+        "CFA_MAE": [
+          0.015864308923482895,
+          0.00250101531855762,
+          0.050031404942274094
+        ],
+        "finite": true,
+        "peak": 1.9780179262161255,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.03307839834426293,
+        "change_gradient_rms_1": 0.05330559067679676,
+        "target_RGB_MAE": 0.0955244703025631,
+        "target_Y_MAE": 0.06439973286325938,
+        "target_q_MAE": 0.06307796637483518,
+        "core_band_RGB_MAE": 0.09822146746939184,
+        "valleys": {
+          "count": 0,
+          "max_ev": 0
+        }
+      },
+      "quadratic": {
+        "HF_rms": 0.027684890841427733,
+        "grad_corr_yx": [
+          0.9353816490657887,
+          0.8675233109162299
+        ],
+        "CFA_MAE": [
+          0.015887361019849777,
+          0.0024484447203576565,
+          0.049995049834251404
+        ],
+        "finite": true,
+        "peak": 1.9778478145599365,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.033120886252318966,
+        "change_gradient_rms_1": 0.05325036938261999,
+        "target_RGB_MAE": 0.09523847743321283,
+        "target_Y_MAE": 0.06407987115983584,
+        "target_q_MAE": 0.06307796620146548,
+        "core_band_RGB_MAE": 0.09753562769007003,
+        "valleys": {
+          "count": 0,
+          "max_ev": 0
+        }
+      },
+      "target": {
+        "HF_rms": 0.007854782539864567,
+        "grad_corr_yx": [
+          0.7798164188205577,
+          0.4560569868566397
+        ],
+        "CFA_MAE": [
+          0.024907901714906353,
+          0.010603860628006714,
+          0.053737085572242146
+        ],
+        "finite": true,
+        "peak": 1.872955083847046,
+        "core_changed": 0,
+        "outside_changed": 73,
+        "active_G_below": 206,
+        "change_gradient_rms_0": 0.06416809872832724,
+        "change_gradient_rms_1": 0.09723223418909059,
+        "target_RGB_MAE": 0.0,
+        "target_Y_MAE": 0.0,
+        "target_q_MAE": 0.0,
+        "core_band_RGB_MAE": 0.0,
+        "valleys": {
+          "count": 0,
+          "max_ev": 0
+        }
+      }
+    },
+    "once_meta": {
+      "raw_colour": {
+        "ratio_R": {
+          "anchor_count": 90698,
+          "supported_count": 98304,
+          "gradient_scale": 0.0026040077209472656,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 1980,
+          "max_model_influence": 14.767367721214345,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "ratio_B": {
+          "anchor_count": 90698,
+          "supported_count": 98304,
+          "gradient_scale": 0.0026040077209472656,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 2007,
+          "max_model_influence": 12.509464873658747,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "editable": 3751,
+        "changed": 3345,
+        "model": "PRESS-weighted local colour priors with observed/native and display anchors kept separate"
+      },
+      "appearance_prior": {
+        "version": "0.1.2",
+        "radius": 3,
+        "components": [
+          {
+            "component": 1,
+            "sites": 12643,
+            "status": "filled",
+            "anchor_sites": 712,
+            "display_held_anchor_sites": 317,
+            "outer_anchor_sites": 395,
+            "relative_residual": 6.165114725156402e-16
+          }
+        ],
+        "semantics": "relative RAW saturation-neighbourhood and processing change; protected inner boundary is display-held, not measured RGB"
+      },
+      "editable": 3751,
+      "changed": 3345,
+      "G_luminance_floor_count": 91,
+      "G_rounding_fix": 0,
+      "texture_weight_mean": 0.3473020310939615,
+      "state": "Green coverage and PRESS nonplanarity are different relative evidence fields, not calibrated confidence"
+    },
+    "input_sha256": "e8f3d73a62e13ae076d34757a6caa15edef380024c42a52df3d641732d792f63"
+  },
+  "flower_petals": {
+    "metrics": {
+      "base": {
+        "HF_rms": 0.01274392791179278,
+        "grad_corr_yx": [
+          1.0,
+          1.0
+        ],
+        "CFA_MAE": [
+          0.024846436455845833,
+          0.06799717992544174,
+          0.02980506233870983
+        ],
+        "finite": true,
+        "peak": 2.0593631267547607,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.0,
+        "change_gradient_rms_1": 0.0
+      },
+      "current": {
+        "HF_rms": 0.03357000696135509,
+        "grad_corr_yx": [
+          0.7356623266433873,
+          0.6735884496693636
+        ],
+        "CFA_MAE": [
+          0.028955942019820213,
+          0.05291745066642761,
+          0.04064388573169708
+        ],
+        "finite": true,
+        "peak": 2.207465648651123,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.06580302095668736,
+        "change_gradient_rms_1": 0.06554987477057402
+      },
+      "once": {
+        "HF_rms": 0.033632876325494415,
+        "grad_corr_yx": [
+          0.735463754772802,
+          0.6734474664290192
+        ],
+        "CFA_MAE": [
+          0.028956513851881027,
+          0.052940551191568375,
+          0.04065060615539551
+        ],
+        "finite": true,
+        "peak": 2.207465648651123,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.06583037184493924,
+        "change_gradient_rms_1": 0.0655915022609032
+      },
+      "texture": {
+        "HF_rms": 0.021667717521649348,
+        "grad_corr_yx": [
+          0.7605892794178974,
+          0.7212231992146323
+        ],
+        "CFA_MAE": [
+          0.03131638839840889,
+          0.0526246540248394,
+          0.042418621480464935
+        ],
+        "finite": true,
+        "peak": 2.207465648651123,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.05562768713078575,
+        "change_gradient_rms_1": 0.05146706917834428
+      },
+      "support": {
+        "HF_rms": 0.021571818928677405,
+        "grad_corr_yx": [
+          0.8100215048632406,
+          0.7766207654457402
+        ],
+        "CFA_MAE": [
+          0.028504619374871254,
+          0.053193096071481705,
+          0.03926786407828331
+        ],
+        "finite": true,
+        "peak": 2.207465648651123,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.05039335513556533,
+        "change_gradient_rms_1": 0.046642993084664096
+      },
+      "display": {
+        "HF_rms": 0.022983947939951406,
+        "grad_corr_yx": [
+          0.8916389405154787,
+          0.8872568135809926
+        ],
+        "CFA_MAE": [
+          0.026462480425834656,
+          0.054062362760305405,
+          0.029637400060892105
+        ],
+        "finite": true,
+        "peak": 2.292001247406006,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.041519463809760515,
+        "change_gradient_rms_1": 0.03655005444677509
+      },
+      "quadratic": {
+        "HF_rms": 0.02280655845055348,
+        "grad_corr_yx": [
+          0.890151481113084,
+          0.8863799628808758
+        ],
+        "CFA_MAE": [
+          0.026356816291809082,
+          0.05397028475999832,
+          0.03015178069472313
+        ],
+        "finite": true,
+        "peak": 2.300363779067993,
+        "core_changed": 0,
+        "outside_changed": 0,
+        "active_G_below": 0,
+        "change_gradient_rms_0": 0.04160101749255173,
+        "change_gradient_rms_1": 0.03658157499622145
+      }
+    },
+    "once_meta": {
+      "raw_colour": {
+        "ratio_R": {
+          "anchor_count": 34240,
+          "supported_count": 41616,
+          "gradient_scale": 0.005906984210014343,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 2394,
+          "max_model_influence": 120.2096531137591,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "ratio_B": {
+          "anchor_count": 34240,
+          "supported_count": 41616,
+          "gradient_scale": 0.005906984210014343,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 2572,
+          "max_model_influence": 140.16870905691687,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "editable": 6368,
+        "changed": 6362,
+        "model": "PRESS-weighted local colour priors with observed/native and display anchors kept separate"
+      },
+      "appearance_prior": {
+        "version": "0.1.2",
+        "radius": 3,
+        "components": [
+          {
+            "component": 1,
+            "sites": 576,
+            "status": "touches_image_edge"
+          },
+          {
+            "component": 2,
+            "sites": 1430,
+            "status": "touches_image_edge"
+          },
+          {
+            "component": 3,
+            "sites": 4426,
+            "status": "filled",
+            "anchor_sites": 499,
+            "display_held_anchor_sites": 157,
+            "outer_anchor_sites": 342,
+            "relative_residual": 6.167234366134298e-16
+          }
+        ],
+        "semantics": "relative RAW saturation-neighbourhood and processing change; protected inner boundary is display-held, not measured RGB"
+      },
+      "editable": 6368,
+      "changed": 6083,
+      "G_luminance_floor_count": 642,
+      "G_rounding_fix": 0,
+      "texture_weight_mean": 0.21948576815024085,
+      "state": "Green coverage and PRESS nonplanarity are different relative evidence fields, not calibrated confidence"
+    },
+    "input_sha256": "3c24273bbf58a345c8e2cd4c2a19540100df03b8ce4786c1c910cb8632097f1b"
+  },
+  "limitations": "Fixed saved ROI+halo. HF/correlation to control is structure diagnostic, not scene truth. No causal claim from decomposition or scene truth for petals.",
+  "code_sha256": "c6502e52aaef02e868cfb8762274d4a8915330bdaecde81933f5478c1d63d47f",
+  "once_code_sha256": "1dbfb2072e8c3fbec78017efe29c9c810d9ed402c5c0b83a876abf430f3bc402"
+}

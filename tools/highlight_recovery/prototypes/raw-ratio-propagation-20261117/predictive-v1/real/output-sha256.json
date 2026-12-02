@@ -1,0 +1,19 @@
+{
+  "results.json": "9908b1cfb0e0b60560d937c30a4fde1bd70647341901647a85f982eac43240c7",
+  "sun/base-roi-400.png": "a993588c9cfd72ae7014a3e90b13f4ad52a677f2ff576bcd0a0fe625f4c3f78c",
+  "sun/result.npz": "0d429275ca0ff96ab641838b5c8aea6029574786c5610c7ac136fe37286b432c",
+  "sun/ratio-roi-400.png": "9b2f910a31ec971628a746a4e92434e178f25c9670f3e5c0208161624e6b92e8",
+  "sun/sectors.json": "c54c4fe716c74c88083aad379ed1266c1c33bfdb120995533237efacb9230ba2",
+  "room/base-roi-400.png": "d31760d7775e133720b1a547863a5a77b45c358877b12f9dfbdb8b218bec82bf",
+  "room/result.npz": "d67e041ae4f02f0feefd0bdee91b4ae89f36acbb7748605cfd54b1d68796c7ef",
+  "room/ratio-roi-400.png": "f9b763aa6276405e96571a298bbea2b82096037fa92789747663bb01a62801f2",
+  "sky/base-roi-400.png": "ec18698297b2b0704de7041295a5d4b44901af3f930bb63e5db5dbdbe996e411",
+  "sky/result.npz": "a669908d2b4f0a7647e6c3d97e4a96f78203d0e099b271de2bb5463355121871",
+  "sky/ratio-roi-400.png": "815a80c61bb46936ef62d35c053884d9292feeb3fbd2244a69c5cd8b44ceae3e",
+  "flower_petals/base-roi-400.png": "952fc35286e957668d6facc53dcf1f7409e175b32fe7a3b6bb0fe64bca7e6da5",
+  "flower_petals/result.npz": "c69db54a67534d5e92fcd326c3f81961e7ead0605083f21e36949e034e94f86e",
+  "flower_petals/ratio-roi-400.png": "f1b59a52485c1f5250c16015ff71a62ddb890b61ad03a593ab20e5ce82f73be3",
+  "flower_leaf/base-roi-400.png": "9c8f799e00697a116314380b9c87fe61bda4ea002111d8a662a61edadac7b929",
+  "flower_leaf/result.npz": "c2fb9f8e5144f589305de8f3af819bbe3970bf02c6ba3918d8d619c8f694d46a",
+  "flower_leaf/ratio-roi-400.png": "549a86c48f82eb0a83021d3f08af1e22d618982bf6acec231e6cefdaf9a4d0ab"
+}

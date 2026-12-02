@@ -1,0 +1,278 @@
+{
+  "sun": {
+    "anchors": {
+      "version": "0.1.2",
+      "radius": 3,
+      "components": [
+        {
+          "component": 1,
+          "sites": 12643,
+          "status": "filled",
+          "anchor_sites": 712,
+          "display_held_anchor_sites": 317,
+          "outer_anchor_sites": 395,
+          "native_anchor_sites": 395,
+          "kept_base_outer_anchor_sites": 0,
+          "native_anchor_RGB_difference_max": 0.0,
+          "relative_residual": 6.165114725156402e-16
+        }
+      ],
+      "semantics": "relative RAW saturation-neighbourhood and processing change; protected inner boundary is display-held, not measured RGB"
+    },
+    "changed": 0,
+    "metrics": {
+      "current": {
+        "CFA_MAE": [
+          0.01595504768192768,
+          0.0023373314179480076,
+          0.05224700644612312
+        ],
+        "RGB_MAE": 0.07094337865843581,
+        "q_MAE": 0.06307796650127574,
+        "Y_MAE": 0.036881553524255054
+      },
+      "native_prior": {
+        "CFA_MAE": [
+          0.01595504768192768,
+          0.0023373314179480076,
+          0.05224700644612312
+        ],
+        "RGB_MAE": 0.07094337865843581,
+        "q_MAE": 0.06307796650127574,
+        "Y_MAE": 0.036881553524255054
+      }
+    }
+  },
+  "flower_petals": {
+    "anchors": {
+      "version": "0.1.2",
+      "radius": 3,
+      "components": [
+        {
+          "component": 1,
+          "sites": 576,
+          "status": "touches_image_edge"
+        },
+        {
+          "component": 2,
+          "sites": 1430,
+          "status": "touches_image_edge"
+        },
+        {
+          "component": 3,
+          "sites": 4426,
+          "status": "filled",
+          "anchor_sites": 499,
+          "display_held_anchor_sites": 157,
+          "outer_anchor_sites": 342,
+          "native_anchor_sites": 342,
+          "kept_base_outer_anchor_sites": 0,
+          "native_anchor_RGB_difference_max": 0.3604188561439514,
+          "relative_residual": 6.470889326329225e-16
+        }
+      ],
+      "semantics": "relative RAW saturation-neighbourhood and processing change; protected inner boundary is display-held, not measured RGB"
+    },
+    "changed": 3631,
+    "metrics": {
+      "current": {
+        "CFA_MAE": [
+          0.028955942019820213,
+          0.05291745066642761,
+          0.04064388573169708
+        ]
+      },
+      "native_prior": {
+        "CFA_MAE": [
+          0.02669084630906582,
+          0.05318959057331085,
+          0.028845610097050667
+        ]
+      }
+    }
+  },
+  "warm_to_neutral": {
+    "anchors": {
+      "version": "0.1.2",
+      "radius": 3,
+      "components": [
+        {
+          "component": 1,
+          "sites": 8438,
+          "status": "filled",
+          "anchor_sites": 560,
+          "display_held_anchor_sites": 235,
+          "outer_anchor_sites": 325,
+          "native_anchor_sites": 325,
+          "kept_base_outer_anchor_sites": 0,
+          "native_anchor_RGB_difference_max": 0.0015711188316345215,
+          "relative_residual": 7.203739108367391e-16
+        }
+      ],
+      "semantics": "relative RAW saturation-neighbourhood and processing change; protected inner boundary is display-held, not measured RGB"
+    },
+    "changed": 2181,
+    "metrics": {
+      "current": {
+        "CFA_MAE": [
+          0.00014125223136469254,
+          1.937930487479013e-06,
+          0.002658830895312417
+        ],
+        "RGB_MAE": 0.0167029349435472,
+        "q_MAE": 0.01520715696607445,
+        "Y_MAE": 0.009345744191735393
+      },
+      "native_prior": {
+        "CFA_MAE": [
+          0.00014132978208163783,
+          1.937930487479013e-06,
+          0.0026599267916598375
+        ],
+        "RGB_MAE": 0.016729091019468654,
+        "q_MAE": 0.015239745683645275,
+        "Y_MAE": 0.00934757457622817
+      }
+    }
+  },
+  "true_magenta": {
+    "anchors": {
+      "version": "0.1.2",
+      "radius": 3,
+      "components": [
+        {
+          "component": 1,
+          "sites": 8807,
+          "status": "filled",
+          "anchor_sites": 551,
+          "display_held_anchor_sites": 216,
+          "outer_anchor_sites": 335,
+          "native_anchor_sites": 335,
+          "kept_base_outer_anchor_sites": 0,
+          "native_anchor_RGB_difference_max": 0.16830384731292725,
+          "relative_residual": 8.675878246084309e-16
+        }
+      ],
+      "semantics": "relative RAW saturation-neighbourhood and processing change; protected inner boundary is display-held, not measured RGB"
+    },
+    "changed": 1560,
+    "metrics": {
+      "current": {
+        "CFA_MAE": [
+          0.0005676725077743377,
+          0.0006319697870875489,
+          0.0005866438901954591
+        ],
+        "RGB_MAE": 0.09210284243577045,
+        "q_MAE": 0.07802524940892856,
+        "Y_MAE": 0.04266799702779746
+      },
+      "native_prior": {
+        "CFA_MAE": [
+          0.0005676725077743377,
+          0.0006319697870875489,
+          0.0005866438901954591
+        ],
+        "RGB_MAE": 0.09055051303701628,
+        "q_MAE": 0.07668416965460648,
+        "Y_MAE": 0.04199500187743928
+      }
+    }
+  },
+  "colour_boundary": {
+    "anchors": {
+      "version": "0.1.2",
+      "radius": 3,
+      "components": [
+        {
+          "component": 1,
+          "sites": 8838,
+          "status": "filled",
+          "anchor_sites": 539,
+          "display_held_anchor_sites": 204,
+          "outer_anchor_sites": 335,
+          "native_anchor_sites": 335,
+          "kept_base_outer_anchor_sites": 0,
+          "native_anchor_RGB_difference_max": 0.03615546226501465,
+          "relative_residual": 9.490671181996038e-16
+        }
+      ],
+      "semantics": "relative RAW saturation-neighbourhood and processing change; protected inner boundary is display-held, not measured RGB"
+    },
+    "changed": 1667,
+    "metrics": {
+      "current": {
+        "CFA_MAE": [
+          0.001535185062658717,
+          1.2646436370810373e-06,
+          0.0036121264625540183
+        ],
+        "RGB_MAE": 0.0939241879691249,
+        "q_MAE": 0.0666909510969872,
+        "Y_MAE": 0.07035761430644011
+      },
+      "native_prior": {
+        "CFA_MAE": [
+          0.0015360678388187062,
+          1.2646436370810373e-06,
+          0.0036147456676170107
+        ],
+        "RGB_MAE": 0.0939217066972931,
+        "q_MAE": 0.06668941052801312,
+        "Y_MAE": 0.07035113191992282
+      }
+    }
+  },
+  "no_op": {
+    "anchors": {
+      "version": "0.1.2",
+      "radius": 3,
+      "components": [],
+      "semantics": "relative RAW saturation-neighbourhood and processing change; protected inner boundary is display-held, not measured RGB"
+    },
+    "changed": 0,
+    "metrics": {
+      "current": {
+        "CFA_MAE": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "RGB_MAE": null,
+        "q_MAE": null,
+        "Y_MAE": null
+      },
+      "native_prior": {
+        "CFA_MAE": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "RGB_MAE": null,
+        "q_MAE": null,
+        "Y_MAE": null
+      }
+    }
+  },
+  "input_sha256": {
+    "/Users/uniuyuni/Prototype/raw-council-20261121/sun-colour-pair-inputs.npz": "ce1aca75dc7bcc1b6c9971bde45e27d42ea11f45d2419dfb08882159515324d5",
+    "/Users/uniuyuni/Prototype/raw-council-20261121/flower_petals-colour-pair-inputs.npz": "8581be2aeee8b00ecec1f7761c593ce614242b93779bbf62b0209396c313a775",
+    "/Users/uniuyuni/Prototype/raw-council-20261121/warm_to_neutral-colour-pair-inputs.npz": "c576b1b1049a8943f98bc14102b757b730fe34bad3b5ce48a086f1893ef03ce7",
+    "/Users/uniuyuni/Prototype/raw-council-20261121/true_magenta-colour-pair-inputs.npz": "b9b0d381771650d3411399fb5dadde4f3af942f58789fb54f57e0a12d85a8cac",
+    "/Users/uniuyuni/Prototype/raw-council-20261121/colour_boundary-colour-pair-inputs.npz": "1bccece49d188bcf2d201681e9497221777166053bd840e6ca945f2eb4e3282a",
+    "/Users/uniuyuni/Prototype/raw-council-20261121/no_op-colour-pair-inputs.npz": "2fea7e7df249fa0b17be04f755a1afe813592de5493cc8f1e493fe0ac91c34a8"
+  },
+  "output_sha256": {
+    "/Users/uniuyuni/Prototype/raw-council-20261121/sun-native-prior.npz": "703e3d5d865063416b0531a074d8bc3b47e1ef97e81ebf96a348e9c6085a0a91",
+    "/Users/uniuyuni/Prototype/raw-council-20261121/flower_petals-native-prior.npz": "0757d0f48d42f0ba42959ff8f4f6a253e0d30a3412e1f34ec8a4e29d1c5a2997",
+    "/Users/uniuyuni/Prototype/raw-council-20261121/warm_to_neutral-native-prior.npz": "60ab545180b57b471caa759b5f8e8cafab454addd86ce9ba769320c9a73a15ef",
+    "/Users/uniuyuni/Prototype/raw-council-20261121/true_magenta-native-prior.npz": "36fb2a9fc1ebb972044f2e862bc7ca4c5e449e9454969cc15a28d402a96c4d2c",
+    "/Users/uniuyuni/Prototype/raw-council-20261121/colour_boundary-native-prior.npz": "274c62c3a0512b88d75a31eb5256017ea31935ddb6785a215d26bd8302e63e7b",
+    "/Users/uniuyuni/Prototype/raw-council-20261121/no_op-native-prior.npz": "1531cd95752ae34982be432cd645d550933ca4a563608fdc6e280ba78fd92a31"
+  },
+  "limitations": "Appearance outer anchors only: native before RGB is a model, not full measured RGB; core retains base. Prior colour only changes, old pre-floor Y and mixture weights fixed. Same known cases, no full-frame equivalence or physical truth for sun. Synthetic truth loaded for scoring only after outputs formed.",
+  "source_hashes": {
+    "native_prior_trial.py": "bb0cba7eaffcf8f89c0eb5b723f1187235fcd1ff74e09ac65c3e082b7394f4d5",
+    "local_fill_native_anchor.py": "1825a9433b309d40dccdaeccc364f4f55b0fa360b40f7b9ea094b8b993914b4f"
+  }
+}

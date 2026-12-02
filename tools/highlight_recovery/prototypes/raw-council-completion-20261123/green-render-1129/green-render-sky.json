@@ -1,0 +1,97 @@
+{
+  "script_sha256": "a5320e7b89417cd5688f37c163dcdc2563e032951223425ff4b7c921a65f9f89",
+  "stages": {
+    "recovery": {
+      "standard": {
+        "white_250": 0,
+        "purple_direction": 83,
+        "detail_y_rms": 0.048256981186138324
+      },
+      "whole_frame": {
+        "changed": 18,
+        "outside_8": 0,
+        "hdr_ref": 9044267,
+        "hdr_current": 9044267,
+        "negative_changed": 0,
+        "negative_zero_changed": 0,
+        "new_nonfinite": 0,
+        "max_abs": 0.017277240753173828
+      },
+      "candidate": {
+        "white_250": 0,
+        "purple_direction": 83,
+        "detail_y_rms": 0.048256981186138324
+      }
+    },
+    "tone_microcontrast": {
+      "standard": {
+        "white_250": 0,
+        "purple_direction": 83,
+        "detail_y_rms": 0.026458942184567905
+      },
+      "whole_frame": {
+        "changed": 815521,
+        "outside_8": 316385,
+        "hdr_ref": 0,
+        "hdr_current": 0,
+        "negative_changed": 0,
+        "negative_zero_changed": 0,
+        "new_nonfinite": 0,
+        "max_abs": 0.016538679599761963
+      },
+      "candidate": {
+        "white_250": 0,
+        "purple_direction": 83,
+        "detail_y_rms": 0.026458936656344797
+      }
+    },
+    "axial": {
+      "standard": {
+        "white_250": 0,
+        "purple_direction": 64,
+        "detail_y_rms": 0.0262891626822637
+      },
+      "whole_frame": {
+        "changed": 914741,
+        "outside_8": 348522,
+        "hdr_ref": 0,
+        "hdr_current": 0,
+        "negative_changed": 0,
+        "negative_zero_changed": 0,
+        "new_nonfinite": 0,
+        "max_abs": 0.016538679599761963
+      },
+      "candidate": {
+        "white_250": 0,
+        "purple_direction": 64,
+        "detail_y_rms": 0.026289157896970484
+      }
+    },
+    "defringe": {
+      "standard": {
+        "white_250": 0,
+        "purple_direction": 0,
+        "detail_y_rms": 0.02529839611000551
+      },
+      "whole_frame": {
+        "changed": 942911,
+        "outside_8": 367949,
+        "hdr_ref": 0,
+        "hdr_current": 0,
+        "negative_changed": 0,
+        "negative_zero_changed": 0,
+        "new_nonfinite": 0,
+        "max_abs": 0.1688769906759262
+      },
+      "candidate": {
+        "white_250": 0,
+        "purple_direction": 0,
+        "detail_y_rms": 0.02529839095421671
+      },
+      "post_profile_prophoto_roi_negative": {
+        "standard": 0,
+        "candidate": 0
+      }
+    }
+  }
+}

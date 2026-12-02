@@ -1,0 +1,46 @@
+{
+  "code_sha256": "91c4624130f71a2682aea84a5b1e8828c3803ee93b97dc988286f3a08e38f333",
+  "purpose": "Sensitivity, no inference of real K-70 blooming amplitude",
+  "cases": {
+    "0.9": {
+      "held": 325,
+      "valid_green_sites_with_hypothetical_bias_in_roi": 2203,
+      "clip_red_mae_dn": 2267.23388671875,
+      "green_bias_p95_dn_at_quarter": 1044.7437744140625,
+      "mae_red_dn": {
+        "0.0": {
+          "local": 2082.716064453125,
+          "four_origin": 1352.320556640625
+        },
+        "0.1": {
+          "local": 2093.967041015625,
+          "four_origin": 1371.68017578125
+        },
+        "0.25": {
+          "local": 2115.387939453125,
+          "four_origin": 1420.6705322265625
+        }
+      }
+    },
+    "0.97": {
+      "held": 98,
+      "valid_green_sites_with_hypothetical_bias_in_roi": 1482,
+      "clip_red_mae_dn": 1828.4796142578125,
+      "green_bias_p95_dn_at_quarter": 667.2468872070312,
+      "mae_red_dn": {
+        "0.0": {
+          "local": 1836.555908203125,
+          "four_origin": 1400.88134765625
+        },
+        "0.1": {
+          "local": 1849.1568603515625,
+          "four_origin": 1395.236328125
+        },
+        "0.25": {
+          "local": 1871.910888671875,
+          "four_origin": 1428.8485107421875
+        }
+      }
+    }
+  }
+}

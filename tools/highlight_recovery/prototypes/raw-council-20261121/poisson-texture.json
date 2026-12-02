@@ -1,0 +1,56 @@
+{
+  "objective": "sum of squared (u_j-u_i+texture term) for eligible edges, plus squared u on edges to in-image noneligible pixels; image edge has no outside edge",
+  "limitations": "One coefficient, no threshold search. Prediction changes may be due to other terms through Poisson projection; constrained floor reapplied after correction. No quality claim.",
+  "code_sha256": "167c29a5c29170ff15fe7da6cd257df34a1e3725848c8f27baf96dad2bdb0ef8",
+  "decomposition_v2_code_sha256": "3d17f017e1a00a8cb5070a72255bfc219315189d7e5cf669d0abcecfa1f89a28",
+  "cases": {
+    "sun": {
+      "exact_zero": true,
+      "component_count": 1,
+      "abstained_component_count": 0,
+      "abstained_pixels": 0,
+      "solver_active_pixels": 3751,
+      "linear_residual_max": 8.326672684688674e-17,
+      "linear_residual_rms": 9.27415807151002e-18,
+      "finite": true,
+      "green_floor_ok": true,
+      "core_preserved": true,
+      "weight_zero_preserved": true,
+      "changed_fraction_eligible": 0.7931218341775527,
+      "changed_fraction_eligible_roi": 0.9011075949367089,
+      "relative_color_ratio_reconstruction_max_error": 5.7414757809408895e-08,
+      "color_ratio_tolerance": 9.5367431640625e-07,
+      "max_abs_correction": 0.07266949141517488,
+      "output_npz_sha256": "6f805838d8f36c8031dc327989357769301fae5909507750e9b9a91b92f855ce",
+      "inputs_sha256": {
+        "/Users/uniuyuni/Prototype/raw-council-20261121/replay/sun/inputs.npz": "e8f3d73a62e13ae076d34757a6caa15edef380024c42a52df3d641732d792f63",
+        "/Users/uniuyuni/Prototype/raw-council-20261121/replay/sun/result.npz": "575044a87cfc494ff717f2d7215cc61286cf7b263084b2be5aabb817c1743f33",
+        "/Users/uniuyuni/Prototype/raw-council-20261121/sun-decomposition-v2.npz": "23c4ec859b6de2f5561bb28b4bb9bd6d247f6ea7331d0add29a55dd4228ce31f"
+      }
+    },
+    "flower_petals": {
+      "exact_zero": true,
+      "component_count": 2,
+      "abstained_component_count": 0,
+      "abstained_pixels": 0,
+      "solver_active_pixels": 6368,
+      "linear_residual_max": 6.106226635438361e-16,
+      "linear_residual_rms": 3.2937433870344434e-17,
+      "finite": true,
+      "green_floor_ok": true,
+      "core_preserved": true,
+      "weight_zero_preserved": true,
+      "changed_fraction_eligible": 0.6358354271356784,
+      "changed_fraction_eligible_roi": 0.8453837597330367,
+      "relative_color_ratio_reconstruction_max_error": 5.9102527633881673e-08,
+      "color_ratio_tolerance": 9.5367431640625e-07,
+      "max_abs_correction": 0.43984650481365345,
+      "output_npz_sha256": "3d128a6699d9bd835adbf4ee33e2afa4e1e5dcd80046f6fd42a0e6e42e1abb65",
+      "inputs_sha256": {
+        "/Users/uniuyuni/Prototype/raw-council-20261121/replay/flower_petals/inputs.npz": "3c24273bbf58a345c8e2cd4c2a19540100df03b8ce4786c1c910cb8632097f1b",
+        "/Users/uniuyuni/Prototype/raw-council-20261121/replay/flower_petals/result.npz": "88fbcdb697989b390611ae136df90b265a8e0aa477207be82401459e45897636",
+        "/Users/uniuyuni/Prototype/raw-council-20261121/flower_petals-decomposition-v2.npz": "3702b4589aea6d3a4db847feb11ee407f9ad4a1870d4147ca76cef313721f3ef"
+      }
+    }
+  }
+}

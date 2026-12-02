@@ -1,0 +1,142 @@
+{
+  "report": {
+    "target": {
+      "target_RGB_MAE_in_affected": 0.0,
+      "target_Y_MAE_in_affected": 0.0,
+      "target_q_MAE_in_affected": 0.0,
+      "CFA_MAE": [
+        0.002519604203637125,
+        0.001147947174819796,
+        0.005105221501929805
+      ],
+      "core_max_difference_to_target": 0.0,
+      "peak": 1.872955083847046,
+      "valleys": {
+        "count": 0,
+        "max_ev": 0
+      }
+    },
+    "control": {
+      "target_RGB_MAE_in_affected": 0.18024532111792022,
+      "target_Y_MAE_in_affected": 0.09934679652530998,
+      "target_q_MAE_in_affected": 0.11882116937444928,
+      "CFA_MAE": [
+        1.7896349291390834e-08,
+        6.0532223869813606e-05,
+        0.0024771722964942455
+      ],
+      "core_max_difference_to_target": 0.0,
+      "peak": 2.1574478149414062,
+      "valleys": {
+        "count": 0,
+        "max_ev": 0
+      }
+    },
+    "density": {
+      "target_RGB_MAE_in_affected": 0.18969290924962995,
+      "target_Y_MAE_in_affected": 0.09190798044580403,
+      "target_q_MAE_in_affected": 0.1453510779000135,
+      "CFA_MAE": [
+        0.0010840543545782566,
+        2.904882057919167e-05,
+        0.0064232442528009415
+      ],
+      "core_max_difference_to_target": 0.0,
+      "peak": 1.9451799392700195,
+      "valleys": {
+        "count": 1,
+        "max_ev": 0.000272863279311621
+      }
+    },
+    "gain": {
+      "target_RGB_MAE_in_affected": 0.07094337865843581,
+      "target_Y_MAE_in_affected": 0.036881553524255054,
+      "target_q_MAE_in_affected": 0.06307796650127574,
+      "CFA_MAE": [
+        0.0012862257426604629,
+        0.0002555206883698702,
+        0.005144566763192415
+      ],
+      "core_max_difference_to_target": 0.0,
+      "peak": 1.8828351497650146,
+      "valleys": {
+        "count": 0,
+        "max_ev": 0
+      }
+    }
+  },
+  "meta": {
+    "density": {
+      "ratio_R": {
+        "anchor_count": 90698,
+        "supported_count": 98304,
+        "gradient_scale": 0.0026040077209472656,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+        "partial_model_priors": 1980,
+        "max_model_influence": 14.767367721214345,
+        "calibration": "unknown; predictive model adequacy is not probability"
+      },
+      "ratio_B": {
+        "anchor_count": 90698,
+        "supported_count": 98304,
+        "gradient_scale": 0.0026040077209472656,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+        "partial_model_priors": 2007,
+        "max_model_influence": 12.509464873658747,
+        "calibration": "unknown; predictive model adequacy is not probability"
+      },
+      "editable": 3751,
+      "changed": 3345,
+      "model": "PRESS-weighted local colour priors with observed/native and display anchors kept separate"
+    },
+    "gain": {
+      "raw_colour": {
+        "ratio_R": {
+          "anchor_count": 90698,
+          "supported_count": 98304,
+          "gradient_scale": 0.0026040077209472656,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 1980,
+          "max_model_influence": 14.767367721214345,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "ratio_B": {
+          "anchor_count": 90698,
+          "supported_count": 98304,
+          "gradient_scale": 0.0026040077209472656,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 2007,
+          "max_model_influence": 12.509464873658747,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "editable": 3751,
+        "changed": 3345,
+        "model": "PRESS-weighted local colour priors with observed/native and display anchors kept separate"
+      },
+      "appearance_prior": {
+        "version": "0.1.2",
+        "radius": 3,
+        "components": [
+          {
+            "component": 1,
+            "sites": 12643,
+            "status": "filled",
+            "anchor_sites": 712,
+            "display_held_anchor_sites": 317,
+            "outer_anchor_sites": 395,
+            "relative_residual": 6.165114725156402e-16
+          }
+        ],
+        "semantics": "relative RAW saturation-neighbourhood and processing change; protected inner boundary is display-held, not measured RGB"
+      },
+      "editable": 3751,
+      "changed": 3345,
+      "G_luminance_floor_count": 84,
+      "G_rounding_fix": 0,
+      "texture_weight_mean": 0.3473020310939615,
+      "state": "Green coverage and PRESS nonplanarity are different relative evidence fields, not calibrated confidence"
+    }
+  },
+  "source": "original white-averaging ON, exact approved core replay",
+  "target_role": "approved appearance, not scene truth"
+}

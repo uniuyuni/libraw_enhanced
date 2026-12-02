@@ -1,0 +1,210 @@
+{
+  "gain": 1.15,
+  "maximum": 15361.0,
+  "results": {
+    "warm_to_neutral": {
+      "held": 736,
+      "inner": 199,
+      "metrics": {
+        "before": {
+          "held_CFA_MAE": 0.07582956254482259,
+          "held_CFA_by_color": [
+            0.07656248310161501,
+            0.07577600906789293,
+            0.0750118629891296
+          ],
+          "inner_q_MAE": 0.07986024501770944,
+          "inner_RGB_MAE": 0.09849752981464648
+        },
+        "base": {
+          "held_CFA_MAE": 0.09859084837624552,
+          "held_CFA_by_color": [
+            0.03419527331883987,
+            0.07189954827725878,
+            0.2570465371732053
+          ],
+          "inner_q_MAE": 0.03409400997343165,
+          "inner_RGB_MAE": 0.07277455889185948
+        },
+        "hull": {
+          "held_CFA_MAE": 0.09633917934868644,
+          "held_CFA_by_color": [
+            0.025518684814737826,
+            0.07189954827725878,
+            0.2570465371732053
+          ],
+          "inner_q_MAE": 0.03160903816444776,
+          "inner_RGB_MAE": 0.06892718499561522
+        },
+        "fusion": {
+          "held_CFA_MAE": 0.10422247480601068,
+          "held_CFA_by_color": [
+            0.0323450067748575,
+            0.07577600906789293,
+            0.27737545886944076
+          ],
+          "inner_q_MAE": 0.04703048564281751,
+          "inner_RGB_MAE": 0.06509161871733181
+        }
+      },
+      "rankings": {
+        "held_CFA_MAE": [
+          "before",
+          "hull",
+          "base",
+          "fusion"
+        ],
+        "inner_q_MAE": [
+          "hull",
+          "base",
+          "fusion",
+          "before"
+        ],
+        "inner_RGB_MAE": [
+          "fusion",
+          "hull",
+          "base",
+          "before"
+        ]
+      },
+      "input_sha256": "bb5e82966b1e659026aa8749239e96ad46fc82fe7896f4d6e7e975e8abdd9523"
+    },
+    "true_magenta": {
+      "held": 842,
+      "inner": 764,
+      "metrics": {
+        "before": {
+          "held_CFA_MAE": 0.07375258612236323,
+          "held_CFA_by_color": [
+            0.07584527834769209,
+            0.07318694444820854,
+            0.07356254991732138
+          ],
+          "inner_q_MAE": 0.17694909371695192,
+          "inner_RGB_MAE": 0.2265982672336742
+        },
+        "base": {
+          "held_CFA_MAE": 0.0929984557373789,
+          "held_CFA_by_color": [
+            0.10556267257659659,
+            0.07318694444820854,
+            0.14139194237558456
+          ],
+          "inner_q_MAE": 0.22550242634879344,
+          "inner_RGB_MAE": 0.26325370167301865
+        },
+        "hull": {
+          "held_CFA_MAE": 0.05008804386840008,
+          "held_CFA_by_color": [
+            0.014112221233306388,
+            0.07318694444820854,
+            0.012995762051197499
+          ],
+          "inner_q_MAE": 0.007946912235844594,
+          "inner_RGB_MAE": 0.020672290804622434
+        },
+        "fusion": {
+          "held_CFA_MAE": 0.07606694804517779,
+          "held_CFA_by_color": [
+            0.07443351810978295,
+            0.07318694444820854,
+            0.08623807960086391
+          ],
+          "inner_q_MAE": 0.1764923677021364,
+          "inner_RGB_MAE": 0.2248864314577662
+        }
+      },
+      "rankings": {
+        "held_CFA_MAE": [
+          "hull",
+          "before",
+          "fusion",
+          "base"
+        ],
+        "inner_q_MAE": [
+          "hull",
+          "fusion",
+          "before",
+          "base"
+        ],
+        "inner_RGB_MAE": [
+          "hull",
+          "fusion",
+          "before",
+          "base"
+        ]
+      },
+      "input_sha256": "b2fdf439637444091c0f2b3c100e2f52d14aeb3469cd16361da2a402f262f8fa"
+    },
+    "colour_boundary": {
+      "held": 843,
+      "inner": 1137,
+      "metrics": {
+        "before": {
+          "held_CFA_MAE": 0.07414055752301688,
+          "held_CFA_by_color": [
+            0.07201161273233175,
+            0.0750084900856017,
+            0.07403343525856568
+          ],
+          "inner_q_MAE": 0.1604593157318184,
+          "inner_RGB_MAE": 0.2481439966869404
+        },
+        "base": {
+          "held_CFA_MAE": 0.0873391504036008,
+          "held_CFA_by_color": [
+            0.13346632705939987,
+            0.0750084900856017,
+            0.07372796819472185
+          ],
+          "inner_q_MAE": 0.19479096538032437,
+          "inner_RGB_MAE": 0.2851845094838906
+        },
+        "hull": {
+          "held_CFA_MAE": 0.07596538604932035,
+          "held_CFA_by_color": [
+            0.10600578912666857,
+            0.0750084900856017,
+            0.04969516480780395
+          ],
+          "inner_q_MAE": 0.1819870584211545,
+          "inner_RGB_MAE": 0.27417791286791293
+        },
+        "fusion": {
+          "held_CFA_MAE": 0.0785788735319569,
+          "held_CFA_by_color": [
+            0.12369676520536226,
+            0.0750084900856017,
+            0.04437271612476926
+          ],
+          "inner_q_MAE": 0.14318395747835877,
+          "inner_RGB_MAE": 0.23987571434021515
+        }
+      },
+      "rankings": {
+        "held_CFA_MAE": [
+          "before",
+          "hull",
+          "fusion",
+          "base"
+        ],
+        "inner_q_MAE": [
+          "fusion",
+          "before",
+          "hull",
+          "base"
+        ],
+        "inner_RGB_MAE": [
+          "fusion",
+          "before",
+          "hull",
+          "base"
+        ]
+      },
+      "input_sha256": "e91d14784612c6208e06e5ddbf96fe6e456a27d4003ab08d0b33ef05be04ea66"
+    }
+  },
+  "code_sha256": "d736ffa02260284a791fc673035e2f6a77f6457b62db81af2a327f67625baf84",
+  "bridge_sha256": "eb69692dc2d63a97c8728577849ef00a0de4e2e803d85e5ca4d4147969c2f2e9",
+  "limitations": "Fixed synthetic exposure increase creates real censoring at white, not missing-at-random data. Assesses whether prediction of newly clipped sites ranks color or RGB quality in the disjoint original saturation domain. X-Trans only; the RAF supplies the native header, no camera pixels."
+}

@@ -1,0 +1,9 @@
+{
+  "code_sha256": "174e3c71e500bc6658bf0fd19604fdaee5e422997d6aacc4523adbc91f303fd5",
+  "cases": {
+    "available_red_sites_whole_frame": 0,
+    "regional_windows_passing": 0,
+    "candidate_windows": 0,
+    "best_matching_windows": []
+  }
+}

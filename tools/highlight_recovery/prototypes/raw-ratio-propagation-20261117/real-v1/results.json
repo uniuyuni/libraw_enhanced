@@ -1,0 +1,421 @@
+{
+  "inputs": {
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/local-fill-gallery-v2/sun/result.npz": "eebcc79ae1bbbe9081c2b4e2447bf12431149212fceaf48e1ef8a4a450350f95",
+    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz": "d9776622c4e468eece7b4dd416ffc8c68894bc5bed076b1cf3600949997c8177",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/sun-no-rb-comparison/linear.npz": "3ff2f7c433a26c7273df939b08810e800178109f66de908d6e6bee37fea0a64c",
+    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison/source-linear.npy": "5db6c62d4eedd3b94d5071bd96c28e8dc06164df68e34c5e77f55d258b2d8dd9",
+    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison/colour-linear.npy": "d5ad4b944b6b0e8d7f1c9db3ba66c68cf7640e5716b2e2d396840634e22141e8",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/local-fill-gallery-v2/sky/result.npz": "c71864b13d909202bda145f865d966a80e977b1cee0ca4bfe15b13c8980ed100",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/sky.npz": "282752209d402462a032d78033449e179cca66b11d0e4a2c90854446355cafb6",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858/source.json": "3b75621ae9b37e61383b4ab7f9c63345f21556f9ee3a01f6bc12d90b269b58d4",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858/weight.npy": "d353e70204837dc8061a256eed0147535c77886919f6d2414aaf4fe5cd20c86e",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858/source-linear.npy": "cb8f4d1ce041da4e399a7f8c113896d2a91b567becc6bf20988c40848b6626c6",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858/green-linear.npy": "b52dcbb4b7cafebf1bdf893037cf4a6705b8f44560fcfc30774c5736a9389a17",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/local-fill-gallery-v2/flower_petals/result.npz": "935e44f1ae3f2c727fe8f653007a426cb7a0ecbc08851bb207afc13143bd7ab4",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/flower_petals.npz": "40c7a0c8db889cd59c8513f05de613ad148dc09592cfb0ab6042085329389edd",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/source.json": "2f0c692883520924009913db7d9cd2c99955a558cf5c33db4d441317330cdd7d",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/weight.npy": "450e4d72d769d43ec98005aba8e7b8ac3cb6cd36d0fa023960f79bee5cd7c66a",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/source-linear.npy": "4dbb1d22c04abe243806d64dfece22d53b52c32e144c43aeffe6ed78a0d6c9de",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/green-linear.npy": "3d6fafbf60dab712aadee952ab38053bbdefa892d8dba9bd04d301784a62564c",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/local-fill-gallery-v2/flower_leaf/result.npz": "79eafe5d957ceaf39f71b18b517acb5a22dbcfab3cc6c19e4fd21c6ca5e374c2",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/flower_leaf.npz": "c2b0d22a0222ca1fae4229d70d77e3819dd7bbc04ad122ab3364891c413357e5",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/local-fill-gallery-v2/room/result.npz": "3166ba77fff0b0bf77194329e43adaac3846448c9018c826b9f07b130c1510f3",
+    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/room.npz": "e6b8d901166c01a8b24d9ed6a158b0d044d2374d8cad5ae9b714c9c33d80f6f7",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/source.json": "73394c9d039616b8fe9f2a71c29df2ae4aec0e1b3f2d6baf771e482b24eabea1",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/weight.npy": "147e5e6e3e0a738ae266e3cb3879c4c23fca487088b75e3e5782412c0341770b",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/source-linear.npy": "9ee0f880381a5d3e193ad4c1ead2e6e4ab3dc0df811e4c9498c98cc8e69fd8fa",
+    "/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/green-linear.npy": "525826e815ebedf04f241698e6e7374fefbf2d70894cedfc9ffb0020691ce22c",
+    "/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117/ratio.py": "73a6222509cff5659482078938570193e5edac9e81763da52578355feacf3660",
+    "/Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/green-bound-field/bound.py": "252b98c2c9d1c1909a7b87885da94bd5709828f768be31fcc6e3c9e163db3aa3",
+    "/tmp/ratio_real_eval.py": "07af65bf062157689a765bbe993a0b552c6bf479650e8f69b65dfb9737b7639c"
+  },
+  "cases": {
+    "sun": {
+      "crop_yx_yx": [
+        0,
+        0,
+        192,
+        512
+      ],
+      "roi_affected": 1294,
+      "bound": {
+        "limited": 386,
+        "rounding_fallback": 0
+      },
+      "ratio_meta": {
+        "ratio_R": {
+          "anchor_count": 87569,
+          "supported_count": 98304,
+          "gradient_scale": 0.0026040077209472656,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+        },
+        "ratio_B": {
+          "anchor_count": 88372,
+          "supported_count": 98304,
+          "gradient_scale": 0.0026040077209472656,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+        },
+        "G_supported": 88372,
+        "editable": 3044,
+        "changed": 3038
+      },
+      "changed": 3038,
+      "roi_changed": 958,
+      "core_changed": 0,
+      "outside_weight_changed": 0,
+      "metrics": {
+        "bounded_base": {
+          "cfa_mae_rgb": [
+            0.0001775526034180075,
+            0.002094870898872614,
+            0.0263874102383852
+          ],
+          "Y_ratio_p10_p50_p90": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "HF_rms": 0.06707925674063991,
+          "gradient_corr": 1.0,
+          "finite": true,
+          "min": 0.011106669902801514,
+          "max": 2.1574478149414062,
+          "above_one": 39815
+        },
+        "ratio": {
+          "cfa_mae_rgb": [
+            0.01340984832495451,
+            1.7996610040427186e-05,
+            0.04701900854706764
+          ],
+          "Y_ratio_p10_p50_p90": [
+            0.8296867089686739,
+            0.9801391458565742,
+            1.0002936609790547
+          ],
+          "HF_rms": 0.08780509276587185,
+          "gradient_corr": 0.5240623100732849,
+          "finite": true,
+          "min": 0.011106669902801514,
+          "max": 3.4609577655792236,
+          "above_one": 38553
+        }
+      },
+      "sun_valleys": {
+        "base": {
+          "count": 7,
+          "max_ev": 0.025579999594945498,
+          "sum_ev": 0.1190889627403699
+        },
+        "ratio": {
+          "count": 10,
+          "max_ev": 0.026452310141261846,
+          "sum_ev": 0.1742395470841233
+        }
+      },
+      "bound_source_refined": "saved matching pair",
+      "weight": "headroom_weight derived from saved mosaic"
+    },
+    "sky": {
+      "crop_yx_yx": [
+        438,
+        868,
+        732,
+        1282
+      ],
+      "roi_affected": 25601,
+      "bound": {
+        "limited": 2501,
+        "rounding_fallback": 0
+      },
+      "ratio_meta": {
+        "ratio_R": {
+          "anchor_count": 102247,
+          "supported_count": 121716,
+          "gradient_scale": 0.004863142967224121,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+        },
+        "ratio_B": {
+          "anchor_count": 102140,
+          "supported_count": 121716,
+          "gradient_scale": 0.004863142967224121,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+        },
+        "G_supported": 102266,
+        "editable": 84701,
+        "changed": 84701
+      },
+      "changed": 84701,
+      "roi_changed": 57667,
+      "core_changed": 0,
+      "outside_weight_changed": 0,
+      "metrics": {
+        "bounded_base": {
+          "cfa_mae_rgb": [
+            0.10916386544704437,
+            0.12838438153266907,
+            0.10469916462898254
+          ],
+          "Y_ratio_p10_p50_p90": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "HF_rms": 0.03878984761382914,
+          "gradient_corr": 0.9999999999999999,
+          "finite": true,
+          "min": 0.009919403120875359,
+          "max": 2.0676589012145996,
+          "above_one": 209115
+        },
+        "ratio": {
+          "cfa_mae_rgb": [
+            0.03808102384209633,
+            0.008448464795947075,
+            0.032161273062229156
+          ],
+          "Y_ratio_p10_p50_p90": [
+            0.7630986773987495,
+            1.0,
+            1.0
+          ],
+          "HF_rms": 0.06014514828546049,
+          "gradient_corr": 0.633775079287237,
+          "finite": true,
+          "min": 0.009919403120875359,
+          "max": 3.825068712234497,
+          "above_one": 132586
+        }
+      },
+      "sun_valleys": null,
+      "bound_source_refined": "saved matching pair",
+      "weight": "saved"
+    },
+    "flower_petals": {
+      "crop_yx_yx": [
+        848,
+        1048,
+        1052,
+        1252
+      ],
+      "roi_affected": 3690,
+      "bound": {
+        "limited": 78,
+        "rounding_fallback": 0
+      },
+      "ratio_meta": {
+        "ratio_R": {
+          "anchor_count": 38520,
+          "supported_count": 41616,
+          "gradient_scale": 0.005906984210014343,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+        },
+        "ratio_B": {
+          "anchor_count": 38538,
+          "supported_count": 41616,
+          "gradient_scale": 0.005906984210014343,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+        },
+        "G_supported": 38538,
+        "editable": 4536,
+        "changed": 4533
+      },
+      "changed": 4533,
+      "roi_changed": 3053,
+      "core_changed": 0,
+      "outside_weight_changed": 0,
+      "metrics": {
+        "bounded_base": {
+          "cfa_mae_rgb": [
+            0.02157590538263321,
+            0.019565459340810776,
+            0.02302050217986107
+          ],
+          "Y_ratio_p10_p50_p90": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "HF_rms": 0.022928491308065315,
+          "gradient_corr": 0.9999999999999999,
+          "finite": true,
+          "min": 0.024737972766160965,
+          "max": 2.066545009613037,
+          "above_one": 19626
+        },
+        "ratio": {
+          "cfa_mae_rgb": [
+            0.015388218685984612,
+            0.0018281826050952077,
+            0.017318787053227425
+          ],
+          "Y_ratio_p10_p50_p90": [
+            0.6645943713712562,
+            0.8753649083135053,
+            1.0
+          ],
+          "HF_rms": 0.08960951729985536,
+          "gradient_corr": 0.18853915115305817,
+          "finite": true,
+          "min": 0.024737972766160965,
+          "max": 2.293499708175659,
+          "above_one": 16802
+        }
+      },
+      "sun_valleys": null,
+      "bound_source_refined": "saved matching pair",
+      "weight": "saved"
+    },
+    "flower_leaf": {
+      "crop_yx_yx": [
+        758,
+        598,
+        962,
+        802
+      ],
+      "roi_affected": 8979,
+      "bound": {
+        "limited": 769,
+        "rounding_fallback": 0
+      },
+      "ratio_meta": {
+        "ratio_R": {
+          "anchor_count": 33542,
+          "supported_count": 41616,
+          "gradient_scale": 0.0071226805448532104,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+        },
+        "ratio_B": {
+          "anchor_count": 33542,
+          "supported_count": 41616,
+          "gradient_scale": 0.0071226805448532104,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+        },
+        "G_supported": 33543,
+        "editable": 6903,
+        "changed": 6903
+      },
+      "changed": 6903,
+      "roi_changed": 4648,
+      "core_changed": 0,
+      "outside_weight_changed": 0,
+      "metrics": {
+        "bounded_base": {
+          "cfa_mae_rgb": [
+            0.030932137742638588,
+            0.0013809524243697524,
+            0.0313921794295311
+          ],
+          "Y_ratio_p10_p50_p90": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "HF_rms": 0.05522384261393941,
+          "gradient_corr": 1.0,
+          "finite": true,
+          "min": 0.0,
+          "max": 2.0593602657318115,
+          "above_one": 31668
+        },
+        "ratio": {
+          "cfa_mae_rgb": [
+            0.05311555042862892,
+            3.7107478419784456e-05,
+            0.06498759984970093
+          ],
+          "Y_ratio_p10_p50_p90": [
+            0.8390947078274061,
+            1.0,
+            1.0
+          ],
+          "HF_rms": 0.08352120938511096,
+          "gradient_corr": 0.43944243159947377,
+          "finite": true,
+          "min": 0.0,
+          "max": 49.0068473815918,
+          "above_one": 29829
+        }
+      },
+      "sun_valleys": null,
+      "bound_source_refined": "saved matching pair",
+      "weight": "saved"
+    },
+    "room": {
+      "crop_yx_yx": [
+        248,
+        1268,
+        472,
+        1492
+      ],
+      "roi_affected": 10340,
+      "bound": {
+        "limited": 2706,
+        "rounding_fallback": 0
+      },
+      "ratio_meta": {
+        "ratio_R": {
+          "anchor_count": 49304,
+          "supported_count": 50176,
+          "gradient_scale": 0.02372148633003235,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+        },
+        "ratio_B": {
+          "anchor_count": 49304,
+          "supported_count": 50176,
+          "gradient_scale": 0.02372148633003235,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+        },
+        "G_supported": 49304,
+        "editable": 21139,
+        "changed": 21133
+      },
+      "changed": 21133,
+      "roi_changed": 12430,
+      "core_changed": 0,
+      "outside_weight_changed": 0,
+      "metrics": {
+        "bounded_base": {
+          "cfa_mae_rgb": [
+            0.010723129846155643,
+            0.011159563437104225,
+            0.014248291961848736
+          ],
+          "Y_ratio_p10_p50_p90": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "HF_rms": 0.05691609911508443,
+          "gradient_corr": 0.9999999999999999,
+          "finite": true,
+          "min": 0.049728550016880035,
+          "max": 1.5172953605651855,
+          "above_one": 17373
+        },
+        "ratio": {
+          "cfa_mae_rgb": [
+            0.027722032740712166,
+            0.0005215616547502577,
+            0.03571690618991852
+          ],
+          "Y_ratio_p10_p50_p90": [
+            0.8461156717499566,
+            0.9649454408592774,
+            1.0
+          ],
+          "HF_rms": 0.05328441418627564,
+          "gradient_corr": 0.7999447206494036,
+          "finite": true,
+          "min": 0.049728550016880035,
+          "max": 2.4829041957855225,
+          "above_one": 13292
+        }
+      },
+      "sun_valleys": null,
+      "bound_source_refined": "saved matching pair",
+      "weight": "saved"
+    }
+  },
+  "limitations": "ROI plus 32 pixel halo; harmonic boundary differs from full saved frame. No ground truth. 400% uses same EV 0 per comparison."
+}

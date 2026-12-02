@@ -1,0 +1,313 @@
+{
+  "warm_to_neutral": {
+    "meta": {
+      "ratio_R": {
+        "anchor_count": 31534,
+        "supported_count": 36864,
+        "gradient_scale": 0.0223996639251709,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+        "partial_model_priors": 882,
+        "max_model_influence": 1369.089423362014,
+        "calibration": "unknown; predictive model adequacy is not probability"
+      },
+      "ratio_B": {
+        "anchor_count": 31534,
+        "supported_count": 36864,
+        "gradient_scale": 0.0223996639251709,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+        "partial_model_priors": 1941,
+        "max_model_influence": 1614.3019925380952,
+        "calibration": "unknown; predictive model adequacy is not probability"
+      },
+      "editable": 4006,
+      "changed": 3445,
+      "gain": {
+        "anchor_count": 31534,
+        "supported_count": 36864,
+        "gradient_scale": 0.0223996639251709,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+      },
+      "model": "PRESS-weighted colour with harmonic nonnegative gain relative to uncorrected Green"
+    },
+    "bound": {
+      "limited": 233,
+      "rounding_fallback": 0
+    },
+    "eligible": 3631,
+    "metrics": {
+      "base": {
+        "direction_mae": 0.01228083087526497,
+        "Y_mae": 0.010197030969558084,
+        "G_mae": 0.009533348591955737,
+        "g_below_before": 233,
+        "peak": 1.2521675825119019,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.00027704419335350394,
+          "1": 4.4240943680051714e-05,
+          "2": 0.003702648915350437
+        },
+        "Y_step_max": 0.06585897443294542
+      },
+      "bounded_base": {
+        "direction_mae": 0.012413457119298959,
+        "Y_mae": 0.01019703104033183,
+        "G_mae": 0.009514769471601592,
+        "g_below_before": 0,
+        "peak": 1.2521675825119019,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0002485675213392824,
+          "1": 4.1914729081327096e-05,
+          "2": 0.003663198323920369
+        },
+        "Y_step_max": 0.06585897443294542
+      },
+      "ratio": {
+        "direction_mae": 0.011936834869978886,
+        "Y_mae": 0.011608342824502814,
+        "G_mae": 0.010553755774460095,
+        "g_below_before": 0,
+        "peak": 1.2495760917663574,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.00023354637960437685,
+          "1": 0.0004752393870148808,
+          "2": 0.001878218725323677
+        },
+        "Y_step_max": 0.06901794668436045
+      }
+    },
+    "core_changed": 0,
+    "outside_changed": 0,
+    "negative_base_changed": 0,
+    "noop_exact": null
+  },
+  "true_magenta": {
+    "meta": {
+      "ratio_R": {
+        "anchor_count": 30112,
+        "supported_count": 36864,
+        "gradient_scale": 0.02329564094543457,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+        "partial_model_priors": 920,
+        "max_model_influence": 1958.047691105226,
+        "calibration": "unknown; predictive model adequacy is not probability"
+      },
+      "ratio_B": {
+        "anchor_count": 30112,
+        "supported_count": 36864,
+        "gradient_scale": 0.02329564094543457,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+        "partial_model_priors": 1251,
+        "max_model_influence": 2172.644207292606,
+        "calibration": "unknown; predictive model adequacy is not probability"
+      },
+      "editable": 5220,
+      "changed": 5213,
+      "gain": {
+        "anchor_count": 30112,
+        "supported_count": 36864,
+        "gradient_scale": 0.02329564094543457,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+      },
+      "model": "PRESS-weighted colour with harmonic nonnegative gain relative to uncorrected Green"
+    },
+    "bound": {
+      "limited": 5,
+      "rounding_fallback": 0
+    },
+    "eligible": 4965,
+    "metrics": {
+      "base": {
+        "direction_mae": 0.17231129039231907,
+        "Y_mae": 0.07939345749640081,
+        "G_mae": 0.08590731475201112,
+        "g_below_before": 5,
+        "peak": 1.0102161169052124,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0015498665161430836,
+          "1": 0.01303931511938572,
+          "2": 0.0025760000571608543
+        },
+        "Y_step_max": 0.13838488093614565
+      },
+      "bounded_base": {
+        "direction_mae": 0.17231244194754242,
+        "Y_mae": 0.07939345749676816,
+        "G_mae": 0.08590757663429177,
+        "g_below_before": 0,
+        "peak": 1.0102161169052124,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0015488782664760947,
+          "1": 0.01303931511938572,
+          "2": 0.002575608901679516
+        },
+        "Y_step_max": 0.13838488093614565
+      },
+      "ratio": {
+        "direction_mae": 0.07748946069921492,
+        "Y_mae": 0.04243609414605557,
+        "G_mae": 0.006726479195529277,
+        "g_below_before": 0,
+        "peak": 1.0662988424301147,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0005676724831573665,
+          "1": 0.00063196977134794,
+          "2": 0.0005866439314559102
+        },
+        "Y_step_max": 0.07975731064081193
+      }
+    },
+    "core_changed": 0,
+    "outside_changed": 0,
+    "negative_base_changed": 0,
+    "noop_exact": null
+  },
+  "colour_boundary": {
+    "meta": {
+      "ratio_R": {
+        "anchor_count": 29511,
+        "supported_count": 36864,
+        "gradient_scale": 0.023081034421920776,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+        "partial_model_priors": 1835,
+        "max_model_influence": 2166.9175368233145,
+        "calibration": "unknown; predictive model adequacy is not probability"
+      },
+      "ratio_B": {
+        "anchor_count": 29511,
+        "supported_count": 36864,
+        "gradient_scale": 0.023081034421920776,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+        "partial_model_priors": 1806,
+        "max_model_influence": 2172.4606790487487,
+        "calibration": "unknown; predictive model adequacy is not probability"
+      },
+      "editable": 5847,
+      "changed": 5086,
+      "gain": {
+        "anchor_count": 29511,
+        "supported_count": 36864,
+        "gradient_scale": 0.023081034421920776,
+        "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient"
+      },
+      "model": "PRESS-weighted colour with harmonic nonnegative gain relative to uncorrected Green"
+    },
+    "bound": {
+      "limited": 173,
+      "rounding_fallback": 0
+    },
+    "eligible": 5815,
+    "metrics": {
+      "base": {
+        "direction_mae": 0.10120204200760011,
+        "Y_mae": 0.07935963385605231,
+        "G_mae": 0.056673412799121414,
+        "g_below_before": 173,
+        "peak": 1.0895799398422241,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0016890277620404959,
+          "1": 0.00015192446880973876,
+          "2": 0.0064224256202578545
+        },
+        "Y_step_max": 0.11898366107940661
+      },
+      "bounded_base": {
+        "direction_mae": 0.10111011502496287,
+        "Y_mae": 0.0793596338930246,
+        "G_mae": 0.056682364185753446,
+        "g_below_before": 0,
+        "peak": 1.0895799398422241,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.001623118412680924,
+          "1": 0.00014939538959879428,
+          "2": 0.006362601183354855
+        },
+        "Y_step_max": 0.11898366107940661
+      },
+      "ratio": {
+        "direction_mae": 0.06573238835725473,
+        "Y_mae": 0.07554432858320692,
+        "G_mae": 0.055890109310944916,
+        "g_below_before": 0,
+        "peak": 1.172044038772583,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0016967079136520624,
+          "1": 1.2646436289287522e-06,
+          "2": 0.000735267240088433
+        },
+        "Y_step_max": 0.07114887573719009
+      }
+    },
+    "core_changed": 0,
+    "outside_changed": 0,
+    "negative_base_changed": 0,
+    "noop_exact": null
+  },
+  "no_op": {
+    "meta": {
+      "editable": 0,
+      "changed": 0
+    },
+    "bound": {
+      "limited": 0,
+      "rounding_fallback": 0
+    },
+    "eligible": 0,
+    "metrics": {
+      "base": {
+        "direction_mae": null,
+        "Y_mae": null,
+        "G_mae": null,
+        "g_below_before": 0,
+        "peak": 0.20000001788139343,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0
+        },
+        "Y_step_max": 1.065731047855678e-08
+      },
+      "bounded_base": {
+        "direction_mae": null,
+        "Y_mae": null,
+        "G_mae": null,
+        "g_below_before": 0,
+        "peak": 0.20000001788139343,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0
+        },
+        "Y_step_max": 1.065731047855678e-08
+      },
+      "ratio": {
+        "direction_mae": null,
+        "Y_mae": null,
+        "G_mae": null,
+        "g_below_before": 0,
+        "peak": 0.20000001788139343,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0
+        },
+        "Y_step_max": 1.065731047855678e-08
+      }
+    },
+    "core_changed": 0,
+    "outside_changed": 0,
+    "negative_base_changed": 0,
+    "noop_exact": true
+  }
+}

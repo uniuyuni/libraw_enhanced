@@ -1,0 +1,367 @@
+{
+  "warm_to_neutral": {
+    "meta": {
+      "raw_colour": {
+        "ratio_R": {
+          "anchor_count": 31534,
+          "supported_count": 36864,
+          "gradient_scale": 0.0223996639251709,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 882,
+          "max_model_influence": 1369.089423362014,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "ratio_B": {
+          "anchor_count": 31534,
+          "supported_count": 36864,
+          "gradient_scale": 0.0223996639251709,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 1941,
+          "max_model_influence": 1614.3019925380952,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "editable": 4006,
+        "changed": 3445,
+        "model": "PRESS-weighted local colour priors with observed/native and display anchors kept separate"
+      },
+      "appearance_prior": {
+        "version": "0.1.2",
+        "radius": 3,
+        "components": [
+          {
+            "component": 1,
+            "sites": 8438,
+            "status": "filled",
+            "anchor_sites": 560,
+            "display_held_anchor_sites": 235,
+            "outer_anchor_sites": 325,
+            "relative_residual": 7.277285677861409e-16
+          }
+        ],
+        "semantics": "relative RAW saturation-neighbourhood and processing change; protected inner boundary is display-held, not measured RGB"
+      },
+      "editable": 4006,
+      "changed": 3445,
+      "G_luminance_floor_count": 2175,
+      "G_rounding_fix": 0,
+      "texture_weight_mean": 0.0028375344104515105,
+      "state": "Green coverage and PRESS nonplanarity are different relative evidence fields, not calibrated confidence"
+    },
+    "bound": {
+      "limited": 233,
+      "rounding_fallback": 0
+    },
+    "eligible": 3631,
+    "metrics": {
+      "base": {
+        "direction_mae": 0.01228083087526497,
+        "Y_mae": 0.010197030969558084,
+        "G_mae": 0.009533348591955737,
+        "g_below_before": 233,
+        "peak": 1.2521675825119019,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.00027704419335350394,
+          "1": 4.4240943680051714e-05,
+          "2": 0.003702648915350437
+        },
+        "Y_step_max": 0.06585897443294542
+      },
+      "bounded_base": {
+        "direction_mae": 0.012413457119298959,
+        "Y_mae": 0.01019703104033183,
+        "G_mae": 0.009514769471601592,
+        "g_below_before": 0,
+        "peak": 1.2521675825119019,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0002485675213392824,
+          "1": 4.1914729081327096e-05,
+          "2": 0.003663198323920369
+        },
+        "Y_step_max": 0.06585897443294542
+      },
+      "ratio": {
+        "direction_mae": 0.01520715696607445,
+        "Y_mae": 0.009345744191735393,
+        "G_mae": 0.009441195981850834,
+        "g_below_before": 0,
+        "peak": 1.2495760917663574,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.00014125222514849156,
+          "1": 1.9379303921596147e-06,
+          "2": 0.0026588307227939367
+        },
+        "Y_step_max": 0.065767437171936
+      }
+    },
+    "core_changed": 0,
+    "outside_changed": 0,
+    "negative_base_changed": 0,
+    "noop_exact": null
+  },
+  "true_magenta": {
+    "meta": {
+      "raw_colour": {
+        "ratio_R": {
+          "anchor_count": 30112,
+          "supported_count": 36864,
+          "gradient_scale": 0.02329564094543457,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 920,
+          "max_model_influence": 1958.047691105226,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "ratio_B": {
+          "anchor_count": 30112,
+          "supported_count": 36864,
+          "gradient_scale": 0.02329564094543457,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 1251,
+          "max_model_influence": 2172.644207292606,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "editable": 5220,
+        "changed": 5213,
+        "model": "PRESS-weighted local colour priors with observed/native and display anchors kept separate"
+      },
+      "appearance_prior": {
+        "version": "0.1.2",
+        "radius": 3,
+        "components": [
+          {
+            "component": 1,
+            "sites": 8807,
+            "status": "filled",
+            "anchor_sites": 551,
+            "display_held_anchor_sites": 216,
+            "outer_anchor_sites": 335,
+            "relative_residual": 8.048177344549978e-16
+          }
+        ],
+        "semantics": "relative RAW saturation-neighbourhood and processing change; protected inner boundary is display-held, not measured RGB"
+      },
+      "editable": 5220,
+      "changed": 5213,
+      "G_luminance_floor_count": 1560,
+      "G_rounding_fix": 0,
+      "texture_weight_mean": 0.0009778956107220572,
+      "state": "Green coverage and PRESS nonplanarity are different relative evidence fields, not calibrated confidence"
+    },
+    "bound": {
+      "limited": 5,
+      "rounding_fallback": 0
+    },
+    "eligible": 4965,
+    "metrics": {
+      "base": {
+        "direction_mae": 0.17231129039231907,
+        "Y_mae": 0.07939345749640081,
+        "G_mae": 0.08590731475201112,
+        "g_below_before": 5,
+        "peak": 1.0102161169052124,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0015498665161430836,
+          "1": 0.01303931511938572,
+          "2": 0.0025760000571608543
+        },
+        "Y_step_max": 0.13838488093614565
+      },
+      "bounded_base": {
+        "direction_mae": 0.17231244194754242,
+        "Y_mae": 0.07939345749676816,
+        "G_mae": 0.08590757663429177,
+        "g_below_before": 0,
+        "peak": 1.0102161169052124,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0015488782664760947,
+          "1": 0.01303931511938572,
+          "2": 0.002575608901679516
+        },
+        "Y_step_max": 0.13838488093614565
+      },
+      "ratio": {
+        "direction_mae": 0.07802524940892856,
+        "Y_mae": 0.04266799702779746,
+        "G_mae": 0.006726479195529277,
+        "g_below_before": 0,
+        "peak": 1.0662988424301147,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0005676724831573665,
+          "1": 0.00063196977134794,
+          "2": 0.0005866439314559102
+        },
+        "Y_step_max": 0.07975731064081193
+      }
+    },
+    "core_changed": 0,
+    "outside_changed": 0,
+    "negative_base_changed": 0,
+    "noop_exact": null
+  },
+  "colour_boundary": {
+    "meta": {
+      "raw_colour": {
+        "ratio_R": {
+          "anchor_count": 29511,
+          "supported_count": 36864,
+          "gradient_scale": 0.023081034421920776,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 1835,
+          "max_model_influence": 2166.9175368233145,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "ratio_B": {
+          "anchor_count": 29511,
+          "supported_count": 36864,
+          "gradient_scale": 0.023081034421920776,
+          "weight": "1/(1+(gradient/median_positive_gradient)^2); all ones if no positive gradient",
+          "partial_model_priors": 1806,
+          "max_model_influence": 2172.4606790487487,
+          "calibration": "unknown; predictive model adequacy is not probability"
+        },
+        "editable": 5847,
+        "changed": 5086,
+        "model": "PRESS-weighted local colour priors with observed/native and display anchors kept separate"
+      },
+      "appearance_prior": {
+        "version": "0.1.2",
+        "radius": 3,
+        "components": [
+          {
+            "component": 1,
+            "sites": 8838,
+            "status": "filled",
+            "anchor_sites": 539,
+            "display_held_anchor_sites": 204,
+            "outer_anchor_sites": 335,
+            "relative_residual": 9.49469531760611e-16
+          }
+        ],
+        "semantics": "relative RAW saturation-neighbourhood and processing change; protected inner boundary is display-held, not measured RGB"
+      },
+      "editable": 5847,
+      "changed": 5086,
+      "G_luminance_floor_count": 3472,
+      "G_rounding_fix": 0,
+      "texture_weight_mean": 0.013574071228065037,
+      "state": "Green coverage and PRESS nonplanarity are different relative evidence fields, not calibrated confidence"
+    },
+    "bound": {
+      "limited": 173,
+      "rounding_fallback": 0
+    },
+    "eligible": 5815,
+    "metrics": {
+      "base": {
+        "direction_mae": 0.10120204200760011,
+        "Y_mae": 0.07935963385605231,
+        "G_mae": 0.056673412799121414,
+        "g_below_before": 173,
+        "peak": 1.0895799398422241,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0016890277620404959,
+          "1": 0.00015192446880973876,
+          "2": 0.0064224256202578545
+        },
+        "Y_step_max": 0.11898366107940661
+      },
+      "bounded_base": {
+        "direction_mae": 0.10111011502496287,
+        "Y_mae": 0.0793596338930246,
+        "G_mae": 0.056682364185753446,
+        "g_below_before": 0,
+        "peak": 1.0895799398422241,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.001623118412680924,
+          "1": 0.00014939538959879428,
+          "2": 0.006362601183354855
+        },
+        "Y_step_max": 0.11898366107940661
+      },
+      "ratio": {
+        "direction_mae": 0.0666909510969872,
+        "Y_mae": 0.07035761430644011,
+        "G_mae": 0.055890109310944916,
+        "g_below_before": 0,
+        "peak": 1.1987160444259644,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0015351850306615233,
+          "1": 1.2646436289287522e-06,
+          "2": 0.0036121264565736055
+        },
+        "Y_step_max": 0.07114887573719009
+      }
+    },
+    "core_changed": 0,
+    "outside_changed": 0,
+    "negative_base_changed": 0,
+    "noop_exact": null
+  },
+  "no_op": {
+    "meta": {
+      "editable": 0,
+      "changed": 0
+    },
+    "bound": {
+      "limited": 0,
+      "rounding_fallback": 0
+    },
+    "eligible": 0,
+    "metrics": {
+      "base": {
+        "direction_mae": null,
+        "Y_mae": null,
+        "G_mae": null,
+        "g_below_before": 0,
+        "peak": 0.20000001788139343,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0
+        },
+        "Y_step_max": 1.065731047855678e-08
+      },
+      "bounded_base": {
+        "direction_mae": null,
+        "Y_mae": null,
+        "G_mae": null,
+        "g_below_before": 0,
+        "peak": 0.20000001788139343,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0
+        },
+        "Y_step_max": 1.065731047855678e-08
+      },
+      "ratio": {
+        "direction_mae": null,
+        "Y_mae": null,
+        "G_mae": null,
+        "g_below_before": 0,
+        "peak": 0.20000001788139343,
+        "finite": true,
+        "cfa_mae": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0
+        },
+        "Y_step_max": 1.065731047855678e-08
+      }
+    },
+    "core_changed": 0,
+    "outside_changed": 0,
+    "negative_base_changed": 0,
+    "noop_exact": true
+  }
+}

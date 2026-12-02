@@ -1,0 +1,90 @@
+{
+  "source_manifest": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/inputs/IMGP1299/sources.json",
+  "active_shape": [
+    4016,
+    6020
+  ],
+  "sensor_white": 16383.0,
+  "white_plateaus": {
+    "0": [
+      16315
+    ],
+    "1": [
+      16383
+    ],
+    "2": [
+      16315
+    ]
+  },
+  "active_saturation_RGB": [
+    1718,
+    2189,
+    298
+  ],
+  "red_component_count": 150,
+  "roi_yx_yx": [
+    3102,
+    5164,
+    3217,
+    5285
+  ],
+  "roi_clipped_RGB": [
+    150,
+    25,
+    188
+  ],
+  "roi_valid_samples_near_clipping_RGB": [
+    164,
+    611,
+    134
+  ],
+  "jpeg_size": [
+    6000,
+    4000
+  ],
+  "jpeg_exif_orientation": 1,
+  "actual_cpu_threshold": 0.4740740656852722,
+  "white_balance": [
+    2.109375,
+    1.0,
+    1.70703125,
+    1.0
+  ],
+  "display_transform": [
+    [
+      1.6340292692184448,
+      -0.5006811618804932,
+      -0.13334795832633972
+    ],
+    [
+      -0.22132174670696259,
+      1.6267231702804565,
+      -0.4054013788700104
+    ],
+    [
+      0.008916335180401802,
+      -0.42223039269447327,
+      1.4133141040802002
+    ]
+  ],
+  "display_exposure": 3.3607981204986572,
+  "display_flip": 0,
+  "red_dominant_saturated_sites": 1483,
+  "red_subject_roi_yx_yx": [
+    1933,
+    2331,
+    2061,
+    2459
+  ],
+  "red_subject_roi_clipped_RGB": [
+    245,
+    1,
+    3
+  ],
+  "red_subject_near_valid_RGB": [
+    342,
+    738,
+    506
+  ],
+  "script_sha256": "e2610ae86ede7a62d376c41b7a68bc303d6b59b0e6cbaa601cec4e90caa06a8e"
+}

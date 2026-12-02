@@ -1,0 +1,1068 @@
+{
+  "script_sha256": "34506169effb8379d93c11c73377bdb217723702559e55f3f1f2e7e94ca3dbdb",
+  "native_reference_note": "Native unmodified decode is not unclipped truth; native metrics are relative deltas.",
+  "red": {
+    "native": {
+      "threshold_dn": null,
+      "held_red": 0,
+      "score_pixels": 1840,
+      "isolated_roi": 239,
+      "raised_roi": 220,
+      "clipped_held_error_dn": null,
+      "restored_held_error_dn": null,
+      "taper_score_pixels": 1835,
+      "metrics": {
+        "base": {
+          "rgb_mae_to_unmodified_decode": 0.0,
+          "colour_direction_mae": 0.0,
+          "detail_y_mae": 0.0,
+          "yellow_proxy_count": 0,
+          "measured_gb_residual": [
+            3.658839275999526e-08,
+            3.9775539306674546e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.41689953207969666,
+            0.011654820293188095,
+            0.014165571890771389
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.4117613434791565,
+            0.002509263576939702,
+            0.002616308629512787
+          ]
+        },
+        "base_legacy": {
+          "rgb_mae_to_unmodified_decode": 0.3084608018398285,
+          "colour_direction_mae": 0.36123537948805967,
+          "detail_y_mae": 0.11613633171435396,
+          "yellow_proxy_count": 595,
+          "measured_gb_residual": [
+            0.5355024933815002,
+            0.17635105550289154
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.6714135408401489,
+            0.5007107853889465,
+            0.17304468154907227
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.6691009402275085,
+            0.4996471703052521,
+            0.16783244907855988
+          ]
+        },
+        "raw_direct": {
+          "rgb_mae_to_unmodified_decode": 0.1475732922554016,
+          "colour_direction_mae": 0.11370036314753697,
+          "detail_y_mae": 0.042651419191890486,
+          "yellow_proxy_count": 0,
+          "measured_gb_residual": [
+            3.658839275999526e-08,
+            3.98048740635204e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "raw_legacy_white_0_green_0": {
+          "rgb_mae_to_unmodified_decode": 0.43185701966285706,
+          "colour_direction_mae": 0.3811734123040212,
+          "detail_y_mae": 0.20279325918382302,
+          "yellow_proxy_count": 469,
+          "measured_gb_residual": [
+            0.7996770739555359,
+            0.3094640374183655
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.38386574387550354,
+            0.7185145616531372,
+            0.3417542278766632
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.38386574387550354,
+            0.7185145616531372,
+            0.3417542278766632
+          ]
+        },
+        "raw_legacy_white_0_green_1": {
+          "rgb_mae_to_unmodified_decode": 0.4317394196987152,
+          "colour_direction_mae": 0.38146118730570877,
+          "detail_y_mae": 0.20310005987160704,
+          "yellow_proxy_count": 469,
+          "measured_gb_residual": [
+            0.8001373410224915,
+            0.3089364767074585
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.3843397796154022,
+            0.718896746635437,
+            0.34138500690460205
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.3843397796154022,
+            0.718896746635437,
+            0.3412801921367645
+          ]
+        },
+        "raw_legacy_white_1_green_0": {
+          "rgb_mae_to_unmodified_decode": 0.3714573085308075,
+          "colour_direction_mae": 0.35111826400992424,
+          "detail_y_mae": 0.1382233969948242,
+          "yellow_proxy_count": 502,
+          "measured_gb_residual": [
+            0.6854290962219238,
+            0.2967015504837036
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.41453513503074646,
+            0.618880569934845,
+            0.295961856842041
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.41342926025390625,
+            0.6188089847564697,
+            0.29472994804382324
+          ]
+        },
+        "raw_legacy_white_1_green_1": {
+          "rgb_mae_to_unmodified_decode": 0.37697073817253113,
+          "colour_direction_mae": 0.36838553183773565,
+          "detail_y_mae": 0.15494132607381983,
+          "yellow_proxy_count": 540,
+          "measured_gb_residual": [
+            0.7141501903533936,
+            0.28750747442245483
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.424338698387146,
+            0.6455915570259094,
+            0.28731173276901245
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.42370349168777466,
+            0.6455915570259094,
+            0.28445571660995483
+          ]
+        },
+        "legacy_only_r": {
+          "rgb_mae_to_unmodified_decode": 0.07385195046663284,
+          "colour_direction_mae": 0.06288041665609422,
+          "detail_y_mae": 0.02546633334001309,
+          "yellow_proxy_count": 0,
+          "measured_gb_residual": [
+            3.658839275999526e-08,
+            3.98048740635204e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.424338698387146,
+            0.0,
+            0.0
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.42370349168777466,
+            0.0,
+            0.0
+          ]
+        },
+        "legacy_only_gb": {
+          "rgb_mae_to_unmodified_decode": 0.4506920874118805,
+          "colour_direction_mae": 0.30801340804839306,
+          "detail_y_mae": 0.17509505155101535,
+          "yellow_proxy_count": 28,
+          "measured_gb_residual": [
+            0.7141501903533936,
+            0.28750747442245483
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.0,
+            0.6455915570259094,
+            0.28731173276901245
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.0,
+            0.6455915570259094,
+            0.28445571660995483
+          ]
+        },
+        "reentry_taper_to_raw": {
+          "rgb_mae_to_unmodified_decode": 0.15338528156280518,
+          "colour_direction_mae": 0.12480269862269569,
+          "detail_y_mae": 0.04915442054569888,
+          "yellow_proxy_count": 1,
+          "measured_gb_residual": [
+            0.009575867094099522,
+            0.003733488265424967
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.004798491485416889,
+            0.010907575488090515,
+            0.003089196514338255
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.004785169847309589,
+            0.010907569900155067,
+            0.002777684247121215
+          ]
+        }
+      }
+    },
+    "0.9": {
+      "threshold_dn": 7869.0,
+      "held_red": 325,
+      "score_pixels": 1950,
+      "isolated_roi": 1101,
+      "raised_roi": 946,
+      "clipped_held_error_dn": 2267.23388671875,
+      "restored_held_error_dn": 1352.320556640625,
+      "taper_score_pixels": 1916,
+      "metrics": {
+        "base": {
+          "rgb_mae_to_unmodified_decode": 0.07878190279006958,
+          "colour_direction_mae": 0.11810912286787134,
+          "detail_y_mae": 0.014649999593560782,
+          "yellow_proxy_count": 10,
+          "measured_gb_residual": [
+            1.2913785596424532e-08,
+            1.1848896974697709e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.2525051534175873,
+            0.003625469980761409,
+            0.004373219329863787
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.2474423497915268,
+            0.00011539834667928517,
+            0.0002769497223198414
+          ]
+        },
+        "base_legacy": {
+          "rgb_mae_to_unmodified_decode": 0.08461640030145645,
+          "colour_direction_mae": 0.12978662896081247,
+          "detail_y_mae": 0.0248830952502197,
+          "yellow_proxy_count": 95,
+          "measured_gb_residual": [
+            0.016380293294787407,
+            0.0019020617473870516
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.25481075048446655,
+            0.017168547958135605,
+            0.00609009200707078
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.24975159764289856,
+            0.013942049816250801,
+            0.0016062641516327858
+          ]
+        },
+        "raw_direct": {
+          "rgb_mae_to_unmodified_decode": 0.04589231312274933,
+          "colour_direction_mae": 0.05787647818790689,
+          "detail_y_mae": 0.01220515227945132,
+          "yellow_proxy_count": 6,
+          "measured_gb_residual": [
+            1.2913785596424532e-08,
+            1.1717929737642407e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "raw_legacy_white_0_green_0": {
+          "rgb_mae_to_unmodified_decode": 0.05834405496716499,
+          "colour_direction_mae": 0.07527579056789634,
+          "detail_y_mae": 0.04867191647984193,
+          "yellow_proxy_count": 43,
+          "measured_gb_residual": [
+            0.038822438567876816,
+            0.008511267602443695
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.008768978528678417,
+            0.03706106171011925,
+            0.007791427429765463
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.008768978528678417,
+            0.03706106171011925,
+            0.007791427429765463
+          ]
+        },
+        "raw_legacy_white_0_green_1": {
+          "rgb_mae_to_unmodified_decode": 0.05830903351306915,
+          "colour_direction_mae": 0.07531833392632507,
+          "detail_y_mae": 0.048724856030417325,
+          "yellow_proxy_count": 43,
+          "measured_gb_residual": [
+            0.038856860250234604,
+            0.008505544625222683
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.00885047111660242,
+            0.03709246963262558,
+            0.007738086394965649
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.00885047111660242,
+            0.03709246963262558,
+            0.007709935307502747
+          ]
+        },
+        "raw_legacy_white_1_green_0": {
+          "rgb_mae_to_unmodified_decode": 0.05248023942112923,
+          "colour_direction_mae": 0.06891626937079805,
+          "detail_y_mae": 0.03119058987786855,
+          "yellow_proxy_count": 32,
+          "measured_gb_residual": [
+            0.02564765140414238,
+            0.0052093081176280975
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.012555412948131561,
+            0.02341223508119583,
+            0.005742976907640696
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.012533825822174549,
+            0.022110458463430405,
+            0.0030103307217359543
+          ]
+        },
+        "raw_legacy_white_1_green_1": {
+          "rgb_mae_to_unmodified_decode": 0.053491272032260895,
+          "colour_direction_mae": 0.07270059125385404,
+          "detail_y_mae": 0.03638626403695274,
+          "yellow_proxy_count": 34,
+          "measured_gb_residual": [
+            0.029327886179089546,
+            0.005736827850341797
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.01403222605586052,
+            0.027290742844343185,
+            0.005916190333664417
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.01403222605586052,
+            0.026455247774720192,
+            0.001511929789558053
+          ]
+        },
+        "legacy_only_r": {
+          "rgb_mae_to_unmodified_decode": 0.04270176216959953,
+          "colour_direction_mae": 0.05513052213491677,
+          "detail_y_mae": 0.011821328117110952,
+          "yellow_proxy_count": 11,
+          "measured_gb_residual": [
+            1.2913785596424532e-08,
+            1.1717929737642407e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.01403222605586052,
+            0.0,
+            0.0
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.01403222605586052,
+            0.0,
+            0.0
+          ]
+        },
+        "legacy_only_gb": {
+          "rgb_mae_to_unmodified_decode": 0.05668182671070099,
+          "colour_direction_mae": 0.07006148606468934,
+          "detail_y_mae": 0.039010554670336504,
+          "yellow_proxy_count": 25,
+          "measured_gb_residual": [
+            0.029327886179089546,
+            0.005736827850341797
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.0,
+            0.027290742844343185,
+            0.005916190333664417
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.0,
+            0.026455247774720192,
+            0.001511929789558053
+          ]
+        },
+        "reentry_taper_to_raw": {
+          "rgb_mae_to_unmodified_decode": 0.0460454598069191,
+          "colour_direction_mae": 0.05833703437266366,
+          "detail_y_mae": 0.012508031110970208,
+          "yellow_proxy_count": 12,
+          "measured_gb_residual": [
+            0.0003771911724470556,
+            3.847078914986923e-06
+          ],
+          "delta_from_raw_per_channel_mae": [
+            1.2245728612469975e-05,
+            0.00043963492498733103,
+            1.0880522495426703e-05
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -1.2245728612469975e-05,
+            0.00043963451753370464,
+            1.0880522495426703e-05
+          ]
+        }
+      }
+    },
+    "0.97": {
+      "threshold_dn": 10897.0,
+      "held_red": 98,
+      "score_pixels": 704,
+      "isolated_roi": 765,
+      "raised_roi": 671,
+      "clipped_held_error_dn": 1828.4796142578125,
+      "restored_held_error_dn": 1400.88134765625,
+      "taper_score_pixels": 704,
+      "metrics": {
+        "base": {
+          "rgb_mae_to_unmodified_decode": 0.057351771742105484,
+          "colour_direction_mae": 0.07018544638432049,
+          "detail_y_mae": 0.015234275768033361,
+          "yellow_proxy_count": 3,
+          "measured_gb_residual": [
+            1.8125675183000567e-08,
+            1.637575586244111e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.194834366440773,
+            0.0043295142240822315,
+            0.004843904636800289
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.18348611891269684,
+            0.0011672218097373843,
+            0.000634096737485379
+          ]
+        },
+        "base_legacy": {
+          "rgb_mae_to_unmodified_decode": 0.08060747385025024,
+          "colour_direction_mae": 0.11920685665183198,
+          "detail_y_mae": 0.046863182449278055,
+          "yellow_proxy_count": 44,
+          "measured_gb_residual": [
+            0.05323479324579239,
+            0.006590356584638357
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.2109309732913971,
+            0.050199758261442184,
+            0.01247087400406599
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.19967351853847504,
+            0.04655572399497032,
+            0.00012912719103042036
+          ]
+        },
+        "raw_direct": {
+          "rgb_mae_to_unmodified_decode": 0.04181763902306557,
+          "colour_direction_mae": 0.04652871509291358,
+          "detail_y_mae": 0.014714951966667144,
+          "yellow_proxy_count": 4,
+          "measured_gb_residual": [
+            1.8125675183000567e-08,
+            1.6026509896960306e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "raw_legacy_white_0_green_0": {
+          "rgb_mae_to_unmodified_decode": 0.07280508428812027,
+          "colour_direction_mae": 0.09783779627792348,
+          "detail_y_mae": 0.0837445418179616,
+          "yellow_proxy_count": 37,
+          "measured_gb_residual": [
+            0.09778055548667908,
+            0.02038143016397953
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.022042550146579742,
+            0.08706159889698029,
+            0.01961141638457775
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.022042550146579742,
+            0.08705741912126541,
+            0.01961141638457775
+          ]
+        },
+        "raw_legacy_white_0_green_1": {
+          "rgb_mae_to_unmodified_decode": 0.07276950031518936,
+          "colour_direction_mae": 0.09787927460431133,
+          "detail_y_mae": 0.08380363326988981,
+          "yellow_proxy_count": 37,
+          "measured_gb_residual": [
+            0.09782687574625015,
+            0.02038143016397953
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.022117240354418755,
+            0.08709023147821426,
+            0.019560402259230614
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.022117240354418755,
+            0.08708605170249939,
+            0.01953672617673874
+          ]
+        },
+        "raw_legacy_white_1_green_0": {
+          "rgb_mae_to_unmodified_decode": 0.05987882241606712,
+          "colour_direction_mae": 0.08598094330078673,
+          "detail_y_mae": 0.054931413057674024,
+          "yellow_proxy_count": 25,
+          "measured_gb_residual": [
+            0.06775875389575958,
+            0.012821522541344166
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.03303820267319679,
+            0.058999694883823395,
+            0.013454473577439785
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.03303820267319679,
+            0.05567650496959686,
+            0.007516516838222742
+          ]
+        },
+        "raw_legacy_white_1_green_1": {
+          "rgb_mae_to_unmodified_decode": 0.06168784573674202,
+          "colour_direction_mae": 0.09288497578553544,
+          "detail_y_mae": 0.062077761720161086,
+          "yellow_proxy_count": 25,
+          "measured_gb_residual": [
+            0.07474137097597122,
+            0.01293961051851511
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.03590679541230202,
+            0.06547664850950241,
+            0.013672079890966415
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.03590679541230202,
+            0.06347005814313889,
+            0.004647923167794943
+          ]
+        },
+        "legacy_only_r": {
+          "rgb_mae_to_unmodified_decode": 0.03567730262875557,
+          "colour_direction_mae": 0.04092489594767883,
+          "detail_y_mae": 0.013655584544274861,
+          "yellow_proxy_count": 9,
+          "measured_gb_residual": [
+            1.8125675183000567e-08,
+            1.6026509896960306e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.03590679541230202,
+            0.0,
+            0.0
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.03590679541230202,
+            0.0,
+            0.0
+          ]
+        },
+        "legacy_only_gb": {
+          "rgb_mae_to_unmodified_decode": 0.06782819330692291,
+          "colour_direction_mae": 0.0860082898785634,
+          "detail_y_mae": 0.06649596382136685,
+          "yellow_proxy_count": 6,
+          "measured_gb_residual": [
+            0.07474137097597122,
+            0.01293961051851511
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.0,
+            0.06547664850950241,
+            0.013672079890966415
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.0,
+            0.06347005814313889,
+            0.004647923167794943
+          ]
+        },
+        "reentry_taper_to_raw": {
+          "rgb_mae_to_unmodified_decode": 0.04231005534529686,
+          "colour_direction_mae": 0.04693914905582941,
+          "detail_y_mae": 0.015162111453654713,
+          "yellow_proxy_count": 4,
+          "measured_gb_residual": [
+            0.0003465738845989108,
+            0.0001699241838650778
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.0008461112156510353,
+            0.00047506578266620636,
+            0.00018710139556787908
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.0008461112156510353,
+            0.00012934504775330424,
+            2.8564043532242067e-05
+          ]
+        }
+      }
+    }
+  },
+  "roof": {
+    "0.9": {
+      "threshold_dn": 4479.0,
+      "held_red": 1697,
+      "score_pixels": 7958,
+      "isolated_roi": 2213,
+      "raised_roi": 2118,
+      "clipped_held_error_dn": 735.8179321289062,
+      "restored_held_error_dn": 211.7254638671875,
+      "taper_score_pixels": 7879,
+      "metrics": {
+        "base": {
+          "rgb_mae_to_unmodified_decode": 0.027234943583607674,
+          "colour_direction_mae": 0.040458258239336756,
+          "detail_y_mae": 0.0037960870790452834,
+          "yellow_proxy_count": 6121,
+          "measured_gb_residual": [
+            4.012443710621483e-08,
+            3.972712292465985e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.08261110633611679,
+            0.001468435861170292,
+            0.0017388543346896768
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.08214804530143738,
+            0.00022324820747599006,
+            7.070970605127513e-05
+          ]
+        },
+        "base_legacy": {
+          "rgb_mae_to_unmodified_decode": 0.056431062519550323,
+          "colour_direction_mae": 0.08880883946221554,
+          "detail_y_mae": 0.015286826631475398,
+          "yellow_proxy_count": 5716,
+          "measured_gb_residual": [
+            0.07012523710727692,
+            0.019600680097937584
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.06813916563987732,
+            0.07009319216012955,
+            0.020430371165275574
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.0677122101187706,
+            0.025949707254767418,
+            -0.01599149778485298
+          ]
+        },
+        "raw_direct": {
+          "rgb_mae_to_unmodified_decode": 0.007915315218269825,
+          "colour_direction_mae": 0.012007825838466891,
+          "detail_y_mae": 0.001876466961819437,
+          "yellow_proxy_count": 5972,
+          "measured_gb_residual": [
+            4.012443710621483e-08,
+            3.944794357835235e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "raw_legacy_white_0_green_0": {
+          "rgb_mae_to_unmodified_decode": 0.04690055549144745,
+          "colour_direction_mae": 0.06397897129886024,
+          "detail_y_mae": 0.007904183995806426,
+          "yellow_proxy_count": 6445,
+          "measured_gb_residual": [
+            0.055220961570739746,
+            0.03345818445086479
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.03422394022345543,
+            0.05413418263196945,
+            0.03412347659468651
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.025907279923558235,
+            0.041388530284166336,
+            -0.025831229984760284
+          ]
+        },
+        "raw_legacy_white_0_green_1": {
+          "rgb_mae_to_unmodified_decode": 0.04690055549144745,
+          "colour_direction_mae": 0.06397897129886024,
+          "detail_y_mae": 0.007904183995806426,
+          "yellow_proxy_count": 6445,
+          "measured_gb_residual": [
+            0.055220961570739746,
+            0.03345818445086479
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.03422394022345543,
+            0.05413418263196945,
+            0.03412347659468651
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.025907279923558235,
+            0.041388530284166336,
+            -0.025831229984760284
+          ]
+        },
+        "raw_legacy_white_1_green_0": {
+          "rgb_mae_to_unmodified_decode": 0.04686642065644264,
+          "colour_direction_mae": 0.06396171168773834,
+          "detail_y_mae": 0.008165852750432792,
+          "yellow_proxy_count": 6445,
+          "measured_gb_residual": [
+            0.05515092611312866,
+            0.03348956257104874
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.03416917100548744,
+            0.054049618542194366,
+            0.0342523418366909
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.025712251663208008,
+            0.04116179794073105,
+            -0.026022030040621758
+          ]
+        },
+        "raw_legacy_white_1_green_1": {
+          "rgb_mae_to_unmodified_decode": 0.04686642065644264,
+          "colour_direction_mae": 0.06396171168773834,
+          "detail_y_mae": 0.008165852750432792,
+          "yellow_proxy_count": 6445,
+          "measured_gb_residual": [
+            0.05515092611312866,
+            0.03348956257104874
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.03416917100548744,
+            0.054049618542194366,
+            0.0342523418366909
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.025712251663208008,
+            0.04116179794073105,
+            -0.026022030040621758
+          ]
+        },
+        "legacy_only_r": {
+          "rgb_mae_to_unmodified_decode": 0.018157189711928368,
+          "colour_direction_mae": 0.029484038926518668,
+          "detail_y_mae": 0.00198934514794572,
+          "yellow_proxy_count": 5968,
+          "measured_gb_residual": [
+            4.012443710621483e-08,
+            3.944794357835235e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.03416917100548744,
+            0.0,
+            0.0
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.025712251663208008,
+            0.0,
+            0.0
+          ]
+        },
+        "legacy_only_gb": {
+          "rgb_mae_to_unmodified_decode": 0.036624543368816376,
+          "colour_direction_mae": 0.0668982867333874,
+          "detail_y_mae": 0.008000000775322202,
+          "yellow_proxy_count": 6469,
+          "measured_gb_residual": [
+            0.05515092611312866,
+            0.03348956257104874
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.0,
+            0.054049618542194366,
+            0.0342523418366909
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.0,
+            0.04116179794073105,
+            -0.026022030040621758
+          ]
+        },
+        "reentry_taper_to_raw": {
+          "rgb_mae_to_unmodified_decode": 0.008020255714654922,
+          "colour_direction_mae": 0.012210646606626548,
+          "detail_y_mae": 0.002010928992042532,
+          "yellow_proxy_count": 5975,
+          "measured_gb_residual": [
+            0.0002599549770820886,
+            2.953397597593721e-05
+          ],
+          "delta_from_raw_per_channel_mae": [
+            2.706140367081389e-05,
+            0.0003010624786838889,
+            2.698195748962462e-05
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -1.472960866522044e-05,
+            -0.00019826606148853898,
+            1.4686392205476295e-05
+          ]
+        }
+      }
+    },
+    "0.97": {
+      "threshold_dn": 5481.0,
+      "held_red": 509,
+      "score_pixels": 2777,
+      "isolated_roi": 737,
+      "raised_roi": 667,
+      "clipped_held_error_dn": 464.0471496582031,
+      "restored_held_error_dn": 132.49879455566406,
+      "taper_score_pixels": 2729,
+      "metrics": {
+        "base": {
+          "rgb_mae_to_unmodified_decode": 0.015291749499738216,
+          "colour_direction_mae": 0.019642991150784075,
+          "detail_y_mae": 0.0033690582409488246,
+          "yellow_proxy_count": 2639,
+          "measured_gb_residual": [
+            4.2233239128108835e-08,
+            3.634429646126591e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.03309131786227226,
+            0.0013716431567445397,
+            0.0015230316203087568
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.03274431824684143,
+            0.0003301025426480919,
+            0.00018345135322306305
+          ]
+        },
+        "base_legacy": {
+          "rgb_mae_to_unmodified_decode": 0.027255872264504433,
+          "colour_direction_mae": 0.024686757064611445,
+          "detail_y_mae": 0.012133480841335857,
+          "yellow_proxy_count": 2689,
+          "measured_gb_residual": [
+            0.030151095241308212,
+            0.009466398507356644
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.03298703581094742,
+            0.03061353787779808,
+            0.009399617090821266
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.03194432705640793,
+            -0.020320771262049675,
+            -0.0006192628643475473
+          ]
+        },
+        "raw_direct": {
+          "rgb_mae_to_unmodified_decode": 0.0049529653042554855,
+          "colour_direction_mae": 0.005879467511115495,
+          "detail_y_mae": 0.0019931802835602393,
+          "yellow_proxy_count": 2623,
+          "measured_gb_residual": [
+            4.2233239128108835e-08,
+            3.634429646126591e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "raw_legacy_white_0_green_0": {
+          "rgb_mae_to_unmodified_decode": 0.014978790655732155,
+          "colour_direction_mae": 0.018643251178431762,
+          "detail_y_mae": 0.008414832510071505,
+          "yellow_proxy_count": 2740,
+          "measured_gb_residual": [
+            0.01809367723762989,
+            0.00845447089523077
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.008421421982347965,
+            0.0188393946737051,
+            0.008299249224364758
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.004532081540673971,
+            -0.009308356791734695,
+            0.004466332029551268
+          ]
+        },
+        "raw_legacy_white_0_green_1": {
+          "rgb_mae_to_unmodified_decode": 0.014978790655732155,
+          "colour_direction_mae": 0.018643251178431762,
+          "detail_y_mae": 0.008414832510071505,
+          "yellow_proxy_count": 2740,
+          "measured_gb_residual": [
+            0.01809367723762989,
+            0.00845447089523077
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.008421421982347965,
+            0.0188393946737051,
+            0.008299249224364758
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.004532081540673971,
+            -0.009308356791734695,
+            0.004466332029551268
+          ]
+        },
+        "raw_legacy_white_1_green_0": {
+          "rgb_mae_to_unmodified_decode": 0.01502310112118721,
+          "colour_direction_mae": 0.018641619391447612,
+          "detail_y_mae": 0.00855066535998052,
+          "yellow_proxy_count": 2740,
+          "measured_gb_residual": [
+            0.018200241029262543,
+            0.008492103777825832
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.008430522866547108,
+            0.01892915926873684,
+            0.008345557376742363
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.004613968543708324,
+            -0.009402003139257431,
+            0.004380791448056698
+          ]
+        },
+        "raw_legacy_white_1_green_1": {
+          "rgb_mae_to_unmodified_decode": 0.01502310112118721,
+          "colour_direction_mae": 0.018641619391447612,
+          "detail_y_mae": 0.00855066535998052,
+          "yellow_proxy_count": 2740,
+          "measured_gb_residual": [
+            0.018200241029262543,
+            0.008492103777825832
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.008430522866547108,
+            0.01892915926873684,
+            0.008345557376742363
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.004613968543708324,
+            -0.009402003139257431,
+            0.004380791448056698
+          ]
+        },
+        "legacy_only_r": {
+          "rgb_mae_to_unmodified_decode": 0.006757896393537521,
+          "colour_direction_mae": 0.008410471698345579,
+          "detail_y_mae": 0.0020042426429026875,
+          "yellow_proxy_count": 2620,
+          "measured_gb_residual": [
+            4.2233239128108835e-08,
+            3.634429646126591e-08
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.008430522866547108,
+            0.0,
+            0.0
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.004613968543708324,
+            0.0,
+            0.0
+          ]
+        },
+        "legacy_only_gb": {
+          "rgb_mae_to_unmodified_decode": 0.0132181691005826,
+          "colour_direction_mae": 0.017118001426408527,
+          "detail_y_mae": 0.00856714290319867,
+          "yellow_proxy_count": 2752,
+          "measured_gb_residual": [
+            0.018200241029262543,
+            0.008492103777825832
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.0,
+            0.01892915926873684,
+            0.008345557376742363
+          ],
+          "delta_from_raw_per_channel_signed": [
+            0.0,
+            -0.009402003139257431,
+            0.004380791448056698
+          ]
+        },
+        "reentry_taper_to_raw": {
+          "rgb_mae_to_unmodified_decode": 0.005325088277459145,
+          "colour_direction_mae": 0.00643453700849769,
+          "detail_y_mae": 0.0024827229092790584,
+          "yellow_proxy_count": 2628,
+          "measured_gb_residual": [
+            0.000613644253462553,
+            0.00029373232973739505
+          ],
+          "delta_from_raw_per_channel_mae": [
+            0.00025082306819967926,
+            0.0008298373431898654,
+            0.0002471845946274698
+          ],
+          "delta_from_raw_per_channel_signed": [
+            -0.00014191986701916903,
+            -0.0004674691299442202,
+            0.00013986103294882923
+          ]
+        }
+      }
+    }
+  }
+}

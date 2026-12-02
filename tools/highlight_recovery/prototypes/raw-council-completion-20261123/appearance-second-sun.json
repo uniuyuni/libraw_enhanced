@@ -1,0 +1,103 @@
+{
+  "code_sha256": "e7aed971df9db61b6ca5fa0387505ddb11fbcf921f9c610483e67564b2cdda69",
+  "source": {
+    "box": [
+      2031,
+      4705,
+      1478,
+      2045
+    ],
+    "component_area": 1458533,
+    "original_1440_box_touched": true
+  },
+  "additive": {
+    "outer_train": {
+      "n": [
+        8668,
+        19492,
+        8661
+      ],
+      "methods": {
+        "proportional": {
+          "relative_mae": 0.30814964273872403,
+          "converged": true,
+          "relative_mae_RGB": [
+            0.2827679199924257,
+            0.288889281764458,
+            0.3768982547783623
+          ],
+          "non_positive": 233
+        },
+        "additive": {
+          "relative_mae": 0.3068363665523904,
+          "converged": true,
+          "relative_mae_RGB": [
+            0.276253103822742,
+            0.28844844971921096,
+            0.3788272447711789
+          ],
+          "non_positive": 312
+        }
+      }
+    },
+    "alternate_arcs_0": {
+      "n": [
+        12547,
+        30620,
+        12560
+      ],
+      "methods": {
+        "proportional": {
+          "relative_mae": 1.3892650368156299,
+          "converged": true,
+          "relative_mae_RGB": [
+            1.0443514345320015,
+            1.2431551278328168,
+            2.090022710454676
+          ],
+          "non_positive": 0
+        },
+        "additive": {
+          "relative_mae": 1.3721575436025335,
+          "converged": true,
+          "relative_mae_RGB": [
+            1.0729849222515233,
+            1.2427897641229377,
+            1.9864059741563822
+          ],
+          "non_positive": 0
+        }
+      }
+    },
+    "alternate_arcs_1": {
+      "n": [
+        11071,
+        27273,
+        11096
+      ],
+      "methods": {
+        "proportional": {
+          "relative_mae": 0.6334745967453285,
+          "converged": true,
+          "relative_mae_RGB": [
+            0.585357182203716,
+            0.616335696231223,
+            0.7236095219536375
+          ],
+          "non_positive": 8591
+        },
+        "additive": {
+          "relative_mae": 0.6844106021945469,
+          "converged": true,
+          "relative_mae_RGB": [
+            0.4665162518532598,
+            0.6163542493161982,
+            1.0690906008138321
+          ],
+          "non_positive": 9067
+        }
+      }
+    }
+  },
+  "note": "Outer RAW cross-validation only; no approved rendering reference for this image."
+}
