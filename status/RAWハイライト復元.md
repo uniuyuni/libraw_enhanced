@@ -7,6 +7,8 @@
 
 ## 次のセッションへの引き継ぎ
 
+**「方式3相当」の列を、白の均しなしに差し替えた（12/02、ユーザー指示）。** 11/11 の記録に「大体のシーンで、現行モデルから白の均しを外したものが良い。最重要の比較基準」というユーザーの観察がある（[設計](../docs/highlight-recovery/highlight-recovery-simple-design.md)、[外部調査](../docs/highlight-recovery/highlight-recovery-research-2026-11-11.md)）。ところが 11/17 に replay の `base` を「white averaging ON＋G の下限」へ揃えたため、12/02 の1〜5回目のページの「方式3相当」は均しありだった。均しなしは、全画面で計算済みの `highlight-green-fullframe/<写真>/source-linear.npy`（白均しなし復元＋G の下限）と、太陽は `original-sun-comparison/linear.npz` の `off` から切り出す（`/Users/uniuyuni/Prototype/highlight-daily-20261202/method3_off.py`。飽和から遠い画素で復元なしと一致することを確認）。`day2g.html` に「方式3（均しなし）」の列を足した。**以後、比較の基準は均しなし。** これまでの「方式3相当が最良」という判定（屋根など）は均しありの列に対するものなので、均しなしで見直してもらう。
+
 **12/02 目視6回目のページ（判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2g.html`、スクリプトは同じフォルダの `day2g_page.py`・`day2g_lib.py`。
 
 5回目へのユーザーの判定：全般に方式3相当がかなり優秀。花びらは5回目が良い。葉は拡大するとどれもダメで、復元なしの良い所を捨てている。なお「方式3相当」は方式3の出力そのもの（白飛び部分の平均＝ぼかし入り）に G の下限を足したもので、ぼかしを取ったものではない（`raw-council-20261121/freeze_inputs.py` で確認、ユーザーに回答済み）。
