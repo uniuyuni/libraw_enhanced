@@ -1,7 +1,7 @@
 # LibRaw Enhanced
 
 Enhanced LibRaw Python wrapper with Apple Silicon Metal GPU acceleration.  
-Version **0.14.1**
+Version **0.14.2**
 
 ## License
 
@@ -24,6 +24,7 @@ repository-level `THIRD_PARTY_NOTICES.md` for attribution details.
 - Micro-contrast enhancement (CPU + Metal GPU)
 - Full Bayer (linear, AMaZE) and X-Trans (1-pass, 3-pass) demosaicing on Metal GPU
 - Standalone post-processing methods that operate on float32 numpy arrays (tone mapping, micro-contrast, axial CA cleanup, defringe)
+- Exact decode signal metadata via `RawImage.signal_metadata`: effective WB, normalization maximum, saturation threshold, and applied black offsets. Available after a supported decode; `None` before decoding. Positional black tables are flagged rather than flattened. Intended for diagnostics that must not parse rounded log output; image processing is unchanged.
 
 ## Installation
 

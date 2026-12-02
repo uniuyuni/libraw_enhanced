@@ -24,6 +24,7 @@
 #endif
 #include "metal/shader_common.h"
 #include <pybind11/numpy.h>
+#include <pybind11/stl.h>
 
 namespace py = pybind11;
 
@@ -121,6 +122,7 @@ static void box_filter_normalized(const std::vector<float> &src,
 class LibRawWrapper::Impl {
 public:
   LibRaw processor;
+  py::object sensor_snapshot = py::none();
   ProcessingTimes timing_info; // 処理時間情報
   std::vector<uint8_t> input_buffer;
 
@@ -139,6 +141,11 @@ public:
   // decode takes it from adjust_maximum's float result, which is not exactly
   // what get_threshold() recomputes from LibRaw's integer fields.  0 = none.
   float last_decode_threshold = 0.f;
+  std::array<float, 4> last_effective_white_balance{{1.f, 1.f, 1.f, 1.f}};
+  std::array<unsigned, 4> last_applied_black_levels{{0, 0, 0, 0}};
+  bool last_black_levels_available = false;
+  bool last_spatial_black_levels = false;
+  float last_normalization_maximum = 0.f;
 #endif
 
   //===============================================================
@@ -421,6 +428,12 @@ public:
     for (int i = 0; i < 4; i++) {
       cblack[i] = processor.imgdata.color.cblack[i];
     }
+    const bool per_channel_black = cblack[0] || cblack[1] || cblack[2] || cblack[3];
+    last_spatial_black_levels = processor.imgdata.color.cblack[4] && processor.imgdata.color.cblack[5];
+    for (int i = 0; i < 4; ++i)
+      last_applied_black_levels[i] = (per_channel_black || last_spatial_black_levels)
+          ? cblack[i] : processor.imgdata.color.black;
+    last_black_levels_available = true;
 
     size_t total_pixels = raw_buffer.width * raw_buffer.height;
 
@@ -1102,21 +1115,9 @@ public:
     return result;
   }
 
-  //===============================================================
-  // LibRaw recover_highlights equivalent for float32 processing
-  //===============================================================
-
-  bool recover_highlights(ImageBufferFloat &rgb_buffer,
-                          float saturation_threshold,
-                          float *highlight_mask_out = nullptr,
-                          const float *wb_rgb = nullptr) {
-    std::cout << "🔧 Starting highlight recovery... sat: "
-              << saturation_threshold << std::endl;
-
-    const size_t width = rgb_buffer.width;
-    const size_t height = rgb_buffer.height;
-    const size_t channels = rgb_buffer.channels;
-
+  static void build_highlight_mask(const ImageBufferFloat &rgb_buffer,
+                                   float *highlight_mask_out,
+                                   const float *wb_rgb) {
     // Soft highlight mask, two factors combined:
     //
     //   1) smoothstep of the *green* channel around the sensor saturation
@@ -1158,6 +1159,44 @@ public:
     const float inv_wb_g = (wb_rgb != nullptr) ? 1.f / std::max(1e-6f, wb_rgb[1]) : 1.f;
     const float inv_wb_b = (wb_rgb != nullptr) ? 1.f / std::max(1e-6f, wb_rgb[2]) : 1.f;
 
+    for (size_t idx = 0; idx < rgb_buffer.width * rgb_buffer.height; ++idx) {
+      const float *pixel = rgb_buffer.image[idx];
+      // Green-channel smoothstep weight.
+      float t = (pixel[1] - mask_t_lo) * mask_inv;
+      if (t < 0.f) t = 0.f; else if (t > 1.f) t = 1.f;
+      const float w_g = t * t * (3.f - 2.f * t);
+
+      // WB-undone triplet (purely a chroma-measurement transform; the
+      // actual pixel values stay untouched and continue downstream).
+      // When wb_rgb is null the *_n values equal the input and the
+      // looser edges above keep the post-WB chroma behaviour.
+      const float r_n = pixel[0] * inv_wb_r;
+      const float g_n = pixel[1] * inv_wb_g;
+      const float b_n = pixel[2] * inv_wb_b;
+      const float mx = std::max(r_n, std::max(g_n, b_n));
+      const float mn = std::min(r_n, std::min(g_n, b_n));
+      const float chroma = (mx > 1e-6f) ? (mx - mn) / mx : 0.f;
+      float ct = (chroma - chroma_t_lo) * chroma_inv;
+      if (ct < 0.f) ct = 0.f; else if (ct > 1.f) ct = 1.f;
+      const float neutrality = 1.f - ct * ct * (3.f - 2.f * ct);
+
+      highlight_mask_out[idx] = w_g * neutrality;
+    }
+  }
+
+  //===============================================================
+  // LibRaw recover_highlights equivalent for float32 processing
+  //===============================================================
+
+  bool recover_highlights(ImageBufferFloat &rgb_buffer,
+                          float saturation_threshold) {
+    std::cout << "🔧 Starting highlight recovery... sat: "
+              << saturation_threshold << std::endl;
+
+    const size_t width = rgb_buffer.width;
+    const size_t height = rgb_buffer.height;
+    const size_t channels = rgb_buffer.channels;
+
     // ハイライト部のR/G, B/G比を求める
     float grf = 0.f, gbf = 0.f, count = 0.f;
     std::deque<size_t>
@@ -1165,28 +1204,6 @@ public:
     for (size_t idx = 0; idx < width * height; ++idx) {
       float *pixel = rgb_buffer.image[idx];
 
-      if (highlight_mask_out != nullptr) {
-        // Green-channel smoothstep weight.
-        float t = (pixel[1] - mask_t_lo) * mask_inv;
-        if (t < 0.f) t = 0.f; else if (t > 1.f) t = 1.f;
-        const float w_g = t * t * (3.f - 2.f * t);
-
-        // WB-undone triplet (purely a chroma-measurement transform; the
-        // actual pixel values stay untouched and continue downstream).
-        // When wb_rgb is null the *_n values equal the input and the
-        // looser edges above keep the post-WB chroma behaviour.
-        const float r_n = pixel[0] * inv_wb_r;
-        const float g_n = pixel[1] * inv_wb_g;
-        const float b_n = pixel[2] * inv_wb_b;
-        const float mx = std::max(r_n, std::max(g_n, b_n));
-        const float mn = std::min(r_n, std::min(g_n, b_n));
-        const float chroma = (mx > 1e-6f) ? (mx - mn) / mx : 0.f;
-        float ct = (chroma - chroma_t_lo) * chroma_inv;
-        if (ct < 0.f) ct = 0.f; else if (ct > 1.f) ct = 1.f;
-        const float neutrality = 1.f - ct * ct * (3.f - 2.f * ct);
-
-        highlight_mask_out[idx] = w_g * neutrality;
-      }
 
       if (pixel[0] >= saturation_threshold &&
           pixel[2] >= saturation_threshold) {
@@ -1716,6 +1733,7 @@ public:
     }
     std::cout << "📷 WB: " << effective_wb[0] << ", " << effective_wb[1] << ", "
               << effective_wb[2] << ", " << effective_wb[3] << std::endl;
+    std::copy_n(effective_wb, 4, last_effective_white_balance.begin());
 
     // ===========================================================
     // Per-stage timing instrumentation.  Prints "[T] <stage> N ms"
@@ -1755,6 +1773,7 @@ public:
     if (imgdata.params.user_sat > 0) {
       maximum_result.maximum = imgdata.params.user_sat;
     }
+    last_normalization_maximum = maximum_result.maximum;
 
     _stage("adjust_maximum");
 
@@ -1792,6 +1811,9 @@ public:
     }
 
     if (params.preprocess) {
+      // Sparse preprocess output has a different normalization contract from
+      // demosaiced camera RGB. Do not report stale/incorrect signal metadata.
+      last_normalization_maximum = 0.f;
       std::cout << "📋 Preprocess flag is true. Skipping demosaic and "
                    "returning raw data."
                 << std::endl;
@@ -1849,28 +1871,30 @@ public:
     // enhance_micro_contrast, also used to keep clipped pixels out of the
     // lateral CA estimate and returned to the caller on request.  Only
     // allocated when one of those can use it: highlight_mode > 3 (the enhance
-    // stage gate), or highlight_mode > 2 with return_highlight_mask /
-    // lateral_ca_correction.  The mask is built from the *pre-recovery* pixel
+    // stage gate), when requested by the caller, or when recovery and
+    // lateral CA are both enabled.  The mask is built from the *pre-recovery* pixel
     // values so it captures the original highlight extent regardless of any
     // later tone-mapping compression; since it is indexed by pixel position
     // the mapping stays valid even when tone_mapping is applied between the
     // two stages.
     AlignedFloatVec highlight_mask_data;
     float *highlight_mask = nullptr;
-    if (params.highlight_mode > 3 ||
-        (params.highlight_mode > 2 &&
-         (params.return_highlight_mask || params.lateral_ca_correction))) {
+    if (params.return_highlight_mask || params.highlight_mode > 3 ||
+        (params.highlight_mode > 2 && params.lateral_ca_correction)) {
       highlight_mask_data.assign(rgb_buffer.width * rgb_buffer.height, 0.f);
       highlight_mask = highlight_mask_data.data();
     }
 
-    // Highlight recovery — pass the effective WB so the highlight-mask
+    // Pass the effective WB so the highlight-mask
     // chroma calculation can virtually undo the WB skew and discriminate
     // true neutrals from slightly-tinted highlights in raw space.  The
     // pixel data itself is unaffected; only the mask judgement uses this.
     const float wb_rgb[3] = { effective_wb[0], effective_wb[1], effective_wb[2] };
+    if (highlight_mask != nullptr) {
+      build_highlight_mask(rgb_buffer, highlight_mask, wb_rgb);
+    }
     if (params.highlight_mode > 2) {
-      recover_highlights(rgb_buffer, threshold, highlight_mask, wb_rgb);
+      recover_highlights(rgb_buffer, threshold);
       _stage("highlight_recovery");
     }
 
@@ -1893,7 +1917,8 @@ public:
       // saturated pixel lands at data_maximum / maximum = 1 / threshold (at
       // most 1.0).
       const float clip_level = std::min(1.f, 1.f / std::max(threshold, 1e-6f));
-      lca_estimated = estimate_lateral_ca(rgb_buffer, highlight_mask, clip_level, lca_field);
+      const float *lca_mask = params.highlight_mode > 2 ? highlight_mask : nullptr;
+      lca_estimated = estimate_lateral_ca(rgb_buffer, lca_mask, clip_level, lca_field);
       _stage("ca_estimate_lateral");
     }
 
@@ -2680,17 +2705,20 @@ public:
     }
   }
 
-  Impl() {
+  explicit Impl(bool metadata_only) {
 #ifdef __arm64__
     // Metal加速器初期化
-    accelerator = std::make_unique<Accelerator>();
-    accelerator->initialize();
+    if (!metadata_only) {
+      accelerator = std::make_unique<Accelerator>();
+      accelerator->initialize();
+    }
 #else
     std::cout << "Metal acceleration not compiled in" << std::endl;
 #endif
   }
 
   void clear_processed_buffers() {
+    sensor_snapshot = py::none();
 #ifdef __arm64__
     rgb_buffer = ImageBufferFloat{};
     rgb_buffer_image.clear();
@@ -2711,6 +2739,11 @@ public:
     last_lateral_ca_field = LateralCaField{};
     last_chroma_reference_level = 0.f;
     last_decode_threshold = 0.f;
+    last_effective_white_balance.fill(1.f);
+    last_applied_black_levels.fill(0);
+    last_black_levels_available = false;
+    last_spatial_black_levels = false;
+    last_normalization_maximum = 0.f;
   }
 #endif
 
@@ -2876,6 +2909,12 @@ public:
       result.lateral_ca_dy_b = last_lateral_ca_field.dy_b;
       result.lateral_ca_info = last_lateral_ca_field.info;
       result.chroma_reference_level = last_chroma_reference_level;
+      result.effective_white_balance = last_effective_white_balance;
+      result.applied_black_levels = last_applied_black_levels;
+      result.black_levels_available = last_black_levels_available;
+      result.spatial_black_levels = last_spatial_black_levels;
+      result.normalization_maximum = last_normalization_maximum;
+      result.decode_saturation_threshold = last_decode_threshold;
 
       return result;
     }
@@ -3035,7 +3074,8 @@ public:
 };
 
 // LibRawWrapper実装
-LibRawWrapper::LibRawWrapper() : pimpl(std::make_unique<Impl>()) {}
+LibRawWrapper::LibRawWrapper() : LibRawWrapper(false) {}
+LibRawWrapper::LibRawWrapper(bool metadata_only) : pimpl(std::make_unique<Impl>(metadata_only)) {}
 
 LibRawWrapper::~LibRawWrapper() {}
 
@@ -3043,7 +3083,12 @@ int LibRawWrapper::load_file(const std::string &filename) {
   return pimpl->load_file(filename);
 }
 
-int LibRawWrapper::unpack() { return pimpl->unpack(); }
+int LibRawWrapper::unpack() {
+  pimpl->sensor_snapshot = py::none();
+  const int result = pimpl->unpack();
+  if (result == LIBRAW_SUCCESS) pimpl->sensor_snapshot = capture_sensor_metadata();
+  return result;
+}
 
 int LibRawWrapper::process() { return pimpl->process(); }
 
@@ -3108,6 +3153,138 @@ ImageInfo LibRawWrapper::get_image_info() {
   }
 
   return info;
+}
+
+py::dict LibRawWrapper::read_sensor_metadata_file(const std::string &filename) {
+  LibRawWrapper raw(true);
+  const int open_result = raw.load_file(filename);
+  if (open_result != LIBRAW_SUCCESS) throw std::runtime_error("LibRaw open failed: " + std::to_string(open_result));
+  const int unpack_result = raw.unpack();
+  if (unpack_result != LIBRAW_SUCCESS) throw std::runtime_error("LibRaw unpack failed: " + std::to_string(unpack_result));
+  return raw.get_sensor_metadata();
+}
+
+py::dict LibRawWrapper::read_sensor_observation_file(
+    const std::string &filename, const std::array<int, 4> &region) {
+  LibRawWrapper raw(true);
+  const int opened = raw.load_file(filename);
+  if (opened != LIBRAW_SUCCESS)
+    throw std::runtime_error("LibRaw open failed: " + std::to_string(opened));
+  const int unpacked = raw.unpack();
+  if (unpacked != LIBRAW_SUCCESS)
+    throw std::runtime_error("LibRaw unpack failed: " + std::to_string(unpacked));
+  auto &data = raw.pimpl->processor.imgdata;
+  const auto &s = data.sizes; const auto &rs = data.rawdata.sizes;
+  const int top=region[0], left=region[1], height=region[2], width=region[3];
+  if (top < 0 || left < 0 || height <= 0 || width <= 0 ||
+      static_cast<long long>(top)+height > s.raw_height ||
+      static_cast<long long>(left)+width > s.raw_width)
+    throw std::invalid_argument("region must be positive and inside raw bounds");
+  if (!data.rawdata.raw_image || data.rawdata.ioparams.fuji_width ||
+      !(data.idata.filters==9 || data.idata.filters>=1000))
+    throw std::runtime_error("unsupported RAW: requires rectangular single-channel uint16 CFA data");
+  if (s.raw_width!=rs.raw_width || s.raw_height!=rs.raw_height ||
+      s.raw_pitch!=rs.raw_pitch || s.raw_pitch%sizeof(uint16_t)!=0 ||
+      s.raw_pitch<static_cast<unsigned>(s.raw_width)*sizeof(uint16_t))
+    throw std::runtime_error("unsupported or inconsistent RAW geometry/row stride");
+  py::array_t<uint16_t> pixels({height,width});
+  auto *dst=pixels.mutable_data();
+  const auto *base=reinterpret_cast<const unsigned char *>(data.rawdata.raw_image);
+  for (int row=0;row<height;++row) {
+    const auto *src=base+static_cast<size_t>(top+row)*s.raw_pitch+
+                    static_cast<size_t>(left)*sizeof(uint16_t);
+    std::memcpy(dst+static_cast<size_t>(row)*width,src,
+                static_cast<size_t>(width)*sizeof(uint16_t));
+  }
+  py::dict result;
+  result["raw_dn"]=pixels; result["metadata"]=raw.get_sensor_metadata();
+  result["raw_origin"]=py::make_tuple(top,left);
+  return result;
+}
+
+py::dict LibRawWrapper::get_sensor_metadata() {
+  if (pimpl->sensor_snapshot.is_none()) throw std::runtime_error("RAW data must be unpacked first");
+  return py::module_::import("copy").attr("deepcopy")(pimpl->sensor_snapshot).cast<py::dict>();
+}
+
+py::dict LibRawWrapper::capture_sensor_metadata() {
+  auto &processor = pimpl->processor;
+  auto &data = processor.imgdata;
+  if (!data.rawdata.raw_alloc && !data.rawdata.raw_image &&
+      !data.rawdata.color4_image && !data.rawdata.color3_image &&
+      !data.rawdata.float_image && !data.rawdata.float3_image &&
+      !data.rawdata.float4_image)
+    throw std::runtime_error("RAW data must be unpacked first");
+  const auto &s = data.sizes; const auto &c = data.color;
+  const auto &id = data.idata; const auto &other = data.other;
+  py::dict result, geometry, sensor, colour, capture, unavailable;
+  geometry["raw_width"] = s.raw_width; geometry["raw_height"] = s.raw_height;
+  geometry["active_width"] = s.width; geometry["active_height"] = s.height;
+  geometry["top_margin"] = s.top_margin; geometry["left_margin"] = s.left_margin;
+  geometry["flip"] = s.flip; geometry["pixel_aspect"] = s.pixel_aspect; geometry["raw_pitch_bytes"] = s.raw_pitch;
+  py::list insets; for (int i=0;i<2;++i) { const auto &v=s.raw_inset_crops[i]; py::list crop; crop.append(v.cleft);crop.append(v.ctop);crop.append(v.cwidth);crop.append(v.cheight);insets.append(crop); } geometry["raw_inset_crops_left_top_width_height"]=insets;
+  py::list masks; for (int i=0;i<8;++i) { py::list row; for(int j=0;j<4;++j) row.append(s.mask[i][j]); masks.append(row); }
+  geometry["masked_areas_tlbr"] = masks;
+  geometry["camera_make"] = std::string(id.make); geometry["camera_model"] = std::string(id.model); geometry["colour_count"] = id.colors;
+  geometry["filters"] = id.filters; geometry["colour_description"] = std::string(id.cdesc, strnlen(id.cdesc,4));
+  geometry["cfa_index_convention"] = "LibRaw COLOR 0..3; index 3 is not merged with index 1";
+  const bool rectangular = !data.rawdata.ioparams.fuji_width;
+  const int rows = id.filters == 9 ? 6 : (id.filters >= 1000 ? 8 : 0);
+  const int cols = id.filters == 9 ? 6 : (id.filters >= 1000 ? 2 : 0);
+  if (rectangular && rows) {
+    py::list rawpattern, activepattern; const int offset=rows*cols*65536;
+    for(int y=0;y<rows;++y) { py::list r,a; for(int x=0;x<cols;++x) {
+      r.append(processor.COLOR(y+offset-s.top_margin,x+offset-s.left_margin));
+      a.append(processor.COLOR(y,x));
+    } rawpattern.append(r); activepattern.append(a); }
+    geometry["raw_origin_pattern"] = rawpattern; geometry["active_origin_pattern"] = activepattern;
+    geometry["pattern_period"] = py::make_tuple(rows,cols);
+  } else { geometry["raw_origin_pattern"] = py::none(); geometry["active_origin_pattern"] = py::none(); geometry["pattern_period"] = py::none(); }
+  sensor["black_base"] = c.black; sensor["black_cblack_full"] = py::cast(std::vector<unsigned>(c.cblack,c.cblack+LIBRAW_CBLACK_SIZE));
+  sensor["black_repeat_rows"] = c.cblack[4]; sensor["black_repeat_cols"] = c.cblack[5];
+  sensor["maximum"] = c.maximum; sensor["data_maximum"] = c.data_maximum;
+  sensor["fmaximum"] = c.fmaximum; sensor["fnorm"] = c.fnorm; sensor["raw_bits_per_sample"] = c.raw_bps;
+  sensor["black_stat"] = py::cast(std::vector<unsigned>(c.black_stat,c.black_stat+8));
+  sensor["channel_linear_max"] = py::cast(std::vector<unsigned>(c.linear_max,c.linear_max+4));
+  sensor["decoder_curve"] = py::cast(std::vector<unsigned short>(c.curve,c.curve+65536));
+  bool curve_identity=true;for(int i=0;i<65536;++i)if(c.curve[i]!=i){curve_identity=false;break;}
+  sensor["decoder_curve_identity"] = curve_identity;
+  sensor["decoder_curve_semantics"] = "LibRaw interpreted curve; origin and application status unknown";
+  sensor["dng_parsedfields"] = c.dng_levels.parsedfields;
+  sensor["dng_black"] = c.dng_levels.dng_black;
+  sensor["dng_cblack_full"] = py::cast(std::vector<unsigned>(c.dng_levels.dng_cblack,c.dng_levels.dng_cblack+LIBRAW_CBLACK_SIZE));
+  sensor["dng_fblack"] = c.dng_levels.dng_fblack;
+  sensor["dng_fcblack_full"] = py::cast(std::vector<float>(c.dng_levels.dng_fcblack,c.dng_levels.dng_fcblack+LIBRAW_CBLACK_SIZE));
+  sensor["dng_whitelevel"] = py::cast(std::vector<unsigned>(c.dng_levels.dng_whitelevel,c.dng_levels.dng_whitelevel+4));
+  sensor["dng_linear_response_limit"] = c.dng_levels.LinearResponseLimit;
+  sensor["dng_default_crop"] = py::cast(std::vector<unsigned short>(c.dng_levels.default_crop,c.dng_levels.default_crop+4));
+  sensor["dng_user_crop"] = py::cast(std::vector<float>(c.dng_levels.user_crop,c.dng_levels.user_crop+4));
+  py::list opcode_lengths; for(int i=0;i<3;++i) opcode_lengths.append(c.dng_levels.rawopcodes[i].len); sensor["dng_opcode_lengths"] = opcode_lengths;
+  colour["camera_wb_4"] = py::cast(std::vector<float>(c.cam_mul,c.cam_mul+4));
+  colour["pre_mul_4"] = py::cast(std::vector<float>(c.pre_mul,c.pre_mul+4));
+  colour["as_shot_wb_applied"] = c.as_shot_wb_applied;
+  py::list cmatrix,ccm; for(int i=0;i<3;++i){py::list a,b;for(int j=0;j<4;++j){a.append(c.cmatrix[i][j]);b.append(c.ccm[i][j]);}cmatrix.append(a);ccm.append(b);} colour["cmatrix_3x4"]=cmatrix;colour["ccm_3x4"]=ccm;
+  py::list dngcolour;for(int n=0;n<2;++n){const auto &v=c.dng_color[n];py::dict item;item["parsedfields"]=v.parsedfields;item["illuminant"]=v.illuminant;py::list calibration,matrix,forward;for(int i=0;i<4;++i){py::list row,xyz;for(int j=0;j<4;++j)row.append(v.calibration[i][j]);for(int j=0;j<3;++j)xyz.append(v.colormatrix[i][j]);calibration.append(row);matrix.append(xyz);}for(int i=0;i<3;++i){py::list row;for(int j=0;j<4;++j)row.append(v.forwardmatrix[i][j]);forward.append(row);}item["calibration_4x4"]=calibration;item["colormatrix_4x3"]=matrix;item["forwardmatrix_3x4"]=forward;dngcolour.append(item);}colour["dng_color_2"]=dngcolour;
+  colour["dng_as_shot_neutral_4"] = py::cast(std::vector<float>(c.dng_levels.asshotneutral,c.dng_levels.asshotneutral+4));
+  colour["dng_analog_balance_4"] = py::cast(std::vector<float>(c.dng_levels.analogbalance,c.dng_levels.analogbalance+4));
+  py::list camxyz; for(int i=0;i<4;++i) {py::list row; for(int j=0;j<3;++j) row.append(c.cam_xyz[i][j]); camxyz.append(row);} colour["cam_xyz_4x3"] = camxyz;
+  py::list rgbcam; for(int i=0;i<3;++i) {py::list row; for(int j=0;j<4;++j) row.append(c.rgb_cam[i][j]); rgbcam.append(row);} colour["rgb_cam_3x4"] = rgbcam;
+  capture["iso_speed"] = other.iso_speed > 0 ? py::cast(other.iso_speed) : py::none();
+  capture["exposure_seconds"] = other.shutter > 0 ? py::cast(other.shutter) : py::none();
+  capture["aperture_f_number"] = other.aperture > 0 ? py::cast(other.aperture) : py::none();
+  const auto &common=data.makernotes.common; py::dict reported;
+  reported["camera"] = common.CameraTemperature; reported["sensor"] = common.SensorTemperature;
+  reported["sensor_2"] = common.SensorTemperature2; reported["ambient"] = common.AmbientTemperature;
+  reported["exif_ambient"] = common.exifAmbientTemperature;
+  capture["temperature_reported_raw_unverified"] = reported;
+  capture["temperature_status"] = "sentinel and presence unverified; not calibrated temperature";
+  capture["real_iso_reported_raw_unverified"] = common.real_ISO;
+  unavailable["spectral_sensitivity"] = "not exposed by LibRaw colour matrices";
+  unavailable["electron_conversion_gain"] = "external calibration required"; unavailable["full_well_electrons"] = "external calibration required";
+  unavailable["read_noise_electrons"] = "external calibration required"; unavailable["noise_profile"] = "not exposed by LibRaw public metadata";
+  result["geometry"]=geometry; result["sensor"]=sensor; result["colour"]=colour; result["capture"]=capture; result["unavailable"]=unavailable;
+  result["stage"]="unpack_snapshot"; result["dng_version"]=id.dng_version; result["provenance"]="LibRaw interpreted metadata after unpack; may include defaults or camera database values";
+  return result;
 }
 
 std::string LibRawWrapper::get_camera_make() const {

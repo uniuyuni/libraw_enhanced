@@ -62,6 +62,13 @@ struct ProcessedImageData {
   // Fixed reference level the in-decode axial CA cleanup / defringe used
   // (0 = neither ran).
   float chroma_reference_level = 0.f;
+  // Exact signal metadata, independent of diagnostic stream formatting.
+  std::array<float, 4> effective_white_balance{{1.f, 1.f, 1.f, 1.f}};
+  std::array<unsigned, 4> applied_black_levels{{0, 0, 0, 0}};
+  bool black_levels_available = false;
+  bool spatial_black_levels = false;
+  float normalization_maximum = 0.f;
+  float decode_saturation_threshold = 0.f;
 
   ProcessedImageData() {
     color_matrix.fill(0.0f);
@@ -106,6 +113,9 @@ struct MaximumResult {
 class LibRawWrapper {
 public:
   LibRawWrapper();
+  static py::dict read_sensor_metadata_file(const std::string &filename);
+  static py::dict read_sensor_observation_file(const std::string &filename,
+                                                const std::array<int, 4> &region);
   ~LibRawWrapper();
 
   // ファイル操作
@@ -117,6 +127,7 @@ public:
   // 画像データ取得
   ProcessedImageData get_processed_image();
   ImageInfo get_image_info();
+  py::dict get_sensor_metadata();
   std::vector<uint16_t> get_raw_image();
   py::array_t<uint16_t> get_raw_image_as_numpy();
 
@@ -180,6 +191,8 @@ public:
 #endif
 
 private:
+  explicit LibRawWrapper(bool metadata_only);
+  py::dict capture_sensor_metadata();
   class Impl;
   std::unique_ptr<Impl> pimpl;
 };

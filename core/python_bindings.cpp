@@ -342,6 +342,20 @@ PYBIND11_MODULE(_core, m) {
                                       py::cast(self));
           })
       .def_property_readonly(
+          "signal_metadata", [](const ProcessedImageData &self) -> py::object {
+            if (!(self.normalization_maximum > 0.f)) return py::none();
+            py::dict info;
+            const auto &wb = self.effective_white_balance;
+            const auto &bl = self.applied_black_levels;
+            info["white_balance"] = py::make_tuple(wb[0], wb[1], wb[2], wb[3]);
+            info["normalization_maximum"] = self.normalization_maximum;
+            info["saturation_threshold"] = self.decode_saturation_threshold;
+            info["black_levels"] = self.black_levels_available
+                ? py::object(py::make_tuple(bl[0], bl[1], bl[2], bl[3])) : py::object(py::none());
+            info["spatial_black_levels"] = self.spatial_black_levels;
+            return std::move(info);
+          })
+      .def_property_readonly(
           "highlight_mask",
           [](ProcessedImageData &self) -> py::object {
             if (self.highlight_mask.empty() ||
@@ -428,6 +442,13 @@ PYBIND11_MODULE(_core, m) {
 #endif
       ;
 
+  m.def("read_sensor_metadata_file", &LibRawWrapper::read_sensor_metadata_file, py::arg("filename"),
+        "Read unpacked RAW metadata without initializing image acceleration.");
+
+  m.def("read_sensor_observation_file", &LibRawWrapper::read_sensor_observation_file,
+        py::arg("filename"), py::arg("region"),
+        "Copy a raw-origin uint16 CFA region without initializing acceleration.");
+
   // LibRawWrapper クラスのバインディング
 
   py::class_<LibRawWrapper>(m, "LibRawWrapper")
@@ -447,6 +468,7 @@ PYBIND11_MODULE(_core, m) {
       .def("process", &LibRawWrapper::process)
       .def("get_processed_image", &LibRawWrapper::get_processed_image)
       .def("get_image_info", &LibRawWrapper::get_image_info)
+      .def("get_sensor_metadata", &LibRawWrapper::get_sensor_metadata)
       .def("get_raw_image_as_numpy",
            [](LibRawWrapper &self) { return self.get_raw_image_as_numpy(); })
       .def("get_camera_make", &LibRawWrapper::get_camera_make)

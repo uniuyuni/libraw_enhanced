@@ -67,6 +67,7 @@ class RawImage:
         self._highlight_mask: Optional[np.ndarray] = None
         self._lateral_ca_field: Optional[Dict[str, Any]] = None
         self._chroma_reference_level: Optional[float] = None
+        self._signal_metadata: Optional[Dict[str, Any]] = None
         self._last_params = get_default_params()
         
         if filepath is not None:
@@ -83,6 +84,7 @@ class RawImage:
         self._highlight_mask = None
         self._lateral_ca_field = None
         self._chroma_reference_level = None
+        self._signal_metadata = None
     
     def load_file(self, filepath: str):
         """
@@ -307,9 +309,9 @@ class RawImage:
                 ("skipped"), the image is left bit-identical to the
                 uncorrected one. Status and diagnostics are in
                 `lateral_ca_field` (keys `status`, `reason`, ...).
-            return_highlight_mask: Keep the highlight soft mask computed by
-                highlight recovery (highlight_mode >= Rebuild) and expose it
-                as `highlight_mask` after the call. Pixel output is unchanged.
+            return_highlight_mask: Expose the pre-recovery soft mask as
+                `highlight_mask` after the call, including when recovery is
+                disabled. Pixel output is unchanged.
 
             # User adjustments
             user_black: Custom black level (-1=auto)
@@ -446,6 +448,7 @@ class RawImage:
                         float_params[f'user_wb_{i}'] = float(val)
         
         # Execute processing with categorized parameters
+        self._signal_metadata = None
         result_image = self._wrapper.process_with_dict(
             float_params, int_params, bool_params, string_params
         )
@@ -454,6 +457,7 @@ class RawImage:
         self._highlight_mask = None
         self._lateral_ca_field = None
         self._chroma_reference_level = None
+        self._signal_metadata = None
         
         # Save timing information for profiling
 
@@ -472,6 +476,8 @@ class RawImage:
             self._lateral_ca_field = result_image.lateral_ca_field
         if hasattr(result_image, 'chroma_reference_level'):
             self._chroma_reference_level = result_image.chroma_reference_level
+        if hasattr(result_image, 'signal_metadata') and result_image.signal_metadata is not None:
+            self._signal_metadata = dict(result_image.signal_metadata)
         
         # Convert to NumPy array and return
         # (defringe is applied inside the C++ pipeline before quantization)
@@ -875,6 +881,29 @@ class RawImage:
         return self._color_matrix_prophoto
 
     @property
+    def sensor_metadata(self) -> Dict[str, Any]:
+        """LibRaw interpreted sensor metadata after unpack, before postprocess.
+
+        This is independent of signal_metadata and does not run GPU or image
+        processing. Some fields contain LibRaw defaults, not original tags.
+        """
+        if not self._is_loaded:
+            raise RuntimeError("RAW file must be loaded and unpacked first")
+        return dict(self._wrapper.get_sensor_metadata())
+
+    @property
+    def signal_metadata(self) -> Optional[Dict[str, Any]]:
+        """Exact WB, normalisation and black levels from the last decode.
+
+        None before a supported decode and for sparse preprocess output.
+        Black levels are None if subtraction
+        happened outside the instrumented path. Spatial black tables are
+        flagged, not represented by the four per-channel offsets. This is
+        signal metadata, not a replacement for a sensor clipping mask.
+        """
+        return None if self._signal_metadata is None else dict(self._signal_metadata)
+
+    @property
     def highlight_mask(self) -> Optional[np.ndarray]:
         """
         Highlight soft mask (H, W) float32 of the last `postprocess()` call, or
@@ -970,6 +999,26 @@ class RawImage:
                 return f"<RawImage: {self._filepath}>"
         else:
             return "<RawImage: not loaded>"
+
+
+def read_sensor_metadata(filepath: str) -> Dict[str, Any]:
+    """Read sensor metadata after RAW unpack without image or GPU processing."""
+    if not os.path.exists(filepath):
+        raise FileNotFoundError(f"RAW file not found: {filepath}")
+    from ._core import read_sensor_metadata_file
+    return dict(read_sensor_metadata_file(str(filepath)))
+
+
+def read_sensor_observation(filepath: str, *, region: Tuple[int, int, int, int]) -> Dict[str, Any]:
+    """Copy a uint16 CFA region as (raw-top, raw-left, height, width)."""
+    if (not isinstance(region, (tuple, list)) or len(region) != 4 or
+            any(isinstance(v, (bool, np.bool_)) or not isinstance(v, (int, np.integer)) for v in region) or
+            region[0] < 0 or region[1] < 0 or region[2] <= 0 or region[3] <= 0):
+        raise ValueError("region requires integer raw top, left, positive height, width")
+    if not os.path.exists(filepath):
+        raise FileNotFoundError(f"RAW file not found: {filepath}")
+    from ._core import read_sensor_observation_file
+    return dict(read_sensor_observation_file(str(filepath), region))
 
 
 def imread(filepath: str) -> RawImage:

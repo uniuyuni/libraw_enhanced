@@ -72,12 +72,16 @@ except ImportError as e:
         "Please ensure the package was built correctly for your platform."
     )
 
+from .sensor_maps import build_sensor_maps, combine_censor_candidates
+
 # High-level API imports
 try:
     from .high_level_api import (
         RawImage, 
         imread,
         imread_buffer,
+        read_sensor_metadata,
+        read_sensor_observation,
     )
 except ImportError as e:
     # Fallback implementations or warnings
@@ -214,6 +218,10 @@ __all__ = [
     "is_apple_silicon",
     "get_platform_info",
     "get_version_info",
+    "read_sensor_metadata",
+    "read_sensor_observation",
+    "build_sensor_maps",
+    "combine_censor_candidates",
     
     # Constants
     "ColorSpace",
