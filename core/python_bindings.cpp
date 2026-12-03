@@ -471,6 +471,8 @@ PYBIND11_MODULE(_core, m) {
       .def("get_sensor_metadata", &LibRawWrapper::get_sensor_metadata)
       .def("get_raw_image_as_numpy",
            [](LibRawWrapper &self) { return self.get_raw_image_as_numpy(); })
+      .def("set_raw_image", &LibRawWrapper::set_raw_image, py::arg("data"),
+           "Replace the unpacked RAW mosaic (raw_height x raw_width, uint16).")
       .def("get_camera_make", &LibRawWrapper::get_camera_make)
       .def("get_camera_model", &LibRawWrapper::get_camera_model)
       .def("process_with_dict", &LibRawWrapper::process_with_dict)

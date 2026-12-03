@@ -3050,6 +3050,20 @@ public:
     return raw_data;
   }
 
+  // 展開済みの RAW (モザイク) を、同じ大きさの配列で置き換える。
+  // ノイズを足した学習データを本番と同じ現像経路で作るためのもの。現像の設定は変えない。
+  void set_raw_image(const uint16_t *src, size_t pixel_count) {
+    if (!processor.imgdata.rawdata.raw_image) {
+      throw std::runtime_error("RAW data not available - call unpack() first");
+    }
+    size_t expected = static_cast<size_t>(processor.imgdata.sizes.raw_width) *
+                      static_cast<size_t>(processor.imgdata.sizes.raw_height);
+    if (pixel_count != expected) {
+      throw std::runtime_error("set_raw_image: size mismatch (expected raw_height*raw_width pixels)");
+    }
+    std::copy(src, src + pixel_count, processor.imgdata.rawdata.raw_image);
+  }
+
   py::array_t<uint16_t> get_raw_image_as_numpy() {
     if (!processor.imgdata.rawdata.raw_image) {
       throw std::runtime_error("RAW data not available - call unpack() first");
@@ -3115,6 +3129,13 @@ int LibRawWrapper::load_buffer(const std::vector<uint8_t> &buffer) {
 
 std::vector<uint16_t> LibRawWrapper::get_raw_image() {
   return pimpl->get_raw_image();
+}
+
+void LibRawWrapper::set_raw_image(
+    py::array_t<uint16_t, py::array::c_style | py::array::forcecast> data) {
+  auto buf = data.request();
+  pimpl->set_raw_image(static_cast<const uint16_t *>(buf.ptr),
+                       static_cast<size_t>(buf.size));
 }
 
 py::array_t<uint16_t> LibRawWrapper::get_raw_image_as_numpy() {

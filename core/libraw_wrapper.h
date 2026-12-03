@@ -130,6 +130,7 @@ public:
   py::dict get_sensor_metadata();
   std::vector<uint16_t> get_raw_image();
   py::array_t<uint16_t> get_raw_image_as_numpy();
+  void set_raw_image(py::array_t<uint16_t, py::array::c_style | py::array::forcecast> data);
 
   // メタデータアクセス
   std::string get_camera_make() const;

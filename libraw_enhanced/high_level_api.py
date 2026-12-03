@@ -741,6 +741,30 @@ class RawImage:
             print(f"⚠️ RAW data access failed: {e}, returning zeros")
             return np.zeros((info.raw_height, info.raw_width), dtype=np.uint16)
     
+    def set_raw_image(self, data: np.ndarray) -> None:
+        """
+        展開済みの RAW (モザイク) を置き換える。
+
+        ノイズを足した学習データを、通常と同じ現像経路で作るためのもの。
+        data は raw_image と同じ大きさ (raw_height × raw_width、uint16) にする。
+        置き換えた後の postprocess は、新しいモザイクから現像する。
+        """
+        if not self._is_loaded:
+            raise RuntimeError("No RAW file loaded")
+        arr = np.asarray(data)
+        if arr.dtype != np.uint16:
+            raise TypeError(f"set_raw_image expects uint16, got {arr.dtype}")
+        info = self.sizes
+        if arr.size != info.raw_height * info.raw_width:
+            raise ValueError(
+                f"set_raw_image: expected {info.raw_height}x{info.raw_width} pixels, got {arr.shape}")
+        self._wrapper.set_raw_image(np.ascontiguousarray(arr).reshape(-1))
+        # 画素から求めた値は作り直させる
+        self._raw_data = None
+        self._highlight_mask = None
+        self._lateral_ca_field = None
+        self._chroma_reference_level = None
+
     @property
     def sizes(self) -> ImageInfo:
         """
