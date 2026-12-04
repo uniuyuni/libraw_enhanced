@@ -31,7 +31,7 @@ class SensorMaps(unittest.TestCase):
   for region in ((True,0,1,1),(1.,0,1,1),(0,0,0,1),(0,0,1)):
    with self.assertRaises(ValueError):lre.read_sensor_observation('not-a-real-file',region=region)
  def test_real_bayer_roi_matches_cached_observations(self):
-  path=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws/IMGP1858/IMGP1858.PEF');cache=Path('tests/results/highlight_recovery_v3/cache/sky.npz')
+  path=Path('/Users/uniuyuni/ProjectData/shadewave_test_photos/K-70/2026/2026-11-06 Gumyouji/IMGP1858.PEF');cache=Path('tests/results/highlight_recovery_v3/cache/sky.npz')
   if not path.exists() or not cache.exists():self.skipTest('local real RAW and cache unavailable')
   out=lre.read_sensor_observation(str(path),region=(1232,2960,24,24));self.assertEqual(out['metadata']['stage'],'unpack_snapshot');self.assertTrue(out['raw_dn'].flags.owndata)
   with np.load(cache) as f:np.testing.assert_array_equal(out['raw_dn'],f['mosaic'][:24,:24])
@@ -43,7 +43,7 @@ class SensorMaps(unittest.TestCase):
    f.write(b'not a raw file');f.flush()
    with self.assertRaises(Exception):lre.read_sensor_observation(f.name,region=(0,0,2,2))
  def test_real_xtrans_roi_matches_saved_probe(self):
-  path=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF');probe=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')
+  path=Path('/Users/uniuyuni/Prototype/highlight-daily-20261202/inputs/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF');probe=Path('/Users/uniuyuni/Prototype/highlight-daily-20261202/inputs/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')
   if not path.exists() or not probe.exists():self.skipTest('local real RAW and probe unavailable')
   with np.load(probe) as f:
    y,x,_,_=map(int,f['box']);g=lre.read_sensor_metadata(str(path))['geometry'];out=lre.read_sensor_observation(str(path),region=(y+g['top_margin'],x+g['left_margin'],24,24));m=lre.build_sensor_maps(out['raw_dn'],out['metadata'],out['raw_origin']);np.testing.assert_array_equal(m['cfa'],f['cfa'][:24,:24]);np.testing.assert_allclose((out['raw_dn'].astype(float)-1022)/float(f['maximum']),f['mosaic'][:24,:24],atol=1e-7)

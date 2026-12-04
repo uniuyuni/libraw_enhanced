@@ -689,3 +689,10 @@
 ### 次回評価の追補：ベーリングフレア
 
 ユーザー指摘。光学フレアは現時点で明示モデル未導入。元RAWに含まれ得る光学的な広がり/低コントラストと、処理が追加したY谷・色変化を分け、太陽周囲の広がりを全て消す採点にしない。現画像での寄与は未確認。探索相談文書にも記録、追加実験なし。
+
+## 2026-12-04 day20：-3 EV、Room 窓、処理時間、整理
+- 比較ページ day19_view.html に -3 EV を追加。Room の拡大窓は x4545,y1621（中央窓右、ツリーのライト）。復元なしで桃色、方式3以降で白。
+- 処理時間：13e の CPU は 24 MP で 127〜368 s。主因は _rho_by_colour の cKDTree 最近傍（IMGP1503 で 298 s）。距離変換（indices 付き）へ置換できる見込み（要一致確認）。C++ 試算は 24 MP で 1〜2 s、40 MP で 2〜3 s（未実測）。要約は Prototype/highlight-daily-20261202/day20/profile.md。
+- 正本：evaluate_highlight_recovery は libraw_enhanced の tools/highlight_recovery 側。ShadeWave/scripts の写しは試作から参照しない。PROTO を試作の inputs/ShadeWave_proto/highlight へ変更。両旧フォルダを読めなくして IMGP1858・X-T5 Room の入力が最大差 0。
+- 整理：ゴミ箱候補は Prototype/highlight-daily-20261202/trash_candidates.md。安全分 約 4.3 GB はユーザー確認待ち。個人文書を含む Codex の 3 フォルダは候補から除外。
+- 次：13e／13f-a／13f-ab の選択（ユーザー判断待ち）、H の距離変換置換、留保写真の最終確認。
