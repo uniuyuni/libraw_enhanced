@@ -729,3 +729,4 @@
 - 判断（Opus）：芯の中は PhotoLab でも測れず、これ以上の形合わせは情報のない所を作ることになる。復元は W4g（測定に忠実）を基準とし、白い円盤の見え方の大部分は表示側（基本カーブと白付近の色抜き）の役割と考える。
 - 未実施：W4g〜W4j の ponytail-review と egm-drift-report。W4j の全画面 npy（窓のみ）。W4j で kind=new の 4 枚（IMGP1792、1855、1503、1233）の差 0 確認（scratchpad 消失でキャッシュなし）。day19_rule.py の CACHE と day21_evm.py の ARR は新しい scratchpad へパスだけ変更済み。
 - 次（ユーザー判断待ち）：1) 芯の形をさらに PhotoLab に寄せる、2) W4g で確定して見た目は ShadeWave 側の課題にする、3) 他の写真で W4g 系の確認へ。
+- 画像の場所（Prototype/highlight-daily-20261202/ 以下）：W4g day23/W4g/w4g_zoom3x_evm4.png、W4h day23/W4h/w4h_warm_zoom3x_evm{3,4}.png、W4i day23/W4i/w4i_grid_zoom3x.png、W5i day23/W5i/w5i_grid_zoom3x.png、PhotoLab 比の地図 day23/R/ratio_maps.png、PhotoLab 風表示の露出比較 day23/R/E/render/render_grid_zoom3x.png、W4j day23/W4j/w4j_grid_zoom3x.png、PhotoLab の曲線 day23/R/E/curves_all_ev.png。
