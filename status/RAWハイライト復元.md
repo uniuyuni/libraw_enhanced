@@ -730,3 +730,16 @@
 - 未実施：W4g〜W4j の ponytail-review と egm-drift-report。W4j の全画面 npy（窓のみ）。W4j で kind=new の 4 枚（IMGP1792、1855、1503、1233）の差 0 確認（scratchpad 消失でキャッシュなし）。day19_rule.py の CACHE と day21_evm.py の ARR は新しい scratchpad へパスだけ変更済み。
 - 次（ユーザー判断待ち）：1) 芯の形をさらに PhotoLab に寄せる、2) W4g で確定して見た目は ShadeWave 側の課題にする、3) 他の写真で W4g 系の確認へ。
 - 画像の場所（Prototype/highlight-daily-20261202/ 以下）：W4g day23/W4g/w4g_zoom3x_evm4.png、W4h day23/W4h/w4h_warm_zoom3x_evm{3,4}.png、W4i day23/W4i/w4i_grid_zoom3x.png、W5i day23/W5i/w5i_grid_zoom3x.png、PhotoLab 比の地図 day23/R/ratio_maps.png、PhotoLab 風表示の露出比較 day23/R/E/render/render_grid_zoom3x.png、W4j day23/W4j/w4j_grid_zoom3x.png、PhotoLab の曲線 day23/R/E/curves_all_ev.png。
+
+## 2026-12-05 day23後半：太陽から滲む眩しさ（W4k）と Lightroom の帯
+- ユーザー：「W4g は好きだが、太陽から滲み出る眩しさがない」。
+- W4k（day23_W4k.py、day23_W4k_run2.py）：W4g に加算グレア。E=max(G_W4g−G_13e,0) を PSF で広げ、色 (1.36,1,0.775) で足す。包絡は α·g<1e-3·clip から自動（R_FULL、+100 px で 0）。α 0.03〜0.12 は弱すぎ。強め版：PSF A=0.6·G20+0.4·G80、PSF B=0.5·G30+0.5·G120、α 0.25/0.5。
+- 結果（事実）：輪や段なし。A は 200 px 以遠でほぼ元に戻る。B は広く、α0.5 で船を sd≥200 でも約 1.7 倍に持ち上げる。−2・−3 EV は縁が溶けてグレアらしい。−4・−5 EV の円盤の硬い縁はどの版も残る（芯の明るさ側の問題と推測）。
+- ユーザーは「50%」を選択（狭い広がり A α0.5 と解釈し、そう伝えた）。画像 day23/W4k/w4k2_grid_zoom3x.png。
+- Lightroom −3 EV（~/Desktop/_DSF3204-2.tif、ProPhoto、読み取りのみ）：白円盤のすぐ外に濃い黄色の輪。G・R 飽和で B 実測の帯と重なる（R・G を頭打ちのまま残し B の不足が黄色に出る、と推測）。PhotoLab は同じ帯を白へ色抜き、W4k は暖かい白に溶ける。帯が −3 EV でだけ目立つのは、その露出で帯がカーブの肩に乗るためと推測（中身は未確認）。比較 day23/LR/lr_m3_zoom3x.png（day23_LR.py）。
+- 訂正：PhotoLab TIFF は Adobe RGB。これまでの比較は未変換で淡く見えていた。day23_LR.py では両方 sRGB へ変換。
+- 次：W4k A α0.5 の他写真の無変更確認（実行中、結果を下に追記）、全画面 npy、ponytail-review と egm-drift-report（W4g〜W4k）、−4 EV 以下の円盤の縁（芯の明るさ）。
+- 12/5 他写真の確認（W4k A α0.5、持ち出し禁止を除く 20 枚、13e 再生成。スクリプト day23_W4k_all.py、ログ day23/W4k/all/）：16 枚は 13e と差 0（kind=new 4 枚を含む）。変化は W4g 自体のゲートが開いた写真だけ（_DSF3204、_DSF3426、_DSF4124、_DSF5630、_DSF6748、_DSF0773、_DSF5366、_DSF6101 は微小 8e-3）。グローは W4g が動かした所にしか立たない（構造どおり）。
+- 新しい問題（未調査）：以前の 9 枚より広い 20 枚では、W4g が太陽などのある 6 枚を新たに変える。見た目は未確認。_DSF5630 は W4g−13e が最大 5470 で発散の疑い（W4g 側の不具合候補、>1e-4 は 3329 px）。グローがそれを広げ log2 lift 11.6。
+- 全画面 npy：day23/W4k/_DSF3204_W4k_A_a50_full.npy。
+- 次の一手：_DSF5630 の発散の原因を調べて直す → 変化した 6 枚を −2〜−4 EV で目視 → ponytail-review と egm-drift-report。
