@@ -753,3 +753,4 @@
 - ページ：http://127.0.0.1:8765/day24_view.html（`python3 -m http.server 8765 --bind 127.0.0.1` を Prototype/highlight-daily-20261202 で起動。1=13e、2=W4g V3、3=W4k A α0.5、左右=写真、上下=露出 0/−2/−3/−4/−5 EV、d=肩つき/線形）。表 `day24/fix_table.md`、報告 `day24/fix_report.md`、5630 の切り出し `day24/fix5630_*.png`、全画面 npy `day24/V3/`。再現は `./day24_v3.sh`、`day24_page.py V3`。
 - 13e のキャッシュは `/private/tmp/claude-501/s/860840104569/scratchpad/day19arr/`（再起動で消える。消えたら `day24_run.py` が再生成）。
 - 次：ユーザーが day24_view.html で 7 枚を判定。その後 W4g〜W4k＋V3 の ponytail-review と egm-drift-report、−4 EV 以下の円盤の縁、留保写真の最終確認、C++ への移し方。
+- 12/6 ユーザーの判定（day24_view.html）：「W4k A α0.5（V3）がいい感じかもしれない。広がりが少し大きいけど眩しい感があるので」。W4g＋V3＋W4k A α0.5 を採用候補として固定。広がりは現状維持（狭める案は求められていない）。
