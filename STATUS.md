@@ -1,0 +1,22 @@
+# STATUS
+
+## 概要
+LibRaw Enhanced：LibRaw の Python ラッパー（rawpy 互換 API）。Apple Silicon の Metal アクセラレーションを持つ。C++ 拡張は `core/`（pybind11）、Python 層は `libraw_enhanced/`。ShadeWave の `external/` 配下で開発している。
+
+## 環境・コマンド
+- パッケージ管理と実行は pixi（`pixi.toml`、osx-arm64、Python 3.11）。
+- LibRaw のビルドは `pixi run build-libraw`（`external/LibRaw-master` から `.pixi/libraw-install` へ）。
+- 拡張のインストールは `pixi run install-libraw-enhanced`、テストは `pixi run test`。
+- ハイライト復元の試作は、環境 `-e highlight` を使い、`~/Prototype/highlight-daily-20261202/` で行う。
+
+## バージョン
+- 正本は `libraw_enhanced/_version.py`。現在 0.14.6（README の 0.14.2 表記は古い）。
+
+## 全体の決定事項
+- ライセンスは GPL-3.0-or-later（RawTherapee 由来のコードを含む）。
+- push はユーザーの指示があるまで行わない。作業ブランチは `claude/project-thread-88mmiy`。
+- Pictures フォルダの中は変更しない。使うファイルはコピーして使う。
+- Metal の負荷をかける作業は、事前に確認する。
+
+## 個別の作業
+- RAW ハイライト復元：`status/RAWハイライト復元.md`（進行中。研究段階で、製品コードへの統合はまだ）。
