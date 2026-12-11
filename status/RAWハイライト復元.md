@@ -855,3 +855,10 @@
 - 12/11 設計書：docs/highlight-recovery/sun_option_design.md（Fable が草案、レビュー 3 観点で 28 件の指摘、resolve 済み。16 節に採否）。要点：既定 off。暖色の枝は on で現行どおり。白の枝は画面全体で 1 回の投票（光条と勾配）で位置を決め、山の幅が r_sun の 4 倍以下、円が芯に収まる場合だけ、太陽の大きさの円を光らせる。全体の投票で 1503 の反射の誤検出は消えた。6101 は位置のあいまいさ（約 170 px）で見送り。今の写真で白の枝が光るのは 1503 だけの見込み。段階 0（1 日）は単独で出せる。ユーザーへの質問 7 点をページで送り、承認待ち。
 - 12/11 ユーザーが設計を承認（設計書の 17 節に回答を記録）。6101 のようなあいまいな位置も見送らない。UI は on/off だけ、または出さない。次：A（GLOW_SCALE）の 24 枚の処理を終えて GUDX6A を基準にしたら、段階 0（オプションの on/off と暖色の枝の移動）を実装する。そのあと段階 1（位置推定）。
 - 12/11 A（GLOW_SCALE）を hl_core.py の段 3 にフラグで実装し、24 枚を GUDX6A として処理した。変わるのは _DSF5366 だけ（k=2.60、0 EV で最大 120/255）。他の 23 枚はビット一致。off は 24 枚とも GUDX6 とビット一致し、on は試作 A の 8 枚とビット一致。列 5 は「…＋グレアの広がりを芯に比例」。13e のキャッシュは rho/glow/e13/ に作り直した。報告は rho/report.md の追補 18。次：段階 0 を実装中。
+- 12/11 段階 0 を実装した（rho/report.md の追補 19）。
+  - コード：hl_core.py（stage2_w4g に ls_gain、info に glow_r と branch='warm'、_stage3_scaled は glow_r を読む）、sunopt/hl_sunopt.py（adopt(..., sun_glow=False, sun_strength_ev=3.0, exif, sun_loc)、off は段 2・3 を呼ばない）、sunopt/sun_exif.py（SunExif、read_exif、r_sun_px、ev100）、hl_io.py に kind 'tungsten'。
+  - 検証：off は 35 枚すべて段 1 と一致し、3204・3426・5366 以外の 21 枚は GUDX6 と一致。on（3.0）は 24 枚とも GUDX6A と一致。NaN／Inf なし。
+  - 電球色 5 枚：3 枚（0077、0080、0081）で暖色の枝が開く（ユーザーの Q7 で許容）。追加の Bayer は 1439、1654、1984 が開く。目視は未実施。
+  - EXIF：25 枚は 35 mm 換算で r_sun が出る（付録 A と一致）。10 枚は元の RAW が見つからない（_DSF4124、5630、5366、6748、6101、6694、6701、IMGP1858、X-T5 Room、X-T5 Sankeien。/Users/uniuyuni/ProjectData/ が無くなった）。段階 1 の前に元の RAW の場所をユーザーに確認する。
+  - ディスク：新しい出力が 3 GB の上限を超えた（sunopt/cache_tungsten 7.9 GB、sunopt/s1 0.6 GB、rho/sun/cache17 の増分は不明）。どれも作り直せるキャッシュ。扱いはユーザーに確認中。
+- 次：段階 1（白い太陽の位置推定。6101 も見送らない扱い）。前提は、元の RAW の場所の確認とディスクの整理。
