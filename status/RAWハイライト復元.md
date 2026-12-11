@@ -859,6 +859,6 @@
   - コード：hl_core.py（stage2_w4g に ls_gain、info に glow_r と branch='warm'、_stage3_scaled は glow_r を読む）、sunopt/hl_sunopt.py（adopt(..., sun_glow=False, sun_strength_ev=3.0, exif, sun_loc)、off は段 2・3 を呼ばない）、sunopt/sun_exif.py（SunExif、read_exif、r_sun_px、ev100）、hl_io.py に kind 'tungsten'。
   - 検証：off は 35 枚すべて段 1 と一致し、3204・3426・5366 以外の 21 枚は GUDX6 と一致。on（3.0）は 24 枚とも GUDX6A と一致。NaN／Inf なし。
   - 電球色 5 枚：3 枚（0077、0080、0081）で暖色の枝が開く（ユーザーの Q7 で許容）。追加の Bayer は 1439、1654、1984 が開く。目視は未実施。
-  - EXIF：25 枚は 35 mm 換算で r_sun が出る（付録 A と一致）。10 枚は元の RAW が見つからない（_DSF4124、5630、5366、6748、6101、6694、6701、IMGP1858、X-T5 Room、X-T5 Sankeien。/Users/uniuyuni/ProjectData/ が無くなった）。段階 1 の前に元の RAW の場所をユーザーに確認する。
-  - ディスク：新しい出力が 3 GB の上限を超えた（sunopt/cache_tungsten 7.9 GB、sunopt/s1 0.6 GB、rho/sun/cache17 の増分は不明）。どれも作り直せるキャッシュ。扱いはユーザーに確認中。
+  - EXIF：25 枚は 35 mm 換算で r_sun が出る（付録 A と一致）。10 枚は元の RAW が見つからない（_DSF4124、5630、5366、6748、6101、6694、6701、IMGP1858、X-T5 Room、X-T5 Sankeien。/Users/uniuyuni/ProjectData/ が無くなった）。ユーザーが元を消してしまったので、集め直してもらっている（一覧ページ https://claude.ai/artifact/Ejk8zGK42rjyTP97qRtE8H 、置き場所は inputs/ の下）。
+  - ディスク：新しい出力が 3 GB の上限を超えた（sunopt/cache_tungsten 7.9 GB、sunopt/s1 0.6 GB、rho/sun/cache17 の増分は不明）。どれも作り直せるキャッシュ。ユーザーの方針は「節約してほしいが開発の邪魔にならない程度に」。段階 1 で使う間は残し、使い終わったらゴミ箱へ。
 - 次：段階 1（白い太陽の位置推定。6101 も見送らない扱い）。前提は、元の RAW の場所の確認とディスクの整理。
