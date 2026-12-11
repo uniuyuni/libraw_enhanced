@@ -897,3 +897,4 @@
   - 却下した UDY6 の出力（final/*_GUDY6S、out/*_UDY6、658 MB）は不要。片付けの候補。
   - 比較ページ https://claude.ai/artifact/PvJ36vr8LnZzY9axdseyj3 を更新して送付。この版（GUDZ6S）を今の版とするかユーザーの確認待ち。
 - 次（採用が決まったら）：ponytail-review と egm-drift-report、高速化（疎な ISOQ でビット一致のまま 4.6 倍）、留保 8 枚の最終確認、C++ 設計。
+- 12/11 ユーザーの指摘：1855 は旧版（GUDX6A＝GUDZ6S）でも、網目のあたりに −2〜−3 EV で薄いマゼンタがある。方式3 には無いので、解決方法はあるはず。Fable が画素ごとに原因を突き止め、修正を検討中（追補 25 の予定）。GUDZ6S の採用はこの結果を待つ。
