@@ -918,3 +918,4 @@
 - 提案（ユーザーの判断待ち）：① UDL4 は採用せず GUDZ6S のまま、② 段 1 への分岐の追加を止める、③ 1855 を直すなら確信が半端な所の彩度を下げる方向（未検証）、④ 作り直すなら連続な 1 本の規則（報告 6 節、仕様の変更なので EGM の流れと承認が要る、未試作）、⑤ Room・1855・1233・4124 の Lightroom／PhotoLab の −3・−4 EV 書き出しの追加。
 - 参照の現在地：旧 `~/Desktop/_DSF3204*.tif` は `~/ResearchData/libraw_enhanced/highlight-recovery/desktop-exports/` にある。
 - ディスク：rootcause/ に新規 1.3 GB（refs/ 1.0 GB は作り直せる）。何も消していない。
+- 12/12 立ち戻り調査の報告書は /Users/uniuyuni/Prototype/highlight-daily-20261202/adopted/rootcause/report.md に保存済み。要約ページ https://claude.ai/artifact/WbhvRDn6QjsdUbjkw8ah3m 。ユーザーの判断待ち（UDL4 を採用しない・分岐の追加を止める・1855 は薄める方向で 1 回試すか許容か・作り直すか・参照の追加）。
