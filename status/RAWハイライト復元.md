@@ -919,3 +919,4 @@
 - 参照の現在地：旧 `~/Desktop/_DSF3204*.tif` は `~/ResearchData/libraw_enhanced/highlight-recovery/desktop-exports/` にある。
 - ディスク：rootcause/ に新規 1.3 GB（refs/ 1.0 GB は作り直せる）。何も消していない。
 - 12/12 立ち戻り調査の報告書は /Users/uniuyuni/Prototype/highlight-daily-20261202/adopted/rootcause/report.md に保存済み。要約ページ https://claude.ai/artifact/WbhvRDn6QjsdUbjkw8ah3m 。ユーザーの判断待ち（UDL4 を採用しない・分岐の追加を止める・1855 は薄める方向で 1 回試すか許容か・作り直すか・参照の追加）。
+- 12/12 ユーザーの決定：4124 を見る限り元の版（GUDZ6S）が良い → UDL4 は不採用、今の版は GUDZ6S のまま。1855 の淡いマゼンタは「薄める方向」で 1 回だけ試す（色の確信が半端な所の彩度を下げる）。段 1 への分岐の追加は控える方針。作り直し（1 本の連続な規則）は未決。
