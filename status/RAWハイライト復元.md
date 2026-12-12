@@ -908,3 +908,13 @@
   - 24 枚（太陽オプション on、GUDZ6S 比）：14 枚ビット一致。大きく変わるのは 1855、1858（最大 78/255）、4124（−4 EV で 58/255）。Room に 22/255・約 100 画素（窓枠の白に淡い橙の点の列、UDL3 由来）。他は 11/255 以下。
   - ユーザーの確認待ち：① 1858 の空が均一な青になる、② 4124 の旧版の灰色の塊（両側飽和）が桃色になる、③ Room の点の列。**今の版は GUDZ6S のまま**。列 5・adopted_view.html は未更新。
   - コード adopted/hl_rho.py（前の版 rho/hl_rho_udl3_before_udl4.py）、プリセット UDL4、出力 final/<tag>_GUDL4S（24 枚）、切り出し rho/fix1855/crops/*_c4_*。
+
+## 12/12 立ち戻り調査：Lightroom／PhotoLab と比べて根本的に違うか（Fable、判断待ち）
+- 報告：`~/Prototype/highlight-daily-20261202/adopted/rootcause/report.md` に置く予定（Fable は報告ファイルを書けなかったので、本文は呼び出し元へ返した。呼び出し元が保存する。無ければ未保存）。図は同じフォルダの fig/。
+- 測定（事実、3204・1858・4124 の書き出しを位置合わせ、飽和は RAW のマスク）：Lightroom・PhotoLab は 3 色飽和を無彩色の白にし、部分飽和は色を薄く残す。離れた所から色を運んだ形跡は無い。1858 の芯の彩度の比（−4 EV）は PhotoLab 0.28、GUDZ6S 0.54、UDL4 0.92。PhotoLab −4 EV の空に最も近いのは GUDZ6S。
+- Room のカーテンは方式3 と GUDZ6S が見分けられない。点は UDL3／UDL4 が作る。Room・1855・1233 は Lightroom／PhotoLab の参照が無い。
+- 複雑さの根（整理、一部仮説）：(1) 飽和したままデモザイクした偽の色を「測れた」として扱う、(2) 方式3 の色比が画像全体で 1 組、(3) まばらな源から硬い bin で遠くへ色を運ぶ。段 1 の鍵は 32 種類、UDZ6 は 14 個を同時に使う。
+- 試作（darktable opposed 相当を CFA 上で、P1・P2、6 枚、段 1 のみ）：不採用。白い窓枠に色がつき、1233 の空が桃色で点の模様、3204 の芯が灰桃色。色のある空だけは GUDZ6S 並み。darktable 本体での確認はしていない。
+- 提案（ユーザーの判断待ち）：① UDL4 は採用せず GUDZ6S のまま、② 段 1 への分岐の追加を止める、③ 1855 を直すなら確信が半端な所の彩度を下げる方向（未検証）、④ 作り直すなら連続な 1 本の規則（報告 6 節、仕様の変更なので EGM の流れと承認が要る、未試作）、⑤ Room・1855・1233・4124 の Lightroom／PhotoLab の −3・−4 EV 書き出しの追加。
+- 参照の現在地：旧 `~/Desktop/_DSF3204*.tif` は `~/ResearchData/libraw_enhanced/highlight-recovery/desktop-exports/` にある。
+- ディスク：rootcause/ に新規 1.3 GB（refs/ 1.0 GB は作り直せる）。何も消していない。
