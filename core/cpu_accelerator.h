@@ -24,10 +24,6 @@ public:
     bool is_available() const;
     std::string get_device_info() const;
 
-    // Pre-processing methods
-    bool pre_interpolate(ImageBufferFloat& rgb_buffer, uint32_t filters, 
-                        const char (&xtrans)[6][6], bool half_size = false);
-                         
     // Bayer specific acceleration methods
     bool demosaic_bayer_linear(const ImageBufferFloat& raw_buffer,
                             ImageBufferFloat& rgb_buffer,

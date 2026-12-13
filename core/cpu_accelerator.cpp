@@ -53,34 +53,6 @@ bool CPUAccelerator::is_available() const { return initialized_; }
 std::string CPUAccelerator::get_device_info() const { return device_name_; }
 
 //===================================================================
-// Pre-interpolation
-//===================================================================
-
-bool CPUAccelerator::pre_interpolate(ImageBufferFloat& rgb_buffer, uint32_t filters, const char (&xtrans)[6][6], bool half_size) {
-    if (!rgb_buffer.is_valid()) return false;
-    float (*image)[3] = rgb_buffer.image;
-    size_t width = rgb_buffer.width, height = rgb_buffer.height;
-    std::cout << "📋 Pre-interpolation: " << width << "x" << height << " (filters=" << filters << ", half_size=" << half_size << ")" << std::endl;
-
-    if (half_size && filters == FILTERS_XTRANS) {
-        size_t row, col;
-        for (row = 0; row < 3; ++row) 
-            for (col = 1; col < 4; ++col)
-                if (image[row * width + col][0] != 0.f && image[row * width + col][2] != 0.f) goto break_outer;
-        break_outer:
-
-#ifdef _OPENMP
-    #pragma omp parallel for collapse(2)
-#endif
-        for (size_t row_start = row; row_start < height; row_start += 3)
-            for (size_t col_start = (col - 1) % 3 + 1; col_start < width - 1; col_start += 3)
-                for (int c = 0; c < 3; c += 2)
-                    image[row_start * width + col_start][c] = (image[row_start * width + col_start - 1][c] + image[row_start * width + col_start + 1][c]) * 0.5f;
-    }
-    return true;
-}
-
-//===================================================================
 // Demosaic function for linear interpolation
 //===================================================================
 

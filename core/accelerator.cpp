@@ -63,26 +63,6 @@ std::string Accelerator::get_device_info() const {
 }
 
 //===================================================================
-// Pre interpolate
-//===================================================================
-
-bool Accelerator::pre_interpolate(ImageBufferFloat& rgb_buffer, uint32_t filters, const char (&xtrans)[6][6], bool half_size) {
-    if (should_use_gpu()) {
-        // GPU accelerator needs to be updated for pre-interpolation
-        // For now, fallback to CPU immediately
-        std::cout << "⚠️  GPU not yet updated for pre-interpolation, falling back to CPU" << std::endl;
-    }
-    
-    std::cout << "🔧 Using CPU pre-interpolation" << std::endl;
-    if (pimpl_->cpu_accelerator->pre_interpolate(rgb_buffer, filters, xtrans, half_size)) {
-        std::cout << "✅ Pre-interpolation completed successfully" << std::endl;
-        return true;
-    }
-    std::cout << "❌ CPU Pre-interpolation failed" << std::endl;
-    return false;
-}
-
-//===================================================================
 // Demosaic 処理分岐
 //===================================================================
 

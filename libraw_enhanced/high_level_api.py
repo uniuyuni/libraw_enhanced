@@ -244,7 +244,10 @@ class RawImage:
         Args:
             # Basic processing parameters
             use_camera_wb: Use camera white balance settings
-            half_size: Output half-size image for speed
+            half_size: Output half-size image for speed. A Bayer mosaic is
+                reduced block by block (each 2x2 -> one RGB pixel, no
+                interpolation); X-Trans is demosaiced at full size and then
+                averaged 2x2. Ignored with preprocess=True.
             four_color_rgb: Use separate interpolation for two green components
             output_bps: Output bit depth. 8/16 return integer arrays clipped
                 to display range; 32 returns float32 and preserves HDR values.

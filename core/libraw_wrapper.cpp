@@ -1476,7 +1476,7 @@ public:
     auto &imgdata = processor.imgdata;
     bool rotated = false;
     if (imgdata.rawdata.ioparams.fuji_width > 0 && imgdata.params.use_fuji_rotate) {
-      const int shrink = imgdata.rawdata.ioparams.shrink;
+      const int shrink = half_size_output(current_params) ? 1 : 0;
       int fuji_width = (imgdata.rawdata.ioparams.fuji_width - 1 + shrink) >> shrink;
       if (fuji_width > 0) {
         const double step = std::sqrt(0.5);
@@ -1532,6 +1532,73 @@ public:
       }
     }
     return rotated;
+  }
+
+  //===============================================================
+  // half_size output
+  //===============================================================
+
+  // The pipeline always runs on the full-size mosaic.  half_size then
+  // reduces it at the demosaic stage: each 2x2 block of a Bayer mosaic becomes
+  // one RGB pixel directly, an X-Trans mosaic is demosaiced at full size and
+  // averaged 2x2.  A preprocess (mosaic) output is always full size.
+  bool half_size_output(const ProcessingParams &params) const {
+    return params.half_size && !params.preprocess &&
+           processor.imgdata.idata.filters != 0;
+  }
+
+  // Bayer half_size: R, B and the mean of the two greens of every 2x2 block,
+  // normalised by maximum like the demosaic output.
+  void bin_bayer_half(const ImageBufferFloat &mosaic, ImageBufferFloat &out,
+                      uint32_t filters, float maximum) {
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+    for (size_t orow = 0; orow < out.height; ++orow) {
+      for (size_t ocol = 0; ocol < out.width; ++ocol) {
+        float sum[3] = {0.f, 0.f, 0.f};
+        int count[3] = {0, 0, 0};
+        for (size_t row = orow * 2; row < std::min(orow * 2 + 2, mosaic.height);
+             ++row) {
+          for (size_t col = ocol * 2;
+               col < std::min(ocol * 2 + 2, mosaic.width); ++col) {
+            const uint32_t c = fcol_bayer(row, col, filters);
+            sum[c] += mosaic.image[row * mosaic.width + col][c];
+            ++count[c];
+          }
+        }
+        for (int c = 0; c < 3; ++c) {
+          out.image[orow * out.width + ocol][c] =
+              count[c] ? sum[c] / count[c] / maximum : 0.f;
+        }
+      }
+    }
+  }
+
+  // X-Trans half_size: mean of each 2x2 block of the demosaiced image.
+  void average_2x2(const ImageBufferFloat &full, ImageBufferFloat &out) {
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+    for (size_t orow = 0; orow < out.height; ++orow) {
+      for (size_t ocol = 0; ocol < out.width; ++ocol) {
+        float sum[3] = {0.f, 0.f, 0.f};
+        int count = 0;
+        for (size_t row = orow * 2; row < std::min(orow * 2 + 2, full.height);
+             ++row) {
+          for (size_t col = ocol * 2; col < std::min(ocol * 2 + 2, full.width);
+               ++col) {
+            for (int c = 0; c < 3; ++c) {
+              sum[c] += full.image[row * full.width + col][c];
+            }
+            ++count;
+          }
+        }
+        for (int c = 0; c < 3; ++c) {
+          out.image[orow * out.width + ocol][c] = sum[c] / count;
+        }
+      }
+    }
   }
 
   //===============================================================
@@ -1672,11 +1739,10 @@ public:
     }
 
     // rgb_buffer2 is temporary buffer
-    AlignedFloatVec rgb_buffer2_data(rgb_buffer.width * rgb_buffer.height *
-                                    rgb_buffer.channels);
+    AlignedFloatVec rgb_buffer2_data(raw_buffer.width * raw_buffer.height * 3);
     ImageBufferFloat rgb_buffer2 = {
         reinterpret_cast<float(*)[3]>(rgb_buffer2_data.data()),
-        rgb_buffer.width, rgb_buffer.height, rgb_buffer.channels};
+        raw_buffer.width, raw_buffer.height, 3};
 
     // Calculate white balance multipliers (same logic as original)
     float effective_wb[4];
@@ -1735,13 +1801,6 @@ public:
       _stage("clip_highlights");
     }
 
-    // Apply pre-interpolation processing
-    if (!accelerator->pre_interpolate(rgb_buffer2, filters, xtrans,
-                                      params.half_size)) {
-      return false;
-    }
-    _stage("pre_interpolate");
-
     // Camera -> XYZ (D65 white normalised) from LibRaw's rgb_cam, used by the
     // X-Trans demosaic and exposed through the Python API
     ColorTransformMatrix camera_matrix = compute_xyz_cam(imgdata.color.rgb_cam);
@@ -1796,9 +1855,30 @@ public:
     // Demosaic processing (unified CPU/GPU selection via accelerator)
     // Pass LibRaw cam_mul for dynamic initialGain calculation and maximum_value
     // for precise normalization
-    bool demosaic_success = accelerator->demosaic_compute(
-        rgb_buffer2, rgb_buffer, params.demosaic_algorithm, filters, xtrans,
-        camera_matrix.transform, imgdata.color.cam_mul, maximum_result.maximum);
+    bool demosaic_success;
+    if (half_size_output(params) && filters != FILTERS_XTRANS) {
+      // Bayer half_size: every 2x2 block becomes one RGB pixel, no interpolation
+      bin_bayer_half(rgb_buffer2, rgb_buffer, filters, maximum_result.maximum);
+      demosaic_success = true;
+    } else if (half_size_output(params)) {
+      // X-Trans half_size: demosaic at full size, then average 2x2
+      AlignedFloatVec full_data(rgb_buffer2.width * rgb_buffer2.height * 3);
+      ImageBufferFloat full = {
+          reinterpret_cast<float(*)[3]>(full_data.data()), rgb_buffer2.width,
+          rgb_buffer2.height, 3};
+      demosaic_success = accelerator->demosaic_compute(
+          rgb_buffer2, full, params.demosaic_algorithm, filters, xtrans,
+          camera_matrix.transform, imgdata.color.cam_mul,
+          maximum_result.maximum);
+      if (demosaic_success) {
+        average_2x2(full, rgb_buffer);
+      }
+    } else {
+      demosaic_success = accelerator->demosaic_compute(
+          rgb_buffer2, rgb_buffer, params.demosaic_algorithm, filters, xtrans,
+          camera_matrix.transform, imgdata.color.cam_mul,
+          maximum_result.maximum);
+    }
     if (!demosaic_success) {
       std::cerr << "❌ Demosaic processing failed" << std::endl;
       return false;
@@ -2256,27 +2336,13 @@ public:
       memcpy(&imgdata.color, &imgdata.rawdata.color, sizeof(imgdata.color));
     }
 
-    // Calculate image dimensions
+    // The mosaic is always kept at full size; half_size is applied after white
+    // balance (see half_size_output / bin_bayer_half)
     auto &S = imgdata.sizes;
-    auto &O = imgdata.params;
-
-    // Handle half-size processing
-    const bool has_mosaic_raw =
-        imgdata.rawdata.raw_image && imgdata.idata.filters;
-    bool shrink = has_mosaic_raw && O.half_size;
-
-    // Calculate final image dimensions
-    if (shrink) {
-      S.iheight = (S.height + 1) >> 1;
-      S.iwidth = (S.width + 1) >> 1;
-      std::cout << "   - Half-size mode: " << S.iwidth << "x" << S.iheight
-                << std::endl;
-    } else {
-      S.iheight = S.height;
-      S.iwidth = S.width;
-      std::cout << "   - Full-size mode: " << S.iwidth << "x" << S.iheight
-                << std::endl;
-    }
+    S.iheight = S.height;
+    S.iwidth = S.width;
+    std::cout << "   - Image size: " << S.iwidth << "x" << S.iheight
+              << std::endl;
 
     std::cout << "✅ raw2image_start completed" << std::endl;
   }
@@ -2317,7 +2383,6 @@ public:
   // Copy from raw Bayer/X-Trans data
   void copy_bayer_image() {
     auto &sizes = processor.imgdata.sizes;
-    auto &params = processor.imgdata.params;
     auto &idata = processor.imgdata.idata;
 
     std::cout << "🔧 Processing Bayer/X-Trans pattern..." << std::endl;
@@ -2327,9 +2392,6 @@ public:
               << std::endl;
     std::cout << "   - Filters: 0x" << std::hex << idata.filters << std::dec
               << std::endl;
-
-    bool shrink = params.half_size && idata.filters;
-    int shrink_factor = shrink ? 1 : 0;
 
     // Initialize all image data to zero
     size_t total_pixels = sizes.iwidth * sizes.iheight;
@@ -2348,11 +2410,11 @@ public:
     }
 
     if (idata.filters == FILTERS_XTRANS) {
-      copy_xtrans_image(shrink_factor);
+      copy_xtrans_image();
       return;
     }
 
-    copy_bayer_image(shrink_factor);
+    copy_bayer_image_mosaic();
 
     std::cout << "✅ Copied Bayer data to image buffer" << std::endl;
   }
@@ -2489,7 +2551,7 @@ public:
     return true;
   }
 
-  bool copy_xtrans_image(int shrink_factor) {
+  bool copy_xtrans_image() {
     auto &sizes = processor.imgdata.sizes;
 
     // Standard X-Trans processing
@@ -2505,13 +2567,11 @@ public:
         int src_col = col + sizes.left_margin;
         int src_idx = src_row * (sizes.raw_width) + src_col;
 
-        // Calculate destination pixel position (with potential shrinking)
-        int dst_row = row >> shrink_factor;
-        int dst_col = col >> shrink_factor;
-        int dst_idx = dst_row * sizes.iwidth + dst_col;
+        // Destination pixel position
+        int dst_idx = row * sizes.iwidth + col;
 
         // Skip if destination is out of bounds
-        if (dst_row >= sizes.iheight || dst_col >= sizes.iwidth)
+        if (row >= sizes.iheight || col >= sizes.iwidth)
           continue;
 
         // Get raw pixel value
@@ -2528,7 +2588,7 @@ public:
     return true;
   }
 
-  bool copy_bayer_image(int shrink_factor) {
+  bool copy_bayer_image_mosaic() {
     auto &sizes = processor.imgdata.sizes;
     auto &ioparams = processor.imgdata.rawdata.ioparams;
     const bool is_fuji_honeycomb =
@@ -2563,15 +2623,12 @@ public:
             continue;
           }
 
-          const int dst_row = r >> shrink_factor;
-          const int dst_col = c >> shrink_factor;
-          if (dst_row < 0 || dst_col < 0 || dst_row >= sizes.iheight ||
-              dst_col >= sizes.iwidth) {
+          if (r >= sizes.iheight || c >= sizes.iwidth) {
             continue;
           }
 
           const int src_idx = src_row * sizes.raw_pitch / 2 + src_col;
-          const int dst_idx = dst_row * sizes.iwidth + dst_col;
+          const int dst_idx = r * sizes.iwidth + c;
           const uint16_t val = processor.imgdata.rawdata.raw_image[src_idx];
           const uint32_t color_channel =
               fcol_bayer_native(r, c, processor.imgdata.idata.filters);
@@ -2598,13 +2655,11 @@ public:
         int src_col = col + sizes.left_margin;
         int src_idx = src_row * sizes.raw_pitch / 2 + src_col;
 
-        // Calculate destination pixel position (with potential shrinking)
-        int dst_row = row >> shrink_factor;
-        int dst_col = col >> shrink_factor;
-        int dst_idx = dst_row * sizes.iwidth + dst_col;
+        // Destination pixel position
+        int dst_idx = row * sizes.iwidth + col;
 
         // Skip if destination is out of bounds
-        if (dst_row >= sizes.iheight || dst_col >= sizes.iwidth)
+        if (row >= sizes.iheight || col >= sizes.iwidth)
           continue;
 
         // Get raw pixel value
@@ -2797,11 +2852,10 @@ public:
       raw_buffer.channels = 4;
       raw_buffer.image = processor.imgdata.image; // Now guaranteed non-null
 
-      // Prepare output RGB buffer
-      rgb_buffer.width =
-          processor.imgdata.sizes.iwidth; // Use processed width, not raw width
-      rgb_buffer.height = processor.imgdata.sizes
-                              .iheight; // Use processed height, not raw height
+      // Prepare output RGB buffer (half the mosaic size for half_size)
+      const int half = half_size_output(current_params) ? 1 : 0;
+      rgb_buffer.width = (processor.imgdata.sizes.iwidth + half) >> half;
+      rgb_buffer.height = (processor.imgdata.sizes.iheight + half) >> half;
       rgb_buffer.channels = 3;
       size_t float_elements =
           rgb_buffer.width * rgb_buffer.height * rgb_buffer.channels;

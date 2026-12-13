@@ -323,10 +323,6 @@ public:
   // GPU acceleration control
   void set_use_gpu_acceleration(bool enable);
 
-  // Pre-interpolation processing (border handling, hot pixels, etc.)
-  bool pre_interpolate(ImageBufferFloat &rgb_buffer, uint32_t filters,
-                       const char (&xtrans)[6][6], bool half_size = false);
-
   // Bayer demosaicing methods
   bool demosaic_bayer_linear(const ImageBufferFloat &raw_buffer,
                              ImageBufferFloat &rgb_buffer, uint32_t filters,

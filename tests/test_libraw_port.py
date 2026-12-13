@@ -78,13 +78,9 @@ def test_highlight_clip_and_unclip(raw):
     assert float(clipped.max()) <= 1.0 + 1e-6
     assert float(unclipped.max()) > 1.0
 
-    # Away from saturation (demosaic reaches two sites) both modes are identical.
-    bright = np.pad(unclipped.max(axis=2) >= 0.98, 2)
-    near = np.zeros_like(bright)
-    for dy in range(-2, 3):
-        for dx in range(-2, 3):
-            near |= np.roll(bright, (dy, dx), axis=(0, 1))
-    far = ~near[2:-2, 2:-2]
+    # Below half the white level no site (a green pixel averages two) reaches
+    # saturation, so both modes are identical there.
+    far = unclipped.max(axis=2) < 0.49
     np.testing.assert_array_equal(clipped[far], unclipped[far])
 
 
@@ -149,3 +145,39 @@ def test_user_flip_rotates_like_rawpy(raw, user_flip, turns):
     np.testing.assert_array_equal(flipped, np.rot90(base, turns))
     geometry = raw.get_output_geometry(half_size=True)
     assert (geometry["height"], geometry["width"]) == flipped.shape[:2]
+
+
+def test_bayer_half_size_bins_each_2x2_block_without_interpolation(raw):
+    kw = dict(output_color=lre.ColorSpace.Raw, use_camera_wb=True)
+    half = develop(raw, half_size=True, **kw)
+    mosaic = develop(raw, preprocess=True, half_size=True, **kw)  # full-size mosaic
+
+    # Mosaic of the GR IIIx: RGGB-type 2x2 blocks; each site carries one channel.
+    height, width = half.shape[:2]
+    assert mosaic.shape[:2] == (2 * height, 2 * width)
+    blocks = mosaic[: 2 * height, : 2 * width].reshape(height, 2, width, 2, 3)
+    red = blocks[..., 0].sum(axis=(1, 3))
+    green = blocks[..., 1].sum(axis=(1, 3)) / 2
+    blue = blocks[..., 2].sum(axis=(1, 3))
+    expected = np.stack([red, green, blue], axis=-1)
+
+    # The preprocess output is scaled by the bit depth, the pixel output by the
+    # white level: they differ by one constant factor.
+    mask = expected > 0.02
+    ratio = half[mask] / expected[mask]
+    assert np.std(ratio) / np.mean(ratio) < 1e-4
+
+
+def test_xtrans_half_size_averages_full_size_demosaic():
+    fixture = ROOT / "tests" / "fixtures" / "X-T4 Sakura.RAF"
+    if not fixture.exists():
+        pytest.skip(f"fixture missing: {fixture}")
+
+    kw = dict(output_color=lre.ColorSpace.Raw)
+    with lre.imread(str(fixture)) as xtrans:
+        half = develop(xtrans, half_size=True, **kw)
+        full = develop(xtrans, half_size=False, **kw)
+
+    height, width = half.shape[:2]
+    averaged = full[: 2 * height, : 2 * width].reshape(height, 2, width, 2, 3).mean(axis=(1, 3))
+    np.testing.assert_allclose(half, averaged, rtol=0, atol=1e-6)
