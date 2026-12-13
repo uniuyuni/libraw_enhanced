@@ -2932,6 +2932,7 @@ bool CPUAccelerator::gamma_correct(const ImageBufferFloat& rgb_input, ImageBuffe
     }
 
     std::cout << "🎯 Gamma Correction: color_space=" << output_color_space << ", γ=" << gamma_power << ", slope=" << gamma_slope << std::endl;
+    const GammaCurve curve = solve_gamma_curve(gamma_power, gamma_slope);
 #ifdef _OPENMP
     #pragma omp parallel for collapse(2)
 #endif
@@ -2958,7 +2959,7 @@ bool CPUAccelerator::gamma_correct(const ImageBufferFloat& rgb_input, ImageBuffe
                 gamma_corrected = apply_rec2020_gamma_encode(linear_value);
                 break;
             default:
-                gamma_corrected = apply_pure_power_gamma_encode_with_slope(linear_value, gamma_power, gamma_slope);
+                gamma_corrected = apply_gamma_curve_encode(linear_value, gamma_power, gamma_slope, curve);
                 break;
             }
             pixel[c] = gamma_corrected;
@@ -2987,10 +2988,9 @@ float CPUAccelerator::apply_pure_power_gamma_encode(float v, float p) const {
     return std::pow(v, 1.0f / p);
 }
 
-float CPUAccelerator::apply_pure_power_gamma_encode_with_slope(float v, float p, float s) const {
+float CPUAccelerator::apply_gamma_curve_encode(float v, float p, float s, const GammaCurve& curve) const {
     if (v <= 0.0f) return 0.0f;
-    if (s <= 0.f) return std::pow(v, 1.0f / p);
-    return (v < 1.0f / s) ? v * s : std::pow(v, 1.0f / p);
+    return (v < curve.x0) ? v * s : std::pow(v, 1.0f / p) * (1.0f + curve.a) - curve.a;
 }
 
 //===================================================================

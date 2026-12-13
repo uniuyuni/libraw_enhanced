@@ -43,16 +43,13 @@ inline float3 apply_pure_power_gamma_encode(float3 linear_value, float power) {
     return pow(linear_value, 1.0f / power);
 }
 
-// Pure power gamma encode with slope support
-inline float3 apply_pure_power_gamma_encode_with_slope(float3 linear_value, float power, float slope) {
-    if (slope <= 0.f) {
-        return apply_pure_power_gamma_encode(linear_value, power);
-    }
-
-    float threshold = slope / power;    
-    return select(pow((power * linear_value + (1.0f - slope)) / power, 1.0f / power),
-                  power * linear_value / slope,
-                  linear_value < threshold);
+// Custom gamma as LibRaw gamma_curve(): x * slope below x0, otherwise
+// (1 + a) * x^(1/power) - a.  x0 and a are solved on the host.
+inline float3 apply_gamma_curve_encode(float3 linear_value, float power, float slope, float x0, float a) {
+    float3 v = max(linear_value, 0.0f);
+    return select(pow(v, 1.0f / power) * (1.0f + a) - a,
+                  v * slope,
+                  v < x0);
 }
 
 
@@ -93,7 +90,7 @@ kernel void gamma_correct(
         rgb_out = apply_rec2020_gamma_encode(rgb_in);
         break;
     default:
-        rgb_out = apply_pure_power_gamma_encode_with_slope(rgb_in, params.gamma_power, params.gamma_slope);
+        rgb_out = apply_gamma_curve_encode(rgb_in, params.gamma_power, params.gamma_slope, params.gamma_x0, params.gamma_a);
         break;
     }
     

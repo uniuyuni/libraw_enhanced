@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <memory>
@@ -208,6 +209,37 @@ struct ProcessingParams {
 };
 
 #define FILTERS_XTRANS 9
+
+// Custom gamma as LibRaw's gamma_curve(): encode(x) = x * slope below x0 and
+// (1 + a) * x^(1/power) - a above it, with x0 and a solved (as LibRaw does, by
+// bisection) so that value and slope join continuously.  Without a solution
+// (slope <= 0, or power and slope on the same side of 1) x0 = a = 0, which is
+// a pure power curve.
+struct GammaCurve {
+  float x0 = 0.f;
+  float a = 0.f;
+};
+
+inline GammaCurve solve_gamma_curve(float power, float slope) {
+  GammaCurve curve;
+  if (!(power > 0.f) || !(slope > 0.f)) {
+    return curve;
+  }
+  const double g0 = 1.0 / power, ts = slope;
+  if ((ts - 1.0) * (g0 - 1.0) > 0.0) {
+    return curve;
+  }
+  double bnd[2] = {0.0, 0.0};
+  bnd[ts >= 1.0] = 1.0;
+  double g2 = 0.0;
+  for (int i = 0; i < 48; i++) {
+    g2 = (bnd[0] + bnd[1]) / 2;
+    bnd[(std::pow(g2 / ts, -g0) - 1) / g0 - 1 / g2 > -1] = g2;
+  }
+  curve.x0 = static_cast<float>(g2 / ts);
+  curve.a = static_cast<float>(g2 * (1 / g0 - 1));
+  return curve;
+}
 
 // Demosaicing algorithm enumeration - see constants.h for rawpy/LibRaw
 // compatible definitions

@@ -817,11 +817,14 @@ bool GPUAccelerator::gamma_correct(const ImageBufferFloat& rgb_input,
                                                             options:MTLResourceStorageModeShared
                                                             deallocator:nil];
         
+        const GammaCurve curve = solve_gamma_curve(gamma_power, gamma_slope);
         GammaCorrectParams params = {
             static_cast<uint32_t>(rgb_input.width),
             static_cast<uint32_t>(rgb_input.height),
             gamma_power,
             gamma_slope,
+            curve.x0,
+            curve.a,
             static_cast<uint32_t>(output_color_space)
         };
         id<MTLBuffer> params_buffer = [pimpl_->device newBufferWithBytesNoCopy:&params

@@ -173,7 +173,7 @@ private:
     float apply_aces_gamma_encode(float linear_value) const;
     float apply_rec2020_gamma_encode(float v) const;    
     float apply_pure_power_gamma_encode(float linear_value, float power) const;
-    float apply_pure_power_gamma_encode_with_slope(float v, float p, float s) const;
+    float apply_gamma_curve_encode(float v, float p, float s, const GammaCurve& curve) const;
     
     void border_interpolate(const ImageBufferFloat& raw_buffer, uint32_t filters, size_t border);
 };

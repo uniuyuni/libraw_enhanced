@@ -105,3 +105,34 @@ def test_green_matching_is_opt_in_and_skipped_in_half_size(raw):
     np.testing.assert_array_equal(
         develop(raw, **half), develop(raw, green_matching=True, **half)
     )
+
+
+def libraw_gamma_curve(power, slope):
+    """Port of LibRaw gamma_curve(1/power, slope): returns encode(x)."""
+    g0, ts = 1.0 / power, slope
+    g2 = g3 = g4 = 0.0
+    bnd = [0.0, 0.0]
+    bnd[int(ts >= 1)] = 1.0
+    if ts and (ts - 1) * (g0 - 1) <= 0:
+        for _ in range(48):
+            g2 = (bnd[0] + bnd[1]) / 2
+            bnd[int((g2 / ts) ** -g0 / g0 - 1 / g0 - 1 / g2 > -1)] = g2
+        g3, g4 = g2 / ts, g2 * (1 / g0 - 1)
+    return lambda x: np.where(x < g3, x * ts, x**g0 * (1 + g4) - g4)
+
+
+@pytest.mark.parametrize("power, slope", [(2.222, 4.5), (2.4, 12.92)])
+def test_slope_gamma_matches_libraw_gamma_curve(raw, power, slope):
+    linear = develop(raw, output_color=lre.ColorSpace.sRGB)
+    encoded = develop(raw, output_color=lre.ColorSpace.sRGB, gamma=(power, slope))
+
+    positive = linear > 0
+    np.testing.assert_allclose(
+        encoded[positive],
+        libraw_gamma_curve(power, slope)(linear[positive]),
+        rtol=0,
+        atol=2e-5,
+    )
+    # The curve is monotonic: ordering of the linear values is preserved.
+    order = np.argsort(linear[positive][::997])
+    assert np.all(np.diff(encoded[positive][::997][order]) >= -1e-6)

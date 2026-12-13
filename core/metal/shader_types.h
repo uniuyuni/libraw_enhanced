@@ -83,6 +83,8 @@ typedef struct {
     uint32_t height;
     float gamma_power;       // Gamma power value
     float gamma_slope;       // Gamma slope value
+    float gamma_x0;          // Linear/power join point (LibRaw gamma_curve)
+    float gamma_a;           // Power segment offset (LibRaw gamma_curve)
     uint32_t output_color_space; // Color space identifier
 } GammaCorrectParams;
 
