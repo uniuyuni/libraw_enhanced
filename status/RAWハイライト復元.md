@@ -967,3 +967,6 @@
   - 傾きガンマ：LibRaw の gamma_curve に置き換え、CPU と Metal をそろえる（Metal は全域直線になっている）。
   - その他：回転は user_flip を実装し既定は回さない、half_size 変更、既定 WB 上書きは不具合として修正、adjust_maximum は WB 前の整数で、green matching 既定 off。
   - ユーザー判断待ち：行列を L に、Clip のモード割り当て、回転の既定、half_size。
+- 12/13 LibRaw 移植の修正（/Users/uniuyuni/LibraryProjects/libraw_enhanced、ブランチ claude/project-thread-nagw83、9 コミット、push なし、0.11.13→0.12.0）：色行列を rgb_cam＋out_rgb に、adjust_maximum を WB 前の整数で、Clip（モード 0 は WB 後・デモザイク前に maximum で切る、旧挙動はモード 1、Blend は例外）、green_matching 既定 off（G2 位置を LibRaw 方式で探索）、傾きガンマを LibRaw gamma_curve に（CPU・Metal、Metal は実行未確認）、user_flip（既定回さない）、half_size（Bayer 2×2 直接、X-Trans はデモザイク後 2×2 平均）、user_wb 伝達・既定 WB 上書き修正・パラメータ残留・bright/exp_shift・Phase One。テスト：pixi run test で 49 passed / 1 failed（既存の defringe 性能テスト、変更前から）/ 4 skipped、新規 tests/test_libraw_port.py 20 件。ponytail-review：必須の修正なし。
+  - 注意：ShadeWave は自前の external/libraw_enhanced コピーを使っているので、この修正はまだ ShadeWave に入っていない。研究の before（day3_fullframe.py の highlight_mode=0）や ShadeWave のプローブ（highlight_mode=0）は、取り込む際に 1 へ。ShadeWave の色温度段が旧行列の青寄りを前提にしていないかは未確認。
+  - 次：V2（デモザイク前の式の作り直し）を再開。
