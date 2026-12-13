@@ -53,3 +53,15 @@ def test_neutral_stays_neutral_through_output_matrix(raw, space):
 
     assert not np.allclose(matrix, np.eye(3), atol=1e-3)
     np.testing.assert_allclose(matrix.sum(axis=1), 1.0, atol=1e-4)
+
+
+def test_saturation_threshold_is_measured_before_white_balance(raw):
+    # maximum / data_maximum comes from the black-subtracted integer data, so
+    # it does not move with the white balance multipliers.
+    develop(raw, use_camera_wb=True)
+    with_camera_wb = raw.get_threshold()
+    develop(raw, use_camera_wb=False)
+    without_camera_wb = raw.get_threshold()
+
+    assert with_camera_wb == without_camera_wb
+    assert 0.5 < with_camera_wb <= 1.0

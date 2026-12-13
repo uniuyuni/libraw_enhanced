@@ -437,6 +437,10 @@ public:
 
     size_t total_pixels = raw_buffer.width * raw_buffer.height;
 
+    // Largest black-subtracted value (before clamping), as LibRaw's
+    // subtract_black_internal records it in data_maximum
+    int dmax = 0;
+
     // Check if we have positional black level data (cblack[4] and cblack[5])
     if (processor.imgdata.color.cblack[4] &&
         processor.imgdata.color.cblack[5]) {
@@ -460,6 +464,7 @@ public:
 
           val -= pos_black;
           val -= cblack[c];
+          dmax = std::max(dmax, val);
 
           // Clamp to valid range
           if (val < 0)
@@ -481,6 +486,7 @@ public:
         for (int c = 0; c < 4; c++) {
           int val = raw_buffer.image[q][c];
           val -= cblack[c];
+          dmax = std::max(dmax, val);
 
           // Clamp to valid range
           if (val < 0)
@@ -501,6 +507,7 @@ public:
         for (int c = 0; c < 4; c++) {
           int val = raw_buffer.image[q][c];
           val -= processor.imgdata.color.black;
+          dmax = std::max(dmax, val);
 
           // Clamp to valid range
           if (val < 0)
@@ -512,6 +519,8 @@ public:
         }
       }
     }
+
+    processor.imgdata.color.data_maximum = dmax & 0xffff;
 
     std::cout << "✅ Black level subtraction completed for " << total_pixels
               << " pixels" << std::endl;
@@ -842,8 +851,6 @@ public:
     // ========================================
     // 7. スケーリング係数計算
     // ========================================
-    imgdata.color.maximum -= imgdata.color.black;
-
     if (!should_use_auto_wb) {
 
       // 最小・最大乗数値を検索
@@ -968,151 +975,27 @@ public:
   // LibRaw-compatible adjust_maximum implementation
   //===============================================================
 
-  void adjust_maximum0(const ImageBuffer &raw_buffer, float threshold) {
-    std::cout << "📋 Apply adjust_maximum for dynamic maximum value adjustment "
-                 "(threshold: "
-              << threshold << ")" << std::endl;
+  // Pull maximum down to the measured data_maximum when the data stops short of
+  // it.  Works on the black-subtracted, pre-white-balance integer values, as
+  // LibRaw's adjust_maximum() does.
+  MaximumResult adjust_maximum(float threshold) {
+    auto &color = processor.imgdata.color;
 
-    // Early return if threshold is too small (LibRaw compatibility)
-    if (threshold < 0.00001f) {
-      std::cout << "📋 Skipping adjust_maximum: threshold too small ("
-                << threshold << ")" << std::endl;
-      return;
-    }
-
-    // Use default threshold if too large (LibRaw compatibility)
-    float auto_threshold = threshold;
-    if (threshold > 0.99999f) {
-      auto_threshold = 0.75f; // LIBRAW_DEFAULT_ADJUST_MAXIMUM_THRESHOLD
-      std::cout << "📋 Using default threshold: " << auto_threshold
-                << std::endl;
-    }
-
-    // Calculate data_maximum if not already set (LibRaw compatibility)
-    uint16_t real_max = processor.imgdata.color.data_maximum;
-    if (real_max == 0 && raw_buffer.image != nullptr) {
-      std::cout << "📋 Calculating data_maximum by scanning image data..."
-                << std::endl;
-
-      size_t total_pixels = raw_buffer.width * raw_buffer.height;
-      uint16_t max_value = 0;
-
-      for (size_t i = 0; i < total_pixels; i++) {
-        for (int c = 0; c < 4; c++) {
-          uint16_t val = raw_buffer.image[i][c];
-          if (val > max_value) {
-            max_value = val;
-          }
-        }
+    if (threshold >= 0.00001f) {
+      // Use default threshold if too large (LibRaw compatibility)
+      const float auto_threshold =
+          threshold > 0.99999f ? 0.75f : threshold; // LIBRAW_DEFAULT_ADJUST_MAXIMUM_THRESHOLD
+      const unsigned real_max = color.data_maximum;
+      if (real_max > 0 && real_max < color.maximum &&
+          real_max > color.maximum * auto_threshold) {
+        std::cout << "✅ Adjusted maximum value: " << color.maximum << " → "
+                  << real_max << " (threshold: " << auto_threshold << ")"
+                  << std::endl;
+        color.maximum = real_max;
       }
-
-      real_max = max_value;
-      processor.imgdata.color.data_maximum = real_max;
-      std::cout << "📋 Calculated data_maximum: " << real_max << std::endl;
     }
 
-    uint16_t current_max = processor.imgdata.color.maximum;
-    std::cout << "📋 Current maximum: " << current_max
-              << ", data_maximum: " << real_max << std::endl;
-
-    // Apply LibRaw's adjust_maximum logic
-    if (real_max > 0 && real_max < current_max &&
-        real_max > current_max * auto_threshold) {
-
-      processor.imgdata.color.maximum = real_max;
-      std::cout << "✅ Adjusted maximum value: " << current_max << " → "
-                << real_max << " (threshold: " << auto_threshold << ")"
-                << std::endl;
-    } else {
-      std::cout << "📋 No adjustment needed - conditions not met" << std::endl;
-      std::cout << "   real_max > 0: " << (real_max > 0) << std::endl;
-      std::cout << "   real_max < current_max: " << (real_max < current_max)
-                << std::endl;
-      std::cout << "   real_max > current_max * threshold: "
-                << (real_max > current_max * auto_threshold) << " (" << real_max
-                << " > " << (current_max * auto_threshold) << ")" << std::endl;
-    }
-  }
-
-  MaximumResult adjust_maximum(const ImageBufferFloat &rgb_buffer,
-                               float threshold) {
-    std::cout << "📋 Apply adjust_maximum for dynamic maximum value adjustment "
-                 "(threshold: "
-              << threshold << ")" << std::endl;
-
-    MaximumResult result = {
-        (float)processor.imgdata.color.data_maximum,
-        (float)processor.imgdata.color.maximum,
-    };
-
-    // Early return if threshold is too small (LibRaw compatibility)
-    if (threshold < 0.00001f) {
-      std::cout << "📋 Skipping adjust_maximum: threshold too small ("
-                << threshold << ")" << std::endl;
-      return result;
-    }
-
-    // Use default threshold if too large (LibRaw compatibility)
-    float auto_threshold = threshold;
-    if (threshold > 0.99999f) {
-      auto_threshold = 0.75f; // LIBRAW_DEFAULT_ADJUST_MAXIMUM_THRESHOLD
-      std::cout << "📋 Using default threshold: " << auto_threshold
-                << std::endl;
-    }
-
-    // Calculate data_maximum if not already set (LibRaw compatibility)
-    float real_max = result.data_maximum;
-    if (real_max == 0.f && rgb_buffer.image != nullptr) {
-      std::cout << "📋 Calculating data_maximum by scanning image data..."
-                << std::endl;
-
-      size_t total_pixels = rgb_buffer.width * rgb_buffer.height;
-      float max_value = 0.f;
-
-#ifdef _OPENMP
-#pragma omp parallel for reduction(max: max_value)
-#endif
-      for (size_t row = 0; row < rgb_buffer.height; ++row) {
-        for (size_t col = 0; col < rgb_buffer.width; ++col) {
-          size_t idx = row * rgb_buffer.width + col;
-          uint32_t c = fcol_bayer(row, col, processor.imgdata.idata.filters);
-          float val = rgb_buffer.image[idx][c];
-          if (val > max_value) {
-            max_value = val;
-          }
-        }
-      }
-
-      real_max = max_value;
-      result.data_maximum = real_max;
-      processor.imgdata.color.data_maximum = real_max;
-      std::cout << "📋 Calculated data_maximum: " << real_max << std::endl;
-    }
-
-    float current_max = result.maximum;
-    std::cout << "📋 Current maximum: " << current_max
-              << ", data_maximum: " << real_max << std::endl;
-
-    // Apply LibRaw's adjust_maximum logic
-    if (real_max > 0 && real_max < current_max &&
-        real_max > current_max * auto_threshold) {
-
-      result.maximum = real_max;
-      processor.imgdata.color.maximum = real_max;
-      std::cout << "✅ Adjusted maximum value: " << current_max << " → "
-                << real_max << " (threshold: " << auto_threshold << ")"
-                << std::endl;
-    } else {
-      std::cout << "📋 No adjustment needed - conditions not met" << std::endl;
-      std::cout << "   real_max > 0: " << (real_max > 0) << std::endl;
-      std::cout << "   real_max < current_max: " << (real_max < current_max)
-                << std::endl;
-      std::cout << "   real_max > current_max * threshold: "
-                << (real_max > current_max * auto_threshold) << " (" << real_max
-                << " > " << (current_max * auto_threshold) << ")" << std::endl;
-    }
-
-    return result;
+    return {(float)color.data_maximum, (float)color.maximum};
   }
 
   static void build_highlight_mask(const ImageBufferFloat &rgb_buffer,
@@ -1700,9 +1583,25 @@ public:
       apply_black_level_correction(raw_buffer);
     }
 
-    // Apply adjust_maximum for dynamic maximum value adjustment (must be after
-    // black level correction)
-    // adjust_maximum0(raw_buffer, params.adjust_maximum_thr);
+    // maximum was recorded with the black level included; from here on all
+    // values are black-subtracted (LibRaw does this in subtract_black_internal)
+    imgdata.color.maximum -= imgdata.color.black;
+
+    // Pull maximum down to the measured data_maximum (pre-WB integer values)
+    libraw_decoder_info_t di;
+    processor.get_decoder_info(&di);
+    MaximumResult maximum_result;
+    if (!(di.decoder_flags & LIBRAW_DECODER_FIXEDMAXC)) {
+      maximum_result = adjust_maximum(params.adjust_maximum_thr);
+    } else {
+      maximum_result.data_maximum = imgdata.color.data_maximum;
+      maximum_result.maximum = imgdata.color.maximum;
+    }
+    if (imgdata.params.user_sat > 0) {
+      imgdata.color.maximum = imgdata.params.user_sat;
+      maximum_result.maximum = imgdata.params.user_sat;
+    }
+    last_normalization_maximum = maximum_result.maximum;
 
     // set filters and xtrans
     const uint32_t filters = imgdata.idata.filters;
@@ -1757,25 +1656,6 @@ public:
       return false;
     }
     _stage("apply_white_balance");
-
-    libraw_decoder_info_t di;
-    processor.get_decoder_info(&di);
-
-    // Apply adjust_maximum for dynamic maximum value adjustment (must be after
-    // black level correction)
-    MaximumResult maximum_result;
-    if (!(di.decoder_flags & LIBRAW_DECODER_FIXEDMAXC)) {
-      maximum_result = adjust_maximum(rgb_buffer2, params.adjust_maximum_thr);
-    } else {
-      maximum_result.data_maximum = imgdata.color.data_maximum;
-      maximum_result.maximum = imgdata.color.maximum;
-    }
-    if (imgdata.params.user_sat > 0) {
-      maximum_result.maximum = imgdata.params.user_sat;
-    }
-    last_normalization_maximum = maximum_result.maximum;
-
-    _stage("adjust_maximum");
 
     // Apply pre-interpolation processing
     if (!accelerator->pre_interpolate(rgb_buffer2, filters, xtrans,
