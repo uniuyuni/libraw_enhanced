@@ -961,3 +961,9 @@
   - 次：式の作り直し（設計変更）。今の版は GUDZ6S のまま。
 - 12/13 **Fable の利用上限に到達（12/18 4:00 JST に回復）**。止まった作業：(1) V2 の式の作り直し（site/ の Fable、着手直後に停止。依頼内容：飽和した近傍を「飽和値以上」の打ち切り観測として使う、同色の項が飽和値を下回らない、無彩色の重みを連続に、部分飽和は同じ場所の測れたチャンネルから同じ面の比で埋める。成果は site/report.md 追記と site/design_amendment_v2.md）、(2) 色行列・Clip・ガンマの最善の検証（docs/libraw_port_best_choices_2026-12-13.md、未着手または途中）。再開時は両エージェントに続きを依頼するか、Opus で引き継ぐ。
 - 12/13 ユーザー：Fable に頼りすぎ。実装は Sonnet（無理なら Opus）、Fable は設計・判断のみ。さらに LibRaw と現実装の差の報告と修正を待ってから V2 に進む → V2（修正設計書を含む）は保留、エージェント停止。色行列・Clip・ガンマの測定は Sonnet で実行中（scratchpad/audit2/）。
+- 12/13 移植の差の最善の検証（/Users/uniuyuni/LibraryProjects/libraw_enhanced/docs/libraw_port_best_choices_2026-12-13.md）：
+  - 色行列：LibRaw 方式（rgb_cam＋out_rgb）が最善（現行 O はカメラ JPEG に対し ΔE2000 中央値 6〜10、L は 1.4〜5.7、灰が b* −13）。**研究の表示行列 R（hl_io の info['transform']＝camera_to_srgb(color_matrix_prophoto)）は灰を保っていて L とほぼ同じ（ΔE 0.4〜0.9）→ 過去の目視判定はほぼ影響なし。** 修正で ShadeWave の見た目は大きく変わる（色温度の段の確認が要る）。比較ページ https://claude.ai/artifact/Y7XiJ232M7tkSLXChoUiSf
+  - Clip：モード 0 は LibRaw と同じく WB 後・デモザイク前に 1.0 で切る、今の「切らない」はモード 1 へ。研究の before は highlight_mode=0 で復号しているので同時に 1 へ。adjust_maximum の修正が前提。
+  - 傾きガンマ：LibRaw の gamma_curve に置き換え、CPU と Metal をそろえる（Metal は全域直線になっている）。
+  - その他：回転は user_flip を実装し既定は回さない、half_size 変更、既定 WB 上書きは不具合として修正、adjust_maximum は WB 前の整数で、green matching 既定 off。
+  - ユーザー判断待ち：行列を L に、Clip のモード割り当て、回転の既定、half_size。
