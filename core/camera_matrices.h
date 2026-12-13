@@ -1,16 +1,12 @@
 //
-// camera_matrices.h  
+// camera_matrices.h
 // LibRaw Enhanced - Camera Color Matrix Management
-// Direct integration with LibRaw's internal color matrix database
+// Output colour matrices built from LibRaw's imgdata.color.rgb_cam
 //
 
 #pragma once
 
-#include <string>
 #include <cstring>
-
-// Forward declaration for LibRaw integration
-class LibRaw;
 
 namespace libraw_enhanced {
 
@@ -31,30 +27,14 @@ struct ColorTransformMatrix {
     }
 };
 
-// Main interface for camera matrix operations
-class CameraMatrixManager {
-public:
-    CameraMatrixManager();
-    ~CameraMatrixManager();
-    
-    // Compute color transform matrix for given camera and output color space
-    // Uses LibRaw's internal adobe_coeff() function directly
-    ColorTransformMatrix get_color_transform(const char* camera_make,
-                                           const char* camera_model,
-                                           int output_color_space = 1);  // 1=sRGB
-    
-    // Check if camera is supported in LibRaw database
-    bool is_camera_supported(const char* camera_make, const char* camera_model);
-    
-    // Get fallback matrix for unsupported cameras
-    ColorTransformMatrix get_fallback_transform(int output_color_space = 1);
-    
-private:
-    class Impl;
-    std::unique_ptr<Impl> pimpl_;
-};
+// Camera -> output colour space, as LibRaw convert_to_rgb() builds out_cam:
+// out_rgb[color_space] * rgb_cam.  rgb_cam is imgdata.color.rgb_cam (camera ->
+// linear sRGB, already reflecting adobe_coeff / DNG matrices), so a neutral
+// (1,1,1) stays (1,1,1).  color_space follows ColorSpace (1..8, not Raw).
+ColorTransformMatrix compute_output_transform(const float rgb_cam[3][4], int color_space);
 
-// Convenience functions for common operations
-ColorTransformMatrix compute_camera_transform(const char* make, const char* model, int color_space = 1);
+// Camera -> XYZ normalised by the D65 white, as LibRaw's xyz_cam used by the
+// X-Trans demosaic.
+ColorTransformMatrix compute_xyz_cam(const float rgb_cam[3][4]);
 
 } // namespace libraw_enhanced

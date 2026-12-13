@@ -1784,15 +1784,9 @@ public:
     }
     _stage("pre_interpolate");
 
-    // Get camera-specific color transformation matrix
-    ColorTransformMatrix camera_matrix = compute_camera_transform(
-        imgdata.idata.make, imgdata.idata.model, ColorSpace::XYZ);
-    if (!camera_matrix.valid) {
-      std::cout << "⚠️ Camera not in database, using fallback matrix"
-                << std::endl;
-      // Use fallback identity-like matrix for unknown cameras
-      camera_matrix.set_default();
-    }
+    // Camera -> XYZ (D65 white normalised) from LibRaw's rgb_cam, used by the
+    // X-Trans demosaic and exposed through the Python API
+    ColorTransformMatrix camera_matrix = compute_xyz_cam(imgdata.color.rgb_cam);
 
     // Store the camera matrix so it can be retrieved via Python API
     std::memcpy(last_color_matrix.data(), camera_matrix.transform,
@@ -2014,13 +2008,15 @@ public:
       std::cout << "✅ Output color Raw, skipping color space conversion"
                 << std::endl;
     } else {
-      // Get camera-specific color transformation matrix
-      camera_matrix = compute_camera_transform(
-          imgdata.idata.make, imgdata.idata.model, params.output_color_space);
-      if (!camera_matrix.valid) {
-        std::cout << "⚠️ Camera not in database, using fallback matrix"
-                  << std::endl;
+      // Camera -> output colour space, as LibRaw convert_to_rgb(); with no
+      // usable camera matrix (raw_color) the camera RGB is left untouched.
+      if (imgdata.idata.colors == 1 ||
+          processor.get_internal_data_pointer()
+              ->internal_output_params.raw_color) {
         camera_matrix.set_default();
+      } else {
+        camera_matrix = compute_output_transform(imgdata.color.rgb_cam,
+                                                 params.output_color_space);
       }
 
       // Convert Color space
