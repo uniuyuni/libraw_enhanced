@@ -97,7 +97,7 @@ Develops the RAW image and returns an `(H, W, 3)` NumPy array.
 | `no_auto_bright` | bool | `False` | Disable automatic brightness |
 | `auto_bright_thr` | float | `None` | Auto-brightness clip threshold |
 | `adjust_maximum_thr` | float | `0.75` | Maximum adjustment threshold |
-| `highlight_mode` | HighlightMode | `Clip` | Highlight recovery mode. Enhanced modes: `RebuildAndMicroContrast` (4), `RebuildAndDetailToneMap` (5), `RebuildAndToneMap` (6) |
+| `highlight_mode` | HighlightMode | `Clip` | Highlight mode. `Clip` (0) clips at the white level after white balance and before demosaic, like LibRaw; `Unclip` (1) keeps superwhite values; `Blend` (2) is not implemented and raises an error. Enhanced modes: `RebuildAndMicroContrast` (4), `RebuildAndDetailToneMap` (5), `RebuildAndToneMap` (6) |
 | `exp_shift` | float | `1.0` | Exposure shift in linear scale (0.25–8.0) |
 | `exp_preserve_highlights` | float | `0.0` | Highlight preservation (0.0–1.0) |
 | `gamma` | tuple[float,float] | `(0.0, 0.0)` | Gamma curve (power, slope) |

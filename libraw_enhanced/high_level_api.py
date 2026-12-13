@@ -273,8 +273,10 @@ class RawImage:
             adjust_maximum_thr: Maximum adjustment threshold
             
             # Highlight processing
-            highlight_mode: Highlight recovery mode. Use
-                RebuildAndMicroContrast, RebuildAndDetailToneMap, or
+            highlight_mode: Clip (0) clips saturated values at the white level
+                after white balance, like LibRaw; Unclip (1) keeps superwhite
+                values; Blend (2) is not implemented and raises LibRawError.
+                Use RebuildAndMicroContrast, RebuildAndDetailToneMap, or
                 RebuildAndToneMap for the LibRaw Enhanced highlight stages.
             
             # Exposure correction

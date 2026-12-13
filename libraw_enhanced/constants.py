@@ -29,9 +29,9 @@ class HighlightMode(IntEnum):
     0-3 は LibRaw/rawpy 互換名。4 以上は LibRaw Enhanced の拡張で、
     再構築後にどの追加段を有効にするかを明示する。
     """
-    Clip = 0                         # クリッピング
-    Unclip = 1                       # アンクリップ
-    Blend = 2                        # ブレンド
+    Clip = 0                         # WB 後・デモザイク前に飽和値で切る（LibRaw と同じ）
+    Unclip = 1                       # 切らない（超白を残す）
+    Blend = 2                        # ブレンド（未実装: 指定するとエラー）
     Rebuild = 3                      # ハイライト再構築
     RebuildAndMicroContrast = 4      # 再構築 + ハイライト部マイクロコントラスト
     RebuildAndDetailToneMap = 5      # 再構築 + detail-preserving tone map + micro-contrast

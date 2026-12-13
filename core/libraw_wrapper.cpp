@@ -1657,6 +1657,26 @@ public:
     }
     _stage("apply_white_balance");
 
+    // Clip (highlight_mode 0): like LibRaw, saturated sites are clipped at the
+    // white level after white balance and before demosaic, so blown highlights
+    // end up white instead of tinted.  The channel with the smallest
+    // multiplier saturates exactly at maximum * min(effective_wb).
+    if (params.highlight_mode == 0 && !imgdata.params.no_auto_scale) {
+      const float clip_level =
+          maximum_result.maximum *
+          *std::min_element(effective_wb, effective_wb + 4);
+      float *data = &rgb_buffer2.image[0][0];
+      const size_t num_values =
+          rgb_buffer2.width * rgb_buffer2.height * rgb_buffer2.channels;
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+      for (size_t i = 0; i < num_values; ++i) {
+        data[i] = std::min(data[i], clip_level);
+      }
+      _stage("clip_highlights");
+    }
+
     // Apply pre-interpolation processing
     if (!accelerator->pre_interpolate(rgb_buffer2, filters, xtrans,
                                       params.half_size)) {
@@ -2672,6 +2692,12 @@ public:
 #ifdef __arm64__
     clear_decode_extras();
 #endif
+
+    if (current_params.highlight_mode == 2) {
+      throw std::runtime_error(
+          "highlight_mode Blend (2) is not implemented; use Clip (0), "
+          "Unclip (1) or a Rebuild mode (3 and above)");
+    }
 
     // CRITICAL: Ensure default parameters are initialized if not already set
 

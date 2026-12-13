@@ -65,3 +65,29 @@ def test_saturation_threshold_is_measured_before_white_balance(raw):
 
     assert with_camera_wb == without_camera_wb
     assert 0.5 < with_camera_wb <= 1.0
+
+
+def test_highlight_clip_and_unclip(raw):
+    clipped = develop(raw, output_color=lre.ColorSpace.Raw)
+    unclipped = develop(
+        raw, output_color=lre.ColorSpace.Raw, highlight_mode=lre.HighlightMode.Unclip
+    )
+
+    # Clip stops every channel at the white level (1.0 = green saturation),
+    # Unclip keeps the white-balanced red/blue above it.
+    assert float(clipped.max()) <= 1.0 + 1e-6
+    assert float(unclipped.max()) > 1.0
+
+    # Away from saturation (demosaic reaches two sites) both modes are identical.
+    bright = np.pad(unclipped.max(axis=2) >= 0.98, 2)
+    near = np.zeros_like(bright)
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
+            near |= np.roll(bright, (dy, dx), axis=(0, 1))
+    far = ~near[2:-2, 2:-2]
+    np.testing.assert_array_equal(clipped[far], unclipped[far])
+
+
+def test_highlight_blend_is_rejected(raw):
+    with pytest.raises(lre._core.LibRawError, match="Blend"):
+        develop(raw, highlight_mode=lre.HighlightMode.Blend)
