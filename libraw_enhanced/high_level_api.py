@@ -269,15 +269,17 @@ class RawImage:
             
             # White balance parameters
             use_auto_wb: Use automatic white balance
-            user_wb: Custom white balance multipliers (R,G,B,G)
+            user_wb: Custom white balance multipliers (R,G,B,G); None uses
+                the camera/auto/daylight white balance chosen by the other options
             
             # Color and output parameters
             output_color: Output color space (sRGB, Adobe RGB, etc.)
             
             # Brightness and exposure parameters
-            bright: Brightness multiplier
-            no_auto_bright: Disable automatic brightness adjustment
-            auto_bright_thr: Auto brightness threshold (default: 0.01)
+            bright: Linear brightness multiplier (applied before gamma)
+            no_auto_bright: Accepted for rawpy compatibility; no automatic
+                brightness is ever applied
+            auto_bright_thr: Accepted but unused (see no_auto_bright)
             adjust_maximum_thr: Maximum adjustment threshold
             
             # Highlight processing
@@ -288,8 +290,10 @@ class RawImage:
                 RebuildAndToneMap for the LibRaw Enhanced highlight stages.
             
             # Exposure correction
-            exp_shift: Exposure shift in linear scale (0.25-8.0)
-            exp_preserve_highlights: Highlight preservation (0.0-1.0)
+            exp_shift: Exposure shift in linear scale (0.25-8.0), applied like
+                bright before gamma
+            exp_preserve_highlights: Highlight preservation (0.0-1.0); accepted
+                but not implemented
             
             # Gamma and scaling
             gamma: Gamma curve (power, slope) tuple
@@ -381,37 +385,37 @@ class RawImage:
             
             # Noise reduction parameters
             'fbdd_noise_reduction': int(fbdd_noise_reduction),
-            'noise_thr': noise_thr if noise_thr is not None else 0.0,
+            'noise_thr': float(noise_thr) if noise_thr is not None else 0.0,
             'median_filter_passes': median_filter_passes,
             
             # White balance parameters
             'use_auto_wb': use_auto_wb,
-            'user_wb': list(user_wb) if user_wb is not None else [1.0, 1.0, 1.0, 1.0],
+            'user_wb': list(user_wb) if user_wb is not None else [0.0, 0.0, 0.0, 0.0],
             
             # Color space and output parameters
             'output_color_space': int(output_color),
             
             # Brightness and exposure parameters
-            'bright': bright,
+            'bright': float(bright),
             'no_auto_bright': no_auto_bright,
-            'auto_bright_thr': auto_bright_thr if auto_bright_thr is not None else 0.01,
-            'adjust_maximum_thr': adjust_maximum_thr,
+            'auto_bright_thr': float(auto_bright_thr) if auto_bright_thr is not None else 0.01,
+            'adjust_maximum_thr': float(adjust_maximum_thr),
             
             # Highlight processing
             'highlight_mode': int(highlight_mode),
             
             # Exposure correction parameters
-            'exp_shift': exp_shift,
-            'exp_preserve_highlights': exp_preserve_highlights,
+            'exp_shift': float(exp_shift) if exp_shift is not None else 1.0,
+            'exp_preserve_highlights': float(exp_preserve_highlights),
             
             # Gamma and scaling
-            'gamma_power': gamma[0],
-            'gamma_slope': gamma[1],
+            'gamma_power': float(gamma[0]),
+            'gamma_slope': float(gamma[1]),
             'no_auto_scale': no_auto_scale,
             
             # Color correction parameters
-            'chromatic_aberration_red': chromatic_aberration[0] if chromatic_aberration else 1.0,
-            'chromatic_aberration_blue': chromatic_aberration[1] if chromatic_aberration else 1.0,
+            'chromatic_aberration_red': float(chromatic_aberration[0]) if chromatic_aberration else 1.0,
+            'chromatic_aberration_blue': float(chromatic_aberration[1]) if chromatic_aberration else 1.0,
             
             # User adjustments
             'user_black': user_black if user_black is not None else -1,

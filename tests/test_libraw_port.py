@@ -181,3 +181,34 @@ def test_xtrans_half_size_averages_full_size_demosaic():
     height, width = half.shape[:2]
     averaged = full[: 2 * height, : 2 * width].reshape(height, 2, width, 2, 3).mean(axis=(1, 3))
     np.testing.assert_allclose(half, averaged, rtol=0, atol=1e-6)
+
+
+def test_user_wb_is_honoured_and_default_keeps_daylight_wb(raw):
+    kw = dict(use_camera_wb=False, output_color=lre.ColorSpace.Raw)
+    default = develop(raw, **kw)
+    ones = develop(raw, user_wb=(1, 1, 1, 1), **kw)
+    double_red = develop(raw, user_wb=(2, 1, 1, 1), **kw)
+
+    # Without user_wb the file's daylight multipliers apply, not (1,1,1,1).
+    assert not np.allclose(default, ones)
+    # user_wb reaches the pipeline: red scales by its multiplier.
+    np.testing.assert_allclose(double_red[..., 0], 2 * ones[..., 0], rtol=1e-5)
+    np.testing.assert_array_equal(double_red[..., 1:], ones[..., 1:])
+
+
+def test_parameters_do_not_persist_between_calls(raw):
+    kw = dict(output_color=lre.ColorSpace.Raw)
+    before = develop(raw, **kw)
+    changed = develop(raw, user_sat=3000, user_black=300, no_auto_scale=True, **kw)
+    after = develop(raw, **kw)
+
+    assert not np.array_equal(before, changed)
+    np.testing.assert_array_equal(before, after)
+
+
+def test_bright_and_exp_shift_scale_linear_output(raw):
+    kw = dict(output_color=lre.ColorSpace.Raw)
+    base = develop(raw, **kw)
+
+    np.testing.assert_allclose(develop(raw, bright=2, **kw), 2 * base, rtol=1e-6)
+    np.testing.assert_allclose(develop(raw, exp_shift=0.5, **kw), 0.5 * base, rtol=1e-6)

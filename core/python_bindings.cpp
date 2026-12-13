@@ -588,7 +588,7 @@ PYBIND11_MODULE(_core, m) {
 
         // White balance parameters
         py::arg("use_auto_wb") = false,
-        py::arg("user_wb") = std::array<float, 4>{1.0f, 1.0f, 1.0f, 1.0f},
+        py::arg("user_wb") = std::array<float, 4>{0.0f, 0.0f, 0.0f, 0.0f},
 
         // Color and output parameters
         py::arg("output_color") = 1,

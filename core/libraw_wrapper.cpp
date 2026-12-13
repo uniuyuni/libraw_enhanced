@@ -130,6 +130,7 @@ public:
   std::unique_ptr<Accelerator> accelerator;
 
   ProcessingParams current_params;
+  bool params_applied = false; // set_processing_params() has run
   std::array<float, 12> last_color_matrix;
   std::array<float, 12> last_color_matrix_prophoto;
   std::vector<float> last_highlight_mask;
@@ -2065,6 +2066,22 @@ public:
     }
     _stage("convert_color_space");
 
+    // bright and exp_shift scale the linear image before the output gamma
+    // (no auto-brightness; exp_preserve_highlights is not implemented)
+    const float gain = params.bright * params.exp_shift;
+    if (gain != 1.0f) {
+      float *data = &rgb_buffer.image[0][0];
+      const size_t num_values =
+          rgb_buffer.width * rgb_buffer.height * rgb_buffer.channels;
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+      for (size_t i = 0; i < num_values; ++i) {
+        data[i] *= gain;
+      }
+      _stage("bright_exp_shift");
+    }
+
     // Gamma correction with color space awareness
     if (!accelerator->gamma_correct(rgb_buffer, rgb_buffer, params.gamma_power,
                                     params.gamma_slope,
@@ -2441,21 +2458,9 @@ public:
     std::cout << "✅ Copied Foveon X3 data" << std::endl;
   }
 
-  // Handle special camera formats (Phase One, Leaf, Kodak, etc.)
+  // Handle special camera formats
   bool copy_special_formats() {
     auto &idata = processor.imgdata.idata;
-
-    // Phase One cameras
-    if (strstr(idata.make, "Phase One") || strstr(idata.model, "Phase One")) {
-      std::cout << "🔧 Processing Phase One format..." << std::endl;
-      return copy_phase_one_image();
-    }
-
-    // Leaf cameras
-    if (strstr(idata.make, "Leaf") || strstr(idata.model, "Leaf")) {
-      std::cout << "🔧 Processing Leaf format..." << std::endl;
-      return copy_leaf_image();
-    }
 
     // Kodak cameras
     if (strstr(idata.make, "KODAK") || strstr(idata.model, "KODAK")) {
@@ -2471,46 +2476,6 @@ public:
             }
     */
     return false; // No special format detected
-  }
-
-  // Phase One specific processing
-  bool copy_phase_one_image() {
-    auto &sizes = processor.imgdata.sizes;
-    size_t total_pixels = sizes.iwidth * sizes.iheight;
-
-    // Phase One uses specific channel ordering
-    for (size_t i = 0; i < total_pixels; i++) {
-      int row = i / sizes.iwidth;
-      int col = i % sizes.iwidth;
-
-      // Phase One color filter array pattern
-      int color_channel = get_phase_one_color(row, col);
-      unsigned short val = processor.imgdata.rawdata.raw_image[i];
-
-      processor.imgdata.image[i][color_channel] = val;
-    }
-
-    std::cout << "✅ Processed Phase One format" << std::endl;
-    return true;
-  }
-
-  // Leaf specific processing
-  bool copy_leaf_image() {
-    auto &sizes = processor.imgdata.sizes;
-    size_t total_pixels = sizes.iwidth * sizes.iheight;
-
-    for (size_t i = 0; i < total_pixels; i++) {
-      int row = i / sizes.iwidth;
-      int col = i % sizes.iwidth;
-
-      int color_channel = get_leaf_color(row, col);
-      unsigned short val = processor.imgdata.rawdata.raw_image[i];
-
-      processor.imgdata.image[i][color_channel] = val;
-    }
-
-    std::cout << "✅ Processed Leaf format" << std::endl;
-    return true;
   }
 
   // Kodak specific processing
@@ -2685,24 +2650,6 @@ public:
     return true;
   }
 
-  // Phase One color channel determination
-  int get_phase_one_color(int row, int col) {
-    // Phase One specific Bayer pattern variations
-    // Usually RGGB but with specific modifications for Phase One sensors
-    return ((row & 1) << 1) | (col & 1); // Simplified for now
-  }
-
-  // Leaf color channel determination
-  int get_leaf_color(int row, int col) {
-    // Leaf cameras typically use standard Bayer patterns
-    // RGGB pattern: R=0, G=1, B=2
-    if ((row & 1) == 0) {
-      return (col & 1) == 0 ? 0 : 1; // R or G
-    } else {
-      return (col & 1) == 0 ? 1 : 2; // G or B
-    }
-  }
-
   // Kodak color channel determination
   int get_kodak_color(int row, int col) {
     // Kodak often uses unique color filter arrays
@@ -2817,16 +2764,9 @@ public:
           "Unclip (1) or a Rebuild mode (3 and above)");
     }
 
-    // CRITICAL: Ensure default parameters are initialized if not already set
-
-    if (current_params.user_wb[0] == 0.0f &&
-        current_params.user_wb[1] == 0.0f &&
-        current_params.user_wb[2] == 0.0f &&
-        current_params.user_wb[3] == 0.0f) {
-      std::cout << "⚠️  current_params appears uninitialized, setting defaults"
-                << std::endl;
-      ProcessingParams defaults;
-      set_processing_params(defaults);
+    // Ensure the default parameters reach LibRaw if none were set
+    if (!params_applied) {
+      set_processing_params(current_params);
     }
 
     if (accelerator && accelerator->is_available()) {
@@ -2974,6 +2914,7 @@ public:
 #ifdef __arm64__
   void set_processing_params(const ProcessingParams &params) {
     current_params = params;
+    params_applied = true;
 
     // Map all parameters to LibRaw
 
@@ -3025,10 +2966,7 @@ public:
             : 0.0f;
     processor.imgdata.params.gamm[1] =
         std::isfinite(params.gamma_slope) ? params.gamma_slope : 0.0f;
-    // Set no_auto_scale
-    if (params.no_auto_scale) {
-      processor.imgdata.params.no_auto_scale = 1;
-    }
+    processor.imgdata.params.no_auto_scale = params.no_auto_scale ? 1 : 0;
 
     // Color correction parameters
     processor.imgdata.params.aber[0] = params.chromatic_aberration_red;
@@ -3036,19 +2974,15 @@ public:
     processor.imgdata.params.aber[2] = params.chromatic_aberration_blue;
     processor.imgdata.params.aber[3] = 1.0; // Green channel (no correction)
 
-    // User adjustments
-    if (params.user_black >= 0) {
-      processor.imgdata.params.user_black = params.user_black;
-    }
-    if (params.user_sat >= 0) {
-      processor.imgdata.params.user_sat = params.user_sat;
-    }
+    // User adjustments (every call sets them, so none persists to the next)
+    processor.imgdata.params.user_black = params.user_black;
+    processor.imgdata.params.user_sat = params.user_sat;
 
-    // File-based corrections
-    if (!params.bad_pixels_path.empty()) {
-      processor.imgdata.params.bad_pixels =
-          const_cast<char *>(params.bad_pixels_path.c_str());
-    }
+    // File-based corrections; the string lives in current_params
+    processor.imgdata.params.bad_pixels =
+        current_params.bad_pixels_path.empty()
+            ? nullptr
+            : const_cast<char *>(current_params.bad_pixels_path.c_str());
   }
 
   std::string get_device_info() const {
@@ -3404,6 +3338,14 @@ ProcessedImageData LibRawWrapper::process_with_dict(
       params.exp_shift = p.second;
     else if (p.first == "exp_preserve_highlights")
       params.exp_preserve_highlights = p.second;
+    else if (p.first == "user_wb_0")
+      params.user_wb[0] = p.second;
+    else if (p.first == "user_wb_1")
+      params.user_wb[1] = p.second;
+    else if (p.first == "user_wb_2")
+      params.user_wb[2] = p.second;
+    else if (p.first == "user_wb_3")
+      params.user_wb[3] = p.second;
     else if (p.first == "gamma_power")
       params.gamma_power = p.second;
     else if (p.first == "gamma_slope")

@@ -214,7 +214,7 @@ ProcessingParams create_params_from_rawpy_args(
 
     // White balance parameters
     bool use_auto_wb = false,
-    const std::array<float, 4> &user_wb = {1.0f, 1.0f, 1.0f, 1.0f},
+    const std::array<float, 4> &user_wb = {0.0f, 0.0f, 0.0f, 0.0f},
 
     // Color and output parameters
     int output_color = 1,

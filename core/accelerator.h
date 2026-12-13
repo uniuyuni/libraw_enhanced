@@ -129,7 +129,8 @@ struct ProcessingParams {
 
   // White balance parameters
   bool use_auto_wb = false;
-  float user_wb[4] = {1.0f, 1.0f, 1.0f, 1.0f}; // RGBG multipliers
+  // RGBG multipliers; 0 = not set (camera/auto/daylight white balance applies)
+  float user_wb[4] = {0.0f, 0.0f, 0.0f, 0.0f};
 
   // Color space and output parameters
   int output_color_space = 1;
