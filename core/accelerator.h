@@ -111,7 +111,10 @@ struct ProcessingParams {
   bool half_size = false;
   bool four_color_rgb = false;
   int output_bps = 16;
-  int user_flip = -1; // -1: auto, 0,1,2,3: rotation angles
+  // Output orientation, LibRaw flip codes: 0 none (default), 3 = 180 deg,
+  // 5 = 90 deg CCW, 6 = 90 deg CW (90/180/270 also accepted), -1 = use the
+  // orientation stored in the file
+  int user_flip = 0;
 
   // Demosaicing parameters
   int demosaic_algorithm = 1; // 0: bilinear, 1: VNG, 2: PPG, 3: AHD, 4: DCB

@@ -202,7 +202,7 @@ private:
 ProcessingParams create_params_from_rawpy_args(
     // Basic parameters
     bool use_camera_wb = true, bool half_size = false,
-    bool four_color_rgb = false, int output_bps = 16, int user_flip = -1,
+    bool four_color_rgb = false, int output_bps = 16, int user_flip = 0,
 
     // Demosaicing parameters
     int demosaic_algorithm = 1, int dcb_iterations = 0,

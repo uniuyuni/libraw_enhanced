@@ -248,7 +248,9 @@ class RawImage:
             four_color_rgb: Use separate interpolation for two green components
             output_bps: Output bit depth. 8/16 return integer arrays clipped
                 to display range; 32 returns float32 and preserves HDR values.
-            user_flip: Manual image rotation (-1=auto, 0,1,2,3=angles)
+            user_flip: Output rotation as LibRaw/rawpy flip codes: 0=none,
+                3=180, 5=90 CCW, 6=90 CW (90/180/270 also accepted), -1=use the
+                orientation stored in the file. Default (None) does not rotate.
             
             # Demosaicing parameters
             demosaic_algorithm: Demosaicing algorithm (VNG, AHD, etc.)
@@ -366,7 +368,7 @@ class RawImage:
             'half_size': half_size,
             'four_color_rgb': four_color_rgb,
             'output_bps': output_bps,
-            'user_flip': user_flip if user_flip is not None else -1,
+            'user_flip': user_flip if user_flip is not None else 0,
             
             # Demosaicing parameters
             'demosaic_algorithm': int(demosaic_algorithm),

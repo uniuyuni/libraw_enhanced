@@ -576,7 +576,7 @@ PYBIND11_MODULE(_core, m) {
         // Basic parameters
         py::arg("use_camera_wb") = true, py::arg("half_size") = false,
         py::arg("four_color_rgb") = false, py::arg("output_bps") = 16,
-        py::arg("user_flip") = -1,
+        py::arg("user_flip") = 0,
 
         // Demosaicing parameters
         py::arg("demosaic_algorithm") = 1, py::arg("dcb_iterations") = 0,

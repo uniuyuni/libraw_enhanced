@@ -136,3 +136,16 @@ def test_slope_gamma_matches_libraw_gamma_curve(raw, power, slope):
     # The curve is monotonic: ordering of the linear values is preserved.
     order = np.argsort(linear[positive][::997])
     assert np.all(np.diff(encoded[positive][::997][order]) >= -1e-6)
+
+
+@pytest.mark.parametrize(
+    "user_flip, turns", [(3, 2), (5, 1), (6, -1), (90, -1), (270, 1)]
+)
+def test_user_flip_rotates_like_rawpy(raw, user_flip, turns):
+    base = develop(raw, output_color=lre.ColorSpace.Raw)
+    flipped = develop(raw, output_color=lre.ColorSpace.Raw, user_flip=user_flip)
+
+    # np.rot90: positive turns are counter-clockwise
+    np.testing.assert_array_equal(flipped, np.rot90(base, turns))
+    geometry = raw.get_output_geometry(half_size=True)
+    assert (geometry["height"], geometry["width"]) == flipped.shape[:2]

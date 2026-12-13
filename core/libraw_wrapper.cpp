@@ -1535,6 +1535,61 @@ public:
   }
 
   //===============================================================
+  // Output orientation (LibRaw flip codes)
+  //===============================================================
+
+  // user_flip: -1 uses the orientation stored in the file; 90/180/270 are
+  // mapped to flip codes 6/3/5 as LibRaw's raw2image_start does.
+  int output_flip(int user_flip) const {
+    int flip = user_flip >= 0 ? user_flip : processor.imgdata.sizes.flip;
+    switch ((flip + 3600) % 360) {
+    case 270:
+      return 5;
+    case 180:
+      return 3;
+    case 90:
+      return 6;
+    }
+    return flip;
+  }
+
+  // Rotate/mirror rgb_buffer as LibRaw's flip_index(): bit 4 transposes, bit 2
+  // flips the rows and bit 1 flips the columns of the source.
+  void flip_image(ImageBufferFloat &image, int flip) {
+    const size_t src_w = image.width, src_h = image.height;
+    const bool transpose = flip & 4;
+    const size_t out_w = transpose ? src_h : src_w;
+    const size_t out_h = transpose ? src_w : src_h;
+    AlignedFloatVec flipped(out_w * out_h * 3);
+    float(*dst)[3] = reinterpret_cast<float(*)[3]>(flipped.data());
+
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+    for (size_t row = 0; row < out_h; ++row) {
+      for (size_t col = 0; col < out_w; ++col) {
+        size_t r = row, c = col;
+        if (transpose) {
+          std::swap(r, c);
+        }
+        if (flip & 2) {
+          r = src_h - 1 - r;
+        }
+        if (flip & 1) {
+          c = src_w - 1 - c;
+        }
+        std::memcpy(dst[row * out_w + col], image.image[r * src_w + c],
+                    3 * sizeof(float));
+      }
+    }
+
+    rgb_buffer_image.swap(flipped);
+    image.width = out_w;
+    image.height = out_h;
+    image.image = reinterpret_cast<float(*)[3]>(rgb_buffer_image.data());
+  }
+
+  //===============================================================
   // Main RAW to RGB processing pipeline
   //===============================================================
 
@@ -1951,6 +2006,11 @@ public:
         rgb_buffer.image[i][2] = std::clamp(rgb_buffer.image[i][2], 0.0f, 1.0f);
       }
       _stage("integer_output_clamp");
+    }
+
+    if (const int flip = output_flip(params.user_flip)) {
+      flip_image(rgb_buffer, flip);
+      _stage("flip");
     }
 
     {
@@ -3410,6 +3470,11 @@ py::dict LibRawWrapper::get_output_geometry_dict(bool half_size) const {
         rotated_height = high;
       }
     }
+  }
+
+  // Output orientation: transposing flips swap width and height
+  if (pimpl->output_flip(pimpl->current_params.user_flip) & 4) {
+    std::swap(rotated_width, rotated_height);
   }
 
   py::dict result;

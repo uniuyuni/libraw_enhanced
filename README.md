@@ -85,7 +85,7 @@ Develops the RAW image and returns an `(H, W, 3)` NumPy array.
 | `half_size` | bool | `False` | Half-size output for speed |
 | `four_color_rgb` | bool | `False` | Separate interpolation for two green channels |
 | `output_bps` | int | `16` | Output bit depth (`8`, `16`, or `32`). `32` returns float32 and preserves HDR values above 1.0 |
-| `user_flip` | int | `None` | Rotation override (-1=auto, 0/1/2/3) |
+| `user_flip` | int | `None` | Output rotation, LibRaw flip codes: 0=none, 3=180, 5=90 CCW, 6=90 CW, -1=orientation stored in the file. `None` does not rotate |
 | `demosaic_algorithm` | DemosaicAlgorithm | `VNG` | Demosaicing algorithm |
 | `dcb_iterations` | int | `0` | DCB interpolation iterations |
 | `dcb_enhance` | bool | `False` | DCB color enhancement |
