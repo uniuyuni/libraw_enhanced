@@ -1813,10 +1813,14 @@ public:
     // Camera -> ProPhoto matrix: exactly what convert_color_space applies
     // when the output color space is ProPhotoRGB.
     {
-      ColorTransformMatrix prophoto_matrix = compute_camera_transform(
-          imgdata.idata.make, imgdata.idata.model, ColorSpace::ProPhotoRGB);
-      if (!prophoto_matrix.valid) {
+      ColorTransformMatrix prophoto_matrix;
+      if (imgdata.idata.colors == 1 ||
+          processor.get_internal_data_pointer()
+              ->internal_output_params.raw_color) {
         prophoto_matrix.set_default();
+      } else {
+        prophoto_matrix = compute_output_transform(
+            imgdata.color.rgb_cam, static_cast<int>(ColorSpace::ProPhotoRGB));
       }
       std::memcpy(last_color_matrix_prophoto.data(), prophoto_matrix.transform,
                   12 * sizeof(float));
