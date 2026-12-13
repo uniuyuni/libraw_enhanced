@@ -89,6 +89,7 @@ PYBIND11_MODULE(_core, m) {
                      &ProcessingParams::demosaic_algorithm)
       .def_readwrite("dcb_iterations", &ProcessingParams::dcb_iterations)
       .def_readwrite("dcb_enhance", &ProcessingParams::dcb_enhance)
+      .def_readwrite("green_matching", &ProcessingParams::green_matching)
 
       // Noise reduction parameters
       .def_readwrite("fbdd_noise_reduction",
@@ -619,7 +620,8 @@ PYBIND11_MODULE(_core, m) {
         py::arg("bad_pixels_path") = std::string(""),
 
         // LibRaw Enhanced extensions
-        py::arg("use_gpu_acceleration") = false, py::arg("preprocess") = false);
+        py::arg("use_gpu_acceleration") = false, py::arg("preprocess") = false,
+        py::arg("green_matching") = false);
 #else
 
   // Metal非対応環境用のスタブ関数

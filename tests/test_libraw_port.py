@@ -91,3 +91,17 @@ def test_highlight_clip_and_unclip(raw):
 def test_highlight_blend_is_rejected(raw):
     with pytest.raises(lre._core.LibRawError, match="Blend"):
         develop(raw, highlight_mode=lre.HighlightMode.Blend)
+
+
+def test_green_matching_is_opt_in_and_skipped_in_half_size(raw):
+    full = dict(half_size=False, output_color=lre.ColorSpace.Raw)
+    default = develop(raw, **full)
+    matched = develop(raw, green_matching=True, **full)
+
+    np.testing.assert_array_equal(default, develop(raw, green_matching=False, **full))
+    assert not np.array_equal(default, matched)
+
+    half = dict(half_size=True, output_color=lre.ColorSpace.Raw)
+    np.testing.assert_array_equal(
+        develop(raw, **half), develop(raw, green_matching=True, **half)
+    )

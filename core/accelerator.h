@@ -116,6 +116,7 @@ struct ProcessingParams {
   int demosaic_algorithm = 1; // 0: bilinear, 1: VNG, 2: PPG, 3: AHD, 4: DCB
   int dcb_iterations = 0;
   bool dcb_enhance = false;
+  bool green_matching = false; // Equalise G1/G2 before demosaic (Bayer only)
 
   // Noise reduction parameters
   int fbdd_noise_reduction = 0; // 0: off, 1: light, 2: full

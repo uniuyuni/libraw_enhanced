@@ -543,16 +543,17 @@ public:
     const int width = raw_buffer.width;
     const int height = raw_buffer.height;
     const int maximum =
-        processor.imgdata.color.maximum; // Dynamic maximum value
+        processor.imgdata.color.maximum; // black-subtracted, after adjust_maximum
 
-    // Find G2 pixel position in Bayer pattern
+    // Find a G2 site the way LibRaw does: start at (2,2) and step to the
+    // neighbour whose CFA colour is 3
     int oj = 2, oi = 2;
-
-    // In RGGB Bayer pattern: R(0,0), G1(0,1), G2(1,0), B(1,1)
-    // We look for G2 positions which are typically at (1,0) pattern
-    // For more robust detection, we assume standard RGGB and start from (1,0)
-    oj = 1; // G2 row offset
-    oi = 0; // G2 col offset
+    if (cfa_channel_at(oj, oi) != 3)
+      oj++;
+    if (cfa_channel_at(oj, oi) != 3)
+      oi++;
+    if (cfa_channel_at(oj, oi) != 3)
+      oj--;
 
     // Create working copy of image data
     uint16_t(*img)[4] =
@@ -569,10 +570,10 @@ public:
     int processed_pixels = 0;
 
 #ifdef _OPENMP
-#pragma omp parallel for collapse(2)
+#pragma omp parallel for collapse(2) reduction(+ : processed_pixels)
 #endif
-    for (int j = oj + 2; j < height - margin; j += 2) {
-      for (int i = oi + 2; i < width - margin; i += 2) {
+    for (int j = oj; j < height - margin; j += 2) {
+      for (int i = oi; i < width - margin; i += 2) {
         // Ensure we don't go out of bounds
         if (j - 1 < 0 || j + 1 >= height || i - 1 < 0 || i + 1 >= width ||
             j - 2 < 0 || j + 2 >= height || i - 2 < 0 || i + 2 >= width) {
@@ -1609,9 +1610,11 @@ public:
     std::cout << "🔍 Filters value: 0x" << std::hex << filters
               << " (FILTERS_XTRANS=" << FILTERS_XTRANS << ")" << std::dec << std::endl;
 
-    // Apply green matching for Bayer sensors (after black level, before
-    // demosaic)
-    apply_green_matching(raw_buffer, filters);
+    // Green equilibration for Bayer sensors (after black level, before
+    // demosaic); off by default and skipped in half_size, as in LibRaw
+    if (params.green_matching && !params.half_size) {
+      apply_green_matching(raw_buffer, filters);
+    }
 
     // rgb_buffer2 is temporary buffer
     AlignedFloatVec rgb_buffer2_data(rgb_buffer.width * rgb_buffer.height *
@@ -2871,6 +2874,7 @@ public:
     processor.imgdata.params.user_qual = params.demosaic_algorithm;
     processor.imgdata.params.dcb_iterations = params.dcb_iterations;
     processor.imgdata.params.dcb_enhance_fl = params.dcb_enhance ? 1 : 0;
+    processor.imgdata.params.green_matching = params.green_matching ? 1 : 0;
 
     // Noise reduction parameters
     processor.imgdata.params.fbdd_noiserd = params.fbdd_noise_reduction;
@@ -3225,6 +3229,8 @@ ProcessedImageData LibRawWrapper::process_with_dict(
       params.no_auto_bright = p.second;
     else if (p.first == "dcb_enhance")
       params.dcb_enhance = p.second;
+    else if (p.first == "green_matching")
+      params.green_matching = p.second;
     else if (p.first == "no_auto_scale")
       params.no_auto_scale = p.second;
     else if (p.first == "use_gpu_acceleration")
@@ -3718,7 +3724,7 @@ ProcessingParams create_params_from_rawpy_args(
     const std::string &bad_pixels_path,
 
     // LibRaw Enhanced extensions
-    bool use_gpu_acceleration, bool preprocess) {
+    bool use_gpu_acceleration, bool preprocess, bool green_matching) {
   ProcessingParams params;
 
   // Map all parameters to ProcessingParams structure
@@ -3734,6 +3740,7 @@ ProcessingParams create_params_from_rawpy_args(
   params.demosaic_algorithm = demosaic_algorithm;
   params.dcb_iterations = dcb_iterations;
   params.dcb_enhance = dcb_enhance;
+  params.green_matching = green_matching;
 
   // Noise reduction parameters
   params.fbdd_noise_reduction = fbdd_noise_reduction;

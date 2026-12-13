@@ -174,6 +174,7 @@ class RawImage:
                    demosaic_algorithm: DemosaicAlgorithm = DemosaicAlgorithm.VNG,
                    dcb_iterations: int = 0,
                    dcb_enhance: bool = False,
+                   green_matching: bool = False,
                    
                    # Noise reduction parameters
                    fbdd_noise_reduction: FBDDNoiseReduction = FBDDNoiseReduction.Off,
@@ -253,6 +254,8 @@ class RawImage:
             demosaic_algorithm: Demosaicing algorithm (VNG, AHD, etc.)
             dcb_iterations: DCB interpolation iterations
             dcb_enhance: DCB color enhancement
+            green_matching: Equalise the two green sites of a Bayer sensor
+                before demosaic (skipped for X-Trans and in half_size mode)
             
             # Noise reduction parameters  
             fbdd_noise_reduction: FBDD noise reduction level
@@ -369,6 +372,7 @@ class RawImage:
             'demosaic_algorithm': int(demosaic_algorithm),
             'dcb_iterations': dcb_iterations,
             'dcb_enhance': dcb_enhance,
+            'green_matching': green_matching,
             
             # Noise reduction parameters
             'fbdd_noise_reduction': int(fbdd_noise_reduction),

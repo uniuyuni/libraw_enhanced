@@ -244,7 +244,8 @@ ProcessingParams create_params_from_rawpy_args(
     const std::string &bad_pixels_path = "",
 
     // LibRaw Enhanced extensions
-    bool use_gpu_acceleration = false, bool preprocess = false);
+    bool use_gpu_acceleration = false, bool preprocess = false,
+    bool green_matching = false);
 
 // Platform detection functions
 bool is_apple_silicon();

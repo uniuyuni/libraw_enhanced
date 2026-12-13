@@ -89,6 +89,7 @@ Develops the RAW image and returns an `(H, W, 3)` NumPy array.
 | `demosaic_algorithm` | DemosaicAlgorithm | `VNG` | Demosaicing algorithm |
 | `dcb_iterations` | int | `0` | DCB interpolation iterations |
 | `dcb_enhance` | bool | `False` | DCB color enhancement |
+| `green_matching` | bool | `False` | Equalise G1/G2 of Bayer sensors before demosaic (not used in `half_size` or for X-Trans) |
 | `fbdd_noise_reduction` | FBDDNoiseReduction | `Off` | FBDD noise reduction level |
 | `noise_thr` | float | `None` | Wavelet denoising threshold |
 | `median_filter_passes` | int | `0` | Median filter passes |
