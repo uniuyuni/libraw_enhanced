@@ -38,5 +38,13 @@ py-opencv = ">=4.10"
 matplotlib-base = ">=3.9"
 tifffile = ">=2024.8"
 
+# test-fast / test-full（highlight 環境のタスク。`pixi run test-fast` で足りる）。
+#   test-fast：V10L の固定参照（tests/v10l）と研究コードの速いテスト（tests/highlight_recovery の not slow）。実測は約 9 秒（pixi 込み）。
+#   test-full：上の全部＋ライブラリ本体の既存テスト（tests/ 直下。実 RAW・cmake を使う）。実測は約 25 秒（pixi 込み。cmake の 1 件は初回 43 秒）。
+#     tests/test_defringe.py と tests/test_raw_to_jpg.py は pyvips が環境に無く収集できないので外している（依存は足さない）。
+[feature.highlight.tasks]
+test-fast = "python -m pytest tests/v10l tests/highlight_recovery -m 'not slow' -q -p no:cacheprovider"
+test-full = "python -m pytest tests -q -p no:cacheprovider --ignore=tests/test_defringe.py --ignore=tests/test_raw_to_jpg.py"
+
 [environments]
 highlight = { features = ["highlight"], solve-group = "default" }

@@ -1062,9 +1062,11 @@
 - 12/18 glow off の V1（site/v13_glowoff/report.md、Sonnet、Opus が 5366 を確認）：太陽 4 枚以外は V10L とビット一致。太陽：3426 は縁の硬い白い円＋細い橙の縁（自然）、3204 はクリーム色で白くならない、5366 は平らなベージュ灰の面で太陽に見えない（V6F で嫌われたのと同じ見え方、Opus 目視）、1503 は少しくすむだけ。ピンクは無い。ビューア https://claude.ai/artifact/PmjoMNt7oCp3cn8XLy9FGo。ユーザーに、最初の版を太陽の処理なしで出すか、段 2・3 も最初の版に入れるかを再確認。
 - 12/18 ユーザー決定：A＝最初の版は太陽の処理（段 2・3）なしで出す（5366 などの見え方も承知）。設計書 docs/highlight-recovery/predemosaic_stage1_design_v10l.md は承認済み。
 
+- 12/18 手順 1・2 完了（Sonnet、Opus 確認）：可視範囲版 plateau `tools/highlight_recovery/v10l/plateau.py`、V10L 固定参照 `v10l/ref.py`（入口 `v10l_stage1(m,cfa,s,bn,demosaic(x,sat))`、debug に sat0/tau/sat/phi/l/delta/x/xp/V6s/P）。ref は 6748・Room・1792・1299 で保存済み V10L_s1 とビット一致。24 枚で全 raw 版と可視範囲版の s_k・sat0・τ は全部ビット一致（clipped は 5 枚で区画格子の原点ずれによる内部の差のみ、s_k は不変）。報告 `~/Prototype/highlight-daily-20261202/adopted/site/v13_plateau/report.md`。縁のテスト `tests/v10l/`：縁を飽和させても s_k・内側 clipped は不変。ただし「縁の環だけが飽和し内部に飽和なし」では s_k が「なし」→値になる（本当に飽和しているので妥当と判断、xfail(strict) で記録、ユーザーに報告）。pixi に highlight 環境のタスク test-fast（tests/v10l＋tests/highlight_recovery not slow、約 9〜55 秒）・test-full（tests 全部、pyvips の 2 ファイル除外、約 25 秒）を追加。
+
 ## 次にやること（ここから再開）
 設計書 15 節の作業順のステップ 3 から：
-1. plateau（飽和値の探索）を可視範囲に移し、Python 参照を作り直す。24 枚で全 RAW 探索との s_k 比較を報告（最外周の飽和でも結果が変わらないこと）。
-2. pixi に test-fast / test-full を追加（承認済み）。
-3. 以後 C++：highlight_mode 3〜6 で V10L、使えない写真は再構築だけ旧方式（10 節の表）。デバッグ用の中間出力（m, sat, bn, x', V6s, P, V1）を出して Python 参照と許容差で比較（12 節）。
+1. （済 12/18）plateau 可視範囲化・Python 参照・24 枚 s_k 比較。
+2. （済 12/18）pixi に test-fast / test-full。
+3. 以後 C++（設計 15 節の手順 4 から：ラベル、plateau、site_sat、near-clip、デバッグ出口を先に）：highlight_mode 3〜6 で V10L、使えない写真は再構築だけ旧方式（10 節の表）。デバッグ用の中間出力（m, sat, bn, x', V6s, P, V1）を出して Python 参照と許容差で比較（12 節）。
 役割：Fable は設計・判断のみ、実装と実行は Sonnet、Opus がレビューと判定。研究の表示は本番と同じ色収差補正で見せる。
