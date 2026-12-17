@@ -221,6 +221,9 @@ class CustomBuildExt(build_ext):
                 """Objective-C++ファイル用のコンパイルフラグを追加"""
                 if ext == ".cpp":
                     patched_postargs = extra_postargs + ["-std=c++17"]
+                    if os.path.basename(src) == "highlight_v10l.cpp":
+                        # Python 参照とのビット一致のため FMA 融合・fast-math を切る（後ろの引数が勝つ）
+                        patched_postargs += ["-O2", "-fno-fast-math", "-ffp-contract=off"]
                 elif ext == ".mm":
                     patched_postargs = extra_postargs + [
                         "-x", "objective-c++",  # Objective-C++として強制
@@ -362,6 +365,8 @@ def create_extension():
         'core/python_bindings.cpp',
         'core/libraw_wrapper.cpp',
         'core/camera_matrices.cpp',
+        'core/highlight_v10l.cpp',         # V10L stage A kernels (needs -ffp-contract=off, see patched_compile)
+        'core/highlight_v10l_bindings.cpp',
         'core/lateral_ca_estimator.cpp',   # LCA2 lateral CA estimator (portable C++, vDSP/vForce on Apple)
     ]
     

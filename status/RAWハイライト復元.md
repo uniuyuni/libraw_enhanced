@@ -1064,9 +1064,11 @@
 
 - 12/18 手順 1・2 完了（Sonnet、Opus 確認）：可視範囲版 plateau `tools/highlight_recovery/v10l/plateau.py`、V10L 固定参照 `v10l/ref.py`（入口 `v10l_stage1(m,cfa,s,bn,demosaic(x,sat))`、debug に sat0/tau/sat/phi/l/delta/x/xp/V6s/P）。ref は 6748・Room・1792・1299 で保存済み V10L_s1 とビット一致。24 枚で全 raw 版と可視範囲版の s_k・sat0・τ は全部ビット一致（clipped は 5 枚で区画格子の原点ずれによる内部の差のみ、s_k は不変）。報告 `~/Prototype/highlight-daily-20261202/adopted/site/v13_plateau/report.md`。縁のテスト `tests/v10l/`：縁を飽和させても s_k・内側 clipped は不変。ただし「縁の環だけが飽和し内部に飽和なし」では s_k が「なし」→値になる（本当に飽和しているので妥当と判断、xfail(strict) で記録、ユーザーに報告）。pixi に highlight 環境のタスク test-fast（tests/v10l＋tests/highlight_recovery not slow、約 9〜55 秒）・test-full（tests 全部、pyvips の 2 ファイル除外、約 25 秒）を追加。
 
+- 12/18 C++ 段 A 完了（Sonnet、Opus 確認）：`core/highlight_v10l.{h,cpp}`（ラベル、plateau_visible、sat_levels、site_sat、near_clip k 引数）、`core/highlight_v10l_bindings.cpp`（`_core.v10l_*`、テスト用）。このファイルだけ `-fno-fast-math -ffp-contract=off`（setup.py の patched_compile、CMake、pragma＋`__FAST_MATH__` で #error）。4 枚の実写で clipped・s_k・sat0・τ・sat・near-clip の n は Python とビット一致。near-clip の λ・band のみ 1〜2 ulp（≤4.4e-16）差：Python は polyfit（LAPACK）、C++ は設計どおり正規方程式のため（付録 A.5 の見込みどおり、許容と判断）。境界の入れ替わりは 24 枚の回帰で確認する。記録 `~/Prototype/highlight-daily-20261202/adopted/site/v14_cpp_a/result.md`、テスト `tests/v10l/test_cpp_stage_a.py`（35 件）。test-fast 208 passed、test-full 252 passed。CMake ビルドは未試行。段 B の注意：plateau は黒込みの raw 整数（可視範囲）と color.maximum が要る。wrapper のどこから取るか、filters の位相（可視範囲原点か）を確かめる。
+
 ## 次にやること（ここから再開）
 設計書 15 節の作業順のステップ 3 から：
 1. （済 12/18）plateau 可視範囲化・Python 参照・24 枚 s_k 比較。
 2. （済 12/18）pixi に test-fast / test-full。
-3. 以後 C++（設計 15 節の手順 4 から：ラベル、plateau、site_sat、near-clip、デバッグ出口を先に）：highlight_mode 3〜6 で V10L、使えない写真は再構築だけ旧方式（10 節の表）。デバッグ用の中間出力（m, sat, bn, x', V6s, P, V1）を出して Python 参照と許容差で比較（12 節）。
+3. （段 A 済 12/18）次は C++ 段 B（設計 15 節の手順 5）：wrapper へ組み込み（黒込み raw・可視範囲・white の取得、ラベル位相）、段 1〜P7Yown、2 回目のデモザイク、highlight_mode 分岐、デバッグ出口：highlight_mode 3〜6 で V10L、使えない写真は再構築だけ旧方式（10 節の表）。デバッグ用の中間出力（m, sat, bn, x', V6s, P, V1）を出して Python 参照と許容差で比較（12 節）。
 役割：Fable は設計・判断のみ、実装と実行は Sonnet、Opus がレビューと判定。研究の表示は本番と同じ色収差補正で見せる。

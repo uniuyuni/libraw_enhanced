@@ -14,6 +14,8 @@
 namespace py = pybind11;
 using namespace libraw_enhanced;
 
+void bind_v10l(py::module_ &m);  // core/highlight_v10l_bindings.cpp
+
 namespace {
 
 bool is_c_contiguous(const py::buffer_info &info) {
@@ -52,6 +54,7 @@ std::vector<uint8_t> bytes_from_python_buffer(py::buffer buffer) {
 } // namespace
 
 PYBIND11_MODULE(_core, m) {
+  bind_v10l(m);  // V10L 段 A（テスト・デバッグ用）
   m.doc() = "LibRaw Enhanced Core Module with Metal acceleration";
 
   // バージョン情報

@@ -134,6 +134,8 @@ set(CORE_SOURCES
     core/python_bindings.cpp
     core/camera_matrices.cpp
     core/lateral_ca_estimator.cpp
+    core/highlight_v10l.cpp
+    core/highlight_v10l_bindings.cpp
 )
 
 if(APPLE_PLATFORM)
@@ -146,6 +148,9 @@ if(APPLE_PLATFORM)
         COMPILE_FLAGS "-fobjc-arc -fmodules"
     )
 endif()
+
+# V10L 段 A：Python 参照とのビット一致のため FMA 融合・fast-math を切る
+set_source_files_properties(core/highlight_v10l.cpp PROPERTIES COMPILE_FLAGS "-fno-fast-math -ffp-contract=off")
 
 # メインライブラリターゲット
 pybind11_add_module(libraw_enhanced_core ${CORE_SOURCES})
