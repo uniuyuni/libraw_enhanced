@@ -1067,13 +1067,18 @@
 - 12/18 C++ 段 A 完了（Sonnet、Opus 確認）：`core/highlight_v10l.{h,cpp}`（ラベル、plateau_visible、sat_levels、site_sat、near_clip k 引数）、`core/highlight_v10l_bindings.cpp`（`_core.v10l_*`、テスト用）。このファイルだけ `-fno-fast-math -ffp-contract=off`（setup.py の patched_compile、CMake、pragma＋`__FAST_MATH__` で #error）。4 枚の実写で clipped・s_k・sat0・τ・sat・near-clip の n は Python とビット一致。near-clip の λ・band のみ 1〜2 ulp（≤4.4e-16）差：Python は polyfit（LAPACK）、C++ は設計どおり正規方程式のため（付録 A.5 の見込みどおり、許容と判断）。境界の入れ替わりは 24 枚の回帰で確認する。記録 `~/Prototype/highlight-daily-20261202/adopted/site/v14_cpp_a/result.md`、テスト `tests/v10l/test_cpp_stage_a.py`（35 件）。test-fast 208 passed、test-full 252 passed。CMake ビルドは未試行。段 B の注意：plateau は黒込みの raw 整数（可視範囲）と color.maximum が要る。wrapper のどこから取るか、filters の位相（可視範囲原点か）を確かめる。
 
 - 12/18 C++ 段 B1 完了（Sonnet、Opus 確認）：`core/highlight_v10l_ops.{h,cpp}`（cv2 同等の sepE・GaussianBlur・INTER_AREA・INTER_LINEAR・histogram・pairwise 和）、`core/highlight_v10l_stage1.{h,cpp}`（stage1：φ〜N1L、post：P7・P7Yown）、bindings `_core.v10l_stage1`・`v10l_post`。4 枚で Python と同入力（V6s も Python の値）：相対誤差 >1e-5 は 0、集合の入れ替わり 0、6748・Room はほぼビット一致、最大 2.4e-7。基本演算は cv2 とビット一致（INTER_LINEAR の丁度 2 倍の縁だけ最下位ビット差）。記録 `~/Prototype/highlight-daily-20261202/adopted/site/v15_cpp_b1/result.md`。test-fast 223・test-full 267 passed。
+- 12/18 C++ 段 B2 完了（Sonnet、Opus 確認済み）：5.15 の 5 の直し（`own_floor`、Python ref 既定 True／C++ `post(..., own_floor=true)`）、`core/highlight_v10l_pipeline.{h,cpp}`（Pipeline::prepare／finish、デバッグ出口 `_core.v10l_last_debug()`・`v10l_last_timings()`）、wrapper に組み込み（`LIBRAW_ENHANCED_V10L=1` の一時ゲート、TODO「ShadeWave 取り込み時に外す」。未設定・mode 0・1 は変更前とバイト一致）。raw は `rawdata.raw_image` の可視範囲（黒込みのまま残っている）、white＝color.maximum（黒引き前）、black＝min(適用した黒[:3])、label は build_label_*（原点 0）で、m の「自色以外が 0」を検査して位相を確認（不一致なら退避）。4 枚で Python と同入力：相対誤差 >1e-5 は 0、集合の入れ替わり 0、6748・Room はビット一致。直しの影響：sat 画素の 1.7〜3.7% の V1 が変わり、直す前の V1_c は m を最大 20% 下回っていた。記録 `~/Prototype/highlight-daily-20261202/adopted/site/v16_cpp_b2/result.md`。test-fast 227 passed（slow 11 は除外）、test-full 282 passed（約 2 分）。
+  - 時間（mode 5、1 スレッド、未最適化）：全体 off 8〜14 s → on 21〜38 s。V10L の段だけで 13〜23 s（段 1 が 10〜18 s）。目安 5 s を超える。
+  - 実装上の解釈（ユーザー確認待ち）：(1) plateau が空のとき、data_maximum が公称 max に届いていれば退避、届いていなければ V1＝bn（_DSF0770 は V1＝bn、Sankeien・3249・4161 は退避で mode 1 とバイト一致）。(2) チャンネル単位の見落とし判定は未実装（0890・3258 は V10L へ進む）。(3) 追加の退避：green_matching on、Foveon、Kodak、raw_image 無し。
+  - 未：CMake ビルド、mode 4〜6 の 1.0 超の見え方、24 枚の回帰と目視（own_floor で見え方が変わる所あり：p99 で数 %、最大 32%）、bn での LCA 推定の隅、他社 RAW。V10L の finish 失敗時は退避せず失敗を返す（開発ゲート中のみ）。
   - **5.15 の 5 は不成立**：自色 sat の画素で V1_c < m が 4 枚とも 1.7〜3.7%（最大 20% 下回り、6748）。P の段では 0 件、P7Yown の倍率で割る。設計書の直し（V1_c＝max(V1_c,m)、残り 2 色の t を解き直し）を B2 で Python 参照と C++ の両方に入れる予定。
   - 時間：C++ 1 スレッドで段 1 17〜43 s、post 4〜10 s（Python 段 1 10〜27 s より遅い。全画面の blur・ピラミッドが大半）。並列化は未。可否判断は手順 5。
   - 注意：本体の `-Ofast -flto` で総和ループが勝手にベクトル化されて和の順序が変わる。`#pragma clang loop vectorize(disable)` と bindings も `-fno-fast-math` で対処。段 A の np_sum は未適用。
 
 ## 次にやること（ここから再開）
-設計書 15 節の作業順のステップ 3 から：
-1. （済 12/18）plateau 可視範囲化・Python 参照・24 枚 s_k 比較。
-2. （済 12/18）pixi に test-fast / test-full。
-3. （段 A・B1 済 12/18）次は C++ 段 B2（設計 15 節の手順 5）：5.15 の 5 の直し、wrapper へ組み込み（黒込み raw・可視範囲・white の取得、ラベル位相）、段 1〜P7Yown、2 回目のデモザイク、highlight_mode 分岐、デバッグ出口：highlight_mode 3〜6 で V10L、使えない写真は再構築だけ旧方式（10 節の表）。デバッグ用の中間出力（m, sat, bn, x', V6s, P, V1）を出して Python 参照と許容差で比較（12 節）。
+設計書 15 節の手順 5 の後半から（段 A・B1・B2 は 12/18 済、V10L は `LIBRAW_ENHANCED_V10L=1` のときだけ有効）：
+1. ユーザーの回答を待つ：B2 の解釈 (1)〜(3)、次に速度（並列化・外接矩形）と 24 枚の回帰・目視（own_floor と mode 4〜6 の 1.0 超を含む）のどちらを先にするか。Opus の推奨は回帰・目視が先（見え方が変わる直しが入ったため）。
+2. 24 枚の回帰（test-full 側、基準は V10L の保存値。own_floor の差は別に集計）と、ビューア（本番と同じ色収差補正）でユーザーの目視。
+3. 速度：結果を変えない並列化（行単位、決まった順序の和）と外接矩形。目安 1 枚 5 秒。
+4. 退避条件の残り、他社 RAW、留保 8 枚、ShadeWave 取り込み（ゲートを外す）はユーザー判断。
 役割：Fable は設計・判断のみ、実装と実行は Sonnet、Opus がレビューと判定。研究の表示は本番と同じ色収差補正で見せる。

@@ -33,10 +33,11 @@ struct PostResult {
   std::vector<float> V1;  // [H*W*3] P7Yown の出力
   std::vector<std::pair<std::string, double>> timings;
 };
+// own_floor：5.15 の 5 の直し（自色が sat の画素で V1_c≥m）。false で従来（B1 と同じ）。
 // V6s：2 回目のデモザイク [H*W*3]。idx2 / idx / l / delta は stage1 の結果（φ は内部で作り直す、5.13）。
 PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat,
                 const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l,
-                const std::vector<float>& delta);
+                const std::vector<float>& delta, bool own_floor = true);
 
 }  // namespace v10l
 }  // namespace libraw_enhanced

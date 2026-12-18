@@ -1,0 +1,87 @@
+{
+ "tag": "gr",
+ "path": "/Users/uniuyuni/PythonProjects/ShadeWave/external/libraw_enhanced/tests/fixtures/temp/GR IIIx Plant.DNG",
+ "kw": {
+  "demosaic_algorithm": "10",
+  "output_bps": "32",
+  "use_camera_wb": "True",
+  "gamma": "(1.0, 1.0)",
+  "half_size": "False",
+  "defringe": "True",
+  "defringe_green": "True",
+  "lateral_ca_correction": "True",
+  "axial_ca_correction": "True",
+  "use_gpu_acceleration": "False",
+  "output_color": "4",
+  "highlight_mode": "5",
+  "preprocess": "False"
+ },
+ "modes": {
+  "0": {
+   "sha": "47de0638de0d31263327bf331cad3669909738bea5f6ddfac9012fcadc4dca21",
+   "shape": [
+    4024,
+    6020,
+    3
+   ],
+   "dtype": "float32",
+   "mean": 0.15834694216267808,
+   "sec": 17.272929875000045
+  },
+  "1": {
+   "sha": "720c6c3013004c143d023531457fe4927cd7d166b94db1ca554b0b29d405828d",
+   "shape": [
+    4024,
+    6020,
+    3
+   ],
+   "dtype": "float32",
+   "mean": 0.15834700484126035,
+   "sec": 18.233285917000103
+  },
+  "3": {
+   "sha": "51bfae92840ffbc62b336bc10cea2bf50c84eb22a5bafcaec55d1567b004e621",
+   "shape": [
+    4024,
+    6020,
+    3
+   ],
+   "dtype": "float32",
+   "mean": 0.15834682917827492,
+   "sec": 22.228283291999105
+  },
+  "4": {
+   "sha": "51bfae92840ffbc62b336bc10cea2bf50c84eb22a5bafcaec55d1567b004e621",
+   "shape": [
+    4024,
+    6020,
+    3
+   ],
+   "dtype": "float32",
+   "mean": 0.15834682917827492,
+   "sec": 26.13422070800152
+  },
+  "5": {
+   "sha": "8213f18ae453c09601c7bf3805437079c9084fd5ab8ca61e8f3de1222432615e",
+   "shape": [
+    4024,
+    6020,
+    3
+   ],
+   "dtype": "float32",
+   "mean": 0.15823888749446302,
+   "sec": 21.76839820799978
+  },
+  "6": {
+   "sha": "72192ba555d58bd3181a4bf007be456184cef455ac8fd143b9ce8b102cc9917f",
+   "shape": [
+    4024,
+    6020,
+    3
+   ],
+   "dtype": "float32",
+   "mean": 0.20904551696293788,
+   "sec": 22.66481466699952
+  }
+ }
+}

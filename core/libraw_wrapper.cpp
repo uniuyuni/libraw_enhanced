@@ -1,5 +1,6 @@
 #include "libraw_wrapper.h"
 #include "lateral_ca_estimator.h"
+#include "highlight_v10l_pipeline.h"
 #include "metal/constants.h"
 #include <algorithm>
 #include <chrono>
@@ -1658,6 +1659,74 @@ public:
   }
 
   //===============================================================
+  // V10L highlight recovery (highlight_mode 3..6): eligibility, design 10
+  //===============================================================
+
+  // TODO(ShadeWave integration): temporary development gate.  ShadeWave's
+  // default decode (PV1, highlight_mode 5) must not change until the user
+  // approves V10L; remove this env check when V10L is adopted.
+  static bool v10l_gate_open() {
+    const char *e = std::getenv("LIBRAW_ENHANCED_V10L");
+    return e && e[0] == '1';
+  }
+
+  // Empty string = eligible; otherwise the reason for falling back to the old
+  // recover_highlights (the later stages of the mode still run).
+  std::string v10l_ineligible_reason(const ProcessingParams &params,
+                                     const float effective_wb[4]) {
+    auto &imgdata = processor.imgdata;
+    const auto &sz = imgdata.sizes;
+    if (imgdata.idata.filters == 0 || imgdata.idata.colors != 3)
+      return "filters=0 or colors!=3 (not a 3-colour CFA)";
+    if (imgdata.params.no_auto_scale) return "no_auto_scale";
+    if (imgdata.idata.is_foveon) return "Foveon";
+    if (strstr(imgdata.idata.make, "KODAK") || strstr(imgdata.idata.model, "KODAK"))
+      return "Kodak special format";
+    if (imgdata.rawdata.ioparams.fuji_width > 0 || fuji_rotate_applies())
+      return "Fuji SuperCCD";
+    if (!imgdata.rawdata.raw_image) return "no raw_image (non-mosaic raw)";
+    if (!last_black_levels_available) return "black level correction not applied by this pipeline";
+    if (params.green_matching) return "green_matching on (not verified)";
+    if (imgdata.idata.filters == FILTERS_XTRANS) {
+      if (params.demosaic_algorithm == static_cast<int>(DemosaicAlgorithm::Linear))
+        return "X-Trans demosaic is not the 3-pass";
+    } else {
+      if (params.demosaic_algorithm != static_cast<int>(DemosaicAlgorithm::AMaZE))
+        return "Bayer demosaic is not AMaZE";
+      if (half_size_output(params)) return "Bayer half_size (mosaic is binned)";
+      if (effective_wb[3] != effective_wb[1]) return "Bayer G1/G2 white balance differ";
+    }
+    if (sz.iwidth != sz.width || sz.iheight != sz.height) return "iwidth/iheight differ from width/height";
+    return "";
+  }
+
+  // Fills the V10L pipeline config from LibRaw's visible raw (still intact in
+  // rawdata.raw_image) and the values the decode actually used.
+  v10l::PipelineConfig v10l_make_config(const ImageBufferFloat &rgb_buffer2,
+                                        double white_incl_black,
+                                        const MaximumResult &mr,
+                                        float nominal_max) {
+    auto &imgdata = processor.imgdata;
+    const auto &sz = imgdata.sizes;
+    v10l::PipelineConfig cfg;
+    cfg.H = int(rgb_buffer2.height);
+    cfg.W = int(rgb_buffer2.width);
+    cfg.is_xtrans = (imgdata.idata.filters == FILTERS_XTRANS);
+    cfg.filters = imgdata.idata.filters;
+    if (cfg.is_xtrans)
+      std::memcpy(cfg.xtrans, imgdata.idata.xtrans, sizeof(cfg.xtrans));
+    // The same source and stride copy_bayer_image_mosaic / copy_xtrans_image read.
+    const size_t stride = cfg.is_xtrans ? size_t(sz.raw_width) : size_t(sz.raw_pitch) / 2;
+    cfg.raw = imgdata.rawdata.raw_image + size_t(sz.top_margin) * stride + sz.left_margin;
+    cfg.raw_stride = stride;
+    cfg.black = double(std::min({last_applied_black_levels[0], last_applied_black_levels[1], last_applied_black_levels[2]}));
+    cfg.white = white_incl_black;
+    cfg.maximum = mr.maximum;
+    cfg.saturation_indicated = mr.data_maximum >= nominal_max;
+    return cfg;
+  }
+
+  //===============================================================
   // Main RAW to RGB processing pipeline
   //===============================================================
 
@@ -1709,7 +1778,10 @@ public:
 
     // maximum was recorded with the black level included; from here on all
     // values are black-subtracted (LibRaw does this in subtract_black_internal)
+    // LibRaw's color.maximum with the black level still included (V10L plateau white)
+    const double v10l_white_incl_black = double(imgdata.color.maximum);
     imgdata.color.maximum -= imgdata.color.black;
+    const float v10l_nominal_max = float(imgdata.color.maximum);  // before adjust_maximum
 
     // Pull maximum down to the measured data_maximum (pre-WB integer values)
     libraw_decoder_info_t di;
@@ -1857,20 +1929,40 @@ public:
       return true;
     }
 
+    // V10L (highlight_mode 3..6, gated): decide before the demosaic.  The
+    // preparation (labels, plateau, site saturation) only needs rgb_buffer2.
+    v10l::Pipeline v10l_pipe;
+    bool use_v10l = false;
+    if (params.highlight_mode > 2 && v10l_gate_open()) {
+      std::string why = v10l_ineligible_reason(params, effective_wb);
+      if (why.empty()) {
+        v10l::PipelineConfig cfg = v10l_make_config(
+            rgb_buffer2, v10l_white_incl_black, maximum_result, v10l_nominal_max);
+        use_v10l = v10l_pipe.prepare(cfg, &rgb_buffer2.image[0][0], why);
+      }
+      if (use_v10l) {
+        std::cout << "[v10l] V10L highlight recovery enabled" << std::endl;
+      } else {
+        std::cout << "[v10l] falling back to recover_highlights: " << why << std::endl;
+      }
+      _stage("v10l_prepare");
+    }
+
     // Demosaic processing (unified CPU/GPU selection via accelerator)
     // Pass LibRaw cam_mul for dynamic initialGain calculation and maximum_value
     // for precise normalization
     bool demosaic_success;
+    AlignedFloatVec full_data;  // X-Trans half_size: full-size demosaic kept for V10L
+    ImageBufferFloat full = {nullptr, 0, 0, 3};
     if (half_size_output(params) && filters != FILTERS_XTRANS) {
       // Bayer half_size: every 2x2 block becomes one RGB pixel, no interpolation
       bin_bayer_half(rgb_buffer2, rgb_buffer, filters, maximum_result.maximum);
       demosaic_success = true;
     } else if (half_size_output(params)) {
       // X-Trans half_size: demosaic at full size, then average 2x2
-      AlignedFloatVec full_data(rgb_buffer2.width * rgb_buffer2.height * 3);
-      ImageBufferFloat full = {
-          reinterpret_cast<float(*)[3]>(full_data.data()), rgb_buffer2.width,
-          rgb_buffer2.height, 3};
+      full_data.resize(rgb_buffer2.width * rgb_buffer2.height * 3);
+      full = {reinterpret_cast<float(*)[3]>(full_data.data()), rgb_buffer2.width,
+              rgb_buffer2.height, 3};
       demosaic_success = accelerator->demosaic_compute(
           rgb_buffer2, full, params.demosaic_algorithm, filters, xtrans,
           camera_matrix.transform, imgdata.color.cam_mul,
@@ -1935,7 +2027,9 @@ public:
     if (highlight_mask != nullptr) {
       build_highlight_mask(rgb_buffer, highlight_mask, wb_rgb);
     }
-    if (params.highlight_mode > 2) {
+    // V10L replaces only this recovery step; its LCA estimate below then runs
+    // on the first demosaic (bn) and V10L itself runs right after it.
+    if (params.highlight_mode > 2 && !use_v10l) {
       recover_highlights(rgb_buffer, threshold);
       _stage("highlight_recovery");
     }
@@ -1962,6 +2056,32 @@ public:
       const float *lca_mask = lca_uses_mask ? highlight_mask : nullptr;
       lca_estimated = estimate_lateral_ca(rgb_buffer, lca_mask, clip_level, lca_field);
       _stage("ca_estimate_lateral");
+    }
+
+    if (use_v10l) {
+      // bn (first demosaic) -> V1.  X-Trans half_size works on the full-size
+      // demosaic and averages 2x2 afterwards.
+      const bool half_xtrans = (full.image != nullptr);
+      ImageBufferFloat &bn = half_xtrans ? full : rgb_buffer;
+      auto demosaic2 = [&](const float *in, float *out) {
+        ImageBufferFloat src = {reinterpret_cast<float(*)[3]>(const_cast<float *>(in)),
+                                rgb_buffer2.width, rgb_buffer2.height, 3};
+        ImageBufferFloat dst = {reinterpret_cast<float(*)[3]>(out),
+                                rgb_buffer2.width, rgb_buffer2.height, 3};
+        return accelerator->demosaic_compute(
+            src, dst, params.demosaic_algorithm, filters, xtrans,
+            camera_matrix.transform, imgdata.color.cam_mul,
+            maximum_result.maximum);
+      };
+      if (!v10l_pipe.finish(&rgb_buffer2.image[0][0], &bn.image[0][0], demosaic2)) {
+        std::cerr << "❌ V10L highlight recovery failed" << std::endl;
+        return false;
+      }
+      if (half_xtrans) average_2x2(full, rgb_buffer);
+      for (const auto &kv : v10l::last_timings())
+        std::cout << "[T] v10l_" << kv.first << " " << std::fixed
+                  << std::setprecision(1) << kv.second * 1000.0 << " ms" << std::endl;
+      _stage("highlight_recovery_v10l");
     }
 
     // Highlight detail stages (see apply_highlight_detail_stages).

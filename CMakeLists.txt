@@ -137,6 +137,7 @@ set(CORE_SOURCES
     core/highlight_v10l.cpp
     core/highlight_v10l_ops.cpp
     core/highlight_v10l_stage1.cpp
+    core/highlight_v10l_pipeline.cpp
     core/highlight_v10l_bindings.cpp
 )
 
@@ -152,7 +153,7 @@ if(APPLE_PLATFORM)
 endif()
 
 # V10L 段 A：Python 参照とのビット一致のため FMA 融合・fast-math を切る
-set_source_files_properties(core/highlight_v10l.cpp core/highlight_v10l_ops.cpp core/highlight_v10l_stage1.cpp core/highlight_v10l_bindings.cpp PROPERTIES COMPILE_FLAGS "-fno-fast-math -ffp-contract=off")
+set_source_files_properties(core/highlight_v10l.cpp core/highlight_v10l_ops.cpp core/highlight_v10l_stage1.cpp core/highlight_v10l_pipeline.cpp core/highlight_v10l_bindings.cpp PROPERTIES COMPILE_FLAGS "-fno-fast-math -ffp-contract=off")
 
 # メインライブラリターゲット
 pybind11_add_module(libraw_enhanced_core ${CORE_SOURCES})

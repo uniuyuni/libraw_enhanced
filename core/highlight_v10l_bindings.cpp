@@ -8,6 +8,7 @@
 
 #include "highlight_v10l.h"
 #include "highlight_v10l_ops.h"
+#include "highlight_v10l_pipeline.h"
 #include "highlight_v10l_stage1.h"
 
 namespace py = pybind11;
@@ -140,7 +141,7 @@ void bind_v10l(py::module_& m) {
   }, py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("bn"));
 
   m.def("v10l_post", [](F32 v6s, F32 mm, U8 label, F64 s, U8 sat, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx,
-                        py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, F32 l, F32 delta) {
+                        py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, F32 l, F32 delta, bool own_floor) {
     auto b = mm.request(); check2d(b, "m"); check_same(b, label.request(), "label"); check_same(b, sat.request(), "sat");
     const int H = int(b.shape[0]), W = int(b.shape[1]);
     if (v6s.ndim() != 3 || v6s.shape(0) != H || v6s.shape(1) != W || v6s.shape(2) != 3) throw std::invalid_argument("V6s must be [H,W,3]");
@@ -150,11 +151,45 @@ void bind_v10l(py::module_& m) {
     PostResult r;
     {
       py::gil_scoped_release nogil;
-      r = post(v6s.data(), mm.data(), label.data(), H, W, levels_from(s), sat.data(), vi, vi2, vl, vd);
+      r = post(v6s.data(), mm.data(), label.data(), H, W, levels_from(s), sat.data(), vi, vi2, vl, vd, own_floor);
     }
     py::array_t<float> P({H, W, 3}), V1({H, W, 3});
     std::copy(r.P.begin(), r.P.end(), P.mutable_data()); std::copy(r.V1.begin(), r.V1.end(), V1.mutable_data());
     py::dict t; for (auto& kv : r.timings) t[py::str(kv.first)] = kv.second;
     return py::make_tuple(P, V1, t);
-  }, py::arg("V6s"), py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("idx"), py::arg("idx2"), py::arg("l"), py::arg("delta"));
+  }, py::arg("V6s"), py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("idx"), py::arg("idx2"), py::arg("l"), py::arg("delta"), py::arg("own_floor") = true);
+
+  // ---- 段 B2：パイプラインのデバッグ出口（環境変数 LIBRAW_ENHANCED_V10L_DEBUG=1 のときだけ中身が入る）----
+  m.def("v10l_last_timings", []() {
+    py::dict t; for (auto& kv : last_timings()) t[py::str(kv.first)] = kv.second;
+    return t; });
+  m.def("v10l_last_debug", []() -> py::object {
+    const DebugStore& d = last_debug();
+    if (!d.valid) return py::none();
+    const py::ssize_t H = d.H, W = d.W;
+    auto cp = [](const auto& v, std::vector<py::ssize_t> shape) {
+      using T = typename std::decay_t<decltype(v)>::value_type;
+      py::array_t<T> a(shape); std::copy(v.begin(), v.end(), a.mutable_data()); return a; };
+    py::dict o;
+    o["H"] = H; o["W"] = W; o["no_sat"] = d.no_sat; o["black"] = d.black; o["white"] = d.white; o["maximum"] = d.maximum;
+    py::array_t<double> s(3), tau(3);
+    for (int k = 0; k < 3; k++) { s.mutable_at(k) = d.lv.has[k] ? double(d.lv.s[k]) : std::nan(""); tau.mutable_at(k) = d.ss.has_tau[k] ? d.ss.tau[k] : std::nan(""); }
+    o["s"] = s; o["tau"] = tau;
+    py::list nc;
+    for (int c = 0; c < 3; c++) {
+      if (!d.nc[c].present) { nc.append(py::none()); continue; }
+      py::dict e; e["lam"] = d.nc[c].lam; e["band"] = d.nc[c].band; e["n"] = d.nc[c].n; nc.append(e);
+    }
+    o["near_clip"] = nc;
+    o["label"] = cp(d.label, {H, W}); o["clipped"] = cp(d.clipped, {H, W}); o["sat0"] = cp(d.sat0, {H, W}); o["sat"] = cp(d.sat, {H, W});
+    o["m"] = cp(d.m, {H, W});
+    if (!d.bn.empty()) o["bn"] = cp(d.bn, {H, W, 3});
+    if (!d.V1.empty()) o["V1"] = cp(d.V1, {H, W, 3});
+    if (!d.no_sat) {
+      const py::ssize_t n = py::ssize_t(d.idx.size()), n2 = py::ssize_t(d.idx2.size());
+      o["idx"] = cp(d.idx, {n}); o["idx2"] = cp(d.idx2, {n2}); o["phi"] = cp(d.phi, {n, 3}); o["l"] = cp(d.l, {n2, 3}); o["delta"] = cp(d.delta, {n});
+      o["x"] = cp(d.x, {H, W}); o["xp"] = cp(d.xp, {H, W}); o["V6s"] = cp(d.V6s, {H, W, 3}); o["P"] = cp(d.P, {H, W, 3});
+    }
+    return o; });
+  m.def("v10l_clear_debug", []() { last_debug() = DebugStore(); });
 }

@@ -1,0 +1,125 @@
+// V10L 段 B2：パイプラインの入口。-ffp-contract=off・fast-math 無しが前提。
+#pragma clang fp contract(off)
+#ifdef __FAST_MATH__
+#error "highlight_v10l_pipeline.cpp must be compiled without fast-math"
+#endif
+#include "highlight_v10l_pipeline.h"
+
+#include <chrono>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <iostream>
+
+#include "highlight_v10l_stage1.h"
+
+namespace libraw_enhanced {
+namespace v10l {
+namespace {
+DebugStore g_debug;
+std::vector<std::pair<std::string, double>> g_timings;
+using clk = std::chrono::steady_clock;
+double since(clk::time_point& t) {
+  auto n = clk::now();
+  double s = std::chrono::duration<double>(n - t).count();
+  t = n;
+  return s;
+}
+}  // namespace
+
+DebugStore& last_debug() { return g_debug; }
+bool debug_enabled() {
+  const char* e = std::getenv("LIBRAW_ENHANCED_V10L_DEBUG");
+  return e && e[0] == '1';
+}
+const std::vector<std::pair<std::string, double>>& last_timings() { return g_timings; }
+
+bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string& reason) {
+  cfg_ = cfg;
+  timings_.clear();
+  g_timings.clear();
+  g_debug = DebugStore();
+  auto t = clk::now();
+  const int H = cfg.H, W = cfg.W;
+  const size_t N = size_t(H) * W;
+  label_.assign(N, 0);
+  if (cfg.is_xtrans) build_label_xtrans(cfg.xtrans, H, W, 0, 0, label_.data());
+  else build_label_bayer(cfg.filters, H, W, 0, 0, label_.data());
+  // m＝f32(rgb_buffer2/maximum)（11.1）。自色の欄以外が 0 でなければラベルの位相が合っていない（退避）
+  m_.assign(N, 0.f);
+  size_t off_label = 0;
+  for (size_t p = 0; p < N; p++) {
+    const uint8_t c = label_[p];
+    if (c > 2) { reason = "label 255 (not a colour site)"; return false; }
+    m_[p] = rgb2[p * 3 + c] / cfg.maximum;
+    for (int k = 0; k < 3; k++)
+      if (k != c && rgb2[p * 3 + k] != 0.f) off_label++;
+  }
+  if (off_label) { reason = "label phase mismatch (" + std::to_string(off_label) + " off-label non-zero values)"; return false; }
+  timings_.emplace_back("setup", since(t));
+  // plateau（可視範囲）→ s_k → site_sat → near-clip
+  std::vector<uint16_t> raw(N);
+  for (int y = 0; y < H; y++) std::memcpy(&raw[size_t(y) * W], cfg.raw + size_t(y) * cfg.raw_stride, size_t(W) * sizeof(uint16_t));
+  clipped_.assign(N, 0);
+  plateau_visible<uint16_t>(raw.data(), label_.data(), H, W, cfg.black, cfg.white, clipped_.data(), nullptr);
+  lv_ = sat_levels(m_.data(), label_.data(), clipped_.data(), N);
+  timings_.emplace_back("plateau", since(t));
+  const bool any_level = lv_.has[0] || lv_.has[1] || lv_.has[2];
+  if (!any_level && cfg.saturation_indicated) { reason = "plateau found no saturation level although the data reaches the white level"; return false; }
+  sat0_.assign(N, 0);
+  if (any_level) ss_ = site_sat(m_.data(), label_.data(), H, W, lv_, sat0_.data());
+  sat_ = sat0_;
+  no_sat_ = true;
+  for (size_t i = 0; i < N; i++) if (sat0_[i]) { no_sat_ = false; break; }
+  if (!no_sat_) near_clip(m_.data(), label_.data(), H, W, lv_, sat0_.data(), ss_, 3.0, sat_.data(), nc_);
+  timings_.emplace_back("site_sat_near_clip", since(t));
+  g_timings = timings_;
+  if (debug_enabled()) {
+    DebugStore& d = g_debug;
+    d.valid = true; d.H = H; d.W = W; d.no_sat = no_sat_; d.black = cfg.black; d.white = cfg.white; d.maximum = cfg.maximum;
+    d.lv = lv_; d.ss = ss_; for (int k = 0; k < 3; k++) d.nc[k] = nc_[k];
+    d.label = label_; d.clipped = clipped_; d.sat0 = sat0_; d.sat = sat_; d.m = m_;
+  }
+  return true;
+}
+
+bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) {
+  const int H = cfg_.H, W = cfg_.W;
+  const size_t N = size_t(H) * W;
+  auto t = clk::now();
+  const bool dbg = debug_enabled();
+  if (no_sat_) {  // V1＝bn
+    if (dbg) { g_debug.bn.assign(bn, bn + N * 3); g_debug.V1 = g_debug.bn; }
+    return true;
+  }
+  if (dbg) g_debug.bn.assign(bn, bn + N * 3);
+  Stage1Result r = stage1(m_.data(), label_.data(), H, W, lv_, sat_.data(), bn);
+  timings_.emplace_back("stage1", since(t));
+  // 2 回目のデモザイクの入力：sat サイトの自色の欄だけ f32(x'·maximum)、他の 2 欄は 0、実測サイトは rgb_buffer2 と同じ
+  std::vector<float> V6s(N * 3);
+  {
+    std::vector<float> in2(rgb2, rgb2 + N * 3);
+    for (size_t p = 0; p < N; p++) {
+      if (!sat_[p]) continue;
+      const int c = label_[p];
+      for (int k = 0; k < 3; k++) in2[p * 3 + k] = (k == c) ? float(r.xp[p] * cfg_.maximum) : 0.f;
+    }
+    if (!demosaic(in2.data(), V6s.data())) return false;
+  }
+  timings_.emplace_back("demosaic2", since(t));
+  PostResult pr = post(V6s.data(), m_.data(), label_.data(), H, W, lv_, sat_.data(), r.idx, r.idx2, r.l, r.delta, true);
+  timings_.emplace_back("post", since(t));
+  std::memcpy(bn, pr.V1.data(), N * 3 * sizeof(float));
+  for (auto& kv : r.timings) timings_.emplace_back("s1_" + kv.first, kv.second);
+  for (auto& kv : pr.timings) timings_.emplace_back("post_" + kv.first, kv.second);
+  g_timings = timings_;
+  if (dbg) {
+    DebugStore& d = g_debug;
+    d.idx = std::move(r.idx); d.idx2 = std::move(r.idx2); d.phi = std::move(r.phi); d.l = std::move(r.l); d.delta = std::move(r.delta);
+    d.x = std::move(r.x); d.xp = std::move(r.xp); d.V6s = std::move(V6s); d.P = std::move(pr.P); d.V1 = std::move(pr.V1);
+  }
+  return true;
+}
+
+}  // namespace v10l
+}  // namespace libraw_enhanced

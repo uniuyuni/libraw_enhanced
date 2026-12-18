@@ -193,16 +193,29 @@ def post_p(rgb, m, cfa, sat, s, ctx):
     return out
 
 
-def post_luma(base, post, cfa, sat):
-    """5.14 P7Yown。"""
+def post_luma(base, post, cfa, sat, m=None, own_floor=True):
+    """5.14 P7Yown ＋ 5.15 の 5 の直し。own_floor=False は従来（保存済み V10L とビット一致）。
+    own_floor=True：自色が sat の画素で V1_c<m になったら V1_c＝m とし、残り 2 色の倍率を
+    t＝max((Y(V6s)−W_c·m)/Σ_{他}W_k P_k, 0)（分母は 1e-9 で下限）で解き直す。m は f32 のモザイク。"""
     b = base.astype(np.float64); p = post.astype(np.float64); Yb = b @ _W3; Yp = np.maximum(p @ _W3, 1e-9); ch = (post != base).any(-1)
     nat = (np.arange(3)[None, None, :] == cfa[..., None]) & ~sat[..., None]; fix = (np.where(nat, p, 0) * _W3).sum(-1); rest = np.maximum((np.where(nat, 0, p) * _W3).sum(-1), 1e-9)
     t = np.maximum((Yb - fix) / rest, 0.0); o = np.where(nat, p, p * t[..., None])
-    return np.where(ch[..., None], o, base).astype(np.float32)
+    o32 = np.where(ch[..., None], o, base).astype(np.float32)
+    if own_floor:
+        own = np.arange(3)[None, None, :] == cfa[..., None]
+        oc = np.take_along_axis(o32, cfa[..., None].astype(np.int64), 2)[..., 0]
+        bind = ch & sat & (oc < m)
+        if bind.any():
+            restc = np.maximum((np.where(own, 0, p) * _W3).sum(-1), 1e-9)
+            Wc = _W3[cfa]; mm = m.astype(np.float64)
+            t2 = np.maximum((Yb - Wc * mm) / restc, 0.0)
+            o2 = np.where(own, mm[..., None], p * t2[..., None]).astype(np.float32)
+            o32 = np.where(bind[..., None], o2, o32)
+    return o32
 
 
 # ---------------------------------------------------------------- 入口
-def v10l_stage1(m, cfa, s, bn, demosaic_filled):
+def v10l_stage1(m, cfa, s, bn, demosaic_filled, own_floor=True):
     """V10L の V1。戻り値 (V1 f32 [H,W,3], debug dict)。
     debug：sat0, tau, near_clip, sat, idx, idx2, phi（idx の [n,3]）, l（f32）, delta（f32）, x（N1L の前）, xp（x'、N1L 後）, V6s, P。
     sat0 が空のときは V1＝bn（ビット一致）。"""
@@ -213,6 +226,6 @@ def v10l_stage1(m, cfa, s, bn, demosaic_filled):
     sat = dbg['sat']
     V6s = demosaic_filled(xp, sat)
     P = post_p(V6s, np.asarray(m, np.float32), cfa, sat, np.asarray(s, np.float64), ctx)
-    V1 = post_luma(V6s, P, cfa, sat)
+    V1 = post_luma(V6s, P, cfa, sat, np.asarray(m, np.float32), own_floor)
     dbg.update(V6s=V6s, P=P)
     return V1, dbg

@@ -426,7 +426,7 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
 // ---------------------------------------------------------------- post（5.13、5.14）
 PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat,
                 const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l,
-                const std::vector<float>& delta) {
+                const std::vector<float>& delta, bool own_floor) {
   PostResult R;
   const size_t N = size_t(H) * W, n2 = idx2.size();
   Timer tm(&R.timings);
@@ -502,6 +502,15 @@ PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, i
     const double rest = std::max((rest_t[0] + rest_t[1]) + rest_t[2], 1e-9);
     const double t = std::max((Yb - fix) / rest, 0.0);
     for (int k = 0; k < 3; k++) R.V1[p * 3 + k] = float(nat[k] ? double(pp[k]) : double(pp[k]) * t);
+    // 5.15 の 5：自色が sat の画素で V1_c<m なら V1_c＝m とし、残り 2 色の倍率を解き直す
+    if (own_floor && sat[p] && c >= 0 && R.V1[p * 3 + c] < m[p]) {
+      double rest_o = 0.0;  // Σ_{k≠c} W_k P_k（Python は自色を 0 にした 3 項を左から足す）
+      double terms[3];
+      for (int k = 0; k < 3; k++) terms[k] = (k == c ? 0.0 : double(pp[k])) * W3[k];
+      rest_o = std::max((terms[0] + terms[1]) + terms[2], 1e-9);
+      const double t2 = std::max((Yb - W3[c] * double(m[p])) / rest_o, 0.0);
+      for (int k = 0; k < 3; k++) R.V1[p * 3 + k] = (k == c) ? m[p] : float(double(pp[k]) * t2);
+    }
   }
   tm.lap("p7yown");
   return R;
