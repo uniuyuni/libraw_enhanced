@@ -1,0 +1,511 @@
+// V10L 段 B1：段 1 と post。-ffp-contract=off（FMA 無し）・fast-math 無しが前提（FMA は ops 側で明示した所だけ）。
+// 式・定数・型は tools/highlight_recovery/v10l/ref.py。numpy の f32/f64 の使い分けを同じにしてある（設計 5.16）。
+#pragma clang fp contract(off)
+#pragma clang fp reassociate(off)
+#ifdef __FAST_MATH__
+#error "highlight_v10l_stage1.cpp must be compiled without fast-math"
+#endif
+#include "highlight_v10l_stage1.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <limits>
+
+#include "highlight_v10l_ops.h"
+
+namespace libraw_enhanced {
+namespace v10l {
+namespace {
+
+using Plane = std::vector<float>;
+constexpr double EPS = 1e-6;
+constexpr int Q_E = 4, N_LEVELS = 9;
+constexpr double SIG_CHI = 0.15, FLOOR = 1e-3, A0 = 0.05;
+constexpr float P_BRIGHT_F = 3.0f;
+constexpr double P_BRIGHT = 3.0;
+constexpr int RAD_E = 3;
+
+struct Timer {
+  std::vector<std::pair<std::string, double>>* out;
+  std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
+  explicit Timer(std::vector<std::pair<std::string, double>>* o) : out(o) {}
+  void lap(const char* name) {
+    auto t1 = std::chrono::steady_clock::now();
+    out->emplace_back(name, std::chrono::duration<double>(t1 - t0).count());
+    t0 = t1;
+  }
+};
+
+Plane sepe(const Plane& a, int H, int W) {
+  Plane o(a.size());
+  sep_e(a.data(), H, W, o.data());
+  return o;
+}
+Plane blur(const Plane& a, int H, int W) {
+  Plane o(a.size());
+  blur_s2(a.data(), H, W, o.data());
+  return o;
+}
+
+// e（自色の隣）と d の 2 つの他チャンネル（ref の e = where(c==0,1,0)、d = where(c==2,1,2)）
+inline void other_ch(int c, int& e, int& d) {
+  e = (c == 0) ? 1 : 0;
+  d = (c == 2) ? 1 : 2;
+}
+
+// ---------------------------------------------------------------- 5.4 φ（全画面 [3]）
+void share_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, Plane P[3]) {
+  const size_t n = size_t(H) * W;
+  for (int k = 0; k < 3; k++) {
+    Plane a(n), b(n);
+    for (size_t i = 0; i < n; i++) {
+      const float v = std::max(m[i], 0.f);
+      const bool al = label[i] == k;
+      a[i] = v * float(al && !sat[i]);
+    }
+    Plane Sm = sepe(a, H, W);
+    Plane Ss;
+    if (lv.has[k]) {
+      for (size_t i = 0; i < n; i++) b[i] = float(label[i] == k && sat[i]);
+      Ss = sepe(b, H, W);
+      for (size_t i = 0; i < n; i++) Ss[i] = Ss[i] * lv.s[k];
+    }
+    P[k].resize(n);
+    for (size_t i = 0; i < n; i++) {
+      const float ss = lv.has[k] ? Ss[i] : 0.f;
+      const float tot = Sm[i] + ss;
+      P[k][i] = (tot > 1e-30f) ? Sm[i] / std::max(tot, 1e-30f) : 1.f;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- 5.4 M_k
+void own_place(const float* m, const uint8_t* label, int H, int W, const uint8_t* sat, Plane M[3]) {
+  const size_t n = size_t(H) * W;
+  const float lo = float(std::pow(EPS, double(Q_E)));
+  Plane vq(n);
+  for (size_t i = 0; i < n; i++) vq[i] = std::pow(std::max(m[i], 0.f), float(Q_E));
+  for (int k = 0; k < 3; k++) {
+    Plane a(n), b(n);
+    for (size_t i = 0; i < n; i++) {
+      const bool me = label[i] == k && !sat[i];
+      a[i] = vq[i] * float(me);
+      b[i] = float(me);
+    }
+    Plane Sm = sepe(a, H, W), Nm = sepe(b, H, W);
+    M[k].resize(n);
+    for (size_t i = 0; i < n; i++)
+      M[k][i] = std::log(std::max(Sm[i] / std::max(Nm[i], 1e-8f), lo)) / float(Q_E);
+  }
+}
+
+// ---------------------------------------------------------------- 5.6 ピラミッド
+struct Pyr {
+  std::vector<std::vector<double>> q;  // chans の idx での値
+  std::vector<double> C;               // 確信度の面の idx での値
+};
+
+// in[0]＝a、in[1..]＝チャンネル。ref._pyramid(a, chans, idx)（fade なし）。sig の面は ref では使われないので作らない。
+Pyr pyramid(const std::vector<const float*>& in, int H, int W, const std::vector<int64_t>& idx) {
+  const int nch = int(in.size()) - 1;
+  const float a0f = float(A0);
+  std::vector<int> hs(N_LEVELS), ws(N_LEVELS);
+  std::vector<std::vector<Plane>> S(N_LEVELS);
+  {
+    std::vector<Plane> P(nch + 1);
+    const size_t n = size_t(H) * W;
+    P[0].assign(in[0], in[0] + n);
+    for (int i = 0; i < nch; i++) {
+      P[i + 1].resize(n);
+      for (size_t p = 0; p < n; p++) P[i + 1][p] = in[0][p] * in[i + 1][p];
+    }
+    int h = H, w = W;
+    for (int l = 0; l < N_LEVELS; l++) {
+      hs[l] = h; ws[l] = w;
+      S[l].resize(nch + 1);
+      for (int i = 0; i <= nch; i++) S[l][i] = blur(P[i], h, w);
+      if (l + 1 < N_LEVELS) {
+        const int dh = (h + 1) / 2, dw = (w + 1) / 2;
+        for (int i = 0; i <= nch; i++) {
+          Plane r(size_t(dh) * dw);
+          resize_area(S[l][i].data(), h, w, r.data(), dh, dw);
+          P[i] = std::move(r);
+        }
+        h = dh; w = dw;
+      }
+    }
+  }
+  std::vector<Plane> Q;  // nch 本の chan と 1 本の「1」（確信度）
+  for (int l = N_LEVELS - 1; l >= 0; l--) {
+    const int h = hs[l], w = ws[l];
+    const size_t n = size_t(h) * w;
+    const Plane& Al = S[l][0];
+    Plane c(n), den(n);
+    for (size_t p = 0; p < n; p++) {
+      c[p] = 1.0f * std::min(std::max(Al[p] / a0f, 0.f), 1.f);
+      den[p] = std::max(Al[p], 1e-12f);
+    }
+    std::vector<Plane> Qn(nch + 1, Plane(n));
+    std::vector<Plane> up;
+    if (l != N_LEVELS - 1) {
+      up.resize(nch + 1);
+      for (int i = 0; i <= nch; i++) {
+        up[i].resize(n);
+        resize_linear(Q[i].data(), hs[l + 1], ws[l + 1], up[i].data(), h, w);
+      }
+    }
+    for (int i = 0; i <= nch; i++) {
+      for (size_t p = 0; p < n; p++) {
+        const float nw = (i < nch) ? S[l][i + 1][p] / den[p] : 1.0f;
+        Qn[i][p] = (l == N_LEVELS - 1) ? c[p] * nw : c[p] * nw + (1.f - c[p]) * up[i][p];
+      }
+    }
+    Q = std::move(Qn);
+    S[l].clear(); S[l].shrink_to_fit();
+  }
+  Pyr out;
+  out.q.assign(nch, std::vector<double>(idx.size()));
+  out.C.resize(idx.size());
+  for (size_t r = 0; r < idx.size(); r++) {
+    for (int i = 0; i < nch; i++) out.q[i][r] = double(Q[i][idx[r]]);
+    out.C[r] = double(Q[nch][idx[r]]);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- 5.9 _fill3
+inline double fill3(double Ls, int c, const double Lo[3], const double Ph[3], const double lb[3]) {
+  int e, d; other_ch(c, e, d);
+  double a[3];
+  for (int k = 0; k < 3; k++) a[k] = Lo[k] - lb[k];
+  a[c] = Ls - lb[c];
+  const double Lb = std::max(std::max(a[0], a[1]), a[2]);
+  const double pe = Ph[e], pd = Ph[d];
+  const double Lm = (pe * a[e] + pd * a[d]) / std::max(pe + pd, 1e-12);
+  const double psi = 1 - (1 - pe) * (1 - pd);
+  return psi * Lm + (1 - psi) * Lb + lb[c];
+}
+
+// ---------------------------------------------------------------- 5.11 N1L の縁の重み（付録 A.6）
+inline float edge_w(int r2) {
+  if (r2 <= 0 || r2 >= 9) return 0.f;
+  float d;
+  switch (r2) {
+    case 1: d = 1.f; break; case 2: d = std::sqrt(2.f); break; case 4: d = 2.f; break;
+    case 5: d = std::sqrt(5.f); break; case 8: d = std::sqrt(8.f); break;
+    default: return 0.f;  // 3, 6, 7 は 5×5 の箱に存在しない
+  }
+  return std::min(std::max(1.f - d / float(RAD_E), 0.f), 1.f);
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------- 段 1
+Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn) {
+  Stage1Result R;
+  const size_t N = size_t(H) * W;
+  Timer tm(&R.timings);
+  for (size_t i = 0; i < N; i++) if (sat[i]) R.idx.push_back(int64_t(i));
+  if (R.idx.empty()) { R.no_sat = true; return R; }
+  R.no_sat = false;
+  const size_t n = R.idx.size();
+  const float epsf = float(EPS);
+
+  // Ls、Lo、c
+  std::vector<int> cc(n);
+  std::vector<double> Ls(n), Lo(n * 3);
+  for (size_t r = 0; r < n; r++) {
+    const int64_t p = R.idx[r];
+    cc[r] = label[p];
+    Ls[r] = double(std::log(std::max(m[p], epsf)));
+    for (int k = 0; k < 3; k++) Lo[r * 3 + k] = double(std::log(std::max(bn[p * 3 + k], epsf)));
+    Lo[r * 3 + cc[r]] = Ls[r];
+  }
+  tm.lap("setup");
+
+  Plane Mf[3];
+  own_place(m, label, H, W, sat, Mf);
+  tm.lap("own_place");
+
+  // φ と idx2
+  {
+    Plane Pf[3];
+    share_planes(m, label, H, W, lv, sat, Pf);
+    R.phi.resize(n * 3);
+    for (size_t r = 0; r < n; r++)
+      for (int k = 0; k < 3; k++) R.phi[r * 3 + k] = double(Pf[k][R.idx[r]]);
+    for (size_t i = 0; i < N; i++)
+      if (sat[i] || Pf[0][i] < 1.f || Pf[1][i] < 1.f || Pf[2][i] < 1.f) R.idx2.push_back(int64_t(i));
+  }
+  const size_t n2 = R.idx2.size();
+  std::vector<size_t> pos(n);  // idx の idx2 での位置
+  {
+    size_t j = 0;
+    for (size_t r = 0; r < n; r++) {
+      while (R.idx2[j] < R.idx[r]) j++;
+      pos[r] = j;
+    }
+  }
+  tm.lap("share");
+
+  // 源 a（5.6 の 1〜2）
+  double smax = -std::numeric_limits<double>::infinity(), smin = std::numeric_limits<double>::infinity();
+  for (int k = 0; k < 3; k++) if (lv.has[k]) { smax = std::max(smax, double(lv.s[k])); smin = std::min(smin, double(lv.s[k])); }
+  const float lnfl = float(std::log(FLOOR * smax));
+  const float ratio = float(smax / smin);
+  Plane a(N), u(N), v(N);
+  {
+    // far：5×5 の箱に sat が無い
+    std::vector<uint8_t> hd(N, 0), dil(N, 0);
+    for (int y = 0; y < H; y++)
+      for (int x = 0; x < W; x++) {
+        uint8_t any = 0;
+        for (int dx = -2; dx <= 2; dx++) { int xx = x + dx; if (xx >= 0 && xx < W && sat[size_t(y) * W + xx]) { any = 1; break; } }
+        hd[size_t(y) * W + x] = any;
+      }
+    for (int y = 0; y < H; y++)
+      for (int x = 0; x < W; x++) {
+        uint8_t any = 0;
+        for (int dy = -2; dy <= 2; dy++) { int yy = y + dy; if (yy >= 0 && yy < H && hd[size_t(yy) * W + x]) { any = 1; break; } }
+        dil[size_t(y) * W + x] = any;
+      }
+    for (size_t i = 0; i < N; i++) {
+      float t5 = std::numeric_limits<float>::infinity(), t4 = 0.f;
+      for (int k = 0; k < 3; k++)
+        if (lv.has[k]) {
+          const float r = std::exp(Mf[k][i]) / lv.s[k];
+          t5 = std::min(t5, r);
+          t4 = std::max(t4, r);
+        }
+      t5 *= ratio;
+      const float tmv = std::min(t4, t5);
+      const bool ok = !dil[i] && Mf[0][i] > lnfl && Mf[1][i] > lnfl && Mf[2][i] > lnfl;
+      a[i] = ok ? std::pow(std::min(std::max(tmv, 0.f), 1.f), P_BRIGHT_F) : 0.f;
+      u[i] = Mf[0][i] - Mf[1][i];
+      v[i] = Mf[2][i] - Mf[1][i];
+    }
+  }
+  Mf[0].clear(); Mf[0].shrink_to_fit(); Mf[1].clear(); Mf[1].shrink_to_fit(); Mf[2].clear(); Mf[2].shrink_to_fit();
+  tm.lap("source");
+
+  // 分散の重み（5.6 の 4）
+  {
+    Plane t(N), B0, B1, B2, B3;
+    B0 = blur(a, H, W);
+    for (size_t i = 0; i < N; i++) t[i] = a[i] * u[i];
+    B1 = blur(t, H, W);
+    for (size_t i = 0; i < N; i++) t[i] = a[i] * v[i];
+    B2 = blur(t, H, W);
+    for (size_t i = 0; i < N; i++) t[i] = a[i] * (u[i] * u[i] + v[i] * v[i]);
+    B3 = blur(t, H, W);
+    Plane var(N);
+    for (size_t i = 0; i < N; i++) {
+      const float den = std::max(B0[i], 1e-12f);
+      const float q1 = B1[i] / den, q2 = B2[i] / den;
+      var[i] = std::max(B3[i] / den - q1 * q1 - q2 * q2, 1e-12f);
+    }
+    std::vector<float> lx; std::vector<double> lw;
+    for (size_t i = 0; i < N; i++) if (a[i] > 0.f) { lx.push_back(std::log(var[i])); lw.push_back(double(a[i])); }
+    std::vector<double> hh; std::vector<float> ed;
+    np_histogram_f32(lx.data(), lw.data(), int64_t(lx.size()), 600, hh, ed);
+    const double total = np_sum(hh.data(), 600), target = 0.5 * total;
+    double cum = 0; int k = 0;
+    for (; k < 600; k++) { cum += hh[k]; if (cum >= target) break; }  // cumsum と searchsorted(left)
+    if (k > 599) k = 599;
+    const float v0 = std::exp(ed[k + 1]);
+    for (size_t i = 0; i < N; i++) a[i] *= std::min(1.0f, v0 / var[i]);
+  }
+  tm.lap("variance");
+
+  // ℓ_F（5.6 の 5〜6）
+  Pyr pf = pyramid({a.data(), u.data(), v.data()}, H, W, R.idx2);
+  a.clear(); a.shrink_to_fit(); u.clear(); u.shrink_to_fit(); v.clear(); v.shrink_to_fit();
+  const std::vector<double>& C2 = pf.C;
+  std::vector<double> lbb2(n2 * 3);
+  for (size_t r = 0; r < n2; r++) {
+    const double Cs = std::max(C2[r], 1e-12);
+    lbb2[r * 3 + 0] = pf.q[0][r] / Cs; lbb2[r * 3 + 1] = 0.0; lbb2[r * 3 + 2] = pf.q[1][r] / Cs;
+  }
+  tm.lap("pyramid_F");
+
+  // κ（5.7）
+  Plane wf(N, 0.f), cfp(N, 0.f);
+  for (size_t r = 0; r < n; r++) {
+    int e, d; other_ch(cc[r], e, d);
+    const double cf = std::min(1.0, C2[pos[r]]);
+    const double dl = (Lo[r * 3 + e] - Lo[r * 3 + d]) - (lbb2[pos[r] * 3 + e] - lbb2[pos[r] * 3 + d]);
+    const double chk = std::exp(-dl * dl / (2 * (SIG_CHI * SIG_CHI)));
+    const double w = R.phi[r * 3 + e] * R.phi[r * 3 + d] * cf;
+    wf[R.idx[r]] = float(w); cfp[R.idx[r]] = float(chk);
+  }
+  Pyr pk = pyramid({wf.data(), cfp.data()}, H, W, R.idx2);
+  wf.clear(); wf.shrink_to_fit(); cfp.clear(); cfp.shrink_to_fit();
+  std::vector<double> kap2(n2);
+  for (size_t r = 0; r < n2; r++) kap2[r] = pk.q[0][r] + (1 - pk.C[r]) * 0.0;
+  tm.lap("pyramid_K");
+
+  // ℓ_M（5.8）
+  Plane wm(N, 0.f), a1(N, 0.f), a2(N, 0.f);
+  for (size_t r = 0; r < n; r++) {
+    const int c = cc[r];
+    int e, d; other_ch(c, e, d);
+    double t[3] = {Lo[r * 3], Lo[r * 3 + 1], Lo[r * 3 + 2]};
+    t[c] = 0.5 * (Lo[r * 3 + e] + Lo[r * 3 + d]);
+    double wM = R.phi[r * 3 + e] * R.phi[r * 3 + d];
+    wM = wM * std::pow(std::min(1.0, std::exp(t[c] - Ls[r])), P_BRIGHT);
+    wm[R.idx[r]] = float(wM); a1[R.idx[r]] = float(t[0] - t[1]); a2[R.idx[r]] = float(t[2] - t[1]);
+  }
+  Pyr pm = pyramid({wm.data(), a1.data(), a2.data()}, H, W, R.idx2);
+  wm.clear(); wm.shrink_to_fit(); a1.clear(); a1.shrink_to_fit(); a2.clear(); a2.shrink_to_fit();
+  tm.lap("pyramid_M");
+
+  // ℓ（5.9）
+  R.l.resize(n2 * 3);
+  std::vector<double> l2(n2 * 3);
+  for (size_t r = 0; r < n2; r++) {
+    const double cm = std::max(pm.C[r], 1e-12);
+    const double lM[3] = {pm.q[0][r] / cm, 0.0 / cm, pm.q[1][r] / cm};
+    const double wF = kap2[r] * std::min(1.0, C2[r] / A0);
+    for (int k = 0; k < 3; k++) {
+      l2[r * 3 + k] = wF * lbb2[r * 3 + k] + (1 - wF) * lM[k];
+      R.l[r * 3 + k] = float(l2[r * 3 + k]);
+    }
+  }
+  // x と δ
+  R.x.assign(m, m + N);
+  R.delta.resize(n);
+  for (size_t r = 0; r < n; r++) {
+    const int c = cc[r];
+    int e, d; other_ch(c, e, d);
+    const double* lb = &l2[pos[r] * 3];
+    const double pr = fill3(Ls[r], c, &Lo[r * 3], &R.phi[r * 3], lb);
+    const double lnx = std::max(Ls[r], pr);
+    const float mv = m[R.idx[r]];
+    R.x[R.idx[r]] = (pr > Ls[r]) ? std::max(float(std::exp(lnx)), mv) : mv;
+    R.delta[r] = float(R.phi[r * 3 + e] * R.phi[r * 3 + d] * std::max(Ls[r] - pr, 0.0));
+  }
+  tm.lap("fill3");
+
+  // N1L（5.11）
+  {
+    Plane valid(N, 0.f), lo(N, 0.f), lam(N, 0.f);
+    for (size_t r = 0; r < n2; r++) {
+      const int64_t p = R.idx2[r];
+      valid[p] = 1.f;
+      lo[p] = R.l[r * 3 + (label[p] < 3 ? label[p] : 0)];
+      lam[p] = std::exp(std::log(std::max(R.x[p], epsf)) - lo[p]);
+    }
+    Plane den = sepe(valid, H, W);
+    for (size_t i = 0; i < N; i++) lam[i] = lam[i] * valid[i];
+    Plane num = sepe(lam, H, W);
+    R.xp = R.x;
+    for (size_t r = 0; r < n; r++) {
+      const int64_t p = R.idx[r];
+      if (den[p] > 1e-6f) {
+        const float xs = num[p] / std::max(den[p], 1e-8f) * std::exp(lo[p]);
+        const float o = std::max(m[p], xs);
+        // 縁の重み：5×5 の箱で非 sat サイトへの最小の r²
+        const int y = int(p / W), xq = int(p % W);
+        int best = 99;
+        for (int dy = -2; dy <= 2; dy++)
+          for (int dx = -2; dx <= 2; dx++) {
+            const int yy = y + dy, xx = xq + dx;
+            if (yy < 0 || yy >= H || xx < 0 || xx >= W || (dy == 0 && dx == 0)) continue;
+            if (!sat[size_t(yy) * W + xx]) best = std::min(best, dy * dy + dx * dx);
+          }
+        const float w = edge_w(best);
+        R.xp[p] = std::max(m[p], w * o + (1.f - w) * R.x[p]);
+      }
+    }
+  }
+  tm.lap("n1l");
+  return R;
+}
+
+// ---------------------------------------------------------------- post（5.13、5.14）
+PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat,
+                const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l,
+                const std::vector<float>& delta) {
+  PostResult R;
+  const size_t N = size_t(H) * W, n2 = idx2.size();
+  Timer tm(&R.timings);
+  R.P.assign(V6s, V6s + N * 3);
+  R.V1.assign(V6s, V6s + N * 3);
+  std::vector<double> pi(n2 * 3);
+  {
+    Plane Pf[3];
+    share_planes(m, label, H, W, lv, sat, Pf);
+    for (size_t r = 0; r < n2; r++)
+      for (int k = 0; k < 3; k++) pi[r * 3 + k] = double(Pf[k][idx2[r]]);
+  }
+  tm.lap("share");
+  Plane dq(N, 0.f);
+  for (size_t r = 0; r < idx.size(); r++) dq[idx[r]] = delta[r];
+  std::vector<double> db(n2 * 3, 0.0);
+  for (int k = 0; k < 3; k++) {
+    Plane mk(N), dm(N);
+    for (size_t i = 0; i < N; i++) { mk[i] = float(sat[i] && label[i] == k); dm[i] = dq[i] * mk[i]; }
+    Plane den = sepe(mk, H, W), num = sepe(dm, H, W);
+    for (size_t r = 0; r < n2; r++) {
+      const int64_t p = idx2[r];
+      db[r * 3 + k] = (den[p] > 1e-8f) ? double(num[p] / std::max(den[p], 1e-8f)) : 0.0;
+    }
+  }
+  tm.lap("delta_bar");
+  const double W3[3] = {0.2126, 0.7152, 0.0722};
+  for (size_t r = 0; r < n2; r++) {
+    const int64_t p = idx2[r];
+    const int c = label[p] < 3 ? label[p] : -1;
+    const bool st = sat[p];
+    double pr[3], ln[3], lam_num = 0, lam_den = 0, prod = 1;
+    bool nat[3];
+    for (int k = 0; k < 3; k++) {
+      nat[k] = (k == c);
+      pr[k] = nat[k] ? (st ? 0.0 : 1.0) : pi[r * 3 + k];
+      const double rgb = double(V6s[p * 3 + k]);
+      ln[k] = std::log(std::max(rgb, EPS));
+    }
+    for (int k = 0; k < 3; k++) prod = prod * (1 - pr[k]);
+    const double psi = 1 - prod;
+    double aa[3];
+    for (int k = 0; k < 3; k++) aa[k] = ln[k] - double(l[r * 3 + k]);
+    lam_num = (pr[0] * aa[0] + pr[1] * aa[1]) + pr[2] * aa[2];
+    lam_den = (pr[0] + pr[1]) + pr[2];
+    const double lam = lam_num / std::max(lam_den, 1e-12);
+    float o[3];
+    for (int k = 0; k < 3; k++) {
+      double ok = std::exp(pr[k] * ln[k] + (1 - pr[k]) * (psi * ((lam + double(l[r * 3 + k])) + db[r * 3 + k]) + (1 - psi) * ln[k]));
+      if (nat[k] && st) ok = std::max(ok, double(m[p]));
+      if (pr[k] >= 1) ok = double(V6s[p * 3 + k]);
+      o[k] = float(ok);
+    }
+    for (int k = 0; k < 3; k++) R.P[p * 3 + k] = o[k];
+  }
+  tm.lap("post_p");
+  // P7Yown（ch の画素だけ。P≠V6s は idx2 の中にしか無い）
+  for (size_t r = 0; r < n2; r++) {
+    const int64_t p = idx2[r];
+    const float* b = V6s + p * 3;
+    const float* pp = R.P.data() + p * 3;
+    if (b[0] == pp[0] && b[1] == pp[1] && b[2] == pp[2]) continue;
+    const int c = label[p] < 3 ? label[p] : -1;
+    const double Yb = (double(b[0]) * W3[0] + double(b[1]) * W3[1]) + double(b[2]) * W3[2];
+    double fix_t[3], rest_t[3];
+    bool nat[3];
+    for (int k = 0; k < 3; k++) {
+      nat[k] = (k == c) && !sat[p];
+      fix_t[k] = (nat[k] ? double(pp[k]) : 0.0) * W3[k];
+      rest_t[k] = (nat[k] ? 0.0 : double(pp[k])) * W3[k];
+    }
+    const double fix = (fix_t[0] + fix_t[1]) + fix_t[2];
+    const double rest = std::max((rest_t[0] + rest_t[1]) + rest_t[2], 1e-9);
+    const double t = std::max((Yb - fix) / rest, 0.0);
+    for (int k = 0; k < 3; k++) R.V1[p * 3 + k] = float(nat[k] ? double(pp[k]) : double(pp[k]) * t);
+  }
+  tm.lap("p7yown");
+  return R;
+}
+
+}  // namespace v10l
+}  // namespace libraw_enhanced

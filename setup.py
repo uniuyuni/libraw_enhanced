@@ -221,8 +221,9 @@ class CustomBuildExt(build_ext):
                 """Objective-C++ファイル用のコンパイルフラグを追加"""
                 if ext == ".cpp":
                     patched_postargs = extra_postargs + ["-std=c++17"]
-                    if os.path.basename(src) == "highlight_v10l.cpp":
-                        # Python 参照とのビット一致のため FMA 融合・fast-math を切る（後ろの引数が勝つ）
+                    if os.path.basename(src) in ("highlight_v10l.cpp", "highlight_v10l_ops.cpp", "highlight_v10l_stage1.cpp", "highlight_v10l_bindings.cpp"):
+                        # Python 参照とのビット一致のため FMA 融合・fast-math を切る（後ろの引数が勝つ）。bindings も対象：LTO で -Ofast の関数に
+                        # カーネルが inline されると、その関数の unsafe-fp-math で和が組み替わる（np_sum で確認）
                         patched_postargs += ["-O2", "-fno-fast-math", "-ffp-contract=off"]
                 elif ext == ".mm":
                     patched_postargs = extra_postargs + [
@@ -366,6 +367,8 @@ def create_extension():
         'core/libraw_wrapper.cpp',
         'core/camera_matrices.cpp',
         'core/highlight_v10l.cpp',         # V10L stage A kernels (needs -ffp-contract=off, see patched_compile)
+        'core/highlight_v10l_ops.cpp',     # V10L stage B1: cv2-equivalent ops (same flags)
+        'core/highlight_v10l_stage1.cpp',  # V10L stage B1: stage 1 + post kernels (same flags)
         'core/highlight_v10l_bindings.cpp',
         'core/lateral_ca_estimator.cpp',   # LCA2 lateral CA estimator (portable C++, vDSP/vForce on Apple)
     ]

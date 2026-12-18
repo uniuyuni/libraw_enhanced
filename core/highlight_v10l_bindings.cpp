@@ -7,6 +7,8 @@
 #include <stdexcept>
 
 #include "highlight_v10l.h"
+#include "highlight_v10l_ops.h"
+#include "highlight_v10l_stage1.h"
 
 namespace py = pybind11;
 using namespace libraw_enhanced::v10l;
@@ -96,4 +98,63 @@ void bind_v10l(py::module_& m) {
     }
     return py::make_tuple(sat, out);
   }, py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat0"), py::arg("tau"), py::arg("k") = 3.0);
+
+  // ---- 段 B1：cv2 同等の基本演算（単体テスト用）----
+  m.def("v10l_op_kernel", [](int n, double sigma) { return py::cast(gaussian_kernel_f32(n, sigma)); });
+  m.def("v10l_op_sep_e", [](F32 a) { auto b = a.request(); check2d(b, "a"); py::array_t<float> o({b.shape[0], b.shape[1]});
+    sep_e(a.data(), int(b.shape[0]), int(b.shape[1]), o.mutable_data()); return o; });
+  m.def("v10l_op_blur", [](F32 a) { auto b = a.request(); check2d(b, "a"); py::array_t<float> o({b.shape[0], b.shape[1]});
+    blur_s2(a.data(), int(b.shape[0]), int(b.shape[1]), o.mutable_data()); return o; });
+  m.def("v10l_op_resize_area", [](F32 a, int dh, int dw) { auto b = a.request(); check2d(b, "a"); py::array_t<float> o({dh, dw});
+    resize_area(a.data(), int(b.shape[0]), int(b.shape[1]), o.mutable_data(), dh, dw); return o; });
+  m.def("v10l_op_resize_linear", [](F32 a, int dh, int dw) { auto b = a.request(); check2d(b, "a"); py::array_t<float> o({dh, dw});
+    resize_linear(a.data(), int(b.shape[0]), int(b.shape[1]), o.mutable_data(), dh, dw); return o; });
+  m.def("v10l_op_histogram", [](F32 x, F64 w, int nbins) {
+    std::vector<double> hh; std::vector<float> ed;
+    np_histogram_f32(x.data(), w.data(), int64_t(x.size()), nbins, hh, ed);
+    return py::make_tuple(py::cast(hh), py::cast(ed)); });
+  m.def("v10l_op_np_sum", [](F64 a) { return np_sum(a.data(), int64_t(a.size())); });
+
+  // ---- 段 B1：段 1 と post（中間値も返す）----
+  m.def("v10l_stage1", [](F32 mm, U8 label, F64 s, U8 sat, F32 bn) {
+    auto b = mm.request(); check2d(b, "m"); check_same(b, label.request(), "label"); check_same(b, sat.request(), "sat");
+    const int H = int(b.shape[0]), W = int(b.shape[1]);
+    if (bn.ndim() != 3 || bn.shape(0) != H || bn.shape(1) != W || bn.shape(2) != 3) throw std::invalid_argument("bn must be [H,W,3]");
+    Stage1Result r;
+    {
+      py::gil_scoped_release nogil;
+      r = stage1(mm.data(), label.data(), H, W, levels_from(s), sat.data(), bn.data());
+    }
+    py::dict d;
+    d["no_sat"] = r.no_sat;
+    if (r.no_sat) { d["xp"] = mm; return d; }
+    const py::ssize_t n = py::ssize_t(r.idx.size()), n2 = py::ssize_t(r.idx2.size());
+    auto cp = [](auto& v, std::vector<py::ssize_t> shape) {
+      using T = typename std::decay_t<decltype(v)>::value_type;
+      py::array_t<T> a(shape); std::copy(v.begin(), v.end(), a.mutable_data()); return a; };
+    d["idx"] = cp(r.idx, {n}); d["idx2"] = cp(r.idx2, {n2}); d["phi"] = cp(r.phi, {n, 3}); d["l"] = cp(r.l, {n2, 3});
+    d["delta"] = cp(r.delta, {n}); d["x"] = cp(r.x, {H, W}); d["xp"] = cp(r.xp, {H, W});
+    py::dict t; for (auto& kv : r.timings) t[py::str(kv.first)] = kv.second;
+    d["timings"] = t;
+    return d;
+  }, py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("bn"));
+
+  m.def("v10l_post", [](F32 v6s, F32 mm, U8 label, F64 s, U8 sat, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx,
+                        py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, F32 l, F32 delta) {
+    auto b = mm.request(); check2d(b, "m"); check_same(b, label.request(), "label"); check_same(b, sat.request(), "sat");
+    const int H = int(b.shape[0]), W = int(b.shape[1]);
+    if (v6s.ndim() != 3 || v6s.shape(0) != H || v6s.shape(1) != W || v6s.shape(2) != 3) throw std::invalid_argument("V6s must be [H,W,3]");
+    std::vector<int64_t> vi(idx.data(), idx.data() + idx.size()), vi2(idx2.data(), idx2.data() + idx2.size());
+    std::vector<float> vl(l.data(), l.data() + l.size()), vd(delta.data(), delta.data() + delta.size());
+    if (vl.size() != vi2.size() * 3 || vd.size() != vi.size()) throw std::invalid_argument("l/delta size mismatch");
+    PostResult r;
+    {
+      py::gil_scoped_release nogil;
+      r = post(v6s.data(), mm.data(), label.data(), H, W, levels_from(s), sat.data(), vi, vi2, vl, vd);
+    }
+    py::array_t<float> P({H, W, 3}), V1({H, W, 3});
+    std::copy(r.P.begin(), r.P.end(), P.mutable_data()); std::copy(r.V1.begin(), r.V1.end(), V1.mutable_data());
+    py::dict t; for (auto& kv : r.timings) t[py::str(kv.first)] = kv.second;
+    return py::make_tuple(P, V1, t);
+  }, py::arg("V6s"), py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("idx"), py::arg("idx2"), py::arg("l"), py::arg("delta"));
 }
