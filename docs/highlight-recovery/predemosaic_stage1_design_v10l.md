@@ -251,13 +251,15 @@ idx2 の画素（自色 c）、a_k＝V6s_k：
 ## 10. 対象と退避（1 か所にまとめる）
 | 条件 | 動き |
 |---|---|
-| plateau が何も見つけない、または threshold・data_maximum が飽和を示すのに plateau があるチャンネルを見落とす | 復元の段だけ従来の `recover_highlights`（理由をログ）。モードの後の段はそのまま |
+| 山の見落とし（12/18 決定）：山の無いチャンネル k（s_k なし）で、「値 ≥ white − 0.05·(white−black) のサイトのうち、自分を中心とする 5×5 に他チャンネルの clipped サイトがあるもの」が 20（MIN_PEAK）以上 | 復元の段だけ従来の `recover_highlights`（理由をログ）。モードの後の段はそのまま |
 | filters＝0、colors＝1、4 色 CFA、SuperCCD（Fuji の回転）、no_auto_scale | 同上 |
 | デモザイクが AMaZE（Bayer）・X-Trans 3 パス以外 | 同上（検証していない） |
 | half_size：Bayer | 同上（2×2 にまとめた後はモザイクでない） |
 | half_size：X-Trans | 全サイズで V10L、その後 `average_2x2` |
 | sat0 が空 | V1＝bn |
 - この表は highlight_mode 3〜6 のときだけ使う（0・1 は V10L を通らない）。
+- 山の見落としの基準の根拠（12/18、`~/Prototype/highlight-daily-20261202/adopted/site/v18_fallback/report.md`）：24 枚で山の無いチャンネルは 7 枚・14 個。(1) 飽和していない（最大が white の 26〜85% 下）、(2) 白に届くのは周りに飽和の無い 1〜5 個の孤立画素（熱画素・欠陥画素と推測。Sankeien・3249・4161 の G、0890 の B）、(3) 本当に飽和しているが山にならない小さな塊（3258 の R 3 サイト・B 2 サイト、3279 の B 8 サイト、white の 2.005% 下）。写真全体の data_maximum で判定すると (2) で誤って退避する（仮実装で 3 枚）ので使わない。他色の飽和との隣接で (3) だけを拾い、数が 20 未満の塊は「飽和なし」のまま（数画素で目に見えない見込み、確認ページで確認）。この安全策は、他社のカメラで山の探し方が根本的に効かない場合のためのもの。24 枚では退避なし。山が 1 つも無く見落としも無い写真は sat0 が空なので V1＝bn。
+- Kodak・Foveon の個別の行は置かない（モザイクでない形式は「filters＝0・colors≠3・raw_image 無し」で外れる）。green matching on は検証中（12/18）。
 - 決定（12/18）：従来の `recover_highlights` は、Canon・Nikon・Sony、圧縮 RAW、DNG で V10L を確かめるまで、この逃げ道として残す（今の検証は Fuji と Pentax だけ）。確かめた後は消してよい。
 
 ## 11. C++ の入力の算術と参照の再実行
