@@ -152,7 +152,7 @@ void bind_v10l(py::module_& m) {
   }, py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("bn"));
 
   m.def("v10l_post", [](F32 v6s, F32 mm, U8 label, F64 s, U8 sat, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx,
-                        py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, F32 l, F32 delta, bool own_floor) {
+                        py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, F32 l, F32 delta, bool own_floor, bool lattice_fix) {
     auto b = mm.request(); check2d(b, "m"); check_same(b, label.request(), "label"); check_same(b, sat.request(), "sat");
     const int H = int(b.shape[0]), W = int(b.shape[1]);
     if (v6s.ndim() != 3 || v6s.shape(0) != H || v6s.shape(1) != W || v6s.shape(2) != 3) throw std::invalid_argument("V6s must be [H,W,3]");
@@ -162,13 +162,13 @@ void bind_v10l(py::module_& m) {
     PostResult r;
     {
       py::gil_scoped_release nogil;
-      r = post(v6s.data(), mm.data(), label.data(), H, W, levels_from(s), sat.data(), vi, vi2, vl, vd, own_floor);
+      r = post(v6s.data(), mm.data(), label.data(), H, W, levels_from(s), sat.data(), vi, vi2, vl, vd, own_floor, lattice_fix);
     }
     py::array_t<float> P({H, W, 3}), V1({H, W, 3});
     std::copy(r.P.begin(), r.P.end(), P.mutable_data()); std::copy(r.V1.begin(), r.V1.end(), V1.mutable_data());
     py::dict t; for (auto& kv : r.timings) t[py::str(kv.first)] = kv.second;
     return py::make_tuple(P, V1, t);
-  }, py::arg("V6s"), py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("idx"), py::arg("idx2"), py::arg("l"), py::arg("delta"), py::arg("own_floor") = true);
+  }, py::arg("V6s"), py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("idx"), py::arg("idx2"), py::arg("l"), py::arg("delta"), py::arg("own_floor") = true, py::arg("lattice_fix") = true);
 
   // ---- 段 B2：パイプラインのデバッグ出口（環境変数 LIBRAW_ENHANCED_V10L_DEBUG=1 のときだけ中身が入る）----
   m.def("v10l_last_timings", []() {

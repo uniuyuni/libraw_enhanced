@@ -18,7 +18,7 @@ def _run(seed, scale):
     sat = dbg['sat']
     r = core.v10l_stage1(m, label, s, sat.astype(np.uint8), bn)
     V6s = (rgb * np.float32(scale)).astype(np.float32)
-    P = ref.post_p(V6s, m, label, sat, s, ctx)
+    P = ref.post_p(V6s, m, label, sat, s, ctx, lattice_fix=False)   # 従来の P7Yown（q なし）の own_floor を測る
     return m, label, s, sat, r, V6s, P
 
 
@@ -43,12 +43,12 @@ def test_own_floor_ref_and_cpp(seed, scale):
     assert (np.abs(Yn[feasible] - Yb[feasible]) <= 2e-5 * Yb[feasible]).all()
     assert (Yn[bound] >= Yb[bound] * (1 - 1e-5)).all()
     # C++ と一致
-    P2, V1, _ = core.v10l_post(V6s, m, label, s, sat.astype(np.uint8), r['idx'], r['idx2'], r['l'], r['delta'], own_floor=True)
-    assert np.array_equal(P2, core.v10l_post(V6s, m, label, s, sat.astype(np.uint8), r['idx'], r['idx2'], r['l'], r['delta'], own_floor=False)[0])
+    P2, V1, _ = core.v10l_post(V6s, m, label, s, sat.astype(np.uint8), r['idx'], r['idx2'], r['l'], r['delta'], own_floor=True, lattice_fix=False)
+    assert np.array_equal(P2, core.v10l_post(V6s, m, label, s, sat.astype(np.uint8), r['idx'], r['idx2'], r['l'], r['delta'], own_floor=False, lattice_fix=False)[0])
     bad = np.abs(V1.astype(np.float64) - new) > 1e-5 * np.maximum(np.abs(new), 1e-30)
     assert bad.mean() <= 1e-4
     assert (own(V1)[sat] >= m[sat]).all()
-    _, V1_old, _ = core.v10l_post(V6s, m, label, s, sat.astype(np.uint8), r['idx'], r['idx2'], r['l'], r['delta'], own_floor=False)
+    _, V1_old, _ = core.v10l_post(V6s, m, label, s, sat.astype(np.uint8), r['idx'], r['idx2'], r['l'], r['delta'], own_floor=False, lattice_fix=False)
     assert ((V1 != V1_old).any(-1) & ~bound).sum() <= 1e-4 * max(bound.sum(), 1) + 2
 
 

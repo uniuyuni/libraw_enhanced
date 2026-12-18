@@ -34,10 +34,11 @@ struct PostResult {
   std::vector<std::pair<std::string, double>> timings;
 };
 // own_floor：5.15 の 5 の直し（自色が sat の画素で V1_c≥m）。false で従来（B1 と同じ）。
+// lattice_fix：GL（5.13b post_p の G×(1−π) と 5.14 の L1 post_luma）。false で従来の post_p・P7Yown。
 // V6s：2 回目のデモザイク [H*W*3]。idx2 / idx / l / delta は stage1 の結果（φ は内部で作り直す、5.13）。
 PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat,
                 const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l,
-                const std::vector<float>& delta, bool own_floor = true);
+                const std::vector<float>& delta, bool own_floor = true, bool lattice_fix = true);
 
 }  // namespace v10l
 }  // namespace libraw_enhanced

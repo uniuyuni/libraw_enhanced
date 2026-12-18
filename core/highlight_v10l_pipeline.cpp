@@ -118,7 +118,7 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) 
     if (!demosaic(in2.data(), V6s.data())) return false;
   }
   timings_.emplace_back("demosaic2", since(t));
-  PostResult pr = post(V6s.data(), m_.data(), label_.data(), H, W, lv_, sat_.data(), r.idx, r.idx2, r.l, r.delta, true);
+  PostResult pr = post(V6s.data(), m_.data(), label_.data(), H, W, lv_, sat_.data(), r.idx, r.idx2, r.l, r.delta, true, true);
   timings_.emplace_back("post", since(t));
   std::memcpy(bn, pr.V1.data(), N * 3 * sizeof(float));
   for (auto& kv : r.timings) timings_.emplace_back("s1_" + kv.first, kv.second);

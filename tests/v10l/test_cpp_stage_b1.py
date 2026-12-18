@@ -106,7 +106,7 @@ def run_both(m, label, s, bn, rgb, V6s_scale=0.9):
     r = core.v10l_stage1(m, label, s, sat.astype(np.uint8), bn)
     V6s = (rgb * np.float32(V6s_scale)).astype(np.float32)
     P, V1, _ = core.v10l_post(V6s, m, label, s, sat.astype(np.uint8), r['idx'], r['idx2'], r['l'], r['delta'], own_floor=False)
-    Pref = ref.post_p(V6s, m, label, sat, s, ctx); V1ref = ref.post_luma(V6s, Pref, label, sat, own_floor=False)
+    Pref, q = ref.post_p(V6s, m, label, sat, s, ctx, return_q=True); V1ref = ref.post_luma(V6s, Pref, label, sat, own_floor=False, q=q)
     return dict(r=r, dbg=dbg, sat=sat, P=P, V1=V1, Pref=Pref, V1ref=V1ref, V6s=V6s)
 
 

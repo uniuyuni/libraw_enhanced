@@ -25,6 +25,8 @@ constexpr double SIG_CHI = 0.15, FLOOR = 1e-3, A0 = 0.05;
 constexpr float P_BRIGHT_F = 3.0f;
 constexpr double P_BRIGHT = 3.0;
 constexpr int RAD_E = 3;
+// 5.13b 格子の直し（ref.py と同じく sep_e でぼかす、LATTICE_CONF）
+constexpr float LATTICE_CONF = 0.25f;
 
 struct Timer {
   std::vector<std::pair<std::string, double>>* out;
@@ -426,7 +428,7 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
 // ---------------------------------------------------------------- post（5.13、5.14）
 PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat,
                 const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l,
-                const std::vector<float>& delta, bool own_floor) {
+                const std::vector<float>& delta, bool own_floor, bool lattice_fix) {
   PostResult R;
   const size_t N = size_t(H) * W, n2 = idx2.size();
   Timer tm(&R.timings);
@@ -454,6 +456,7 @@ PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, i
   }
   tm.lap("delta_bar");
   const double W3[3] = {0.2126, 0.7152, 0.0722};
+  std::vector<double> ov(n2 * 3), prv(n2 * 3);
   for (size_t r = 0; r < n2; r++) {
     const int64_t p = idx2[r];
     const int c = label[p] < 3 ? label[p] : -1;
@@ -473,17 +476,48 @@ PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, i
     lam_num = (pr[0] * aa[0] + pr[1] * aa[1]) + pr[2] * aa[2];
     lam_den = (pr[0] + pr[1]) + pr[2];
     const double lam = lam_num / std::max(lam_den, 1e-12);
-    float o[3];
+    for (int k = 0; k < 3; k++)
+      ov[r * 3 + k] = std::exp(pr[k] * ln[k] + (1 - pr[k]) * (psi * ((lam + double(l[r * 3 + k])) + db[r * 3 + k]) + (1 - psi) * ln[k]));
+    for (int k = 0; k < 3; k++) prv[r * 3 + k] = pr[k];
+  }
+  tm.lap("post_model");
+  if (lattice_fix) {
+    // 5.13b：自色が k で sat のサイトの r_k=ln max(m,o_k)−ln o_k を正規化ガウシアンで R_k に広げ、pi_k<1 の k 成分に exp((1−pi_k)·c·R_k) を掛ける
     for (int k = 0; k < 3; k++) {
-      double ok = std::exp(pr[k] * ln[k] + (1 - pr[k]) * (psi * ((lam + double(l[r * 3 + k])) + db[r * 3 + k]) + (1 - psi) * ln[k]));
-      if (nat[k] && st) ok = std::max(ok, double(m[p]));
-      if (pr[k] >= 1) ok = double(V6s[p * 3 + k]);
-      o[k] = float(ok);
+      Plane mkk(N, 0.f), nm(N, 0.f), dkin(N);
+      for (size_t i = 0; i < N; i++) dkin[i] = float(label[i] == k);
+      for (size_t r = 0; r < n2; r++) {
+        const int64_t p = idx2[r];
+        if (!(label[p] == k && sat[p])) continue;
+        const double o = ov[r * 3 + k];
+        const double rk = std::max(std::log(std::max(std::max(double(m[p]), o), EPS)) - std::log(std::max(o, EPS)), 0.0);
+        mkk[p] = 1.f;
+        nm[p] = float(rk);
+      }
+      const Plane den = sepe(mkk, H, W), num = sepe(nm, H, W), dk = sepe(dkin, H, W);
+      for (size_t r = 0; r < n2; r++) {
+        if (!(prv[r * 3 + k] < 1)) continue;
+        const int64_t p = idx2[r];
+        const float Rk = (den[p] > 1e-8f) ? num[p] / den[p] : 0.f;
+        const float c = std::min(std::max(den[p] / std::max(dk[p], 1e-8f) / LATTICE_CONF, 0.f), 1.f);
+        ov[r * 3 + k] = ov[r * 3 + k] * std::exp((1 - prv[r * 3 + k]) * double(c * Rk));
+      }
     }
-    for (int k = 0; k < 3; k++) R.P[p * 3 + k] = o[k];
+    tm.lap("lattice");
+  }
+  for (size_t r = 0; r < n2; r++) {
+    const int64_t p = idx2[r];
+    const int c = label[p] < 3 ? label[p] : -1;
+    const bool st = sat[p];
+    for (int k = 0; k < 3; k++) {
+      double ok = ov[r * 3 + k];
+      if (k == c && st) ok = std::max(ok, double(m[p]));
+      if (prv[r * 3 + k] >= 1) ok = double(V6s[p * 3 + k]);
+      R.P[p * 3 + k] = float(ok);
+    }
   }
   tm.lap("post_p");
-  // P7Yown（ch の画素だけ。P≠V6s は idx2 の中にしか無い）
+  // P7Yown（ch の画素だけ。P≠V6s は idx2 の中にしか無い）。lattice_fix=true は L1（5.14）、false は従来
   for (size_t r = 0; r < n2; r++) {
     const int64_t p = idx2[r];
     const float* b = V6s + p * 3;
@@ -491,6 +525,23 @@ PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, i
     if (b[0] == pp[0] && b[1] == pp[1] && b[2] == pp[2]) continue;
     const int c = label[p] < 3 ? label[p] : -1;
     const double Yb = (double(b[0]) * W3[0] + double(b[1]) * W3[1]) + double(b[2]) * W3[2];
+    if (lattice_fix) {
+      // L1：q_k＝1−π_k、u＝max((Y(V6s)−Y(P))/max(Σ W_k P_k q_k,1e-9), −1)、V1_k＝P_k(1＋q_k·u)
+      double q[3], Pd[3];
+      for (int k = 0; k < 3; k++) { q[k] = 1 - std::min(std::max(prv[r * 3 + k], 0.0), 1.0); Pd[k] = double(pp[k]); }
+      const double Yp = (Pd[0] * W3[0] + Pd[1] * W3[1]) + Pd[2] * W3[2];
+      const double D = std::max(((Pd[0] * q[0]) * W3[0] + (Pd[1] * q[1]) * W3[1]) + (Pd[2] * q[2]) * W3[2], 1e-9);
+      const double u = std::max((Yb - Yp) / D, -1.0);
+      for (int k = 0; k < 3; k++) R.V1[p * 3 + k] = float(Pd[k] * (1 + q[k] * u));
+      if (own_floor && sat[p] && c >= 0 && R.V1[p * 3 + c] < m[p]) {
+        double ro[3], rq[3];   // 自色を 0 にした Σ W_k P_k と Σ W_k P_k q_k
+        for (int k = 0; k < 3; k++) { ro[k] = (k == c ? 0.0 : Pd[k]) * W3[k]; rq[k] = (k == c ? 0.0 : (Pd[k] * q[k])) * W3[k]; }
+        const double D2 = std::max((rq[0] + rq[1]) + rq[2], 1e-9);
+        const double u2 = std::max((Yb - W3[c] * double(m[p]) - ((ro[0] + ro[1]) + ro[2])) / D2, -1.0);
+        for (int k = 0; k < 3; k++) R.V1[p * 3 + k] = (k == c) ? m[p] : float(Pd[k] * (1 + q[k] * u2));
+      }
+      continue;
+    }
     double fix_t[3], rest_t[3];
     bool nat[3];
     for (int k = 0; k < 3; k++) {
@@ -504,10 +555,9 @@ PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, i
     for (int k = 0; k < 3; k++) R.V1[p * 3 + k] = float(nat[k] ? double(pp[k]) : double(pp[k]) * t);
     // 5.15 の 5：自色が sat の画素で V1_c<m なら V1_c＝m とし、残り 2 色の倍率を解き直す
     if (own_floor && sat[p] && c >= 0 && R.V1[p * 3 + c] < m[p]) {
-      double rest_o = 0.0;  // Σ_{k≠c} W_k P_k（Python は自色を 0 にした 3 項を左から足す）
       double terms[3];
       for (int k = 0; k < 3; k++) terms[k] = (k == c ? 0.0 : double(pp[k])) * W3[k];
-      rest_o = std::max((terms[0] + terms[1]) + terms[2], 1e-9);
+      const double rest_o = std::max((terms[0] + terms[1]) + terms[2], 1e-9);
       const double t2 = std::max((Yb - W3[c] * double(m[p])) / rest_o, 0.0);
       for (int k = 0; k < 3; k++) R.V1[p * 3 + k] = (k == c) ? m[p] : float(double(pp[k]) * t2);
     }
