@@ -18,6 +18,7 @@ namespace v10l {
 namespace {
 DebugStore g_debug;
 std::vector<std::pair<std::string, double>> g_timings;
+int64_t g_missed[3] = {0, 0, 0};
 using clk = std::chrono::steady_clock;
 double since(clk::time_point& t) {
   auto n = clk::now();
@@ -33,12 +34,14 @@ bool debug_enabled() {
   return e && e[0] == '1';
 }
 const std::vector<std::pair<std::string, double>>& last_timings() { return g_timings; }
+const int64_t* last_missed() { return g_missed; }
 
 bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string& reason) {
   cfg_ = cfg;
   timings_.clear();
   g_timings.clear();
   g_debug = DebugStore();
+  for (int k = 0; k < 3; k++) g_missed[k] = 0;
   auto t = clk::now();
   const int H = cfg.H, W = cfg.W;
   const size_t N = size_t(H) * W;
@@ -65,7 +68,15 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
   lv_ = sat_levels(m_.data(), label_.data(), clipped_.data(), N);
   timings_.emplace_back("plateau", since(t));
   const bool any_level = lv_.has[0] || lv_.has[1] || lv_.has[2];
-  if (!any_level && cfg.saturation_indicated) { reason = "plateau found no saturation level although the data reaches the white level"; return false; }
+  // 山の見落とし（設計 10 節）：山の無いチャンネルに、他色の飽和の隣で白に届くサイトが kMinPeak 以上
+  missed_plateau_counts(raw.data(), label_.data(), clipped_.data(), H, W, cfg.black, cfg.white, lv_, g_missed);
+  for (int k = 0; k < 3; k++)
+    if (g_missed[k] >= kMinPeak) {
+      static const char* names = "RGB";
+      reason = std::string("plateau missed a peak in channel ") + names[k] + " (" + std::to_string(g_missed[k]) +
+               " sites at the white level next to other-colour clipped sites)";
+      return false;
+    }
   sat0_.assign(N, 0);
   if (any_level) ss_ = site_sat(m_.data(), label_.data(), H, W, lv_, sat0_.data());
   sat_ = sat0_;
@@ -77,7 +88,7 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
   if (debug_enabled()) {
     DebugStore& d = g_debug;
     d.valid = true; d.H = H; d.W = W; d.no_sat = no_sat_; d.black = cfg.black; d.white = cfg.white; d.maximum = cfg.maximum;
-    d.lv = lv_; d.ss = ss_; for (int k = 0; k < 3; k++) d.nc[k] = nc_[k];
+    d.lv = lv_; for (int k = 0; k < 3; k++) d.missed[k] = g_missed[k]; d.ss = ss_; for (int k = 0; k < 3; k++) d.nc[k] = nc_[k];
     d.label = label_; d.clipped = clipped_; d.sat0 = sat0_; d.sat = sat_; d.m = m_;
   }
   return true;

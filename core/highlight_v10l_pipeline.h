@@ -23,9 +23,6 @@ struct PipelineConfig {
   size_t raw_stride = 0;           // raw の 1 行の要素数
   double black = 0, white = 0;     // plateau 用：black＝min(適用した黒[:3])、white＝color.maximum（黒込み）
   float maximum = 0;               // 正規化の maximum（adjust_maximum 後）
-  // データが公称の白（黒引き後の color.maximum、adjust_maximum の前）に届いている＝飽和の可能性を LibRaw 側の値が示す。
-  // plateau が何も見つけないとき、true なら退避（見落とし）、false なら飽和なし（V1＝bn）。
-  bool saturation_indicated = true;
 };
 
 // デバッグ出口（環境変数 LIBRAW_ENHANCED_V10L_DEBUG=1 のときだけ最後の 1 回分を保持する）。
@@ -36,6 +33,7 @@ struct DebugStore {
   double black = 0, white = 0;
   float maximum = 0;
   SatLevels lv;
+  int64_t missed[3] = {0, 0, 0};  // 山の見落としの数（設計 10 節）
   SiteSatResult ss;
   NearClipInfo nc[3];
   std::vector<uint8_t> label, clipped, sat0, sat;
@@ -47,6 +45,8 @@ DebugStore& last_debug();
 bool debug_enabled();  // getenv(LIBRAW_ENHANCED_V10L_DEBUG)==1
 // 直近の処理の段ごとの秒（デバッグ無効でも保持する。小さい）
 const std::vector<std::pair<std::string, double>>& last_timings();
+// 直近の prepare の山の見落としの数（退避したときも残る。デバッグ無効でも保持）
+const int64_t* last_missed();
 
 class Pipeline {
  public:

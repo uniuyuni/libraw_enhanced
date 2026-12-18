@@ -15,7 +15,7 @@ namespace {
 
 // 定数は Python 参照（plateau.py / ref.py）と同じ。
 constexpr double TOP_RANGE = 0.02;
-constexpr int MIN_PEAK = 20, PEAK_RATIO_WIN = 16, TILE = 128, MIN_TILE = 4;
+constexpr int MIN_PEAK = kMinPeak, PEAK_RATIO_WIN = 16, TILE = 128, MIN_TILE = 4;
 constexpr double PEAK_RATIO = 6.0;
 constexpr double BIN = 0.002, TOP_EPS = 2e-5, BASE0 = 0.90, BASE1 = 0.96, HILL_MULT = 2.0, HILL_MIN = 16;
 constexpr double NC_STEP = 0.0005, NC_RANGE = 0.03, NC_FIT0 = 0.015, NC_Z = 3.0;
@@ -168,6 +168,26 @@ SatLevels sat_levels(const float* m, const uint8_t* label, const uint8_t* clippe
     out.has[k] = true;
   }
   return out;
+}
+
+// ---------------------------------------------------------------- 山の見落とし
+void missed_plateau_counts(const uint16_t* raw, const uint8_t* label, const uint8_t* clipped, int H, int W,
+                           double black, double white, const SatLevels& lv, int64_t out[3]) {
+  const double thr = white - 0.05 * (white - black);
+  for (int k = 0; k < 3; k++) out[k] = 0;
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      const size_t i = size_t(y) * W + x;
+      const int k = label[i];
+      if (k > 2 || lv.has[k] || double(raw[i]) < thr) continue;
+      bool near = false;
+      for (int yy = std::max(y - 2, 0); yy <= std::min(y + 2, H - 1) && !near; yy++)
+        for (int xx = std::max(x - 2, 0); xx <= std::min(x + 2, W - 1); xx++) {
+          const size_t j = size_t(yy) * W + xx;
+          if (clipped[j] && label[j] != k) { near = true; break; }
+        }
+      if (near) out[k]++;
+    }
 }
 
 // ---------------------------------------------------------------- site_sat

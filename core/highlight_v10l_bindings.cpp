@@ -75,6 +75,17 @@ void bind_v10l(py::module_& m) {
     return s;
   }, py::arg("m"), py::arg("label"), py::arg("clipped"));
 
+  // 戻り値：int64[3]。raw は uint16 [H,W]、black・white は plateau と同じもの。
+  m.def("v10l_missed_plateau_counts", [](py::array_t<uint16_t, py::array::c_style | py::array::forcecast> raw, U8 label, U8 clipped,
+                                         double black, double white, F64 s) {
+    auto rb = raw.request(); check2d(rb, "raw"); check_same(rb, label.request(), "label"); check_same(rb, clipped.request(), "clipped");
+    int64_t c[3];
+    missed_plateau_counts(raw.data(), label.data(), clipped.data(), int(rb.shape[0]), int(rb.shape[1]), black, white, levels_from(s), c);
+    py::array_t<int64_t> out(3);
+    for (int k = 0; k < 3; k++) out.mutable_at(k) = c[k];
+    return out;
+  }, py::arg("raw"), py::arg("label"), py::arg("clipped"), py::arg("black"), py::arg("white"), py::arg("s"));
+
   m.def("v10l_site_sat", [](F32 mm, U8 label, F64 s) {
     auto b = mm.request(); check2d(b, "m"); auto lb = label.request(); check_same(b, lb, "label");
     py::array_t<uint8_t> sat0({b.shape[0], b.shape[1]});
@@ -163,6 +174,7 @@ void bind_v10l(py::module_& m) {
   m.def("v10l_last_timings", []() {
     py::dict t; for (auto& kv : last_timings()) t[py::str(kv.first)] = kv.second;
     return t; });
+  m.def("v10l_last_missed", []() { const int64_t* p = last_missed(); return py::make_tuple(p[0], p[1], p[2]); });
   m.def("v10l_last_debug", []() -> py::object {
     const DebugStore& d = last_debug();
     if (!d.valid) return py::none();
@@ -175,6 +187,7 @@ void bind_v10l(py::module_& m) {
     py::array_t<double> s(3), tau(3);
     for (int k = 0; k < 3; k++) { s.mutable_at(k) = d.lv.has[k] ? double(d.lv.s[k]) : std::nan(""); tau.mutable_at(k) = d.ss.has_tau[k] ? d.ss.tau[k] : std::nan(""); }
     o["s"] = s; o["tau"] = tau;
+    o["missed"] = py::make_tuple(d.missed[0], d.missed[1], d.missed[2]);
     py::list nc;
     for (int c = 0; c < 3; c++) {
       if (!d.nc[c].present) { nc.append(py::none()); continue; }

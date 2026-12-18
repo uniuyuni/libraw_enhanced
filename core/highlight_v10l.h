@@ -40,6 +40,13 @@ struct SatLevels {
 // clipped なサイトの m の中央値（f32、偶数は中央 2 つの f32 平均）。
 SatLevels sat_levels(const float* m, const uint8_t* label, const uint8_t* clipped, size_t n);
 
+// ---- 山の見落とし（設計 10 節）----
+constexpr int kMinPeak = 20;  // plateau の MIN_PEAK と同じ
+// 山の無いチャンネル k（lv.has[k]==false）ごとに、「label==k かつ raw ≥ white−0.05·(white−black) のサイトのうち、
+// 自分を中心とする 5×5（端は内側だけ）に label≠k の clipped が立つもの」の数を out[k] に書く。山のあるチャンネルは 0。
+void missed_plateau_counts(const uint16_t* raw, const uint8_t* label, const uint8_t* clipped, int H, int W,
+                           double black, double white, const SatLevels& lv, int64_t out[3]);
+
 // ---- site_sat（5.2）----
 struct SiteSatResult {
   double tau[3] = {0, 0, 0};

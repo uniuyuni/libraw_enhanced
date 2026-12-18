@@ -1679,14 +1679,10 @@ public:
     if (imgdata.idata.filters == 0 || imgdata.idata.colors != 3)
       return "filters=0 or colors!=3 (not a 3-colour CFA)";
     if (imgdata.params.no_auto_scale) return "no_auto_scale";
-    if (imgdata.idata.is_foveon) return "Foveon";
-    if (strstr(imgdata.idata.make, "KODAK") || strstr(imgdata.idata.model, "KODAK"))
-      return "Kodak special format";
     if (imgdata.rawdata.ioparams.fuji_width > 0 || fuji_rotate_applies())
       return "Fuji SuperCCD";
     if (!imgdata.rawdata.raw_image) return "no raw_image (non-mosaic raw)";
     if (!last_black_levels_available) return "black level correction not applied by this pipeline";
-    if (params.green_matching) return "green_matching on (not verified)";
     if (imgdata.idata.filters == FILTERS_XTRANS) {
       if (params.demosaic_algorithm == static_cast<int>(DemosaicAlgorithm::Linear))
         return "X-Trans demosaic is not the 3-pass";
@@ -1704,8 +1700,7 @@ public:
   // rawdata.raw_image) and the values the decode actually used.
   v10l::PipelineConfig v10l_make_config(const ImageBufferFloat &rgb_buffer2,
                                         double white_incl_black,
-                                        const MaximumResult &mr,
-                                        float nominal_max) {
+                                        const MaximumResult &mr) {
     auto &imgdata = processor.imgdata;
     const auto &sz = imgdata.sizes;
     v10l::PipelineConfig cfg;
@@ -1722,7 +1717,6 @@ public:
     cfg.black = double(std::min({last_applied_black_levels[0], last_applied_black_levels[1], last_applied_black_levels[2]}));
     cfg.white = white_incl_black;
     cfg.maximum = mr.maximum;
-    cfg.saturation_indicated = mr.data_maximum >= nominal_max;
     return cfg;
   }
 
@@ -1781,7 +1775,6 @@ public:
     // LibRaw's color.maximum with the black level still included (V10L plateau white)
     const double v10l_white_incl_black = double(imgdata.color.maximum);
     imgdata.color.maximum -= imgdata.color.black;
-    const float v10l_nominal_max = float(imgdata.color.maximum);  // before adjust_maximum
 
     // Pull maximum down to the measured data_maximum (pre-WB integer values)
     libraw_decoder_info_t di;
@@ -1937,7 +1930,7 @@ public:
       std::string why = v10l_ineligible_reason(params, effective_wb);
       if (why.empty()) {
         v10l::PipelineConfig cfg = v10l_make_config(
-            rgb_buffer2, v10l_white_incl_black, maximum_result, v10l_nominal_max);
+            rgb_buffer2, v10l_white_incl_black, maximum_result);
         use_v10l = v10l_pipe.prepare(cfg, &rgb_buffer2.image[0][0], why);
       }
       if (use_v10l) {
