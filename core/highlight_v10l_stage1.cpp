@@ -57,25 +57,24 @@ inline void other_ch(int c, int& e, int& d) {
 }
 
 // ---------------------------------------------------------------- 5.4 φ（全画面 [3]）
-void share_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, Plane P[3]) {
+void share_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const Plane Ssat[3], Plane P[3]) {
   const size_t n = size_t(H) * W;
   for (int k = 0; k < 3; k++) {
-    Plane a(n), b(n);
-    for (size_t i = 0; i < n; i++) {
+    Plane a(n);
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(n); i++) {
       const float v = std::max(m[i], 0.f);
       const bool al = label[i] == k;
       a[i] = v * float(al && !sat[i]);
     }
     Plane Sm = sepe(a, H, W);
-    Plane Ss;
-    if (lv.has[k]) {
-      for (size_t i = 0; i < n; i++) b[i] = float(label[i] == k && sat[i]);
-      Ss = sepe(b, H, W);
-      for (size_t i = 0; i < n; i++) Ss[i] = Ss[i] * lv.s[k];
-    }
     P[k].resize(n);
-    for (size_t i = 0; i < n; i++) {
-      const float ss = lv.has[k] ? Ss[i] : 0.f;
+    const float sk = lv.s[k];
+    const bool hk = lv.has[k];
+    const float* Sk = Ssat[k].data();
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(n); i++) {
+      const float ss = hk ? Sk[i] * sk : 0.f;
       const float tot = Sm[i] + ss;
       P[k][i] = (tot > 1e-30f) ? Sm[i] / std::max(tot, 1e-30f) : 1.f;
     }
@@ -87,17 +86,20 @@ void own_place(const float* m, const uint8_t* label, int H, int W, const uint8_t
   const size_t n = size_t(H) * W;
   const float lo = float(std::pow(EPS, double(Q_E)));
   Plane vq(n);
-  for (size_t i = 0; i < n; i++) vq[i] = std::pow(std::max(m[i], 0.f), float(Q_E));
+#pragma omp parallel for schedule(static)
+  for (int64_t i = 0; i < int64_t(n); i++) vq[i] = std::pow(std::max(m[i], 0.f), float(Q_E));
   for (int k = 0; k < 3; k++) {
     Plane a(n), b(n);
-    for (size_t i = 0; i < n; i++) {
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(n); i++) {
       const bool me = label[i] == k && !sat[i];
       a[i] = vq[i] * float(me);
       b[i] = float(me);
     }
     Plane Sm = sepe(a, H, W), Nm = sepe(b, H, W);
     M[k].resize(n);
-    for (size_t i = 0; i < n; i++)
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(n); i++)
       M[k][i] = std::log(std::max(Sm[i] / std::max(Nm[i], 1e-8f), lo)) / float(Q_E);
   }
 }
@@ -120,7 +122,8 @@ Pyr pyramid(const std::vector<const float*>& in, int H, int W, const std::vector
     P[0].assign(in[0], in[0] + n);
     for (int i = 0; i < nch; i++) {
       P[i + 1].resize(n);
-      for (size_t p = 0; p < n; p++) P[i + 1][p] = in[0][p] * in[i + 1][p];
+#pragma omp parallel for schedule(static)
+      for (int64_t p = 0; p < int64_t(n); p++) P[i + 1][p] = in[0][p] * in[i + 1][p];
     }
     int h = H, w = W;
     for (int l = 0; l < N_LEVELS; l++) {
@@ -144,7 +147,8 @@ Pyr pyramid(const std::vector<const float*>& in, int H, int W, const std::vector
     const size_t n = size_t(h) * w;
     const Plane& Al = S[l][0];
     Plane c(n), den(n);
-    for (size_t p = 0; p < n; p++) {
+#pragma omp parallel for schedule(static)
+    for (int64_t p = 0; p < int64_t(n); p++) {
       c[p] = 1.0f * std::min(std::max(Al[p] / a0f, 0.f), 1.f);
       den[p] = std::max(Al[p], 1e-12f);
     }
@@ -158,7 +162,8 @@ Pyr pyramid(const std::vector<const float*>& in, int H, int W, const std::vector
       }
     }
     for (int i = 0; i <= nch; i++) {
-      for (size_t p = 0; p < n; p++) {
+#pragma omp parallel for schedule(static)
+      for (int64_t p = 0; p < int64_t(n); p++) {
         const float nw = (i < nch) ? S[l][i + 1][p] / den[p] : 1.0f;
         Qn[i][p] = (l == N_LEVELS - 1) ? c[p] * nw : c[p] * nw + (1.f - c[p]) * up[i][p];
       }
@@ -239,8 +244,22 @@ Plane smooth_fill_edge(const Plane& x, const float* m, const uint8_t* label, int
 
 }  // namespace
 
+SharedPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat) {
+  SharedPlanes S;
+  const size_t n = size_t(H) * W;
+  for (int k = 0; k < 3; k++) {
+    Plane a(n), b(n);
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(n); i++) { a[i] = float(label[i] == k && sat[i]); b[i] = float(label[i] == k); }
+    S.Ssat[k] = sepe(a, H, W);
+    S.Slab[k] = sepe(b, H, W);
+  }
+  share_planes(m, label, H, W, lv, sat, S.Ssat, S.Pf);
+  return S;
+}
+
 // ---------------------------------------------------------------- 段 1
-Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn) {
+Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn, bool want_xp) {
   Stage1Result R;
   const size_t N = size_t(H) * W;
   Timer tm(&R.timings);
@@ -268,8 +287,8 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
 
   // φ と idx2
   {
-    Plane Pf[3];
-    share_planes(m, label, H, W, lv, sat, Pf);
+    R.shared = make_shared_planes(m, label, H, W, lv, sat);
+    const Plane* Pf = R.shared.Pf;
     R.phi.resize(n * 3);
     for (size_t r = 0; r < n; r++)
       for (int k = 0; k < 3; k++) R.phi[r * 3 + k] = double(Pf[k][R.idx[r]]);
@@ -296,19 +315,22 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
   {
     // far：5×5 の箱に sat が無い
     std::vector<uint8_t> hd(N, 0), dil(N, 0);
+#pragma omp parallel for schedule(static)
     for (int y = 0; y < H; y++)
       for (int x = 0; x < W; x++) {
         uint8_t any = 0;
         for (int dx = -2; dx <= 2; dx++) { int xx = x + dx; if (xx >= 0 && xx < W && sat[size_t(y) * W + xx]) { any = 1; break; } }
         hd[size_t(y) * W + x] = any;
       }
+#pragma omp parallel for schedule(static)
     for (int y = 0; y < H; y++)
       for (int x = 0; x < W; x++) {
         uint8_t any = 0;
         for (int dy = -2; dy <= 2; dy++) { int yy = y + dy; if (yy >= 0 && yy < H && hd[size_t(yy) * W + x]) { any = 1; break; } }
         dil[size_t(y) * W + x] = any;
       }
-    for (size_t i = 0; i < N; i++) {
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(N); i++) {
       float t5 = std::numeric_limits<float>::infinity(), t4 = 0.f;
       for (int k = 0; k < 3; k++)
         if (lv.has[k]) {
@@ -331,20 +353,26 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
   {
     Plane t(N), B0, B1, B2, B3;
     B0 = blur(a, H, W);
-    for (size_t i = 0; i < N; i++) t[i] = a[i] * u[i];
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(N); i++) t[i] = a[i] * u[i];
     B1 = blur(t, H, W);
-    for (size_t i = 0; i < N; i++) t[i] = a[i] * v[i];
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(N); i++) t[i] = a[i] * v[i];
     B2 = blur(t, H, W);
-    for (size_t i = 0; i < N; i++) t[i] = a[i] * (u[i] * u[i] + v[i] * v[i]);
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(N); i++) t[i] = a[i] * (u[i] * u[i] + v[i] * v[i]);
     B3 = blur(t, H, W);
     Plane var(N);
-    for (size_t i = 0; i < N; i++) {
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(N); i++) {
       const float den = std::max(B0[i], 1e-12f);
       const float q1 = B1[i] / den, q2 = B2[i] / den;
       var[i] = std::max(B3[i] / den - q1 * q1 - q2 * q2, 1e-12f);
     }
-    std::vector<float> lx; std::vector<double> lw;
-    for (size_t i = 0; i < N; i++) if (a[i] > 0.f) { lx.push_back(std::log(var[i])); lw.push_back(double(a[i])); }
+    std::vector<float> lx, lvar(N); std::vector<double> lw;
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(N); i++) lvar[i] = a[i] > 0.f ? std::log(var[i]) : 0.f;
+    for (size_t i = 0; i < N; i++) if (a[i] > 0.f) { lx.push_back(lvar[i]); lw.push_back(double(a[i])); }
     std::vector<double> hh; std::vector<float> ed;
     np_histogram_f32(lx.data(), lw.data(), int64_t(lx.size()), 600, hh, ed);
     const double total = np_sum(hh.data(), 600), target = 0.5 * total;
@@ -352,7 +380,8 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
     for (; k < 600; k++) { cum += hh[k]; if (cum >= target) break; }  // cumsum と searchsorted(left)
     if (k > 599) k = 599;
     const float v0 = std::exp(ed[k + 1]);
-    for (size_t i = 0; i < N; i++) a[i] *= std::min(1.0f, v0 / var[i]);
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(N); i++) a[i] *= std::min(1.0f, v0 / var[i]);
   }
   tm.lap("variance");
 
@@ -426,7 +455,7 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
   tm.lap("fill3");
 
   // N1L（5.11）
-  R.xp = smooth_fill_edge(R.x, m, label, H, W, sat, R.idx2, R.l);
+  if (want_xp) R.xp = smooth_fill_edge(R.x, m, label, H, W, sat, R.idx2, R.l);
   tm.lap("n1l");
   return R;
 }
@@ -448,9 +477,18 @@ Plane nblur(const Plane& a, const Plane& w, const Plane& bw, int H, int W) {
   for (size_t i = 0; i < N; i++) b[i] = b[i] / std::max(bw[i], 1e-8f);
   return b;
 }
+// blur(idx2 の指示面)：fill_sync と post の PD の同期除去で同じもの
+const Plane& binv_of(SharedPlanes& S, const std::vector<int64_t>& idx2, int H, int W) {
+  if (S.Binv.empty()) {
+    Plane invf(size_t(H) * W, 0.f);
+    for (size_t r = 0; r < idx2.size(); r++) invf[idx2[r]] = 1.f;
+    S.Binv = blur(invf, H, W);
+  }
+  return S.Binv;
+}
 // ref.fill_sync（飽和サイトの λ＝ln x−ℓ_c の同期成分を引く）。xb＝案 G の持ち上げ後の x。戻り＝xb の複製に sat のサイトを書いたもの。
 Plane fill_sync(const Plane& xb, const float* m, const uint8_t* label, int H, int W, const uint8_t* sat,
-                const std::vector<int64_t>& idx2, const std::vector<float>& l) {
+                const std::vector<int64_t>& idx2, const std::vector<float>& l, SharedPlanes& S) {
   const size_t N = size_t(H) * W, n2 = idx2.size();
   const float epsf = float(EPS);
   Plane invf(N, 0.f), lam(N, 0.f);
@@ -460,11 +498,14 @@ Plane fill_sync(const Plane& xb, const float* m, const uint8_t* label, int H, in
     const float lown = l[r * 3 + (label[p] < 3 ? label[p] : 0)];
     lam[p] = (std::log(std::max(xb[p], epsf)) - lown) * invf[p];
   }
-  const Plane binv = blur(invf, H, W), nb = nblur(lam, invf, binv, H, W);
+  const Plane& binv = binv_of(S, idx2, H, W);
+  const Plane nb = nblur(lam, invf, binv, H, W);
   Plane hh(N), sw(N);
   for (size_t i = 0; i < N; i++) { hh[i] = (lam[i] - nb[i]) * invf[i]; sw[i] = float(sat[i]); }
   Plane Sx(N);
-  psync(hh.data(), sw.data(), label, H, W, phase_period(label, H, W), true, Sx.data());
+  std::vector<uint8_t> need(N, 0);   // Sx を読むのは sat のサイトだけ
+  for (size_t i = 0; i < N; i++) need[i] = sat[i];
+  psync(hh.data(), sw.data(), label, H, W, phase_period(label, H, W), true, Sx.data(), need.data());
   Plane o = xb;
   for (size_t i = 0; i < N; i++) if (sat[i]) o[i] = std::max(m[i], xb[i] * std::exp(-Sx[i]));
   return o;
@@ -472,13 +513,14 @@ Plane fill_sync(const Plane& xb, const float* m, const uint8_t* label, int H, in
 }  // namespace
 
 PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn,
-                     const std::vector<int64_t>& idx2, const std::vector<float>& l, const std::vector<float>& x) {
+                     const std::vector<int64_t>& idx2, const std::vector<float>& l, const std::vector<float>& x, SharedPlanes* sh) {
   PdFillResult R;
   const size_t N = size_t(H) * W, n2 = idx2.size();
   Timer tm(&R.timings);
   const float epsf = float(EPS);
-  Plane Pf[3];
-  share_planes(m, label, H, W, lv, sat, Pf);
+  SharedPlanes loc;
+  if (!sh) { loc = make_shared_planes(m, label, H, W, lv, sat); sh = &loc; }
+  const Plane* Pf = sh->Pf;
   const Plane car = carrier_plane(Pf, N);
   tm.lap("pd_share");
   // 案 G（ref.lift_measured）：同色の飽和サイトに囲まれた実測を持ち上げる（上げるだけ）
@@ -487,9 +529,7 @@ PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const S
   {
     Plane wf(N, 0.f);
     for (int k = 0; k < 3; k++) {
-      Plane a(N), b(N);
-      for (size_t i = 0; i < N; i++) { a[i] = float(label[i] == k && sat[i]); b[i] = float(label[i] == k); }
-      const Plane da = sepe(a, H, W), db = sepe(b, H, W);
+      const Plane& da = sh->Ssat[k]; const Plane& db = sh->Slab[k];
       for (size_t i = 0; i < N; i++)
         if (label[i] == k) wf[i] = std::min(std::max(da[i] / std::max(db[i], 1e-8f) / LATTICE_CONF, 0.f), 1.f);
     }
@@ -510,7 +550,7 @@ PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const S
   tm.lap("pd_lift");
   const Plane xj = smooth_fill_edge(xg, m, label, H, W, sat, idx2, l);
   tm.lap("pd_n1l");
-  const Plane xs = fill_sync(xg, m, label, H, W, sat, idx2, l);
+  const Plane xs = fill_sync(xg, m, label, H, W, sat, idx2, l, *sh);
   tm.lap("pd_fill_sync");
   R.xd = xg;
   for (size_t i = 0; i < N; i++)
@@ -531,7 +571,7 @@ inline void l1_luma(double Yb, const double* Pd, const double* q, double* out) {
 // 5.13c 案A（ref.py post_a と同じ式・順序）。ov は post_model の出力（f64、下限なし）、prv は π（自色の欄は実測 1／sat 0）。
 // 戻り：R.P＝モデル（π≥1 は V6s）、R.V1＝L1 を 3 回かけた最終出力。idx2 の外は V6s のまま。
 void post_case_a(const float* V6s, const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const std::vector<int64_t>& idx2,
-                 std::vector<double>& ov, const std::vector<double>& prv, PostResult& R, Timer& tm) {
+                 std::vector<double>& ov, const std::vector<double>& prv, PostResult& R, Timer& tm, const SharedPlanes& S) {
   const size_t N = size_t(H) * W, n2 = idx2.size(), n3 = n2 * 3;
   auto ownsat = [&](size_t r, int k) { const int64_t p = idx2[r]; return label[p] == k && sat[p]; };
   std::vector<double> qv(n3), r6(n3), v(n3), pre(n3), Rall(n3), r0(n3), r1(n3), rM(n3), L(n3);
@@ -547,10 +587,7 @@ void post_case_a(const float* V6s, const float* m, const uint8_t* label, const u
   }
   // 広げる重み（den、c）は sat サイトだけで決まり、パスによらず同じ
   for (int k = 0; k < 3; k++) {
-    Plane mkk(N, 0.f), dkin(N);
-    for (size_t i = 0; i < N; i++) dkin[i] = float(label[i] == k);
-    for (size_t r = 0; r < n2; r++) if (ownsat(r, k)) mkk[idx2[r]] = 1.f;
-    const Plane den = sepe(mkk, H, W), dk = sepe(dkin, H, W);
+    const Plane& den = S.Ssat[k]; const Plane& dk = S.Slab[k];   // sepE(自色 k の sat)、sepE(自色 k)
     for (size_t r = 0; r < n2; r++) {
       const int64_t p = idx2[r];
       den_[r * 3 + k] = den[p];
@@ -620,21 +657,20 @@ void post_case_a(const float* V6s, const float* m, const uint8_t* label, const u
 
 // 5.13b：自色が k で sat のサイトの不足を広げて ov に掛ける（ov を直接書き換える）
 void apply_lattice(const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const std::vector<int64_t>& idx2,
-                   std::vector<double>& ov, const std::vector<double>& prv, Timer& tm) {
+                   std::vector<double>& ov, const std::vector<double>& prv, Timer& tm, const SharedPlanes& S) {
   const size_t N = size_t(H) * W, n2 = idx2.size();
     // 5.13b：自色が k で sat のサイトの r_k=ln max(m,o_k)−ln o_k を正規化ガウシアンで R_k に広げ、pi_k<1 の k 成分に exp((1−pi_k)·c·R_k) を掛ける
     for (int k = 0; k < 3; k++) {
-      Plane mkk(N, 0.f), nm(N, 0.f), dkin(N);
-      for (size_t i = 0; i < N; i++) dkin[i] = float(label[i] == k);
+      Plane nm(N, 0.f);
       for (size_t r = 0; r < n2; r++) {
         const int64_t p = idx2[r];
         if (!(label[p] == k && sat[p])) continue;
         const double o = ov[r * 3 + k];
         const double rk = std::max(std::log(std::max(std::max(double(m[p]), o), EPS)) - std::log(std::max(o, EPS)), 0.0);
-        mkk[p] = 1.f;
         nm[p] = float(rk);
       }
-      const Plane den = sepe(mkk, H, W), num = sepe(nm, H, W), dk = sepe(dkin, H, W);
+      const Plane& den = S.Ssat[k]; const Plane& dk = S.Slab[k];
+      const Plane num = sepe(nm, H, W);
       for (size_t r = 0; r < n2; r++) {
         if (!(prv[r * 3 + k] < 1)) continue;
         const int64_t p = idx2[r];
@@ -662,7 +698,7 @@ void blend_luma(const std::vector<int64_t>& idx2, const std::vector<float>& P0, 
 // ---------------------------------------------------------------- post（5.13、5.14）
 PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat,
                 const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l,
-                const std::vector<float>& delta, bool own_floor, bool lattice_fix, bool case_a, float luma_match, const float* pd_bn) {
+                const std::vector<float>& delta, bool own_floor, bool lattice_fix, bool case_a, float luma_match, const float* pd_bn, SharedPlanes* sh) {
   PostResult R;
   const size_t N = size_t(H) * W, n2 = idx2.size();
   Timer tm(&R.timings);
@@ -678,7 +714,8 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
       for (int k = 0; k < 3; k++) Fv[r * 3 + k] = (k != label[p]) && V6raw[p * 3 + k] < pd_bn[p * 3 + k];
     }
     V6b.assign(V6raw, V6raw + N * 3);
-    for (size_t i = 0; i < N; i++)
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(N); i++)
       for (int k = 0; k < 3; k++)
         if (k != label[i] && V6b[i * 3 + k] < pd_bn[i * 3 + k]) V6b[i * 3 + k] = pd_bn[i * 3 + k];
     V6s = V6b.data();
@@ -688,9 +725,10 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
   R.V1.assign(V6s, V6s + N * 3);
   std::vector<double> pi(n2 * 3);
   Plane car;
+  SharedPlanes loc;
+  if (!sh) { loc = make_shared_planes(m, label, H, W, lv, sat); sh = &loc; }
   {
-    Plane Pf[3];
-    share_planes(m, label, H, W, lv, sat, Pf);
+    const Plane* Pf = sh->Pf;
     for (size_t r = 0; r < n2; r++)
       for (int k = 0; k < 3; k++) pi[r * 3 + k] = double(Pf[k][idx2[r]]);
     if (pd) car = carrier_plane(Pf, N);
@@ -700,9 +738,10 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
   for (size_t r = 0; r < idx.size(); r++) dq[idx[r]] = delta[r];
   std::vector<double> db(n2 * 3, 0.0);
   for (int k = 0; k < 3; k++) {
-    Plane mk(N), dm(N);
-    for (size_t i = 0; i < N; i++) { mk[i] = float(sat[i] && label[i] == k); dm[i] = dq[i] * mk[i]; }
-    Plane den = sepe(mk, H, W), num = sepe(dm, H, W);
+    Plane dm(N);
+    for (size_t i = 0; i < N; i++) dm[i] = dq[i] * float(sat[i] && label[i] == k);
+    const Plane& den = sh->Ssat[k];
+    Plane num = sepe(dm, H, W);
     for (size_t r = 0; r < n2; r++) {
       const int64_t p = idx2[r];
       db[r * 3 + k] = (den[p] > 1e-8f) ? double(num[p] / std::max(den[p], 1e-8f)) : 0.0;
@@ -716,9 +755,11 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
     syn.assign(n2 * 3, 0.f);
     Plane invf(N, 0.f);
     for (size_t r = 0; r < n2; r++) invf[idx2[r]] = 1.f;
-    const Plane binv = blur(invf, H, W);
+    const Plane& binv = binv_of(*sh, idx2, H, W);
     const int P = phase_period(label, H, W);
     Plane Af(N), wk(N), hh(N), S(N);
+    std::vector<uint8_t> need2(N, 0);   // S を読むのは idx2 のサイトだけ
+    for (size_t r = 0; r < n2; r++) need2[idx2[r]] = 1;
     for (int k = 0; k < 3; k++) {
       std::fill(Af.begin(), Af.end(), 0.f); std::fill(wk.begin(), wk.end(), 0.f);
       for (size_t r = 0; r < n2; r++) {
@@ -729,13 +770,14 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
       }
       const Plane nb = nblur(Af, invf, binv, H, W);
       for (size_t i = 0; i < N; i++) hh[i] = (Af[i] - nb[i]) * invf[i];
-      psync(hh.data(), wk.data(), label, H, W, P, false, S.data());
+      psync(hh.data(), wk.data(), label, H, W, P, false, S.data(), need2.data());
       for (size_t r = 0; r < n2; r++) syn[r * 3 + k] = S[idx2[r]];
     }
     tm.lap("pd_psync_model");
   }
   std::vector<double> ov(n2 * 3), prv(n2 * 3);
-  for (size_t r = 0; r < n2; r++) {
+#pragma omp parallel for schedule(static)
+  for (int64_t r = 0; r < int64_t(n2); r++) {
     const int64_t p = idx2[r];
     const int c = label[p] < 3 ? label[p] : -1;
     const bool st = sat[p];
@@ -763,7 +805,7 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
     std::vector<float> P0;
     if (pd || luma_match != 1.f) {   // 明るさ合わせ前 P0（lattice＋下限）。β=1 のときは不要
       std::vector<double> ov0 = ov;
-      apply_lattice(m, label, sat, H, W, idx2, ov0, prv, tm);
+      apply_lattice(m, label, sat, H, W, idx2, ov0, prv, tm, *sh);
       P0.assign(V6s, V6s + N * 3);
       for (size_t r = 0; r < n2; r++) {
         const int64_t p = idx2[r];
@@ -775,7 +817,7 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
         }
       }
     }
-    post_case_a(V6s, m, label, sat, H, W, idx2, ov, prv, R, tm);
+    post_case_a(V6s, m, label, sat, H, W, idx2, ov, prv, R, tm, *sh);
     if (pd || luma_match != 1.f) { blend_luma(idx2, P0, luma_match, R.V1, pd ? &car : nullptr); tm.lap("a_blend"); }
     if (pd) {   // 案 H の下限（bn）と自色 sat の max(V,m)
       for (size_t r = 0; r < n2; r++) {
@@ -790,7 +832,7 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
     }
     return R;
   }
-  if (lattice_fix) apply_lattice(m, label, sat, H, W, idx2, ov, prv, tm);
+  if (lattice_fix) apply_lattice(m, label, sat, H, W, idx2, ov, prv, tm, *sh);
   for (size_t r = 0; r < n2; r++) {
     const int64_t p = idx2[r];
     const int c = label[p] < 3 ? label[p] : -1;

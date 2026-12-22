@@ -104,12 +104,12 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) 
     return true;
   }
   if (dbg) g_debug.bn.assign(bn, bn + N * 3);
-  Stage1Result r = stage1(m_.data(), label_.data(), H, W, lv_, sat_.data(), bn);
+  Stage1Result r = stage1(m_.data(), label_.data(), H, W, lv_, sat_.data(), bn, !cfg_.pd);
   timings_.emplace_back("stage1", since(t));
   // PD：案 G の持ち上げ＋同期除去の埋め。x_pd を x'（N1L の結果）の代わりに使い、持ち上げた実測サイト（moved）にも置く
   PdFillResult pdf;
   if (cfg_.pd) {
-    pdf = pd_fill(m_.data(), label_.data(), H, W, lv_, sat_.data(), bn, r.idx2, r.l, r.x);
+    pdf = pd_fill(m_.data(), label_.data(), H, W, lv_, sat_.data(), bn, r.idx2, r.l, r.x, &r.shared);
     timings_.emplace_back("pd_fill", since(t));
     for (auto& kv : pdf.timings) timings_.emplace_back("pdf_" + kv.first, kv.second);
   }
@@ -127,7 +127,7 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) 
   }
   timings_.emplace_back("demosaic2", since(t));
   PostResult pr = post(V6s.data(), m_.data(), label_.data(), H, W, lv_, sat_.data(), r.idx, r.idx2, r.l, r.delta, true, true, true, LUMA_MATCH,
-                       cfg_.pd ? bn : nullptr);   // PD の後段は bn（案 H の下限）を使う。bn はここではまだ上書きしていない
+                       cfg_.pd ? bn : nullptr, &r.shared);   // PD の後段は bn（案 H の下限）を使う。bn はここではまだ上書きしていない
   timings_.emplace_back("post", since(t));
   std::memcpy(bn, pr.V1.data(), N * 3 * sizeof(float));
   for (auto& kv : r.timings) timings_.emplace_back("s1_" + kv.first, kv.second);

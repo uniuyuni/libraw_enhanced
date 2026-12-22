@@ -37,45 +37,113 @@ inline int reflect_idx(int p, int len, int mode) {
 }
 
 // 分離可能な対称核（長さ 2r+1）。row→col、中間は f32。各画素の和の順序は cv2（NEON）と同じ（核の添字順の FMA の連鎖）。
-// 内側のループを x にして SIMD に乗せる（画素ごとの演算の並びは変わらない）。外側の行は OpenMP（入れ子の中では 1 スレッド）。
-void sep_sym(const float* src, int H, int W, float* dst, const std::vector<float>& kx, const std::vector<float>& ky, int mode) {
+// 列を TILE 幅のタイルに分け、タイルごとに「行方向→列方向」をまとめて行う（中間はタイルのスレッド内の小さな面）。
+// BLK 画素ずつレジスタに累積して j を回す（画素ごとの演算の並びは変わらない）。タイルは OpenMP（入れ子の中では 1 スレッド）。
+// cell 非 null（H×W）：cell が 1 の画素を含むタイルの、その行だけ出力する（出力に必要な行の ±ry の中間だけ作る）。それ以外の dst は触らない。
+constexpr int TILE = 64;
+template <int BLK>
+void sep_sym_t(const float* src, int H, int W, float* dst, const std::vector<float>& kx, const std::vector<float>& ky, int mode,
+               const uint8_t* cell) {
   const int r = int(kx.size()) / 2, ry = int(ky.size()) / 2;
-  std::vector<float> tmp(size_t(H) * W), zrow(W, 0.f);
+  const int ntile = (W + TILE - 1) / TILE;
+  const bool tiny = mode && H < 2 * ry + 2;   // 多重反射になる小さな画像は中間を全部作る
 #pragma omp parallel
   {
-    std::vector<float> pad(size_t(W) + 2 * r);
-#pragma omp for schedule(static)
-    for (int y = 0; y < H; y++) {
-      const float* s = src + size_t(y) * W;
-      for (int x = -r; x < W + r; x++) pad[x + r] = (x >= 0 && x < W) ? s[x] : (mode ? s[reflect_idx(x, W, mode)] : 0.f);
-      float* t = tmp.data() + size_t(y) * W;
-      const float* p = pad.data();
-      for (int x = 0; x < W; x++) t[x] = kx[0] * p[x];
-      for (int j = 1; j <= 2 * r; j++) {
-        const float kj = kx[j], *pj = p + j;
-        for (int x = 0; x < W; x++) t[x] = std::fmaf(kj, pj[x], t[x]);
+    std::vector<float> pad(size_t(TILE) + 2 * r), tt(size_t(H) * TILE), zrow(TILE, 0.f);
+    std::vector<uint8_t> rf(H), tneed(H);
+    std::vector<int> diff(H + 2);
+    std::vector<const float*> rp(2 * ry + 1);
+#pragma omp for schedule(dynamic, 1)
+    for (int tl = 0; tl < ntile; tl++) {
+      const int xs = tl * TILE, xe = std::min(W, xs + TILE), bw = xe - xs;
+      if (cell) {
+        bool any = false;
+        for (int y = 0; y < H; y++) {
+          const uint8_t* q = cell + size_t(y) * W;
+          uint8_t f = 0;
+          for (int x = xs; x < xe; x++) f |= q[x];
+          rf[y] = f; any |= f != 0;
+        }
+        if (!any) continue;
+        if (tiny) std::fill(tneed.begin(), tneed.end(), 1);
+        else {
+          std::fill(diff.begin(), diff.end(), 0);
+          auto mark = [&](int lo, int hi) { lo = std::max(lo, 0); hi = std::min(hi, H - 1); if (lo <= hi) { diff[lo]++; diff[hi + 1]--; } };
+          for (int y = 0; y < H; y++) {
+            if (!rf[y]) continue;
+            mark(y - ry, y + ry);
+            if (mode) {
+              if (y - ry < 0) { if (mode == 2) mark(1, ry - y); else mark(0, ry - y - 1); }
+              if (y + ry >= H) { if (mode == 2) mark(2 * H - 2 - y - ry, H - 2); else mark(2 * H - 1 - y - ry, H - 1); }
+            }
+          }
+          int c = 0;
+          for (int y = 0; y < H; y++) { c += diff[y]; tneed[y] = c > 0; }
+        }
+      } else {
+        std::fill(rf.begin(), rf.end(), 1);
+        std::fill(tneed.begin(), tneed.end(), 1);
+      }
+      // 行方向：pad[i] ↔ x = xs - r + i
+      for (int y = 0; y < H; y++) {
+        if (!tneed[y]) continue;
+        const float* s = src + size_t(y) * W;
+        for (int i = 0; i < bw + 2 * r; i++) {
+          const int x = xs - r + i;
+          pad[i] = (x >= 0 && x < W) ? s[x] : (mode ? s[reflect_idx(x, W, mode)] : 0.f);
+        }
+        float* t = tt.data() + size_t(y) * TILE;
+        const float* p = pad.data();
+        int x0 = 0;
+        for (; x0 + BLK <= bw; x0 += BLK) {
+          float acc[BLK];
+          for (int i = 0; i < BLK; i++) acc[i] = kx[0] * p[x0 + i];
+          for (int j = 1; j <= 2 * r; j++) {
+            const float kj = kx[j], *pj = p + j + x0;
+            for (int i = 0; i < BLK; i++) acc[i] = std::fmaf(kj, pj[i], acc[i]);
+          }
+          for (int i = 0; i < BLK; i++) t[x0 + i] = acc[i];
+        }
+        for (int x = x0; x < bw; x++) {
+          float a = kx[0] * p[x];
+          for (int j = 1; j <= 2 * r; j++) a = std::fmaf(kx[j], p[x + j], a);
+          t[x] = a;
+        }
+      }
+      // 列方向
+      for (int y = 0; y < H; y++) {
+        if (!rf[y]) continue;
+        for (int j = -ry; j <= ry; j++) {
+          int yy = y + j;
+          if ((yy < 0 || yy >= H) && mode) yy = reflect_idx(yy, H, mode);
+          rp[j + ry] = (yy < 0 || yy >= H) ? zrow.data() : tt.data() + size_t(yy) * TILE;
+        }
+        float* d = dst + size_t(y) * W + xs;
+        int x0 = 0;
+        for (; x0 + BLK <= bw; x0 += BLK) {
+          float acc[BLK];
+          const float* c = rp[ry] + x0;
+          for (int i = 0; i < BLK; i++) acc[i] = ky[ry] * c[i];
+          for (int j = 1; j <= ry; j++) {
+            const float kj = ky[ry - j], *up = rp[ry + j] + x0, *dn = rp[ry - j] + x0;
+            for (int i = 0; i < BLK; i++) acc[i] = std::fmaf(kj, up[i] + dn[i], acc[i]);
+          }
+          for (int i = 0; i < BLK; i++) d[x0 + i] = acc[i];
+        }
+        for (int x = x0; x < bw; x++) {
+          float a = ky[ry] * rp[ry][x];
+          for (int j = 1; j <= ry; j++) a = std::fmaf(ky[ry - j], rp[ry + j][x] + rp[ry - j][x], a);
+          d[x] = a;
+        }
       }
     }
   }
-#pragma omp parallel
-  {
-    std::vector<const float*> rows(2 * ry + 1);
-#pragma omp for schedule(static)
-    for (int y = 0; y < H; y++) {
-      for (int j = -ry; j <= ry; j++) {
-        int yy = y + j;
-        if ((yy < 0 || yy >= H) && mode) yy = reflect_idx(yy, H, mode);
-        rows[j + ry] = (yy < 0 || yy >= H) ? zrow.data() : tmp.data() + size_t(yy) * W;
-      }
-      float* d = dst + size_t(y) * W;
-      const float* c = rows[ry];
-      for (int x = 0; x < W; x++) d[x] = ky[ry] * c[x];
-      for (int j = 1; j <= ry; j++) {
-        const float kj = ky[ry - j], *up = rows[ry + j], *dn = rows[ry - j];
-        for (int x = 0; x < W; x++) d[x] = std::fmaf(kj, up[x] + dn[x], d[x]);
-      }
-    }
-  }
+}
+// 長い核（レジスタの依存の連鎖を増やす）は 64 画素ずつ、短い核は 16 画素ずつ
+void sep_sym(const float* src, int H, int W, float* dst, const std::vector<float>& kx, const std::vector<float>& ky, int mode,
+             const uint8_t* cell = nullptr) {
+  if (kx.size() >= 65) sep_sym_t<64>(src, H, W, dst, kx, ky, mode, cell);
+  else sep_sym_t<16>(src, H, W, dst, kx, ky, mode, cell);
 }
 }  // namespace
 
@@ -89,12 +157,12 @@ void blur_s2(const float* src, int H, int W, float* dst) {
   static const std::vector<float> id(1, 1.0f);
   sep_sym(src, H, W, dst, W == 1 ? id : g, H == 1 ? id : g, 1);
 }
-void gaussian_blur_r101(const float* src, int H, int W, double sigma, float* dst) {
+void gaussian_blur_r101(const float* src, int H, int W, double sigma, float* dst, const uint8_t* cell) {
   // cv2.GaussianBlur(a, (0,0), sigma)：核長 round(sigma*8+1)|1（f32）、境界 REFLECT_101
   const int n = int(std::nearbyint(sigma * 8 + 1)) | 1;
   const std::vector<float> g = gaussian_kernel_f32(n, sigma);
   const std::vector<float> id(1, 1.0f);
-  sep_sym(src, H, W, dst, W == 1 ? id : g, H == 1 ? id : g, 2);
+  sep_sym(src, H, W, dst, W == 1 ? id : g, H == 1 ? id : g, 2, cell);
 }
 
 // ---------------------------------------------------------------- 5.13d 位相に同期した成分
@@ -106,34 +174,49 @@ int phase_period(const uint8_t* label, int H, int W) {
   return 2;
 }
 
-void psync(const float* h, const float* w0, const uint8_t* label, int H, int W, int P, bool bycol, float* out) {
+void psync(const float* h, const float* w0, const uint8_t* label, int H, int W, int P, bool bycol, float* out, const uint8_t* need) {
   const size_t N = size_t(H) * W;
   if (H < P || W < P) { std::fill(out, out + N, 0.f); return; }
   std::vector<float> w(N);
   {
     std::vector<float> h2(N), b(N);
-    for (size_t i = 0; i < N; i++) h2[i] = h[i] * h[i];
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(N); i++) h2[i] = h[i] * h[i];
     blur_s2(h2.data(), H, W, b.data());
-    for (size_t i = 0; i < N; i++) w[i] = w0[i] / std::max(b[i], 1e-12f);
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(N); i++) w[i] = w0[i] / std::max(b[i], 1e-12f);
   }
   const int Hc = H / P * P, Wc = W / P * P, hs = Hc / P, ws = Wc / P, nph = P * P;
   const size_t ns = size_t(hs) * ws;
   const double sg = 64.0 / P;   // SIG_REF / P
   std::fill(out, out + N, 0.f);
+  // need 非 null：out を読む画素（full 解像度）。位相の格子の画素 (y,x)（full の P×P の箱）に 1 つでもあれば、その周りだけ計算する
+  std::vector<uint8_t> cm, rn;
+  if (need) {
+    cm.assign(size_t(hs) * ws, 0); rn.assign(hs, 0);
+#pragma omp parallel for schedule(static)
+    for (int y = 0; y < hs; y++)
+      for (int yy = y * P; yy < y * P + P; yy++) {
+        const uint8_t* q = need + size_t(yy) * W;
+        for (int x = 0; x < Wc; x++) if (q[x]) { cm[size_t(y) * ws + x / P] = 1; rn[y] = 1; }
+      }
+  }
+  const uint8_t* cmp_ = need ? cm.data() : nullptr;
+  const uint8_t* rnp = need ? rn.data() : nullptr;
   std::vector<std::vector<float>> num(nph), den(nph), d0(nph);
-#pragma omp parallel for schedule(dynamic, 1)
-  for (int ph = 0; ph < nph; ph++) {
+  std::vector<float> a(ns), b(ns), c(ns);
+  for (int ph = 0; ph < nph; ph++) {   // 位相は直列、ぼかしの中の行・タイルを並列
     const int py = ph / P, px = ph % P;
-    std::vector<float> a(ns), b(ns), c(ns);
+#pragma omp parallel for schedule(static)
     for (int y = 0; y < hs; y++)
       for (int x = 0; x < ws; x++) {
         const size_t s = size_t(py + y * P) * W + (px + x * P), t = size_t(y) * ws + x;
         a[t] = h[s] * w[s]; b[t] = w[s]; c[t] = w0[s];
       }
     num[ph].resize(ns); den[ph].resize(ns); d0[ph].resize(ns);
-    gaussian_blur_r101(a.data(), hs, ws, sg, num[ph].data());
-    gaussian_blur_r101(b.data(), hs, ws, sg, den[ph].data());
-    gaussian_blur_r101(c.data(), hs, ws, sg, d0[ph].data());
+    gaussian_blur_r101(a.data(), hs, ws, sg, num[ph].data(), cmp_);
+    gaussian_blur_r101(b.data(), hs, ws, sg, den[ph].data(), cmp_);
+    gaussian_blur_r101(c.data(), hs, ws, sg, d0[ph].data(), cmp_);
   }
   // 全位相の平均（None）と同じ色の位相だけの平均。位相の順（py→px）に f32 で足す（ref の sum と同じ）
   std::vector<float> mean[4];   // 0..2＝色、3＝全位相
@@ -143,23 +226,34 @@ void psync(const float* h, const float* w0, const uint8_t* label, int H, int W, 
     for (int ph = 0; ph < nph; ph++) {
       if (sel < 3 && label[size_t(ph / P) * W + (ph % P)] != sel) continue;
       if (first) { tn = num[ph]; td = den[ph]; first = false; continue; }
-      for (size_t i = 0; i < ns; i++) { tn[i] = tn[i] + num[ph][i]; td[i] = td[i] + den[ph][i]; }
+#pragma omp parallel for schedule(static)
+      for (int y = 0; y < hs; y++) {
+        if (rnp && !rnp[y]) continue;
+        for (size_t i = size_t(y) * ws; i < size_t(y + 1) * ws; i++) { tn[i] = tn[i] + num[ph][i]; td[i] = td[i] + den[ph][i]; }
+      }
     }
     m_.resize(ns);
-    for (size_t i = 0; i < ns; i++) m_[i] = first ? 0.f : tn[i] / std::max(td[i], 1e-20f);
+#pragma omp parallel for schedule(static)
+    for (int y = 0; y < hs; y++) {
+      if (rnp && !rnp[y]) continue;
+      for (size_t i = size_t(y) * ws; i < size_t(y + 1) * ws; i++) m_[i] = first ? 0.f : tn[i] / std::max(td[i], 1e-20f);
+    }
   };
   if (bycol) for (int c = 0; c < 3; c++) accum(c, mean[c]);
   else accum(3, mean[3]);
   for (int ph = 0; ph < nph; ph++) {
     const int py = ph / P, px = ph % P;
     const std::vector<float>& mn = bycol ? mean[std::min<int>(label[size_t(py) * W + px], 2)] : mean[3];
-    for (int y = 0; y < hs; y++)
+#pragma omp parallel for schedule(static)
+    for (int y = 0; y < hs; y++) {
+      if (rnp && !rnp[y]) continue;
       for (int x = 0; x < ws; x++) {
         const size_t t = size_t(y) * ws + x;
         const float cf = std::min(std::max(d0[ph][t] / 0.05f, 0.f), 1.f);
         const float v = (den[ph][t] > 1e-20f) ? num[ph][t] / std::max(den[ph][t], 1e-20f) - mn[t] : 0.f;
         out[size_t(py + y * P) * W + (px + x * P)] = cf * v;
       }
+    }
   }
 }
 
@@ -186,6 +280,7 @@ void resize_area(const float* src, int sh, int sw, float* dst, int dh, int dw) {
   const int isx = int(scale_x), isy = int(scale_y);
   if (std::abs(scale_x - isx) < 2.220446049250313e-16 && std::abs(scale_y - isy) < 2.220446049250313e-16) {
     const float sc = float(1.0 / (isx * isy));
+#pragma omp parallel for schedule(static)
     for (int y = 0; y < dh; y++)
       for (int x = 0; x < dw; x++) {
         float sum = src[size_t(y * isy) * sw + x * isx];
@@ -250,7 +345,6 @@ void resize_linear(const float* src, int sh, int sw, float* dst, int dh, int dw)
   // 実測（cv2 5.0 arm64）：水平は xmax の手前の 4 の倍数まで SIMD（積→和、丸め 2 回）、残りの手前は FMA 融合
   // fma(S0,a0,S1*a1)、xmax 以降は端の複製。垂直は fma(a0,r0,a1*r1)。
   const int vec_end = (xmax / 4) * 4;
-  std::vector<float> r0(dw), r1(dw);
   auto hrow = [&](int sy, float* out) {
     const float* S = src + size_t(sy) * sw;
     for (int dx = 0; dx < dw; dx++) {
@@ -260,16 +354,22 @@ void resize_linear(const float* src, int sh, int sw, float* dst, int dh, int dw)
       else out[dx] = S[l.s0] * l.a0 + S[l.s1] * l.a1;
     }
   };
-  for (int dy = 0; dy < dh; dy++) {
-    const Lin& l = yt[dy];
-    hrow(l.s0, r0.data()); hrow(l.s1, r1.data());
-    for (int dx = 0; dx < dw; dx++) dst[size_t(dy) * dw + dx] = std::fmaf(l.a0, r0[dx], l.a1 * r1[dx]);
+#pragma omp parallel
+  {
+    std::vector<float> r0(dw), r1(dw);
+#pragma omp for schedule(static)
+    for (int dy = 0; dy < dh; dy++) {
+      const Lin& l = yt[dy];
+      hrow(l.s0, r0.data()); hrow(l.s1, r1.data());
+      for (int dx = 0; dx < dw; dx++) dst[size_t(dy) * dw + dx] = std::fmaf(l.a0, r0[dx], l.a1 * r1[dx]);
+    }
   }
   if (dw == 2 * sw && dh == 2 * sh && sw >= 2) {
     // 縦横とも丁度 2 倍：cv2 は内側で 4 点の重み付き和を FMA の連鎖で作る。順序は出力の偶奇ごと（実測、A=(y0,x0) B=(y0,x1) C=(y1,x0) D=(y1,x1)）。
     // 最後の行・最初の列・右端の SIMD の余り（dx ≥ 8*((sw-2)/4)+1）は別の経路で、上の一般経路が（ほぼ）一致する。
     static const int ord[4][4] = {{3, 1, 2, 0}, {2, 0, 3, 1}, {1, 0, 3, 2}, {0, 1, 2, 3}};  // [(dy&1)*2+(dx&1)]
     const int dx_end = std::min(dw, 8 * ((sw - 2) / 4) + 1);
+#pragma omp parallel for schedule(static)
     for (int dy = 0; dy < dh - 1; dy++) {
       const Lin& ly = yt[dy];
       const float* rows[2] = {src + size_t(ly.s0) * sw, src + size_t(ly.s1) * sw};

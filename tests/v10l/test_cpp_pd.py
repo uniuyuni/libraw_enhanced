@@ -78,6 +78,18 @@ def test_psync_bit_exact(kind, H, W, bycol):
     assert exp.any() and np.array_equal(got, exp), np.abs(got - exp).max()
 
 
+@pytest.mark.parametrize('kind,H,W', [('bayer', 700, 300), ('bayer', 61, 77), ('xtrans', 700, 300), ('xtrans', 75, 83)])
+def test_psync_need_mask_same_as_full(kind, H, W):
+    """need（出力を読む画素）を渡すと、その画素の値は全画素計算とビット一致（核が画像より長い小画像・多重反射も含む）"""
+    label = _label(kind, H, W); rng = np.random.default_rng(5); P = ref.phase_period(label)
+    h = (0.05 * rng.standard_normal((H, W))).astype(np.float32)
+    w0 = (rng.random((H, W)) < 0.6).astype(np.float32) * (0.2 + rng.random((H, W))).astype(np.float32)
+    need = np.zeros((H, W), np.uint8); need[H // 3:H // 3 + 5, W // 4:W // 4 + 7] = 1; need[-3:, -4:] = 1; need[1, 2] = 1
+    for bycol in (False, True):
+        full = core.v10l_psync(h, w0, label, P, bycol); part = core.v10l_psync(h, w0, label, P, bycol, need)
+        assert full[need > 0].any() and np.array_equal(full[need > 0], part[need > 0])
+
+
 @pytest.mark.parametrize('kind,seed', [('bayer', 1), ('bayer', 2), ('xtrans', 1), ('xtrans', 3)])
 def test_pd_matches_ref(kind, seed):
     m, label, s, bn = _scene(kind, seed=seed); dem = _demosaic(label); cap = {}

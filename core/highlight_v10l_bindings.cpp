@@ -196,12 +196,14 @@ void bind_v10l(py::module_& m) {
   }, py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("bn"), py::arg("idx2"), py::arg("l"), py::arg("x"));
 
   // ref.psync と ref.phase_period の単体テスト用
-  m.def("v10l_psync", [](F32 h, F32 w0, U8 label, int P, bool bycol) {
+  m.def("v10l_psync", [](F32 h, F32 w0, U8 label, int P, bool bycol, py::object need) {
     auto b = h.request(); check2d(b, "h"); check_same(b, w0.request(), "w0"); check_same(b, label.request(), "label");
     if (P < 1) throw std::invalid_argument("P must be >= 1");
+    U8 nd; const uint8_t* np_ = nullptr;   // need：out を読む画素（None なら全部）
+    if (!need.is_none()) { nd = need.cast<U8>(); check_same(b, nd.request(), "need"); np_ = nd.data(); }
     py::array_t<float> o({b.shape[0], b.shape[1]});
-    { py::gil_scoped_release nogil; psync(h.data(), w0.data(), label.data(), int(b.shape[0]), int(b.shape[1]), P, bycol, o.mutable_data()); }
-    return o; }, py::arg("h"), py::arg("w0"), py::arg("label"), py::arg("P"), py::arg("bycol") = false);
+    { py::gil_scoped_release nogil; psync(h.data(), w0.data(), label.data(), int(b.shape[0]), int(b.shape[1]), P, bycol, o.mutable_data(), np_); }
+    return o; }, py::arg("h"), py::arg("w0"), py::arg("label"), py::arg("P"), py::arg("bycol") = false, py::arg("need") = py::none());
   m.def("v10l_phase_period", [](U8 label) { auto b = label.request(); check2d(b, "label"); return phase_period(label.data(), int(b.shape[0]), int(b.shape[1])); });
   m.def("v10l_op_gauss", [](F32 a, double sigma) { auto b = a.request(); check2d(b, "a"); py::array_t<float> o({b.shape[0], b.shape[1]});
     gaussian_blur_r101(a.data(), int(b.shape[0]), int(b.shape[1]), sigma, o.mutable_data()); return o; });

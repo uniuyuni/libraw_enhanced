@@ -13,6 +13,14 @@
 namespace libraw_enhanced {
 namespace v10l {
 
+// 段 1・pd_fill・post が同じ入力（m、label、sat、idx2）から作る面を 1 回だけ作って共有する（出力は変わらない）。
+// Pf＝φ（5.4）、Ssat[k]＝sepE(自色 k の sat のサイト)、Slab[k]＝sepE(自色 k のサイト)、Binv＝blur(idx2 の指示面)（PD の同期除去で使う、idx2 が決まってから）。
+struct SharedPlanes {
+  std::vector<float> Pf[3], Ssat[3], Slab[3], Binv;
+};
+// Pf・Ssat・Slab を作る（Binv は空）。
+SharedPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat);
+
 struct Stage1Result {
   bool no_sat = true;             // sat が空なら true（x'＝m、他は空）
   std::vector<int64_t> idx;       // sat のサイト（昇順、n 個）
@@ -23,10 +31,12 @@ struct Stage1Result {
   std::vector<float> x;           // [H*W] N1L の前
   std::vector<float> xp;          // [H*W] x'（N1L の後）
   std::vector<std::pair<std::string, double>> timings;  // 段ごとの秒
+  SharedPlanes shared;            // pd_fill・post に渡せる共有の面
 };
 
 // m：[H*W] f32、label：0/1/2、sat：0/1（near-clip 込み）、bn：[H*W*3] f32（飽和を直す前のデモザイク）。
-Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn);
+Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn,
+                   bool want_xp = true);   // want_xp=false で N1L（xp）を作らない（PD は使わない）
 
 // 5.13d PD の埋め：案 G の持ち上げ（実測サイト）→ N1L と同期除去の埋め（fill_sync）を担い手 c で混ぜる。
 // x＝stage1 の R.x（N1L の前）、idx2・l＝stage1 の結果、bn＝飽和を直す前のデモザイク [H*W*3]。ref.pd_fill と同じ。
@@ -36,7 +46,8 @@ struct PdFillResult {
   std::vector<std::pair<std::string, double>> timings;
 };
 PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn,
-                     const std::vector<int64_t>& idx2, const std::vector<float>& l, const std::vector<float>& x);
+                     const std::vector<int64_t>& idx2, const std::vector<float>& l, const std::vector<float>& x,
+                     SharedPlanes* sh = nullptr);   // sh＝stage1 の共有（null なら作る）
 
 // 案A の明るさ合わせの強さ β（12/19 ユーザー決定）。V1 = P0 + β(V1_A − P0)。ref.py の LUMA_MATCH と同じ値。
 constexpr float LUMA_MATCH = 0.3f;
@@ -57,7 +68,7 @@ struct PostResult {
 PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat,
                 const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l,
                 const std::vector<float>& delta, bool own_floor = true, bool lattice_fix = true, bool case_a = true, float luma_match = LUMA_MATCH,
-                const float* pd_bn = nullptr);
+                const float* pd_bn = nullptr, SharedPlanes* sh = nullptr);   // sh＝stage1 の共有（null なら作る）
 
 }  // namespace v10l
 }  // namespace libraw_enhanced
