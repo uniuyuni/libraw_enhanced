@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstring>
 #include <chrono>
+#include <functional>
 #include <mutex>
 
 #include "highlight_v10l_metal.h"
@@ -273,15 +274,67 @@ kernel void p_out(device const float* num3 [[buffer(0)]], device const float* mn
 kernel void p_sites(device const float* out [[buffer(0)]], device const uint* idx [[buffer(1)]], device float* res [[buffer(2)]], constant uint& n [[buffer(3)]], uint i [[thread_position_in_grid]]) {
   if (i < n) res[i] = out[idx[i]];
 }
+// ---- 段 1 の前半（own_place・share・variance）の要素ごとの演算。CPU 版（stage1.cpp）と同じ式・同じ順（log/exp/pow は GPU に移さない）
+struct F8 { int a, b, c, d; float e, f, g, h; };
+// vq（CPU で pow 済み）から色 k の a・b の 2 面。a=n b=k
+kernel void f_own_in(device const float* vq [[buffer(0)]], device const uchar* label [[buffer(1)]], device const uchar* sat [[buffer(2)]],
+                     device float* X [[buffer(3)]], constant F8& d [[buffer(4)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(d.a)) return;
+  const bool me = int(label[i]) == d.b && !sat[i];
+  const float f = me ? 1.f : 0.f;
+  X[i] = vq[i] * f; X[size_t(d.a) + i] = f;
+}
+// Q = max(Sm / max(Nm, 1e-8), lo)（log は CPU）。a=n e=lo。X＝[Sm, Nm]
+kernel void f_own_out(device const float* X [[buffer(0)]], device float* Q [[buffer(1)]], constant F8& d [[buffer(2)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(d.a)) return;
+  Q[i] = smax(X[i] / smax(X[size_t(d.a) + i], 1e-8f), d.e);
+}
+// share の入力 3 面（Ssat のマスク、Slab のマスク、自色の非 sat の m）。a=n b=k
+kernel void f_share_in(device const float* m [[buffer(0)]], device const uchar* label [[buffer(1)]], device const uchar* sat [[buffer(2)]],
+                       device float* X [[buffer(3)]], constant F8& d [[buffer(4)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(d.a)) return;
+  const bool al = int(label[i]) == d.b, st = sat[i] != 0;
+  const size_t n = size_t(d.a);
+  X[i] = (al && st) ? 1.f : 0.f;
+  X[n + i] = al ? 1.f : 0.f;
+  X[2 * n + i] = smax(m[i], 0.f) * ((al && !st) ? 1.f : 0.f);
+}
+// φ。X＝[Ssat, Slab, Sm] → 3 面目を P に置き換える。a=n b=has e=s_k
+kernel void f_share_out(device float* X [[buffer(0)]], constant F8& d [[buffer(1)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(d.a)) return;
+  const size_t n = size_t(d.a);
+  const float Sm = X[2 * n + i];
+  const float ss = d.b ? X[i] * d.e : 0.f;
+  const float tot = Sm + ss;
+  X[2 * n + i] = (tot > 1e-30f) ? Sm / smax(tot, 1e-30f) : 1.f;
+}
+// 分散の重みの入力：T＝[a, u, v] → X＝[a, a·u, a·v, a·(u²+v²)]。a=n
+kernel void f_var_prod(device const float* T [[buffer(0)]], device float* X [[buffer(1)]], constant F8& d [[buffer(2)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(d.a)) return;
+  const size_t n = size_t(d.a);
+  const float a = T[i], u = T[n + i], v = T[2 * n + i];
+  X[i] = a; X[n + i] = a * u; X[2 * n + i] = a * v; X[3 * n + i] = a * ((u * u) + (v * v));
+}
+// var = max(B3/den − q1² − q2², 1e-12)、den = max(B0, 1e-12)。X＝[B0..B3] → T の 1 面目
+kernel void f_var_out(device const float* X [[buffer(0)]], device float* T [[buffer(1)]], constant F8& d [[buffer(2)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(d.a)) return;
+  const size_t n = size_t(d.a);
+  const float den = smax(X[i], 1e-12f);
+  const float q1 = X[n + i] / den, q2 = X[2 * n + i] / den;
+  T[i] = smax(((X[3 * n + i] / den) - (q1 * q1)) - (q2 * q2), 1e-12f);
+}
 )MSL";
 
 struct P8 { int a, b, c, d, e, f, g, h; };
 struct PP { int a, b, c, d, e, f, g, h; };
+struct F8 { int a, b, c, d; float e, f, g, h; };
 
 enum { K_PREMUL, K_BLUR_ROW, K_BLUR_COL, K_AREA_INT, K_AREA_GEN, K_LIN_UP, K_COMBINE, K_SS_ROW, K_SS_COL,
-       K_P_ZERO, K_P_SCATTER, K_P_SCATTER1, K_P_B2F, K_P_MUL, K_P_HH, K_P_SQ, K_P_WDIV, K_P_GATHER, K_P_MEAN, K_P_OUT, K_P_SITES, K_COUNT };
+       K_P_ZERO, K_P_SCATTER, K_P_SCATTER1, K_P_B2F, K_P_MUL, K_P_HH, K_P_SQ, K_P_WDIV, K_P_GATHER, K_P_MEAN, K_P_OUT, K_P_SITES,
+       K_F_OWN_IN, K_F_OWN_OUT, K_F_SHARE_IN, K_F_SHARE_OUT, K_F_VAR_PROD, K_F_VAR_OUT, K_COUNT };
 const char* const kNames[K_COUNT] = {"premul", "blur_row", "blur_col", "area_int", "area_gen", "lin_up", "combine", "ss_row", "ss_col",
-       "p_zero", "p_scatter", "p_scatter1", "p_b2f", "p_mul", "p_hh", "p_sq", "p_wdiv", "p_gather", "p_mean", "p_out", "p_sites"};
+       "p_zero", "p_scatter", "p_scatter1", "p_b2f", "p_mul", "p_hh", "p_sq", "p_wdiv", "p_gather", "p_mean", "p_out", "p_sites",
+       "f_own_in", "f_own_out", "f_share_in", "f_share_out", "f_var_prod", "f_var_out"};
 
 struct Ctx {
   id<MTLDevice> dev = nil;
@@ -485,6 +538,134 @@ bool pyramid_metal(const std::vector<const float*>& in, int H, int W, const std:
       for (int64_t k = 0; k < int64_t(idx.size()); k++) o[k] = double(P[idx[k]]);
     }
   }
+  return true;
+}
+
+// ---- 段 1 の前半（own_place・share・variance）。log/exp/pow は libm とビット一致しない（全 f32 での実測）ので GPU に移さず、
+// CPU の callback（vq の pow、log、var の後始末）と GPU のぼかし・要素ごとの演算を交互に走らせる。途中の面は GPU に置いたまま、CPU は共有メモリを直接読み書きする。
+namespace {
+double g_front_gpu[3] = {0, 0, 0}, g_front_wall[3] = {0, 0, 0}; int g_front_calls[3] = {0, 0, 0};
+
+// 分離型ぼかし（sep_sym と同じ核、cell なし）。src→tmp→dst、planes 面（面の間隔 stride）
+void enc_blur(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> src, id<MTLBuffer> tmp, id<MTLBuffer> dst, int w, int h, int mode,
+              const std::vector<float>& bx, const std::vector<float>& by, int planes, size_t stride, id<MTLBuffer> dummy) {
+  P8 a{w, h, mode, int(bx.size()), 0, 0, int(stride), 0}, b{w, h, mode, int(by.size()), 0, 0, int(stride), 0};
+  [e setComputePipelineState:g.pso[K_SS_ROW]]; [e setBuffer:src offset:0 atIndex:0]; [e setBuffer:tmp offset:0 atIndex:1];
+  [e setBytes:&a length:sizeof a atIndex:2]; [e setBytes:bx.data() length:bx.size() * 4 atIndex:3]; [e setBuffer:dummy offset:0 atIndex:4];
+  [e dispatchThreads:MTLSizeMake((w + 3) / 4, h, planes) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+  [e setComputePipelineState:g.pso[K_SS_COL]]; [e setBuffer:tmp offset:0 atIndex:0]; [e setBuffer:dst offset:0 atIndex:1];
+  [e setBytes:&b length:sizeof b atIndex:2]; [e setBytes:by.data() length:by.size() * 4 atIndex:3]; [e setBuffer:dummy offset:0 atIndex:4];
+  [e dispatchThreads:MTLSizeMake((w + 3) / 4, h, planes) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+}
+void run_n(id<MTLComputeCommandEncoder> e, size_t n) { [e dispatchThreads:MTLSizeMake(n, 1, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)]; }
+bool finish_cb(id<MTLCommandBuffer> cb, std::string& why, int which) {
+  [cb commit]; [cb waitUntilCompleted];
+  if (cb.status != MTLCommandBufferStatusCompleted || cb.error) { why = std::string("Metal command failed: ") + first_line(cb.error); return false; }
+  g_front_gpu[which] += cb.GPUEndTime - cb.GPUStartTime;
+  return true;
+}
+// 共通の前置き。N が 2^31 以上なら使わない
+bool front_prep(Ctx& g, int H, int W, std::string& why) {
+  if (!g.err.empty()) { why = g.err; return false; }
+  if (H < 1 || W < 1 || size_t(H) * W >= (size_t(1) << 31) / 4) { why = "unsupported size"; return false; }
+  return true;
+}
+void front_done(int which, std::chrono::steady_clock::time_point t0) {
+  g_front_wall[which] += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+  g_front_calls[which]++;
+}
+}  // namespace
+
+void front_metal_stats(double gpu_sec[3], double wall_sec[3], int calls[3], bool reset) {
+  for (int i = 0; i < 3; i++) { gpu_sec[i] = g_front_gpu[i]; wall_sec[i] = g_front_wall[i]; calls[i] = g_front_calls[i]; }
+  if (reset) for (int i = 0; i < 3; i++) { g_front_gpu[i] = g_front_wall[i] = 0; g_front_calls[i] = 0; }
+}
+
+bool own_place_metal(const uint8_t* label, const uint8_t* sat, int H, int W, float lo, const std::function<void(float*)>& fill_vq,
+                     const std::function<void(const float*)>& finish, std::string& why) {
+  Ctx& g = ctx();
+  if (!front_prep(g, H, W, why)) return false;
+  const auto t0 = std::chrono::steady_clock::now();
+  const size_t N = size_t(H) * W;
+  @autoreleasepool {
+    auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
+    id<MTLBuffer> VQ = mk(N * 4), X = mk(2 * N * 4), T = mk(2 * N * 4), Q = mk(3 * N * 4), LB = mk(N), SB = mk(N), DM = mk(16);
+    if (!VQ || !X || !T || !Q || !LB || !SB || !DM) { why = "Metal buffer allocation failed"; return false; }
+    pcopy(LB.contents, label, N); pcopy(SB.contents, sat, N);
+    fill_vq(static_cast<float*>(VQ.contents));
+    static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
+    id<MTLCommandBuffer> cb = [g.q commandBuffer];
+    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+    for (int k = 0; k < 3; k++) {
+      F8 d{int(N), k, 0, 0, lo, 0, 0, 0};
+      [e setComputePipelineState:g.pso[K_F_OWN_IN]]; [e setBuffer:VQ offset:0 atIndex:0]; [e setBuffer:LB offset:0 atIndex:1]; [e setBuffer:SB offset:0 atIndex:2];
+      [e setBuffer:X offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4]; run_n(e, N);
+      enc_blur(e, g, X, T, X, W, H, 0, ge, ge, 2, N, DM);
+      [e setComputePipelineState:g.pso[K_F_OWN_OUT]]; [e setBuffer:X offset:0 atIndex:0]; [e setBuffer:Q offset:size_t(k) * N * 4 atIndex:1];
+      [e setBytes:&d length:sizeof d atIndex:2]; run_n(e, N);
+    }
+    [e endEncoding];
+    if (!finish_cb(cb, why, 0)) return false;
+    finish(static_cast<const float*>(Q.contents));
+  }
+  front_done(0, t0);
+  return true;
+}
+
+bool shared_planes_metal(const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const float* sk, const bool* hk, float* const* out,
+                         std::string& why) {
+  Ctx& g = ctx();
+  if (!front_prep(g, H, W, why)) return false;
+  const auto t0 = std::chrono::steady_clock::now();
+  const size_t N = size_t(H) * W;
+  @autoreleasepool {
+    auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
+    id<MTLBuffer> M = mk(N * 4), X = mk(3 * N * 4), T = mk(3 * N * 4), LB = mk(N), SB = mk(N), DM = mk(16);
+    if (!M || !X || !T || !LB || !SB || !DM) { why = "Metal buffer allocation failed"; return false; }
+    pcopy(M.contents, m, N * 4); pcopy(LB.contents, label, N); pcopy(SB.contents, sat, N);
+    static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
+    for (int k = 0; k < 3; k++) {
+      id<MTLCommandBuffer> cb = [g.q commandBuffer];
+      id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+      F8 d{int(N), k, 0, 0, 0, 0, 0, 0};
+      [e setComputePipelineState:g.pso[K_F_SHARE_IN]]; [e setBuffer:M offset:0 atIndex:0]; [e setBuffer:LB offset:0 atIndex:1]; [e setBuffer:SB offset:0 atIndex:2];
+      [e setBuffer:X offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4]; run_n(e, N);
+      enc_blur(e, g, X, T, X, W, H, 0, ge, ge, 3, N, DM);
+      F8 d2{int(N), hk[k] ? 1 : 0, 0, 0, sk[k], 0, 0, 0};
+      [e setComputePipelineState:g.pso[K_F_SHARE_OUT]]; [e setBuffer:X offset:0 atIndex:0]; [e setBytes:&d2 length:sizeof d2 atIndex:1]; run_n(e, N);
+      [e endEncoding];
+      if (!finish_cb(cb, why, 1)) return false;
+      const float* Xp = static_cast<const float*>(X.contents);
+      pcopy(out[k], Xp, N * 4); pcopy(out[3 + k], Xp + N, N * 4); pcopy(out[6 + k], Xp + 2 * N, N * 4);   // Ssat、Slab、Pf
+    }
+  }
+  front_done(1, t0);
+  return true;
+}
+
+bool variance_metal(const float* a, const float* u, const float* v, int H, int W, const std::function<void(const float*)>& finish, std::string& why) {
+  Ctx& g = ctx();
+  if (!front_prep(g, H, W, why)) return false;
+  const auto t0 = std::chrono::steady_clock::now();
+  const size_t N = size_t(H) * W;
+  @autoreleasepool {
+    auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
+    id<MTLBuffer> X = mk(4 * N * 4), T = mk(4 * N * 4), DM = mk(16);
+    if (!X || !T || !DM) { why = "Metal buffer allocation failed"; return false; }
+    float* Tp = static_cast<float*>(T.contents);
+    pcopy(Tp, a, N * 4); pcopy(Tp + N, u, N * 4); pcopy(Tp + 2 * N, v, N * 4);
+    static const std::vector<float> g17 = gaussian_kernel_f32(17, 2.0), idk(1, 1.0f);   // blur_s2：1 列／1 行の画像ではその方向は恒等
+    id<MTLCommandBuffer> cb = [g.q commandBuffer];
+    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+    F8 d{int(N), 0, 0, 0, 0, 0, 0, 0};
+    [e setComputePipelineState:g.pso[K_F_VAR_PROD]]; [e setBuffer:T offset:0 atIndex:0]; [e setBuffer:X offset:0 atIndex:1]; [e setBytes:&d length:sizeof d atIndex:2]; run_n(e, N);
+    enc_blur(e, g, X, T, X, W, H, 1, W == 1 ? idk : g17, H == 1 ? idk : g17, 4, N, DM);
+    [e setComputePipelineState:g.pso[K_F_VAR_OUT]]; [e setBuffer:X offset:0 atIndex:0]; [e setBuffer:T offset:0 atIndex:1]; [e setBytes:&d length:sizeof d atIndex:2]; run_n(e, N);
+    [e endEncoding];
+    if (!finish_cb(cb, why, 2)) return false;
+    finish(static_cast<const float*>(T.contents));
+  }
+  front_done(2, t0);
   return true;
 }
 

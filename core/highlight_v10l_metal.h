@@ -3,6 +3,7 @@
 // Metal が使えない・コンパイル失敗・実行エラーのときは false を返す（呼び出し側は CPU 版を使う）。
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -25,6 +26,18 @@ void psync_metal_stats(double& gpu_sec, double& wall_sec, int& calls, bool reset
 
 // psync_sync_metal が使い回している GPU の面のバッファをすべて手放す（V10L の処理が終わったら呼ぶ）。
 void metal_release_buffers();
+
+// ---- 段 1 の前半。CPU 版（stage1.cpp の own_place・make_shared_planes・variance）とビット一致。log/exp/pow は CPU のまま（libm とビット一致しないため）。
+// own_place：CPU が fill_vq(vq の面) で pow(max(m,0),4) を共有メモリに書く → GPU で 3 色の a・b をぼかして Q=max(Sm/max(Nm,1e-8),lo) → finish(Q[3 面、各 H*W])（log は CPU）。
+bool own_place_metal(const uint8_t* label, const uint8_t* sat, int H, int W, float lo, const std::function<void(float*)>& fill_vq,
+                     const std::function<void(const float*)>& finish, std::string& why);
+// 共有の面：out[0..2]＝Ssat、out[3..5]＝Slab、out[6..8]＝Pf（各 H*W の書き込み先）。sk・hk は SatLevels の s・has。
+bool shared_planes_metal(const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const float* sk, const bool* hk, float* const* out,
+                         std::string& why);
+// 分散の重み：a・u・v から var（max(B3/den−q1²−q2²,1e-12)）を GPU で作り、finish(var)（H*W）に渡す（log・ヒストグラム・a への掛け算は CPU）。
+bool variance_metal(const float* a, const float* u, const float* v, int H, int W, const std::function<void(const float*)>& finish, std::string& why);
+// 計測用：[0]=own_place [1]=share [2]=variance の GPU 時間（GPUStartTime/GPUEndTime）・壁時計（CPU の callback と準備を含む関数全体）・回数
+void front_metal_stats(double gpu_sec[3], double wall_sec[3], int calls[3], bool reset);
 
 }  // namespace v10l
 }  // namespace libraw_enhanced

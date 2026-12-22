@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <functional>
 #include <limits>
 
 #include "highlight_v10l_ops.h"
@@ -55,6 +56,18 @@ Plane blur(const Plane& a, int H, int W) {
   return o;
 }
 
+#ifdef __APPLE__
+// 段 1 の前半（own_place・share・variance）を Metal にするか。LIBRAW_ENHANCED_V10L_FRONT_METAL=0 でそこだけ CPU に戻す（計測用）
+bool front_metal_on() {
+  const char* e = std::getenv("LIBRAW_ENHANCED_V10L_FRONT_METAL");
+  return !(e && e[0] == '0');
+}
+void log_front_unavailable(const char* what, const std::string& why) {
+  static std::string logged;   // 同じ理由は 1 回だけ出す
+  if (why != logged) { logged = why; std::cout << "[v10l] Metal " << what << " unavailable (" << why << "); using CPU" << std::endl; }
+}
+#endif
+
 // e（自色の隣）と d の 2 つの他チャンネル（ref の e = where(c==0,1,0)、d = where(c==2,1,2)）
 inline void other_ch(int c, int& e, int& d) {
   e = (c == 0) ? 1 : 0;
@@ -87,9 +100,30 @@ void share_planes(const float* m, const uint8_t* label, int H, int W, const SatL
 }
 
 // ---------------------------------------------------------------- 5.4 M_k
-void own_place(const float* m, const uint8_t* label, int H, int W, const uint8_t* sat, Plane M[3]) {
+void own_place(const float* m, const uint8_t* label, int H, int W, const uint8_t* sat, Plane M[3], bool use_metal = false) {
   const size_t n = size_t(H) * W;
   const float lo = float(std::pow(EPS, double(Q_E)));
+#ifdef __APPLE__
+  // Metal：pow と log は CPU（libm とビット一致させるため）、3 色のマスク・ぼかし・Sm/max(Nm,1e-8) の max は GPU
+  if (use_metal && front_metal_on()) {
+    std::string why;
+    const bool ok = own_place_metal(label, sat, H, W, lo,
+        [&](float* vq) {
+#pragma omp parallel for schedule(static)
+          for (int64_t i = 0; i < int64_t(n); i++) vq[i] = std::pow(std::max(m[i], 0.f), float(Q_E));
+        },
+        [&](const float* Q) {
+          for (int k = 0; k < 3; k++) {
+            M[k].resize(n);
+            const float* Qk = Q + size_t(k) * n;
+#pragma omp parallel for schedule(static)
+            for (int64_t i = 0; i < int64_t(n); i++) M[k][i] = std::log(Qk[i]) / float(Q_E);
+          }
+        }, why);
+    if (ok) return;
+    log_front_unavailable("own_place", why);
+  }
+#endif
   Plane vq(n);
 #pragma omp parallel for schedule(static)
   for (int64_t i = 0; i < int64_t(n); i++) vq[i] = std::pow(std::max(m[i], 0.f), float(Q_E));
@@ -275,9 +309,24 @@ std::vector<std::vector<double>> pyramid_q(const std::vector<const float*>& in, 
   return std::move(p.q);
 }
 
-SharedPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat) {
+SharedPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, bool use_metal) {
   SharedPlanes S;
   const size_t n = size_t(H) * W;
+#ifdef __APPLE__
+  // Metal：マスク・sepE・φ（max・除算だけで log/exp 無し）をすべて GPU で。結果の 9 面だけ CPU の面に写す
+  if (use_metal && front_metal_on()) {
+    float* out[9];
+    for (int k = 0; k < 3; k++) {
+      S.Ssat[k].resize(n); S.Slab[k].resize(n); S.Pf[k].resize(n);
+      out[k] = S.Ssat[k].data(); out[3 + k] = S.Slab[k].data(); out[6 + k] = S.Pf[k].data();
+    }
+    std::string why;
+    if (shared_planes_metal(m, label, sat, H, W, lv.s, lv.has, out, why)) return S;
+    log_front_unavailable("share", why);
+    SharedPlanes fresh;
+    S = std::move(fresh);
+  }
+#endif
   for (int k = 0; k < 3; k++) {
     Plane a(n), b(n);
 #pragma omp parallel for schedule(static)
@@ -313,12 +362,12 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
   tm.lap("setup");
 
   Plane Mf[3];
-  own_place(m, label, H, W, sat, Mf);
+  own_place(m, label, H, W, sat, Mf, use_metal);
   tm.lap("own_place");
 
   // φ と idx2
   {
-    R.shared = make_shared_planes(m, label, H, W, lv, sat);
+    R.shared = make_shared_planes(m, label, H, W, lv, sat, use_metal);
     const Plane* Pf = R.shared.Pf;
     R.phi.resize(n * 3);
     for (size_t r = 0; r < n; r++)
@@ -382,37 +431,52 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
 
   // 分散の重み（5.6 の 4）
   {
-    Plane t(N), B0, B1, B2, B3;
-    B0 = blur(a, H, W);
+    // var を得た後の処理（CPU 版・Metal 版で共通）：log→ヒストグラム→中央値→a に掛ける
+    auto after_var = [&](const float* var) {
+      std::vector<float> lx, lvar(N); std::vector<double> lw;
 #pragma omp parallel for schedule(static)
-    for (int64_t i = 0; i < int64_t(N); i++) t[i] = a[i] * u[i];
-    B1 = blur(t, H, W);
+      for (int64_t i = 0; i < int64_t(N); i++) lvar[i] = a[i] > 0.f ? std::log(var[i]) : 0.f;
+      for (size_t i = 0; i < N; i++) if (a[i] > 0.f) { lx.push_back(lvar[i]); lw.push_back(double(a[i])); }
+      std::vector<double> hh; std::vector<float> ed;
+      np_histogram_f32(lx.data(), lw.data(), int64_t(lx.size()), 600, hh, ed);
+      const double total = np_sum(hh.data(), 600), target = 0.5 * total;
+      double cum = 0; int k = 0;
+      for (; k < 600; k++) { cum += hh[k]; if (cum >= target) break; }  // cumsum と searchsorted(left)
+      if (k > 599) k = 599;
+      const float v0 = std::exp(ed[k + 1]);
 #pragma omp parallel for schedule(static)
-    for (int64_t i = 0; i < int64_t(N); i++) t[i] = a[i] * v[i];
-    B2 = blur(t, H, W);
-#pragma omp parallel for schedule(static)
-    for (int64_t i = 0; i < int64_t(N); i++) t[i] = a[i] * (u[i] * u[i] + v[i] * v[i]);
-    B3 = blur(t, H, W);
-    Plane var(N);
-#pragma omp parallel for schedule(static)
-    for (int64_t i = 0; i < int64_t(N); i++) {
-      const float den = std::max(B0[i], 1e-12f);
-      const float q1 = B1[i] / den, q2 = B2[i] / den;
-      var[i] = std::max(B3[i] / den - q1 * q1 - q2 * q2, 1e-12f);
+      for (int64_t i = 0; i < int64_t(N); i++) a[i] *= std::min(1.0f, v0 / var[i]);
+    };
+    bool done = false;
+#ifdef __APPLE__
+    // Metal：a·u、a·v、a·(u²+v²) の 4 面のぼかしと var を GPU で（log・ヒストグラムは CPU）
+    if (use_metal && front_metal_on()) {
+      std::string why;
+      done = variance_metal(a.data(), u.data(), v.data(), H, W, after_var, why);
+      if (!done) log_front_unavailable("variance", why);
     }
-    std::vector<float> lx, lvar(N); std::vector<double> lw;
+#endif
+    if (!done) {
+      Plane t(N), B0, B1, B2, B3;
+      B0 = blur(a, H, W);
 #pragma omp parallel for schedule(static)
-    for (int64_t i = 0; i < int64_t(N); i++) lvar[i] = a[i] > 0.f ? std::log(var[i]) : 0.f;
-    for (size_t i = 0; i < N; i++) if (a[i] > 0.f) { lx.push_back(lvar[i]); lw.push_back(double(a[i])); }
-    std::vector<double> hh; std::vector<float> ed;
-    np_histogram_f32(lx.data(), lw.data(), int64_t(lx.size()), 600, hh, ed);
-    const double total = np_sum(hh.data(), 600), target = 0.5 * total;
-    double cum = 0; int k = 0;
-    for (; k < 600; k++) { cum += hh[k]; if (cum >= target) break; }  // cumsum と searchsorted(left)
-    if (k > 599) k = 599;
-    const float v0 = std::exp(ed[k + 1]);
+      for (int64_t i = 0; i < int64_t(N); i++) t[i] = a[i] * u[i];
+      B1 = blur(t, H, W);
 #pragma omp parallel for schedule(static)
-    for (int64_t i = 0; i < int64_t(N); i++) a[i] *= std::min(1.0f, v0 / var[i]);
+      for (int64_t i = 0; i < int64_t(N); i++) t[i] = a[i] * v[i];
+      B2 = blur(t, H, W);
+#pragma omp parallel for schedule(static)
+      for (int64_t i = 0; i < int64_t(N); i++) t[i] = a[i] * (u[i] * u[i] + v[i] * v[i]);
+      B3 = blur(t, H, W);
+      Plane var(N);
+#pragma omp parallel for schedule(static)
+      for (int64_t i = 0; i < int64_t(N); i++) {
+        const float den = std::max(B0[i], 1e-12f);
+        const float q1 = B1[i] / den, q2 = B2[i] / den;
+        var[i] = std::max(B3[i] / den - q1 * q1 - q2 * q2, 1e-12f);
+      }
+      after_var(var.data());
+    }
   }
   tm.lap("variance");
 

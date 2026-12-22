@@ -160,6 +160,12 @@ void bind_v10l(py::module_& m) {
 #else
   m.def("v10l_metal_psync_stats", [](bool) { return py::make_tuple(0.0, 0.0, 0); }, py::arg("reset") = true);
 #endif
+#ifdef __APPLE__
+  m.def("v10l_metal_front_stats", [](bool reset) { double g[3], w[3]; int c[3]; front_metal_stats(g, w, c, reset);
+    return py::make_tuple(py::make_tuple(g[0], g[1], g[2]), py::make_tuple(w[0], w[1], w[2]), py::make_tuple(c[0], c[1], c[2])); }, py::arg("reset") = true);
+#else
+  m.def("v10l_metal_front_stats", [](bool) { return py::make_tuple(py::make_tuple(0.0, 0.0, 0.0), py::make_tuple(0.0, 0.0, 0.0), py::make_tuple(0, 0, 0)); }, py::arg("reset") = true);
+#endif
   m.def("v10l_pyramid", [](std::vector<F32> planes, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx, bool use_metal) {
     if (planes.size() < 2) throw std::invalid_argument("need a and at least one channel");
     auto b0 = planes[0].request(); check2d(b0, "a");
@@ -196,6 +202,13 @@ void bind_v10l(py::module_& m) {
       py::array_t<T> a(shape); std::copy(v.begin(), v.end(), a.mutable_data()); return a; };
     d["idx"] = cp(r.idx, {n}); d["idx2"] = cp(r.idx2, {n2}); d["phi"] = cp(r.phi, {n, 3}); d["l"] = cp(r.l, {n2, 3});
     d["delta"] = cp(r.delta, {n}); d["x"] = cp(r.x, {H, W}); d["xp"] = cp(r.xp, {H, W});
+    // 共有の面（Metal 版との比較用）：[3,H,W]
+    for (const char* nm : {"ssat", "slab", "pf"}) {
+      const auto* src = nm[1] == 's' ? r.shared.Ssat : (nm[1] == 'l' ? r.shared.Slab : r.shared.Pf);
+      py::array_t<float> a({py::ssize_t(3), py::ssize_t(H), py::ssize_t(W)});
+      for (int k = 0; k < 3; k++) std::copy(src[k].begin(), src[k].end(), a.mutable_data() + size_t(k) * H * W);
+      d[nm] = a;
+    }
     py::dict t; for (auto& kv : r.timings) t[py::str(kv.first)] = kv.second;
     d["timings"] = t;
     return d;

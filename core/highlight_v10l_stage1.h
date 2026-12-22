@@ -19,7 +19,7 @@ struct SharedPlanes {
   std::vector<float> Pf[3], Ssat[3], Slab[3], Binv;
 };
 // Pf・Ssat・Slab を作る（Binv は空）。
-SharedPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat);
+SharedPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, bool use_metal = false);   // use_metal：GPU で作る（CPU 版とビット一致。使えなければ CPU）
 
 // テスト用：ピラミッド（5.6）の Q を idx の位置で読んだ値（in.size() 本、最後が確信度）。in[0]＝a、in[1..]＝チャンネル。
 // use_metal で Metal 版を試す（used_metal に実際に Metal で作ったかを返す。使えなければ CPU）。
@@ -42,7 +42,7 @@ struct Stage1Result {
 // m：[H*W] f32、label：0/1/2、sat：0/1（near-clip 込み）、bn：[H*W*3] f32（飽和を直す前のデモザイク）。
 Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn,
                    bool want_xp = true,    // want_xp=false で N1L（xp）を作らない（PD は使わない）
-                   bool use_metal = false);  // ピラミッド F/K/M を Metal で（CPU 版とビット一致。使えなければ CPU）
+                   bool use_metal = false);  // ピラミッド F/K/M と、段 1 の前半（own_place・share・variance のぼかしと要素ごとの演算）を Metal で（CPU 版とビット一致。使えなければ CPU）
 
 // psync_model・fill_sync：nblur → hh → psync（ref.psync）を、idx2（invf＝1 のサイト）の値から作って sites の値だけ返す。
 // ジョブごとに a_vals（Af の idx2 の順の値）と w0（w_vals＝idx2 の順の値、または w_bytes＝[H*W] の 0/1 を f32 にしたもの）。res[j]＝sites[j] の出力。
