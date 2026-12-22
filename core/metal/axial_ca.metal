@@ -40,6 +40,26 @@ kernel void axial_ca_prepare(
     BG.write(b * g,  gid);
 }
 
+// MPSImageBox zero-pads outside the image and divides by (2r+1)^2.  The CPU
+// reference truncates the window at the border and divides by the real pixel
+// count.  Multiplying the MPS result by (2r+1)^2 / (real count) makes them
+// identical.  In place on a single-channel plane.
+kernel void axial_ca_box_border_fix(
+    texture2d<float, access::read_write> plane [[texture(0)]],
+    constant uint3& p                          [[buffer(0)]],   // width, height, radius
+    uint2 gid                                   [[thread_position_in_grid]])
+{
+    if (gid.x >= p.x || gid.y >= p.y) return;
+    const int r = int(p.z);
+    const int x = int(gid.x), y = int(gid.y);
+    const int cx = min(x + r, int(p.x) - 1) - max(x - r, 0) + 1;
+    const int cy = min(y + r, int(p.y) - 1) - max(y - r, 0) + 1;
+    const int full = 2 * r + 1;
+    if (cx == full && cy == full) return;
+    const float k = float(full * full) / float(cx * cy);
+    plane.write(float4(plane.read(gid).r * k, 0.0f, 0.0f, 0.0f), gid);
+}
+
 // Compute the guided-filter (a, b) coefficients per pixel from the four
 // box-mean inputs.  Used once for the R-vs-G regression and once for B.
 //
@@ -62,7 +82,8 @@ kernel void axial_ca_compute_ab(
     const float mII = mean_II.read(gid).r;
     const float mp  = mean_p.read(gid).r;
     const float mIp = mean_Ip.read(gid).r;
-    const float var_I  = max(0.0f, mII - mI * mI);
+    // No max(0, .) here: the CPU reference does not clamp the variance either.
+    const float var_I  = mII - mI * mI;
     const float cov_Ip = mIp - mI * mp;
     const float a = cov_Ip / (var_I + params.epsilon);
     const float b = mp - a * mI;

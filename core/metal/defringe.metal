@@ -783,6 +783,18 @@ kernel void defringe_main(
         const float natural_green_suppress_sq =
             natural_green_suppress * natural_green_suppress;
 
+        if (p.enable_green_defringe != 0u) {
+            const float peak_chroma_signal =
+                ss(p.chroma_threshold * 0.80f * p.inv_sensitivity,
+                   p.chroma_threshold * 2.50f * p.inv_sensitivity,
+                   green_abs);
+            const float peak_neighbourhood =
+                ss(0.005f, 0.030f, blur_fringe_support.read(gid).r);
+            const float green_peak_mask =
+                peak_chroma_signal * peak_neighbourhood * c_bright * c_hue *
+                green_detection_accept;
+            mask = max(mask, green_peak_mask * p.scene_highlight_gate);
+        }
         const float green_halo_strength =
             ss(p.chroma_threshold * 0.55f * p.inv_sensitivity,
                p.chroma_threshold * 1.65f * p.inv_sensitivity,
@@ -812,7 +824,8 @@ kernel void defringe_main(
             ss(0.004f, 0.030f, line_fringe_support.read(gid).r) *
             ss(0.20f,  0.55f, green_halo_strength) *
             ss(0.05f,  0.15f, src_sat);
-        const float guard_release = strength_release * green_line_evidence;
+        const float not_natural_green = 1.0f - natural_green_highlight;
+        const float guard_release = strength_release * green_line_evidence * not_natural_green;
 
         const float released_highlight_protect =
             green_highlight_protect +
@@ -843,6 +856,7 @@ kernel void defringe_main(
     float out_r = r0;
     float out_g = g0;
     float out_b = b0;
+    float skip_solo = 0.0f;   // CPU は amount<=1e-4 で continue し、その画素の solo をやらない
 
     if (mask > p.mask_cutoff) {
         const float red_strength = max(0.0f, r0 - max(g0, b0)) / max(r0, 1e-4f);
@@ -940,6 +954,7 @@ kernel void defringe_main(
             const float safe_amount_cap = 1.0f - 0.99f * safe_surface;
             amount = min(amount, safe_amount_cap);
         }
+        if (amount <= 1e-4f) skip_solo = 1.0f;
         if (amount > 1e-4f) {
             const float g = max(g0, 0.0f);
             const float d_rg_t = tgt_d_rg.read(gid).r;
@@ -1007,8 +1022,7 @@ kernel void defringe_main(
         }
     }
 
-    const float4 orig = src.read(gid);
-    dst.write(float4(out_r, out_g, out_b, orig.a), gid);
+    dst.write(float4(out_r, out_g, out_b, skip_solo), gid);
 }
 
 // --------------------------------------------------------------------
@@ -1037,12 +1051,12 @@ kernel void defringe_solo(
     float r_out = cur.r;
     float b_out = cur.b;
 
-    if (solo_enable > 0.0f) {
-        const float g = max(G_plane.read(gid).r, 0.0f);
+    if (solo_enable > 0.0f && cur.a < 0.5f) {
+        const float g = max(cur.g, 0.0f);   // CPU in-decode: src aliases dst, so solo sees the main-pass result
         const float target_r = g * exp(blur_log_rg.read(gid).r);
         const float target_b = g * exp(blur_log_bg.read(gid).r);
-        const float r_src = src.read(gid).r;
-        const float b_src = src.read(gid).b;
+        const float r_src = cur.r;
+        const float b_src = cur.b;
         const float denom = max(blur_guide.read(gid).r, 0.05f);
         const float solo_r = max(0.0f, r_src - target_r) / denom;
         const float solo_b = max(0.0f, b_src - target_b) / denom;
@@ -1079,5 +1093,5 @@ kernel void defringe_solo(
                           tgt_shifted(b_src, tgt_d_bg.read(gid).r, p.ratio_eps) * amt, 0.0f, b_out);
         }
     }
-    dst.write(float4(r_out, cur.g, b_out, cur.a), gid);
+    dst.write(float4(r_out, cur.g, b_out, 0.0f), gid);
 }

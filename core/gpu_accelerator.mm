@@ -1366,7 +1366,8 @@ bool GPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
     id<MTLComputePipelineState> p_apply      = get_pipeline("axial_ca", "axial_ca_apply");
     id<MTLComputePipelineState> p_blend      = get_pipeline("axial_ca", "axial_ca_blend");
     id<MTLComputePipelineState> p_grad_g     = get_pipeline("axial_ca", "axial_ca_grad_g");
-    if (!p_prepare || !p_compute_ab || !p_apply || !p_blend || !p_grad_g) {
+    id<MTLComputePipelineState> p_box_fix    = get_pipeline("axial_ca", "axial_ca_box_border_fix");
+    if (!p_box_fix || !p_prepare || !p_compute_ab || !p_apply || !p_blend || !p_grad_g) {
         std::cerr << "❌ axial_ca pipeline(s) missing" << std::endl;
         return false;
     }
@@ -1510,6 +1511,21 @@ bool GPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
 
         id<MTLCommandBuffer> cb = [queue commandBuffer];
 
+        // MPSImageBox + border correction so every box mean matches the CPU
+        // (window truncated at the image edge, divided by the real count).
+        vector_uint3 box_p = {static_cast<uint32_t>(W), static_cast<uint32_t>(H),
+                              static_cast<uint32_t>(radius)};
+        auto box_mean = [&](id<MTLTexture> srcT, id<MTLTexture> dstT) {
+            [box encodeToCommandBuffer:cb sourceTexture:srcT destinationTexture:dstT];
+            id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+            [e setComputePipelineState:p_box_fix];
+            [e setTexture:dstT atIndex:0];
+            [e setBytes:&box_p length:sizeof(box_p) atIndex:0];
+            [e dispatchThreads:MTLSizeMake(W, H, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
+            [e endEncoding];
+        };
+
+
         // ---------------------------------------------------------------
         // 1) prepare: normalise & split into R/G/B/GG/RG/BG planes.
         // ---------------------------------------------------------------
@@ -1533,12 +1549,12 @@ bool GPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
         //    inputs.  MPS encodes them directly into the same command
         //    buffer.
         // ---------------------------------------------------------------
-        [box encodeToCommandBuffer:cb sourceTexture:tx_G  destinationTexture:tx_mG];
-        [box encodeToCommandBuffer:cb sourceTexture:tx_GG destinationTexture:tx_mGG];
-        [box encodeToCommandBuffer:cb sourceTexture:tx_R  destinationTexture:tx_mR];
-        [box encodeToCommandBuffer:cb sourceTexture:tx_RG destinationTexture:tx_mRG];
-        [box encodeToCommandBuffer:cb sourceTexture:tx_B  destinationTexture:tx_mB];
-        [box encodeToCommandBuffer:cb sourceTexture:tx_BG destinationTexture:tx_mBG];
+        box_mean(tx_G, tx_mG);
+        box_mean(tx_GG, tx_mGG);
+        box_mean(tx_R, tx_mR);
+        box_mean(tx_RG, tx_mRG);
+        box_mean(tx_B, tx_mB);
+        box_mean(tx_BG, tx_mBG);
 
         // ---------------------------------------------------------------
         // 3) Compute (a, b) regression coefficients for R and B.
@@ -1563,10 +1579,10 @@ bool GPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
         // ---------------------------------------------------------------
         // 4) Box-smooth the (a, b) coefficient maps.
         // ---------------------------------------------------------------
-        [box encodeToCommandBuffer:cb sourceTexture:tx_aR destinationTexture:tx_maR];
-        [box encodeToCommandBuffer:cb sourceTexture:tx_bR destinationTexture:tx_mbR];
-        [box encodeToCommandBuffer:cb sourceTexture:tx_aB destinationTexture:tx_maB];
-        [box encodeToCommandBuffer:cb sourceTexture:tx_bB destinationTexture:tx_mbB];
+        box_mean(tx_aR, tx_maR);
+        box_mean(tx_bR, tx_mbR);
+        box_mean(tx_aB, tx_maB);
+        box_mean(tx_bB, tx_mbB);
 
         // ---------------------------------------------------------------
         // 5) Apply: R_filt = mean_aR · G + mean_bR  (same for B).
@@ -1600,7 +1616,7 @@ bool GPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
             [e dispatchThreads:grid threadsPerThreadgroup:threadgroup];
             [e endEncoding];
         }
-        [box encodeToCommandBuffer:cb sourceTexture:tx_grad destinationTexture:tx_grad_smooth];
+        box_mean(tx_grad, tx_grad_smooth);
 
         // ---------------------------------------------------------------
         // 7) Final edge-gated blend.  Writes the de-normalised result
