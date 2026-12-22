@@ -161,10 +161,14 @@ void bind_v10l(py::module_& m) {
   m.def("v10l_metal_psync_stats", [](bool) { return py::make_tuple(0.0, 0.0, 0); }, py::arg("reset") = true);
 #endif
 #ifdef __APPLE__
-  m.def("v10l_metal_front_stats", [](bool reset) { double g[3], w[3]; int c[3]; front_metal_stats(g, w, c, reset);
-    return py::make_tuple(py::make_tuple(g[0], g[1], g[2]), py::make_tuple(w[0], w[1], w[2]), py::make_tuple(c[0], c[1], c[2])); }, py::arg("reset") = true);
+  m.def("v10l_metal_front_bad", [](bool reset) { size_t b[4]; front_metal_bad(b, reset); return py::make_tuple(b[0], b[1], b[2], b[3]); }, py::arg("reset") = true);
+  m.def("v10l_metal_selfcheck", []() { std::string why; size_t nb = 0; const bool ok = front_metal_selfcheck(why, &nb); return py::make_tuple(ok, why, nb); });
+  m.def("v10l_metal_front_stats", [](bool reset) { double g[5], w[5]; int c[5]; front_metal_stats(g, w, c, reset);
+    return py::make_tuple(py::make_tuple(g[0], g[1], g[2], g[3], g[4]), py::make_tuple(w[0], w[1], w[2], w[3], w[4]), py::make_tuple(c[0], c[1], c[2], c[3], c[4])); }, py::arg("reset") = true);
 #else
-  m.def("v10l_metal_front_stats", [](bool) { return py::make_tuple(py::make_tuple(0.0, 0.0, 0.0), py::make_tuple(0.0, 0.0, 0.0), py::make_tuple(0, 0, 0)); }, py::arg("reset") = true);
+  m.def("v10l_metal_front_bad", [](bool) { return py::make_tuple(0, 0, 0, 0); }, py::arg("reset") = true);
+  m.def("v10l_metal_selfcheck", []() { return py::make_tuple(false, std::string("Metal is not available"), 0); });
+  m.def("v10l_metal_front_stats", [](bool) { return py::make_tuple(py::make_tuple(0.0, 0.0, 0.0, 0.0, 0.0), py::make_tuple(0.0, 0.0, 0.0, 0.0, 0.0), py::make_tuple(0, 0, 0, 0, 0)); }, py::arg("reset") = true);
 #endif
   m.def("v10l_pyramid", [](std::vector<F32> planes, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx, bool use_metal) {
     if (planes.size() < 2) throw std::invalid_argument("need a and at least one channel");

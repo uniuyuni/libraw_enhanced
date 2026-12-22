@@ -1,7 +1,12 @@
-"""V10L 段 1 の前半（own_place・share・variance）の Metal 版が CPU 版とビット一致すること。
-v10l_stage1 を use_metal=False / True で走らせ、idx・idx2・φ・ℓ・δ・x・x'・共有の面（Ssat・Slab・Pf）がすべて同じビットであること。
+"""V10L 段 1（own_place・share・源・分散・ピラミッド F/K/M）を GPU に置いたまま流す版が、CPU 版とビット一致すること。
+v10l_stage1 を use_metal=False / True で走らせ、idx・idx2・φ・共有の面・ℓ・δ・x・x' をすべてビットで比べる。
+log・exp・pow は GPU の float-float 関数（core/highlight_v10l_metal_cr.h）が作り、丸めの境目に近い要素（約 6%）だけ CPU の libm で作り直すので、CPU 版と同じビットになる。
+（12/22〜23 朝の版は Metal の組み込み関数を使い、ℓ・x が最大 2e-4 ずれて許容差で比べていた。12/23 にビット一致へ戻した。）
 Bayer（周期 2）・X-Trans 風（周期 6）の label、小さい面・端・細い帯、飽和の密度の違い、s が 1 色だけ有限・全部有限、m に 0 と負が混ざる場合。
-Metal が無い環境（Metal 版が使われない）では skip。"""
+GPU 段の失敗（LIBRAW_ENHANCED_V10L_FRONT_FAIL=<段>）で GPU の結果を捨てて CPU 版に流し直した出力も CPU 版とビット一致する。
+Metal が使えない環境（macOS 以外）では skip。macOS では Metal 版が動かなければ失敗にする（カーネルの壊れを skip で隠さない）。"""
+import sys
+
 import numpy as np
 import pytest
 
@@ -43,6 +48,14 @@ def _scene(H, W, kind, density, seed, s=(0.95, 1.0, 0.8), neg=False):
     return m, label, s, sat, bn
 
 
+def _require_gpu(calls):
+    """Metal 版が最後（ピラミッド K）まで動いたこと。macOS で途中で CPU に戻っていれば（カーネルのコンパイル失敗・実行失敗・bad リスト溢れ・自己点検の失敗）失敗、macOS 以外は skip。"""
+    if calls[0] == 0 and sys.platform != 'darwin':
+        pytest.skip('Metal is not available')
+    if calls[4] != 1:
+        pytest.fail(f'Metal 版が最後まで動かなかった（GPU の処理が失敗して CPU に戻った）。calls={list(calls)}')
+
+
 def _both(args):
     c = core.v10l_stage1(*args, False)
     core.v10l_metal_front_stats(True)
@@ -55,7 +68,7 @@ def _same(c, g):
     assert c['no_sat'] == g['no_sat']
     if c['no_sat']:
         return
-    for k in ('idx', 'idx2', 'phi', 'l', 'delta', 'x', 'xp', 'ssat', 'slab', 'pf'):
+    for k in ('idx', 'idx2', 'phi', 'ssat', 'slab', 'pf', 'l', 'delta', 'x', 'xp'):   # すべてビット一致
         a, b = np.ascontiguousarray(c[k]), np.ascontiguousarray(g[k])
         assert a.shape == b.shape, k
         u = np.uint64 if a.dtype == np.float64 else (np.uint32 if a.dtype == np.float32 else a.dtype)
@@ -71,9 +84,8 @@ def test_front_bit_identical(kind, shape, density):
     if sat.sum() == 0:
         pytest.skip('no saturation')
     c, g, calls = _both((m, label, s, sat, bn))
-    if calls == (0, 0, 0):
-        pytest.skip('Metal is not available')
-    assert calls == (1, 1, 1)
+    _require_gpu(calls)
+    assert (calls[0], calls[2], calls[3], calls[4]) == (1, 1, 1, 1)   # start・wait_var・（F と M）・K が 1 回ずつ
     _same(c, g)
 
 
@@ -83,6 +95,38 @@ def test_front_has_levels_and_negative_m(s):
     if sat.sum() == 0:
         pytest.skip('no saturation')
     c, g, calls = _both((m, label, s, sat, bn))
-    if calls == (0, 0, 0):
-        pytest.skip('Metal is not available')
+    _require_gpu(calls)
     _same(c, g)
+
+
+def test_front_resolves_bad_elements():
+    """丸めの境目に近い要素（bad）を CPU で作り直す経路が通ること（pow4・log(Q)・源・log(var) のどれも 1 つ以上）。通らないとビット一致が偶然かもしれない。"""
+    m, label, s, sat, bn = _scene(301, 499, 'bayer', 1.0, 11)
+    core.v10l_metal_front_bad(True)
+    c, g, calls = _both((m, label, s, sat, bn))
+    _require_gpu(calls)
+    bad = core.v10l_metal_front_bad(True)
+    assert all(b > 0 for b in bad), bad
+    _same(c, g)
+
+
+@pytest.mark.parametrize('stage', ['start', 'share', 'var', 'pyr_fm', 'pyr_k'])
+def test_front_forced_failure_falls_back_bit_identically(stage, monkeypatch):
+    """GPU の段が失敗したら GPU の結果を捨てて最初から CPU 版で流し直す。その出力は CPU 版とビット一致する（失敗させる段を変えて確かめる）。"""
+    m, label, s, sat, bn = _scene(130, 203, 'bayer', 0.5, 7)
+    c = core.v10l_stage1(m, label, s, sat, bn, False)
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_FRONT_FAIL', stage)
+    core.v10l_metal_front_stats(True)
+    g = core.v10l_stage1(m, label, s, sat, bn, True)
+    calls = core.v10l_metal_front_stats(True)[2]
+    assert calls[4] == 0   # 最後の段（ピラミッド K）まで GPU で完了していない
+    _same(c, g)
+
+
+def test_gpu_functions_agree_with_libm():
+    """実行ごとの自己点検（GPU の log・exp・pow4・pow3 を固定の標本 4×2^18 点で libm と比べる）。bad でないのに libm と違う点が 0。全定義域の全数検証は v62_cr/crver。"""
+    ok, why, n_bad = core.v10l_metal_selfcheck()
+    if not ok and not sys.platform == 'darwin':
+        pytest.skip(why)
+    assert ok, why
+    assert 0 < n_bad < 0.2 * 4 * (1 << 18)   # 境目に近い点は数 %。0 や全部は保護範囲の判定が壊れている

@@ -1,6 +1,7 @@
 """V10L 段 1 のピラミッド（5.6）の Metal 版が CPU 版とビット一致すること。Metal が無い環境（Metal 版が使われない）では skip。
 - 小さい合成入力：Bayer（2 の倍数）・X-Trans（6 の倍数）の形、9 レベルの途中で H か W が 1 になる形、1 画素・細い帯。
-- 実 RAW（IMGP1233 new・X-T5 Room day3）：use_gpu_acceleration=True の V10L 出力（デバッグ出口の V1）が CPU とビット一致。slow。
+- 実 RAW（IMGP1233 new・X-T5 Room day3）：use_gpu_acceleration=False、True で METAL=0、True で METAL=1（段 1 を GPU に置いたまま流す版）のどれも
+  V10L 出力（デバッグ出口の V1）が CPU とビット一致。slow。（METAL=1 の log・exp・pow は GPU の float-float 関数＋境目付近だけ CPU の libm。）
   比較は pyramid 以外の GPU 段（defringe・軸上色収差）を含まないよう、V10L の V1 で行う。"""
 import os
 from pathlib import Path
@@ -74,7 +75,8 @@ def test_metal_v1_matches_cpu_on_real_raw(name, monkeypatch, capfd):
     cpu = _v1(path, False, None, monkeypatch)
     gpu_off = _v1(path, True, '0', monkeypatch)   # use_gpu_acceleration=True でも METAL=0 なら CPU のピラミッド
     capfd.readouterr()
+    core.v10l_metal_front_stats(True)
     gpu = _v1(path, True, None, monkeypatch)
-    assert 'Metal pyramid unavailable' not in capfd.readouterr().out  # CPU に戻っていない
+    assert core.v10l_metal_front_stats(True)[2][4] == 1   # 段 1 の GPU 版が最後（ピラミッド K）まで動いた（途中で CPU に戻っていない）
     assert np.array_equal(cpu.view(np.uint32), gpu_off.view(np.uint32))
     assert np.array_equal(cpu.view(np.uint32), gpu.view(np.uint32))

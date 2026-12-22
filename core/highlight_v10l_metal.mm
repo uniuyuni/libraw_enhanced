@@ -8,9 +8,13 @@
 #include <cstring>
 #include <chrono>
 #include <functional>
+#include <limits>
 #include <mutex>
+#include <string>
+#include <vector>
 
 #include "highlight_v10l_metal.h"
+#include "highlight_v10l_metal_cr.h"
 #include "highlight_v10l_ops.h"
 
 #pragma clang fp contract(off)
@@ -274,21 +278,8 @@ kernel void p_out(device const float* num3 [[buffer(0)]], device const float* mn
 kernel void p_sites(device const float* out [[buffer(0)]], device const uint* idx [[buffer(1)]], device float* res [[buffer(2)]], constant uint& n [[buffer(3)]], uint i [[thread_position_in_grid]]) {
   if (i < n) res[i] = out[idx[i]];
 }
-// ---- 段 1 の前半（own_place・share・variance）の要素ごとの演算。CPU 版（stage1.cpp）と同じ式・同じ順（log/exp/pow は GPU に移さない）
+// ---- 段 1・post の要素ごとの演算（share の入力・φ、分散の入力、post の sepE）。CPU 版（stage1.cpp）と同じ式・同じ順
 struct F8 { int a, b, c, d; float e, f, g, h; };
-// vq（CPU で pow 済み）から色 k の a・b の 2 面。a=n b=k
-kernel void f_own_in(device const float* vq [[buffer(0)]], device const uchar* label [[buffer(1)]], device const uchar* sat [[buffer(2)]],
-                     device float* X [[buffer(3)]], constant F8& d [[buffer(4)]], uint i [[thread_position_in_grid]]) {
-  if (i >= uint(d.a)) return;
-  const bool me = int(label[i]) == d.b && !sat[i];
-  const float f = me ? 1.f : 0.f;
-  X[i] = vq[i] * f; X[size_t(d.a) + i] = f;
-}
-// Q = max(Sm / max(Nm, 1e-8), lo)（log は CPU）。a=n e=lo。X＝[Sm, Nm]
-kernel void f_own_out(device const float* X [[buffer(0)]], device float* Q [[buffer(1)]], constant F8& d [[buffer(2)]], uint i [[thread_position_in_grid]]) {
-  if (i >= uint(d.a)) return;
-  Q[i] = smax(X[i] / smax(X[size_t(d.a) + i], 1e-8f), d.e);
-}
 // share の入力 3 面（Ssat のマスク、Slab のマスク、自色の非 sat の m）。a=n b=k
 kernel void f_share_in(device const float* m [[buffer(0)]], device const uchar* label [[buffer(1)]], device const uchar* sat [[buffer(2)]],
                        device float* X [[buffer(3)]], constant F8& d [[buffer(4)]], uint i [[thread_position_in_grid]]) {
@@ -315,26 +306,133 @@ kernel void f_var_prod(device const float* T [[buffer(0)]], device float* X [[bu
   const float a = T[i], u = T[n + i], v = T[2 * n + i];
   X[i] = a; X[n + i] = a * u; X[2 * n + i] = a * v; X[3 * n + i] = a * ((u * u) + (v * v));
 }
-// var = max(B3/den − q1² − q2², 1e-12)、den = max(B0, 1e-12)。X＝[B0..B3] → T の 1 面目
-kernel void f_var_out(device const float* X [[buffer(0)]], device float* T [[buffer(1)]], constant F8& d [[buffer(2)]], uint i [[thread_position_in_grid]]) {
+// ---- 段 1 を GPU に置いたまま流す版（FrontGpu）。log/exp/pow は metal_cr.h の関数（float-float）。結果が丸めの境目に近い要素（bad）は
+// リストに積み、CPU が libm で計算し直す（CPU 版とビット一致する）。リスト L：L[0]＝個数（容量を超えて数える）、L[1..]＝要素。
+inline void push_bad(device atomic_uint* L, uint cap, uint v) {
+  const uint p = atomic_fetch_add_explicit(L, 1u, memory_order_relaxed);
+  if (p < cap) atomic_store_explicit(L + 1 + p, v, memory_order_relaxed);
+}
+inline void push_bad2(device atomic_uint* L, uint cap, uint v, uint w) {
+  const uint p = atomic_fetch_add_explicit(L, 1u, memory_order_relaxed);
+  if (p < cap) { atomic_store_explicit(L + 1 + 2 * p, v, memory_order_relaxed); atomic_store_explicit(L + 2 + 2 * p, w, memory_order_relaxed); }
+}
+struct SP { int n, h0, h1, h2; float s0, s1, s2, lnfl; float ratio; uint cap; };
+// vq＝pow(max(m,0),4)。bad は L に積む（CPU が powf で上書き）。a=n c=cap
+kernel void g_pow4(device const float* m [[buffer(0)]], device float* VQ [[buffer(1)]], device atomic_uint* L [[buffer(2)]], constant F8& d [[buffer(3)]],
+                   uint i [[thread_position_in_grid]]) {
+  if (i >= uint(d.a)) return;
+  bool bad = false;
+  VQ[i] = cr_pow4(smax(m[i], 0.f), bad);
+  if (bad) push_bad(L, uint(d.c), i);
+}
+// own_place の入力：X＝[vq·me, me]。a=n b=k
+kernel void g_own_in(device const float* VQ [[buffer(0)]], device const uchar* label [[buffer(1)]], device const uchar* sat [[buffer(2)]],
+                     device float* X [[buffer(3)]], constant F8& d [[buffer(4)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(d.a)) return;
+  const bool me = int(label[i]) == d.b && !sat[i];
+  const float f = me ? 1.f : 0.f;
+  X[i] = VQ[i] * f; X[size_t(d.a) + i] = f;
+}
+// M = log(max(Sm / max(Nm, 1e-8), lo)) / 4。X＝[Sm, Nm]。a=n b=k c=cap e=lo f=log(lo)/4（CPU の値）。bad は (k*n+i, q) を L に積む
+kernel void g_own_m(device const float* X [[buffer(0)]], device float* M [[buffer(1)]], constant F8& d [[buffer(2)]], device atomic_uint* L [[buffer(3)]],
+                    uint i [[thread_position_in_grid]]) {
+  if (i >= uint(d.a)) return;
+  const float q = smax(X[i] / smax(X[size_t(d.a) + i], 1e-8f), d.e);
+  if (q == d.e) { M[i] = d.f; return; }   // 下限に張り付いた画素（Sm＝0 など）は多いので、CPU の値を直接使う
+  bool bad = false;
+  M[i] = cr_logf(q, bad) / 4.0f;
+  if (bad) push_bad2(L, uint(d.c), uint(d.b) * uint(d.a) + i, as_type<uint>(q));
+}
+// 5×5 の箱に sat が有るか（行→列）。a=W b=H
+kernel void g_dil_row(device const uchar* sat [[buffer(0)]], device uchar* hd [[buffer(1)]], constant F8& d [[buffer(2)]], uint2 g [[thread_position_in_grid]]) {
+  const int x = int(g.x), y = int(g.y);
+  if (x >= d.a || y >= d.b) return;
+  uchar any = 0;
+  for (int dx = -2; dx <= 2; dx++) { const int xx = x + dx; if (xx >= 0 && xx < d.a && sat[size_t(y) * d.a + xx]) { any = 1; break; } }
+  hd[size_t(y) * d.a + x] = any;
+}
+kernel void g_dil_col(device const uchar* hd [[buffer(0)]], device uchar* dil [[buffer(1)]], constant F8& d [[buffer(2)]], uint2 g [[thread_position_in_grid]]) {
+  const int x = int(g.x), y = int(g.y);
+  if (x >= d.a || y >= d.b) return;
+  uchar any = 0;
+  for (int dy = -2; dy <= 2; dy++) { const int yy = y + dy; if (yy >= 0 && yy < d.b && hd[size_t(yy) * d.a + x]) { any = 1; break; } }
+  dil[size_t(y) * d.a + x] = any;
+}
+// 源 a と u・v（stage1.cpp の source）。MT＝M の 3 面（入力）→ [a, u, v]（同じ画素の読みを先に済ませるので in-place で良い）
+// a は ok の画素だけ exp・pow を要る（ok でなければ 0）。exp か pow が bad の画素は MT を書き換えずに L に積む（CPU が M から a・u・v を作り直す）
+kernel void g_source(device float* MT [[buffer(0)]], device const uchar* dil [[buffer(1)]], constant SP& d [[buffer(2)]], device atomic_uint* L [[buffer(3)]],
+                     uint i [[thread_position_in_grid]]) {
+  if (i >= uint(d.n)) return;
+  const size_t n = size_t(d.n);
+  const float Mk[3] = {MT[i], MT[n + i], MT[2 * n + i]};
+  const float sk[3] = {d.s0, d.s1, d.s2};
+  const int hk[3] = {d.h0, d.h1, d.h2};
+  const bool ok = !dil[i] && Mk[0] > d.lnfl && Mk[1] > d.lnfl && Mk[2] > d.lnfl;
+  float a = 0.f; bool bad = false;
+  if (ok) {
+    float t5 = INFINITY, t4 = 0.f;
+    for (int k = 0; k < 3; k++)
+      if (hk[k]) { const float r = cr_expf(Mk[k], bad) / sk[k]; t5 = smin(t5, r); t4 = smax(t4, r); }
+    t5 *= d.ratio;
+    const float tmv = smin(t4, t5);
+    a = cr_pow3(smin(smax(tmv, 0.f), 1.f), bad);
+  }
+  if (bad) { push_bad(L, d.cap, i); return; }
+  MT[i] = a;
+  MT[n + i] = Mk[0] - Mk[1];
+  MT[2 * n + i] = Mk[2] - Mk[1];
+}
+// var を X の 1 面目に、log(var)（a>0 の画素だけ）を 2 面目に（同じ画素の読みを先に済ませるので in-place で良い）。T の 1 面目が a
+// log(var) が bad の画素は X を書き換えずに L に積む（CPU が b0..b3 から作り直す）。c=cap
+kernel void g_var_out(device float* X [[buffer(0)]], device const float* T [[buffer(1)]], constant F8& d [[buffer(2)]], device atomic_uint* L [[buffer(3)]],
+                      uint i [[thread_position_in_grid]]) {
   if (i >= uint(d.a)) return;
   const size_t n = size_t(d.a);
-  const float den = smax(X[i], 1e-12f);
-  const float q1 = X[n + i] / den, q2 = X[2 * n + i] / den;
-  T[i] = smax(((X[3 * n + i] / den) - (q1 * q1)) - (q2 * q2), 1e-12f);
+  const float b0 = X[i], b1 = X[n + i], b2 = X[2 * n + i], b3 = X[3 * n + i];
+  const float den = smax(b0, 1e-12f);
+  const float q1 = b1 / den, q2 = b2 / den;
+  const float var = smax(((b3 / den) - (q1 * q1)) - (q2 * q2), 1e-12f);
+  bool bad = false;
+  const float lv = T[i] > 0.f ? cr_logf(var, bad) : 0.f;
+  if (bad) { push_bad(L, uint(d.c), i); return; }
+  X[i] = var;
+  X[n + i] = lv;
+}
+// a *= min(1, v0 / var)。e=v0。var は X の 1 面目
+kernel void g_scale(device float* T [[buffer(0)]], device const float* X [[buffer(1)]], constant F8& d [[buffer(2)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(d.a)) return;
+  T[i] = T[i] * smin(1.0f, d.e / X[i]);
+}
+// 実行ごとの自己点検：x（4 関数×a 個）に log・exp・pow4・pow3 を GPU で作り、結果（bad は 0xffffffff）を out に。CPU が libm と比べる。a=1 関数あたりの個数
+kernel void g_crcheck(device const float* x [[buffer(0)]], device uint* out [[buffer(1)]], constant F8& d [[buffer(2)]], uint i [[thread_position_in_grid]]) {
+  const uint S = uint(d.a);
+  if (i >= 4u * S) return;
+  const uint fn = i / S;
+  bool bad = false; float y = 0.f;
+  if (fn == 0u) y = cr_logf(x[i], bad); else if (fn == 1u) y = cr_expf(x[i], bad); else if (fn == 2u) y = cr_pow4(x[i], bad); else y = cr_pow3(x[i], bad);
+  out[i] = bad ? 0xffffffffu : as_type<uint>(y);
+}
+// Q の np 面から idx2 の位置だけ out[p*n2 + r] に集める。a=N b=n2
+kernel void g_gather(device const float* Q [[buffer(0)]], device const uint* idx [[buffer(1)]], device float* out [[buffer(2)]], constant F8& d [[buffer(3)]],
+                     uint2 g [[thread_position_in_grid]]) {
+  if (int(g.x) >= d.b) return;
+  out[size_t(g.y) * d.b + g.x] = Q[size_t(g.y) * size_t(d.a) + idx[g.x]];
 }
 )MSL";
 
 struct P8 { int a, b, c, d, e, f, g, h; };
 struct PP { int a, b, c, d, e, f, g, h; };
 struct F8 { int a, b, c, d; float e, f, g, h; };
+struct SP { int n, h0, h1, h2; float s0, s1, s2, lnfl; float ratio; uint32_t cap; };
 
 enum { K_PREMUL, K_BLUR_ROW, K_BLUR_COL, K_AREA_INT, K_AREA_GEN, K_LIN_UP, K_COMBINE, K_SS_ROW, K_SS_COL,
        K_P_ZERO, K_P_SCATTER, K_P_SCATTER1, K_P_B2F, K_P_MUL, K_P_HH, K_P_SQ, K_P_WDIV, K_P_GATHER, K_P_MEAN, K_P_OUT, K_P_SITES,
-       K_F_OWN_IN, K_F_OWN_OUT, K_F_SHARE_IN, K_F_SHARE_OUT, K_F_VAR_PROD, K_F_VAR_OUT, K_COUNT };
+       K_F_SHARE_IN, K_F_SHARE_OUT, K_F_VAR_PROD,
+       K_G_POW4, K_G_OWN_IN, K_G_OWN_M, K_G_DIL_ROW, K_G_DIL_COL, K_G_SOURCE, K_G_VAR_OUT, K_G_SCALE, K_G_CRCHECK, K_G_GATHER, K_COUNT };
 const char* const kNames[K_COUNT] = {"premul", "blur_row", "blur_col", "area_int", "area_gen", "lin_up", "combine", "ss_row", "ss_col",
        "p_zero", "p_scatter", "p_scatter1", "p_b2f", "p_mul", "p_hh", "p_sq", "p_wdiv", "p_gather", "p_mean", "p_out", "p_sites",
-       "f_own_in", "f_own_out", "f_share_in", "f_share_out", "f_var_prod", "f_var_out"};
+       "f_share_in", "f_share_out", "f_var_prod",
+       "g_pow4", "g_own_in", "g_own_m", "g_dil_row", "g_dil_col", "g_source", "g_var_out", "g_scale", "g_crcheck", "g_gather"};
 
 struct Ctx {
   id<MTLDevice> dev = nil;
@@ -358,7 +456,9 @@ Ctx make_ctx() {
     MTLCompileOptions* o = [MTLCompileOptions new];
     o.fastMathEnabled = NO;
     NSError* e = nil;
-    id<MTLLibrary> lib = [c.dev newLibraryWithSource:[NSString stringWithUTF8String:kSource] options:o error:&e];
+    // float-float の log/exp/pow（metal_cr.h）を先頭に置く
+    const std::string src = std::string(kCrSource) + kSource;
+    id<MTLLibrary> lib = [c.dev newLibraryWithSource:[NSString stringWithUTF8String:src.c_str()] options:o error:&e];
     if (!lib) { c.err = std::string("shader compile failed: ") + first_line(e); return c; }
     for (int k = 0; k < K_COUNT; k++) {
       id<MTLFunction> f = [lib newFunctionWithName:[NSString stringWithUTF8String:kNames[k]]];
@@ -434,96 +534,113 @@ void tile_flags(const uint8_t* cell, int H, int W, int mode, int ny, uint8_t* f)
 
 }  // namespace
 
+namespace {
+// ピラミッドの係数表と面の配置（H,W と np で決まる。同じ大きさで何度も回すときは 1 回だけ作る）
+struct PyrLv { bool is_int = false; P8 pa{}; id<MTLBuffer> xoff, xsi, xal, yoff, ysi, yal, lx, ly; P8 pl{}; };
+struct PyrTab {
+  std::vector<int> hs, ws;
+  std::vector<size_t> soff;   // S（各レベルのぼかし結果）の 1 面ぶんの先頭（要素数）。np 面なら np 倍
+  std::vector<PyrLv> tb;
+};
+
+PyrTab make_pyr_tab(Ctx& g, int H, int W) {
+  PyrTab t;
+  t.hs.resize(N_LEVELS); t.ws.resize(N_LEVELS); t.soff.resize(N_LEVELS + 1); t.tb.resize(N_LEVELS);
+  {
+    int h = H, w = W; size_t tot = 0;
+    for (int l = 0; l < N_LEVELS; l++) { t.hs[l] = h; t.ws[l] = w; t.soff[l] = tot; tot += size_t(h) * w; h = (h + 1) / 2; w = (w + 1) / 2; }
+    t.soff[N_LEVELS] = tot;
+  }
+  // 係数表（ops.cpp と同じ関数）。l は縮小 l→l+1 と拡大 l+1→l の両方に使う
+  auto mkbuf = [&](const void* d, size_t n) { return [g.dev newBufferWithBytes:d length:std::max<size_t>(n, 4) options:MTLResourceStorageModeShared]; };
+  for (int l = 0; l + 1 < N_LEVELS; l++) {
+    PyrLv& v = t.tb[l];
+    const int h = t.hs[l], w = t.ws[l], dh = t.hs[l + 1], dw = t.ws[l + 1];
+    const double sx = double(w) / dw, sy = double(h) / dh;
+    const int isx = int(sx), isy = int(sy);
+    v.is_int = std::abs(sx - isx) < 2.220446049250313e-16 && std::abs(sy - isy) < 2.220446049250313e-16;
+    if (v.is_int) v.pa = {w, h, dw, dh, isx, isy, 0, 0};
+    else {
+      v.pa = {w, h, dw, dh, (dw - 1) & ~3, 0, 0, 0};
+      std::vector<int> xo, xs, yo, ys; std::vector<float> xa, ya;
+      csr(area_tab(w, dw, sx), dw, xo, xs, xa); csr(area_tab(h, dh, sy), dh, yo, ys, ya);
+      v.xoff = mkbuf(xo.data(), xo.size() * 4); v.xsi = mkbuf(xs.data(), xs.size() * 4); v.xal = mkbuf(xa.data(), xa.size() * 4);
+      v.yoff = mkbuf(yo.data(), yo.size() * 4); v.ysi = mkbuf(ys.data(), ys.size() * 4); v.yal = mkbuf(ya.data(), ya.size() * 4);
+    }
+    const int sh2 = dh, sw2 = dw;  // 拡大元（l+1）
+    int xmax = 0; auto xt = linear_tab(sw2, w, &xmax); auto yt = linear_tab(sh2, h, nullptr);
+    v.lx = mkbuf(xt.data(), xt.size() * sizeof(Lin)); v.ly = mkbuf(yt.data(), yt.size() * sizeof(Lin));
+    const bool special = w == 2 * sw2 && h == 2 * sh2 && sw2 >= 2;
+    v.pl = {sw2, sh2, w, h, xmax, (xmax / 4) * 4, special ? 1 : 0, std::min(w, 8 * ((sw2 - 2) / 4) + 1)};
+  }
+  return t;
+}
+
+// ピラミッドを e に積む。A＝入力 np 面（壊れる）、B・T＝np 面ぶんの作業面、S＝t.soff[N_LEVELS] 要素。戻り＝Q の np 面が入っているバッファ（A か B）
+id<MTLBuffer> enc_pyramid(id<MTLComputeCommandEncoder> e, Ctx& g, const PyrTab& t, int H, int W, int np, id<MTLBuffer> A, id<MTLBuffer> B, id<MTLBuffer> T, id<MTLBuffer> S) {
+  auto disp = [&](int x, int y, int z) { [e dispatchThreads:MTLSizeMake(x, y, z) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)]; };
+  static const std::vector<float> ker = gaussian_kernel_f32(17, 2.0);
+  { P8 d{W, H, np, 0, 0, 0, 0, 0}; [e setComputePipelineState:g.pso[K_PREMUL]]; [e setBuffer:A offset:0 atIndex:0]; [e setBytes:&d length:sizeof d atIndex:1]; disp(W, H, 1); }
+  id<MTLBuffer> cur = A, oth = B;
+  for (int l = 0; l < N_LEVELS; l++) {
+    const int h = t.hs[l], w = t.ws[l]; const size_t so = t.soff[l] * size_t(np) * 4;
+    P8 d{w, h, np, 0, 0, 0, 0, 0};
+    [e setComputePipelineState:g.pso[K_BLUR_ROW]]; [e setBuffer:cur offset:0 atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
+    [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:ker.data() length:17 * 4 atIndex:3]; disp(w, h, np);
+    [e setComputePipelineState:g.pso[K_BLUR_COL]]; [e setBuffer:T offset:0 atIndex:0]; [e setBuffer:S offset:so atIndex:1];
+    [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:ker.data() length:17 * 4 atIndex:3]; disp(w, h, np);
+    if (l + 1 < N_LEVELS) {
+      const PyrLv& v = t.tb[l];
+      if (v.is_int) {
+        [e setComputePipelineState:g.pso[K_AREA_INT]]; [e setBuffer:S offset:so atIndex:0]; [e setBuffer:oth offset:0 atIndex:1];
+        [e setBytes:&v.pa length:sizeof(P8) atIndex:2];
+      } else {
+        [e setComputePipelineState:g.pso[K_AREA_GEN]]; [e setBuffer:S offset:so atIndex:0]; [e setBuffer:oth offset:0 atIndex:1];
+        [e setBytes:&v.pa length:sizeof(P8) atIndex:2];
+        [e setBuffer:v.xoff offset:0 atIndex:3]; [e setBuffer:v.xsi offset:0 atIndex:4]; [e setBuffer:v.xal offset:0 atIndex:5];
+        [e setBuffer:v.yoff offset:0 atIndex:6]; [e setBuffer:v.ysi offset:0 atIndex:7]; [e setBuffer:v.yal offset:0 atIndex:8];
+      }
+      disp(v.pa.c, v.pa.d, np);
+      std::swap(cur, oth);
+    }
+  }
+  id<MTLBuffer> Qc = cur, Qo = (cur == A) ? B : A;
+  for (int l = N_LEVELS - 1; l >= 0; l--) {
+    const int h = t.hs[l], w = t.ws[l]; const size_t so = t.soff[l] * size_t(np) * 4;
+    if (l != N_LEVELS - 1) {
+      const PyrLv& v = t.tb[l];
+      [e setComputePipelineState:g.pso[K_LIN_UP]]; [e setBuffer:Qc offset:0 atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
+      [e setBytes:&v.pl length:sizeof(P8) atIndex:2]; [e setBuffer:v.lx offset:0 atIndex:3]; [e setBuffer:v.ly offset:0 atIndex:4];
+      disp(w, h, np);
+    }
+    P8 d{w, h, np, l == N_LEVELS - 1 ? 1 : 0, 0, 0, 0, 0};
+    id<MTLBuffer> dst = (l == N_LEVELS - 1) ? Qc : Qo;
+    [e setComputePipelineState:g.pso[K_COMBINE]]; [e setBuffer:S offset:so atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
+    [e setBuffer:dst offset:0 atIndex:2]; [e setBytes:&d length:sizeof d atIndex:3]; disp(w, h, 1);
+    if (l != N_LEVELS - 1) std::swap(Qc, Qo);
+  }
+  return Qc;
+}
+}  // namespace
+
 bool pyramid_metal(const std::vector<const float*>& in, int H, int W, const std::vector<int64_t>& idx,
                    std::vector<std::vector<double>>& q, std::string& why) {
   Ctx& g = ctx();
   if (!g.err.empty()) { why = g.err; return false; }
   const int np = int(in.size());
   @autoreleasepool {
-    std::vector<int> hs(N_LEVELS), ws(N_LEVELS);
-    std::vector<size_t> soff(N_LEVELS + 1);
-    {
-      int h = H, w = W; size_t tot = 0;
-      for (int l = 0; l < N_LEVELS; l++) { hs[l] = h; ws[l] = w; soff[l] = tot; tot += size_t(np) * h * w; h = (h + 1) / 2; w = (w + 1) / 2; }
-      soff[N_LEVELS] = tot;
-    }
+    const PyrTab tab = make_pyr_tab(g, H, W);
     const size_t n0 = size_t(H) * W;
     const size_t plane_bytes = size_t(np) * n0 * 4;
     id<MTLBuffer> A = [g.dev newBufferWithLength:plane_bytes options:MTLResourceStorageModeShared];
     id<MTLBuffer> B = [g.dev newBufferWithLength:plane_bytes options:MTLResourceStorageModeShared];
     id<MTLBuffer> T = [g.dev newBufferWithLength:plane_bytes options:MTLResourceStorageModeShared];
-    id<MTLBuffer> S = [g.dev newBufferWithLength:soff[N_LEVELS] * 4 options:MTLResourceStorageModeShared];
+    id<MTLBuffer> S = [g.dev newBufferWithLength:tab.soff[N_LEVELS] * size_t(np) * 4 options:MTLResourceStorageModeShared];
     if (!A || !B || !T || !S) { why = "Metal buffer allocation failed"; return false; }
     for (int i = 0; i < np; i++) std::memcpy(static_cast<float*>(A.contents) + size_t(i) * n0, in[i], n0 * 4);
-
-    // 係数表（ops.cpp と同じ関数）。l は縮小 l→l+1 と拡大 l+1→l の両方に使う
-    struct Lv { bool is_int = false; P8 pa{}; id<MTLBuffer> xoff, xsi, xal, yoff, ysi, yal, lx, ly; P8 pl{}; };
-    std::vector<Lv> tb(N_LEVELS);
-    auto mkbuf = [&](const void* d, size_t n) { return [g.dev newBufferWithBytes:d length:std::max<size_t>(n, 4) options:MTLResourceStorageModeShared]; };
-    for (int l = 0; l + 1 < N_LEVELS; l++) {
-      Lv& t = tb[l];
-      const int h = hs[l], w = ws[l], dh = hs[l + 1], dw = ws[l + 1];
-      const double sx = double(w) / dw, sy = double(h) / dh;
-      const int isx = int(sx), isy = int(sy);
-      t.is_int = std::abs(sx - isx) < 2.220446049250313e-16 && std::abs(sy - isy) < 2.220446049250313e-16;
-      if (t.is_int) t.pa = {w, h, dw, dh, isx, isy, 0, 0};
-      else {
-        t.pa = {w, h, dw, dh, (dw - 1) & ~3, 0, 0, 0};
-        std::vector<int> xo, xs, yo, ys; std::vector<float> xa, ya;
-        csr(area_tab(w, dw, sx), dw, xo, xs, xa); csr(area_tab(h, dh, sy), dh, yo, ys, ya);
-        t.xoff = mkbuf(xo.data(), xo.size() * 4); t.xsi = mkbuf(xs.data(), xs.size() * 4); t.xal = mkbuf(xa.data(), xa.size() * 4);
-        t.yoff = mkbuf(yo.data(), yo.size() * 4); t.ysi = mkbuf(ys.data(), ys.size() * 4); t.yal = mkbuf(ya.data(), ya.size() * 4);
-      }
-      const int sh2 = dh, sw2 = dw;  // 拡大元（l+1）
-      int xmax = 0; auto xt = linear_tab(sw2, w, &xmax); auto yt = linear_tab(sh2, h, nullptr);
-      t.lx = mkbuf(xt.data(), xt.size() * sizeof(Lin)); t.ly = mkbuf(yt.data(), yt.size() * sizeof(Lin));
-      const bool special = w == 2 * sw2 && h == 2 * sh2 && sw2 >= 2;
-      t.pl = {sw2, sh2, w, h, xmax, (xmax / 4) * 4, special ? 1 : 0, std::min(w, 8 * ((sw2 - 2) / 4) + 1)};
-    }
-    static const std::vector<float> ker = gaussian_kernel_f32(17, 2.0);
-
     id<MTLCommandBuffer> cb = [g.q commandBuffer];
     id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
-    auto disp = [&](int x, int y, int z) { [e dispatchThreads:MTLSizeMake(x, y, z) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)]; };
-    { P8 d{W, H, np, 0, 0, 0, 0, 0}; [e setComputePipelineState:g.pso[K_PREMUL]]; [e setBuffer:A offset:0 atIndex:0]; [e setBytes:&d length:sizeof d atIndex:1]; disp(W, H, 1); }
-    id<MTLBuffer> cur = A, oth = B;
-    for (int l = 0; l < N_LEVELS; l++) {
-      const int h = hs[l], w = ws[l]; const size_t so = soff[l] * 4;
-      P8 d{w, h, np, 0, 0, 0, 0, 0};
-      [e setComputePipelineState:g.pso[K_BLUR_ROW]]; [e setBuffer:cur offset:0 atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
-      [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:ker.data() length:17 * 4 atIndex:3]; disp(w, h, np);
-      [e setComputePipelineState:g.pso[K_BLUR_COL]]; [e setBuffer:T offset:0 atIndex:0]; [e setBuffer:S offset:so atIndex:1];
-      [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:ker.data() length:17 * 4 atIndex:3]; disp(w, h, np);
-      if (l + 1 < N_LEVELS) {
-        Lv& t = tb[l];
-        if (t.is_int) {
-          [e setComputePipelineState:g.pso[K_AREA_INT]]; [e setBuffer:S offset:so atIndex:0]; [e setBuffer:oth offset:0 atIndex:1];
-          [e setBytes:&t.pa length:sizeof(P8) atIndex:2];
-        } else {
-          [e setComputePipelineState:g.pso[K_AREA_GEN]]; [e setBuffer:S offset:so atIndex:0]; [e setBuffer:oth offset:0 atIndex:1];
-          [e setBytes:&t.pa length:sizeof(P8) atIndex:2];
-          [e setBuffer:t.xoff offset:0 atIndex:3]; [e setBuffer:t.xsi offset:0 atIndex:4]; [e setBuffer:t.xal offset:0 atIndex:5];
-          [e setBuffer:t.yoff offset:0 atIndex:6]; [e setBuffer:t.ysi offset:0 atIndex:7]; [e setBuffer:t.yal offset:0 atIndex:8];
-        }
-        disp(t.pa.c, t.pa.d, np);
-        std::swap(cur, oth);
-      }
-    }
-    id<MTLBuffer> Qc = cur, Qo = (cur == A) ? B : A;
-    for (int l = N_LEVELS - 1; l >= 0; l--) {
-      const int h = hs[l], w = ws[l]; const size_t so = soff[l] * 4;
-      if (l != N_LEVELS - 1) {
-        Lv& t = tb[l];
-        [e setComputePipelineState:g.pso[K_LIN_UP]]; [e setBuffer:Qc offset:0 atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
-        [e setBytes:&t.pl length:sizeof(P8) atIndex:2]; [e setBuffer:t.lx offset:0 atIndex:3]; [e setBuffer:t.ly offset:0 atIndex:4];
-        disp(w, h, np);
-      }
-      P8 d{w, h, np, l == N_LEVELS - 1 ? 1 : 0, 0, 0, 0, 0};
-      id<MTLBuffer> dst = (l == N_LEVELS - 1) ? Qc : Qo;
-      [e setComputePipelineState:g.pso[K_COMBINE]]; [e setBuffer:S offset:so atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
-      [e setBuffer:dst offset:0 atIndex:2]; [e setBytes:&d length:sizeof d atIndex:3]; disp(w, h, 1);
-      if (l != N_LEVELS - 1) std::swap(Qc, Qo);
-    }
+    id<MTLBuffer> Qc = enc_pyramid(e, g, tab, H, W, np, A, B, T, S);
     [e endEncoding]; [cb commit]; [cb waitUntilCompleted];
     if (cb.status != MTLCommandBufferStatusCompleted || cb.error) {
       why = std::string("Metal command failed: ") + first_line(cb.error);
@@ -541,10 +658,10 @@ bool pyramid_metal(const std::vector<const float*>& in, int H, int W, const std:
   return true;
 }
 
-// ---- 段 1 の前半（own_place・share・variance）。log/exp/pow は libm とビット一致しない（全 f32 での実測）ので GPU に移さず、
-// CPU の callback（vq の pow、log、var の後始末）と GPU のぼかし・要素ごとの演算を交互に走らせる。途中の面は GPU に置いたまま、CPU は共有メモリを直接読み書きする。
+// ---- 段 1 の GPU 常駐版と post の sepE が使う共通部（ぼかしの積み方、同期、統計）。CPU は共有メモリを直接読み書きする。
 namespace {
-double g_front_gpu[3] = {0, 0, 0}, g_front_wall[3] = {0, 0, 0}; int g_front_calls[3] = {0, 0, 0};
+double g_front_gpu[5] = {}, g_front_wall[5] = {}; int g_front_calls[5] = {};
+size_t g_front_bad[4] = {};   // bad として CPU の libm で作り直した要素数（pow4・own_m・源・分散）の累計
 
 // 分離型ぼかし（sep_sym と同じ核、cell なし）。src→tmp→dst、planes 面（面の間隔 stride）
 void enc_blur(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> src, id<MTLBuffer> tmp, id<MTLBuffer> dst, int w, int h, int mode,
@@ -576,97 +693,14 @@ void front_done(int which, std::chrono::steady_clock::time_point t0) {
 }
 }  // namespace
 
-void front_metal_stats(double gpu_sec[3], double wall_sec[3], int calls[3], bool reset) {
-  for (int i = 0; i < 3; i++) { gpu_sec[i] = g_front_gpu[i]; wall_sec[i] = g_front_wall[i]; calls[i] = g_front_calls[i]; }
-  if (reset) for (int i = 0; i < 3; i++) { g_front_gpu[i] = g_front_wall[i] = 0; g_front_calls[i] = 0; }
+void front_metal_bad(size_t out[4], bool reset) {
+  for (int i = 0; i < 4; i++) out[i] = g_front_bad[i];
+  if (reset) for (int i = 0; i < 4; i++) g_front_bad[i] = 0;
 }
 
-bool own_place_metal(const uint8_t* label, const uint8_t* sat, int H, int W, float lo, const std::function<void(float*)>& fill_vq,
-                     const std::function<void(const float*)>& finish, std::string& why) {
-  Ctx& g = ctx();
-  if (!front_prep(g, H, W, why)) return false;
-  const auto t0 = std::chrono::steady_clock::now();
-  const size_t N = size_t(H) * W;
-  @autoreleasepool {
-    auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
-    id<MTLBuffer> VQ = mk(N * 4), X = mk(2 * N * 4), T = mk(2 * N * 4), Q = mk(3 * N * 4), LB = mk(N), SB = mk(N), DM = mk(16);
-    if (!VQ || !X || !T || !Q || !LB || !SB || !DM) { why = "Metal buffer allocation failed"; return false; }
-    pcopy(LB.contents, label, N); pcopy(SB.contents, sat, N);
-    fill_vq(static_cast<float*>(VQ.contents));
-    static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
-    id<MTLCommandBuffer> cb = [g.q commandBuffer];
-    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
-    for (int k = 0; k < 3; k++) {
-      F8 d{int(N), k, 0, 0, lo, 0, 0, 0};
-      [e setComputePipelineState:g.pso[K_F_OWN_IN]]; [e setBuffer:VQ offset:0 atIndex:0]; [e setBuffer:LB offset:0 atIndex:1]; [e setBuffer:SB offset:0 atIndex:2];
-      [e setBuffer:X offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4]; run_n(e, N);
-      enc_blur(e, g, X, T, X, W, H, 0, ge, ge, 2, N, DM);
-      [e setComputePipelineState:g.pso[K_F_OWN_OUT]]; [e setBuffer:X offset:0 atIndex:0]; [e setBuffer:Q offset:size_t(k) * N * 4 atIndex:1];
-      [e setBytes:&d length:sizeof d atIndex:2]; run_n(e, N);
-    }
-    [e endEncoding];
-    if (!finish_cb(cb, why, 0)) return false;
-    finish(static_cast<const float*>(Q.contents));
-  }
-  front_done(0, t0);
-  return true;
-}
-
-bool shared_planes_metal(const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const float* sk, const bool* hk, float* const* out,
-                         std::string& why) {
-  Ctx& g = ctx();
-  if (!front_prep(g, H, W, why)) return false;
-  const auto t0 = std::chrono::steady_clock::now();
-  const size_t N = size_t(H) * W;
-  @autoreleasepool {
-    auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
-    id<MTLBuffer> M = mk(N * 4), X = mk(3 * N * 4), T = mk(3 * N * 4), LB = mk(N), SB = mk(N), DM = mk(16);
-    if (!M || !X || !T || !LB || !SB || !DM) { why = "Metal buffer allocation failed"; return false; }
-    pcopy(M.contents, m, N * 4); pcopy(LB.contents, label, N); pcopy(SB.contents, sat, N);
-    static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
-    for (int k = 0; k < 3; k++) {
-      id<MTLCommandBuffer> cb = [g.q commandBuffer];
-      id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
-      F8 d{int(N), k, 0, 0, 0, 0, 0, 0};
-      [e setComputePipelineState:g.pso[K_F_SHARE_IN]]; [e setBuffer:M offset:0 atIndex:0]; [e setBuffer:LB offset:0 atIndex:1]; [e setBuffer:SB offset:0 atIndex:2];
-      [e setBuffer:X offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4]; run_n(e, N);
-      enc_blur(e, g, X, T, X, W, H, 0, ge, ge, 3, N, DM);
-      F8 d2{int(N), hk[k] ? 1 : 0, 0, 0, sk[k], 0, 0, 0};
-      [e setComputePipelineState:g.pso[K_F_SHARE_OUT]]; [e setBuffer:X offset:0 atIndex:0]; [e setBytes:&d2 length:sizeof d2 atIndex:1]; run_n(e, N);
-      [e endEncoding];
-      if (!finish_cb(cb, why, 1)) return false;
-      const float* Xp = static_cast<const float*>(X.contents);
-      pcopy(out[k], Xp, N * 4); pcopy(out[3 + k], Xp + N, N * 4); pcopy(out[6 + k], Xp + 2 * N, N * 4);   // Ssat、Slab、Pf
-    }
-  }
-  front_done(1, t0);
-  return true;
-}
-
-bool variance_metal(const float* a, const float* u, const float* v, int H, int W, const std::function<void(const float*)>& finish, std::string& why) {
-  Ctx& g = ctx();
-  if (!front_prep(g, H, W, why)) return false;
-  const auto t0 = std::chrono::steady_clock::now();
-  const size_t N = size_t(H) * W;
-  @autoreleasepool {
-    auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
-    id<MTLBuffer> X = mk(4 * N * 4), T = mk(4 * N * 4), DM = mk(16);
-    if (!X || !T || !DM) { why = "Metal buffer allocation failed"; return false; }
-    float* Tp = static_cast<float*>(T.contents);
-    pcopy(Tp, a, N * 4); pcopy(Tp + N, u, N * 4); pcopy(Tp + 2 * N, v, N * 4);
-    static const std::vector<float> g17 = gaussian_kernel_f32(17, 2.0), idk(1, 1.0f);   // blur_s2：1 列／1 行の画像ではその方向は恒等
-    id<MTLCommandBuffer> cb = [g.q commandBuffer];
-    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
-    F8 d{int(N), 0, 0, 0, 0, 0, 0, 0};
-    [e setComputePipelineState:g.pso[K_F_VAR_PROD]]; [e setBuffer:T offset:0 atIndex:0]; [e setBuffer:X offset:0 atIndex:1]; [e setBytes:&d length:sizeof d atIndex:2]; run_n(e, N);
-    enc_blur(e, g, X, T, X, W, H, 1, W == 1 ? idk : g17, H == 1 ? idk : g17, 4, N, DM);
-    [e setComputePipelineState:g.pso[K_F_VAR_OUT]]; [e setBuffer:X offset:0 atIndex:0]; [e setBuffer:T offset:0 atIndex:1]; [e setBytes:&d length:sizeof d atIndex:2]; run_n(e, N);
-    [e endEncoding];
-    if (!finish_cb(cb, why, 2)) return false;
-    finish(static_cast<const float*>(T.contents));
-  }
-  front_done(2, t0);
-  return true;
+void front_metal_stats(double gpu_sec[5], double wall_sec[5], int calls[5], bool reset) {
+  for (int i = 0; i < 5; i++) { gpu_sec[i] = g_front_gpu[i]; wall_sec[i] = g_front_wall[i]; calls[i] = g_front_calls[i]; }
+  if (reset) for (int i = 0; i < 5; i++) { g_front_gpu[i] = g_front_wall[i] = 0; g_front_calls[i] = 0; }
 }
 
 // post 段の sepE（ガウス 7・σ1）を nplanes 面まとめて。fill が共有メモリの X（nplanes*N）に入力を直接書き、GPU でぼかし、finish が同じ X を直接読む（コピー無し）。
@@ -690,6 +724,379 @@ bool sepe_planes_metal(int nplanes, int H, int W, const std::function<void(float
     finish(static_cast<const float*>(X.contents));
   }
   front_done(1, t0);
+  return true;
+}
+
+
+// ---- 段 1 を GPU に置いたまま流す（own_place → share → 源 → 分散 → ピラミッド F・M → ピラミッド K）。CPU が値を要る所（Pf の idx2、lvar の中央値 v0、
+// ピラミッドの結果）だけ待つ。log・exp・pow は GPU の float-float 関数で、丸めの境目に近い要素だけ CPU の libm で直す（CPU 版とビット一致）。待ちは pow4・share・源・分散・ピラミッド F/M・ピラミッド K の 6 回。
+struct FrontGpu {
+  int H = 0, W = 0; size_t N = 0;
+  id<MTLBuffer> MB, LB, SB, DIL, HD, X, T, T3, DM, S, IDX, IDX2, VM, LST;   // LST＝bad の要素のリスト（段ごとに使い回す）
+  id<MTLBuffer> R0, R1, R2;   // share の 3 色ぶん（Ssat・Slab・Pf を 3 面ずつ）。配列・vector で持つと nil の代入で手放されず漏れた（実測）ので個別のメンバーにする
+  __strong id<MTLBuffer>& R(int k) { return k == 0 ? R0 : (k == 1 ? R1 : R2); }
+  id<MTLCommandBuffer> cb1a, cb1b;
+  PyrTab tab;
+  size_t n = 0, n2 = 0;
+  float s[3] = {}, lnfl = 0, ratio = 0;   // 源の定数（bad の画素を CPU で作り直すのに使う）
+  bool has[3] = {};
+  uint32_t cap = 0;   // LST の容量（要素数。容量は N/3 要素（1 語の段も 2 語の段も））
+};
+void FrontGpuDeleter::operator()(FrontGpu* p) const {
+  @autoreleasepool {
+    // 走っている GPU の処理（cb1a・cb1b）が握るバッファを手放す前に終わらせる
+    if (p->cb1a) [p->cb1a waitUntilCompleted];
+    if (p->cb1b) [p->cb1b waitUntilCompleted];
+    // GPU の面を明示的に手放す
+    p->MB = p->LB = p->SB = p->DIL = p->HD = p->X = p->T = p->T3 = p->DM = p->S = p->IDX = p->IDX2 = p->VM = p->LST = nil;
+    for (id<MTLBuffer> b : {p->R0, p->R1, p->R2}) [b setPurgeableState:MTLPurgeableStateEmpty];   // SharedOwner の注を参照
+    p->R0 = p->R1 = p->R2 = nil;
+    p->cb1a = p->cb1b = nil;
+    p->tab = PyrTab();
+    delete p;
+  }
+}
+
+namespace {
+bool wait_cb(id<MTLCommandBuffer> cb, std::string& why, int which) {
+  [cb waitUntilCompleted];
+  if (cb.status != MTLCommandBufferStatusCompleted || cb.error) { why = std::string("Metal command failed: ") + first_line(cb.error); return false; }
+  g_front_gpu[which] += cb.GPUEndTime - cb.GPUStartTime;
+  return true;
+}
+// 疎な値（idx の位置に vals[j][r]）を A の np 面（面の間隔 N）に書く（ほかは 0）
+void enc_sparse_planes(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> A, size_t N, int np, id<MTLBuffer> IDX, id<MTLBuffer> VM, size_t n) {
+  uint32_t nz = uint32_t(N * np), nn = uint32_t(n);
+  [e setComputePipelineState:g.pso[K_P_ZERO]]; [e setBuffer:A offset:0 atIndex:0]; [e setBytes:&nz length:4 atIndex:1]; run_n(e, N * np);
+  for (int j = 0; j < np; j++) {
+    [e setComputePipelineState:g.pso[K_P_SCATTER]]; [e setBuffer:A offset:size_t(j) * N * 4 atIndex:0]; [e setBuffer:IDX offset:0 atIndex:1];
+    [e setBuffer:VM offset:size_t(j) * n * 4 atIndex:2]; [e setBytes:&nn length:4 atIndex:3]; run_n(e, n);
+  }
+}
+void enc_gather(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> Q, id<MTLBuffer> IDX2, id<MTLBuffer> out, size_t N, size_t n2, int np) {
+  F8 d{int(N), int(n2), 0, 0, 0, 0, 0, 0};
+  [e setComputePipelineState:g.pso[K_G_GATHER]]; [e setBuffer:Q offset:0 atIndex:0]; [e setBuffer:IDX2 offset:0 atIndex:1]; [e setBuffer:out offset:0 atIndex:2];
+  [e setBytes:&d length:sizeof d atIndex:3];
+  [e dispatchThreads:MTLSizeMake(n2, np, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
+}
+void read_gathered(const float* G, size_t n2, int np, std::vector<std::vector<double>>& q) {
+  q.assign(np, std::vector<double>(n2));
+  for (int i = 0; i < np; i++) {
+    const float* P = G + size_t(i) * n2; double* o = q[i].data();
+#pragma omp parallel for schedule(static)
+    for (int64_t r = 0; r < int64_t(n2); r++) o[r] = double(P[r]);
+  }
+}
+void to_u32(id<MTLBuffer> b, const std::vector<int64_t>& v) {
+  uint32_t* o = static_cast<uint32_t*>(b.contents);
+#pragma omp parallel for schedule(static)
+  for (int64_t r = 0; r < int64_t(v.size()); r++) o[r] = uint32_t(v[r]);
+}
+}  // namespace
+
+namespace {
+constexpr float Q_E_F = float(V10L_Q_E), P_BRIGHT_F = V10L_P_BRIGHT_F;   // pow の指数（stage1.cpp の値と static_assert で一致を固定）
+
+// GPU の log・exp・pow4・pow3 が、この Mac の libm と矛盾しないことを実行のたびに確かめる（OS 更新・別の Mac で libm が変わっても、丸めの境目の幅 DELTA が足りなくなれば検出する）。
+// 固定の疑似乱数で各関数 S 点（実際に出る範囲と、保護範囲の全体）。bad でないのに libm と違う点が 1 つでもあれば失敗（CPU の libm 計算に戻す）。
+bool cr_selfcheck_body(Ctx& g, std::string& why, size_t* n_bad) {
+  const uint32_t S = 1u << 18;
+  id<MTLBuffer> bx = [g.dev newBufferWithLength:size_t(4) * S * 4 options:MTLResourceStorageModeShared];
+  id<MTLBuffer> bo = [g.dev newBufferWithLength:size_t(4) * S * 4 options:MTLResourceStorageModeShared];
+  if (!bx || !bo) { why = "Metal buffer allocation failed"; return false; }
+  auto bits = [](float f) { uint32_t u; std::memcpy(&u, &f, 4); return u; };
+  uint64_t st = 0x9e3779b97f4a7c15ull;
+  auto rnd = [&](uint32_t lo, uint32_t hi) { st ^= st << 13; st ^= st >> 7; st ^= st << 17; return lo + uint32_t((st >> 11) % (uint64_t(hi) - lo + 1)); };
+  uint32_t* xb = static_cast<uint32_t*>(bx.contents);
+  for (uint32_t i = 0; i < S; i++) {
+    xb[i] = (i & 1) ? rnd(bits(1e-24f), bits(1e4f)) : rnd(0x00800000u, 0x7f7fffffu);                  // log：実際の範囲と全体
+    xb[S + i] = rnd((127u - 20u) << 23, (i & 1) ? bits(80.f) : bits(8.f)) | (uint32_t(rnd(0, 1)) << 31);   // exp：負も
+    xb[2 * S + i] = rnd(108u << 23, (i & 1) ? 157u << 23 : bits(64.f));                                 // pow4
+    xb[3 * S + i] = rnd(103u << 23, bits(1.f));                                                         // pow3
+  }
+  F8 d{int(S), 0, 0, 0, 0, 0, 0, 0};
+  id<MTLCommandBuffer> cb = [g.q commandBuffer];
+  id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+  [e setComputePipelineState:g.pso[K_G_CRCHECK]]; [e setBuffer:bx offset:0 atIndex:0]; [e setBuffer:bo offset:0 atIndex:1]; [e setBytes:&d length:sizeof d atIndex:2];
+  [e dispatchThreads:MTLSizeMake(size_t(4) * S, 1, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
+  [e endEncoding]; [cb commit];
+  if (!wait_cb(cb, why, 0)) return false;
+  const float* xf = static_cast<const float*>(bx.contents); const uint32_t* go = static_cast<const uint32_t*>(bo.contents);
+  int64_t mis = 0, bad = 0;
+#pragma omp parallel for schedule(static) reduction(+ : mis, bad)
+  for (int64_t i = 0; i < int64_t(4) * S; i++) {
+    if (go[i] == 0xffffffffu) { bad++; continue; }
+    const int fn = int(i / S); const float x = xf[i];
+    const float L = fn == 0 ? std::log(x) : fn == 1 ? std::exp(x) : fn == 2 ? std::pow(x, Q_E_F) : std::pow(x, P_BRIGHT_F);
+    uint32_t lb; std::memcpy(&lb, &L, 4);
+    if (lb != go[i]) mis++;
+  }
+  if (n_bad) *n_bad = size_t(bad);
+  if (mis) { why = "libm disagrees with the GPU log/exp/pow outside the guard band (" + std::to_string(mis) + " of " + std::to_string(4 * S) + " samples)"; return false; }
+  return true;
+}
+bool cr_selfcheck(Ctx& g, std::string& why, size_t* n_bad = nullptr) {
+  @autoreleasepool { return cr_selfcheck_body(g, why, n_bad); }
+}
+
+// bad のリスト（LST）の個数を読む。容量を超えていたら失敗（呼び出し側が CPU 版で流し直す）
+bool list_take(const FrontGpu& f, size_t& cnt, std::string& why) {
+  cnt = static_cast<const uint32_t*>(f.LST.contents)[0];
+  if (cnt > f.cap) { why = "bad-element list overflow"; return false; }
+  return true;
+}
+void list_reset(FrontGpu& f) { static_cast<uint32_t*>(f.LST.contents)[0] = 0; }
+}  // namespace
+
+bool front_metal_selfcheck(std::string& why, size_t* n_bad) {
+  Ctx& g = ctx();
+  if (!g.err.empty()) { why = g.err; return false; }
+  return cr_selfcheck(g, why, n_bad);
+}
+
+
+FrontGpuPtr front_gpu_start(const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const float* s3, const bool* has3,
+                            float lnfl, float ratio, float lo, std::string& why) {
+  Ctx& g = ctx();
+  if (!front_prep(g, H, W, why)) return nullptr;
+  const auto t0 = std::chrono::steady_clock::now();
+  if (!cr_selfcheck(g, why)) return nullptr;
+  FrontGpuPtr up(new FrontGpu);
+  FrontGpu& f = *up;
+  f.H = H; f.W = W; f.N = size_t(H) * W;
+  const size_t N = f.N;
+  for (int k = 0; k < 3; k++) { f.s[k] = s3[k]; f.has[k] = has3[k]; }
+  f.lnfl = lnfl; f.ratio = ratio;
+  f.cap = uint32_t(N / 3 + 1024);
+  @autoreleasepool {
+    auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
+    f.MB = mk(N * 4); f.LB = mk(N); f.SB = mk(N); f.DIL = mk(N); f.HD = mk(N); f.X = mk(4 * N * 4); f.T = mk(4 * N * 4); f.T3 = mk(3 * N * 4); f.DM = mk(16);
+    f.LST = mk((1 + 2 * size_t(f.cap)) * 4);
+    for (int k = 0; k < 3; k++) f.R(k) = mk(3 * N * 4);
+    if (!f.MB || !f.LB || !f.SB || !f.DIL || !f.HD || !f.X || !f.T || !f.T3 || !f.DM || !f.LST || !f.R0 || !f.R1 || !f.R2) { why = "Metal buffer allocation failed"; return nullptr; }
+    pcopy(f.MB.contents, m, N * 4); pcopy(f.LB.contents, label, N); pcopy(f.SB.contents, sat, N);
+    static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
+    // cb0：vq＝pow(max(m,0),4) を 1 面だけ（R2 の 3 面目に置く。share の出力で上書きされるのは own_place が済んでから）。bad は CPU の powf で上書き
+    list_reset(f);
+    {
+      id<MTLCommandBuffer> cb0 = [g.q commandBuffer];
+      id<MTLComputeCommandEncoder> e = [cb0 computeCommandEncoder];
+      F8 d{int(N), 0, int(f.cap), 0, 0, 0, 0, 0};
+      [e setComputePipelineState:g.pso[K_G_POW4]]; [e setBuffer:f.MB offset:0 atIndex:0]; [e setBuffer:f.R2 offset:2 * N * 4 atIndex:1]; [e setBuffer:f.LST offset:0 atIndex:2];
+      [e setBytes:&d length:sizeof d atIndex:3]; run_n(e, N);
+      [e endEncoding]; [cb0 commit];
+      if (!wait_cb(cb0, why, 0)) return nullptr;
+    }
+    {
+      size_t c; if (!list_take(f, c, why)) return nullptr;
+      const uint32_t* L = static_cast<const uint32_t*>(f.LST.contents) + 1;
+      const float* mm = static_cast<const float*>(f.MB.contents); float* VQ = static_cast<float*>(f.R2.contents) + 2 * N;
+#pragma omp parallel for schedule(static)
+      for (int64_t j = 0; j < int64_t(c); j++) VQ[L[j]] = std::pow(std::max(mm[L[j]], 0.f), Q_E_F);   // stage1.cpp の own_place と同じ式
+      g_front_bad[0] += c;
+    }
+    list_reset(f);
+    // cb1a：own_place（M＝log(Q)/4）と share（Ssat・Slab・Pf）
+    const float Mlo = std::log(lo) / Q_E_F;
+    f.cb1a = [g.q commandBuffer];
+    {
+      id<MTLComputeCommandEncoder> e = [f.cb1a computeCommandEncoder];
+      for (int k = 0; k < 3; k++) {
+        F8 d{int(N), k, int(f.cap), 0, lo, Mlo, 0, 0};
+        [e setComputePipelineState:g.pso[K_G_OWN_IN]]; [e setBuffer:f.R2 offset:2 * N * 4 atIndex:0]; [e setBuffer:f.LB offset:0 atIndex:1]; [e setBuffer:f.SB offset:0 atIndex:2];
+        [e setBuffer:f.X offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4]; run_n(e, N);
+        enc_blur(e, g, f.X, f.T, f.X, W, H, 0, ge, ge, 2, N, f.DM);
+        [e setComputePipelineState:g.pso[K_G_OWN_M]]; [e setBuffer:f.X offset:0 atIndex:0]; [e setBuffer:f.T3 offset:size_t(k) * N * 4 atIndex:1];
+        [e setBytes:&d length:sizeof d atIndex:2]; [e setBuffer:f.LST offset:0 atIndex:3]; run_n(e, N);
+      }
+      for (int k = 0; k < 3; k++) {
+        F8 d{int(N), k, 0, 0, 0, 0, 0, 0};
+        [e setComputePipelineState:g.pso[K_F_SHARE_IN]]; [e setBuffer:f.MB offset:0 atIndex:0]; [e setBuffer:f.LB offset:0 atIndex:1]; [e setBuffer:f.SB offset:0 atIndex:2];
+        [e setBuffer:f.X offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4]; run_n(e, N);
+        enc_blur(e, g, f.X, f.T, f.R(k), W, H, 0, ge, ge, 3, N, f.DM);
+        F8 d2{int(N), has3[k] ? 1 : 0, 0, 0, s3[k], 0, 0, 0};
+        [e setComputePipelineState:g.pso[K_F_SHARE_OUT]]; [e setBuffer:f.R(k) offset:0 atIndex:0]; [e setBytes:&d2 length:sizeof d2 atIndex:1]; run_n(e, N);
+      }
+      [e endEncoding];
+    }
+    [f.cb1a commit];
+    f.tab = make_pyr_tab(g, H, W);   // GPU が走っている間に係数表を作る
+  }
+  front_done(0, t0);
+  return up;
+}
+
+bool front_gpu_wait_share(FrontGpu& f, const float* Pf[3], std::string& why) {
+  Ctx& g = ctx();
+  if (!wait_cb(f.cb1a, why, 0)) return false;
+  f.cb1a = nil;   // コマンドバッファが握っているバッファを手放させる
+  const size_t N = f.N;
+  // own_place の bad：M＝log(q)/4 を CPU の logf で上書き（L の組は (k*N+i, q のビット)）
+  {
+    size_t c; if (!list_take(f, c, why)) return false;
+    const uint32_t* L = static_cast<const uint32_t*>(f.LST.contents) + 1;
+    float* M = static_cast<float*>(f.T3.contents);
+#pragma omp parallel for schedule(static)
+    for (int64_t j = 0; j < int64_t(c); j++) { float q; std::memcpy(&q, &L[2 * j + 1], 4); M[L[2 * j]] = std::log(q) / Q_E_F; }
+    g_front_bad[1] += c;
+  }
+  list_reset(f);
+  // cb1b：5×5 の膨張、源 a・u・v。分散は源の bad を直してから
+  @autoreleasepool {
+    f.cb1b = [ctx().q commandBuffer];
+    id<MTLComputeCommandEncoder> e = [f.cb1b computeCommandEncoder];
+    F8 dd{f.W, f.H, 0, 0, 0, 0, 0, 0};
+    [e setComputePipelineState:g.pso[K_G_DIL_ROW]]; [e setBuffer:f.SB offset:0 atIndex:0]; [e setBuffer:f.HD offset:0 atIndex:1]; [e setBytes:&dd length:sizeof dd atIndex:2];
+    [e dispatchThreads:MTLSizeMake(f.W, f.H, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+    [e setComputePipelineState:g.pso[K_G_DIL_COL]]; [e setBuffer:f.HD offset:0 atIndex:0]; [e setBuffer:f.DIL offset:0 atIndex:1]; [e setBytes:&dd length:sizeof dd atIndex:2];
+    [e dispatchThreads:MTLSizeMake(f.W, f.H, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+    SP sp{int(N), f.has[0] ? 1 : 0, f.has[1] ? 1 : 0, f.has[2] ? 1 : 0, f.s[0], f.s[1], f.s[2], f.lnfl, f.ratio, f.cap};
+    [e setComputePipelineState:g.pso[K_G_SOURCE]]; [e setBuffer:f.T3 offset:0 atIndex:0]; [e setBuffer:f.DIL offset:0 atIndex:1];
+    [e setBytes:&sp length:sizeof sp atIndex:2]; [e setBuffer:f.LST offset:0 atIndex:3]; run_n(e, N);
+    [e endEncoding]; [f.cb1b commit];
+  }
+  for (int k = 0; k < 3; k++) Pf[k] = static_cast<const float*>(f.R(k).contents) + 2 * f.N;
+  return true;
+}
+
+namespace {
+// 3 つのバッファを束ねた持ち主（C 配列・vector の要素は nil の代入で手放されず漏れたので、個別のメンバーにする）
+// 共有の面のバッファの持ち主。バッファの実体は手放しても残る（原因未特定：他に retain しているものがある）ので、中身（メモリ）は purgeable で明示的に返す
+struct SharedOwner {
+  id<MTLBuffer> R0, R1, R2;
+  ~SharedOwner() { for (id<MTLBuffer> b : {R0, R1, R2}) [b setPurgeableState:MTLPurgeableStateEmpty]; }
+};
+}
+std::shared_ptr<const void> front_gpu_take_shared(FrontGpu& f, const float* out[9]) {
+  auto o = std::make_shared<SharedOwner>();
+  for (int k = 0; k < 3; k++) {
+    (k == 0 ? o->R0 : (k == 1 ? o->R1 : o->R2)) = f.R(k);
+    const float* b = static_cast<const float*>(f.R(k).contents);
+    out[k] = b; out[3 + k] = b + f.N; out[6 + k] = b + 2 * f.N;   // Ssat、Slab、Pf
+    f.R(k) = nil;
+  }
+  return o;
+}
+
+bool front_gpu_wait_var(FrontGpu& f, const float** a, const float** lvar, std::string& why) {
+  Ctx& g = ctx();
+  const auto t0 = std::chrono::steady_clock::now();
+  const size_t N = f.N;
+  if (!wait_cb(f.cb1b, why, 2)) return false;
+  f.cb1b = nil;
+  // 源の bad：stage1.cpp の源（CPU 版）と同じ式で a・u・v を作り直す（M の 3 面はそのまま残してある）
+  {
+    size_t c; if (!list_take(f, c, why)) return false;
+    const uint32_t* L = static_cast<const uint32_t*>(f.LST.contents) + 1;
+    float* MT = static_cast<float*>(f.T3.contents); const uint8_t* dil = static_cast<const uint8_t*>(f.DIL.contents);
+#pragma omp parallel for schedule(static)
+    for (int64_t j = 0; j < int64_t(c); j++) {
+      const size_t i = L[j];
+      const float Mk[3] = {MT[i], MT[N + i], MT[2 * N + i]};
+      float t5 = std::numeric_limits<float>::infinity(), t4 = 0.f;
+      for (int k = 0; k < 3; k++)
+        if (f.has[k]) { const float r = std::exp(Mk[k]) / f.s[k]; t5 = std::min(t5, r); t4 = std::max(t4, r); }
+      t5 *= f.ratio;
+      const float tmv = std::min(t4, t5);
+      const bool ok = !dil[i] && Mk[0] > f.lnfl && Mk[1] > f.lnfl && Mk[2] > f.lnfl;
+      MT[i] = ok ? std::pow(std::min(std::max(tmv, 0.f), 1.f), P_BRIGHT_F) : 0.f;
+      MT[N + i] = Mk[0] - Mk[1];
+      MT[2 * N + i] = Mk[2] - Mk[1];
+    }
+    g_front_bad[2] += c;
+  }
+  list_reset(f);
+  // 分散の重み：a・u・v → var と log var
+  @autoreleasepool {
+    id<MTLCommandBuffer> cb = [g.q commandBuffer];
+    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+    F8 d{int(N), 0, int(f.cap), 0, 0, 0, 0, 0};
+    static const std::vector<float> g17 = gaussian_kernel_f32(17, 2.0), idk(1, 1.0f);
+    [e setComputePipelineState:g.pso[K_F_VAR_PROD]]; [e setBuffer:f.T3 offset:0 atIndex:0]; [e setBuffer:f.X offset:0 atIndex:1]; [e setBytes:&d length:sizeof d atIndex:2]; run_n(e, N);
+    enc_blur(e, g, f.X, f.T, f.X, f.W, f.H, 1, f.W == 1 ? idk : g17, f.H == 1 ? idk : g17, 4, N, f.DM);
+    [e setComputePipelineState:g.pso[K_G_VAR_OUT]]; [e setBuffer:f.X offset:0 atIndex:0]; [e setBuffer:f.T3 offset:0 atIndex:1]; [e setBytes:&d length:sizeof d atIndex:2];
+    [e setBuffer:f.LST offset:0 atIndex:3]; run_n(e, N);
+    [e endEncoding]; [cb commit];
+    if (!wait_cb(cb, why, 2)) return false;
+  }
+  // 分散の bad：var と log var（a>0 の画素）を CPU の式（stage1.cpp の CPU 版と同じ）で作り直す。b0..b3 は X の 4 面に残してある
+  {
+    size_t c; if (!list_take(f, c, why)) return false;
+    const uint32_t* L = static_cast<const uint32_t*>(f.LST.contents) + 1;
+    float* X = static_cast<float*>(f.X.contents); const float* T = static_cast<const float*>(f.T3.contents);
+#pragma omp parallel for schedule(static)
+    for (int64_t j = 0; j < int64_t(c); j++) {
+      const size_t i = L[j];
+      const float b0 = X[i], b1 = X[N + i], b2 = X[2 * N + i], b3 = X[3 * N + i];
+      const float den = std::max(b0, 1e-12f);
+      const float q1 = b1 / den, q2 = b2 / den;
+      const float var = std::max(b3 / den - q1 * q1 - q2 * q2, 1e-12f);
+      X[i] = var;
+      X[N + i] = T[i] > 0.f ? std::log(var) : 0.f;
+    }
+    g_front_bad[3] += c;
+  }
+  *a = static_cast<const float*>(f.T3.contents);
+  *lvar = static_cast<const float*>(f.X.contents) + f.N;
+  f.DIL = nil; f.HD = nil; f.MB = nil; f.LB = nil; f.SB = nil; f.LST = nil;
+  front_done(2, t0);
+  return true;
+}
+
+bool front_gpu_pyr_fm(FrontGpu& f, float v0, const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const float* mvals,
+                      std::vector<std::vector<double>>& qF, std::vector<std::vector<double>>& qM, std::string& why) {
+  Ctx& g = ctx();
+  const auto t0 = std::chrono::steady_clock::now();
+  const size_t N = f.N;
+  f.n = idx.size(); f.n2 = idx2.size();
+  @autoreleasepool {
+    auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
+    f.IDX = mk(f.n * 4); f.IDX2 = mk(f.n2 * 4); f.VM = mk(3 * f.n * 4);
+    f.S = mk(f.tab.soff[N_LEVELS] * 3 * 4);
+    id<MTLBuffer> GF = mk(3 * f.n2 * 4), GM = mk(3 * f.n2 * 4);
+    if (!f.IDX || !f.IDX2 || !f.VM || !f.S || !GF || !GM) { why = "Metal buffer allocation failed"; return false; }
+    to_u32(f.IDX, idx); to_u32(f.IDX2, idx2);
+    std::memcpy(f.VM.contents, mvals, 3 * f.n * 4);
+    id<MTLCommandBuffer> cb = [g.q commandBuffer];
+    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+    F8 d{int(N), 0, 0, 0, v0, 0, 0, 0};
+    [e setComputePipelineState:g.pso[K_G_SCALE]]; [e setBuffer:f.T3 offset:0 atIndex:0]; [e setBuffer:f.X offset:0 atIndex:1]; [e setBytes:&d length:sizeof d atIndex:2]; run_n(e, N);
+    // F（in＝a・u・v＝T3）。B＝T、作業面＝X（var は scale で使い終わっている）
+    id<MTLBuffer> Qf = enc_pyramid(e, g, f.tab, f.H, f.W, 3, f.T3, f.T, f.X, f.S);
+    enc_gather(e, g, Qf, f.IDX2, GF, N, f.n2, 3);
+    // M（in＝mvals の疎な 3 面）。F の入力だった T3 を入力面に使い回す（F の結果は gather 済み）
+    enc_sparse_planes(e, g, f.T3, N, 3, f.IDX, f.VM, f.n);
+    id<MTLBuffer> Qm = enc_pyramid(e, g, f.tab, f.H, f.W, 3, f.T3, f.T, f.X, f.S);
+    enc_gather(e, g, Qm, f.IDX2, GM, N, f.n2, 3);
+    [e endEncoding]; [cb commit];
+    if (!wait_cb(cb, why, 3)) return false;
+    read_gathered(static_cast<const float*>(GF.contents), f.n2, 3, qF);
+    read_gathered(static_cast<const float*>(GM.contents), f.n2, 3, qM);
+    f.T3 = nil;
+  }
+  front_done(3, t0);
+  return true;
+}
+
+bool front_gpu_pyr_k(FrontGpu& f, const float* kvals, std::vector<std::vector<double>>& qK, std::string& why) {
+  Ctx& g = ctx();
+  const auto t0 = std::chrono::steady_clock::now();
+  const size_t N = f.N;
+  @autoreleasepool {
+    auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
+    id<MTLBuffer> AK = mk(2 * N * 4), GK = mk(2 * f.n2 * 4);
+    if (!AK || !GK) { why = "Metal buffer allocation failed"; return false; }
+    std::memcpy(f.VM.contents, kvals, 2 * f.n * 4);
+    id<MTLCommandBuffer> cb = [g.q commandBuffer];
+    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+    enc_sparse_planes(e, g, AK, N, 2, f.IDX, f.VM, f.n);
+    id<MTLBuffer> Qk = enc_pyramid(e, g, f.tab, f.H, f.W, 2, AK, f.T, f.X, f.S);
+    enc_gather(e, g, Qk, f.IDX2, GK, N, f.n2, 2);
+    [e endEncoding]; [cb commit];
+    if (!wait_cb(cb, why, 4)) return false;
+    read_gathered(static_cast<const float*>(GK.contents), f.n2, 2, qK);
+  }
+  front_done(4, t0);
   return true;
 }
 

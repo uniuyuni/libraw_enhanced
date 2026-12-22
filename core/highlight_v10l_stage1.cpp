@@ -30,6 +30,9 @@ constexpr int Q_E = 4, N_LEVELS = 9;
 constexpr double SIG_CHI = 0.15, FLOOR = 1e-3, A0 = 0.05;
 constexpr float P_BRIGHT_F = 3.0f;
 constexpr double P_BRIGHT = 3.0;
+#ifdef __APPLE__
+static_assert(Q_E == V10L_Q_E && P_BRIGHT_F == V10L_P_BRIGHT_F, "GPU の pow4・pow3 は指数 4・3 の専用実装（highlight_v10l_metal_cr.h）");
+#endif
 constexpr int RAD_E = 3;
 // 5.13b 格子の直し（ref.py と同じく sep_e でぼかす、LATTICE_CONF）
 constexpr float LATTICE_CONF = 0.25f;
@@ -57,10 +60,17 @@ Plane blur(const Plane& a, int H, int W) {
 }
 
 #ifdef __APPLE__
-// 段 1 の前半（own_place・share・variance）を Metal にするか。LIBRAW_ENHANCED_V10L_FRONT_METAL=0 でそこだけ CPU に戻す（計測用）
+// 段 1（own_place・share・源・分散・ピラミッド F/K/M）を GPU に置いたまま流すか。LIBRAW_ENHANCED_V10L_FRONT_METAL=0 でそこだけ CPU に戻す（計測用）
 bool front_metal_on() {
   const char* e = std::getenv("LIBRAW_ENHANCED_V10L_FRONT_METAL");
   return !(e && e[0] == '0');
+}
+// テスト用：LIBRAW_ENHANCED_V10L_FRONT_FAIL=<段> でその段の GPU 処理を失敗させる（段＝start・share・var・pyr_fm・pyr_k。1 は start）。stage1 が GPU の結果を捨てて
+// 最初から CPU 版で流し直し、結果が CPU 版とビット一致することを確かめる（tests/v10l/test_metal_front.py）
+bool front_force_fail(const char* stage) {
+  const char* e = std::getenv("LIBRAW_ENHANCED_V10L_FRONT_FAIL");
+  if (!e || !e[0]) return false;
+  return std::string(e) == stage || (std::string(e) == "1" && std::string(stage) == "start");
 }
 void log_front_unavailable(const char* what, const std::string& why) {
   static std::string logged;   // 同じ理由は 1 回だけ出す
@@ -101,7 +111,7 @@ inline void other_ch(int c, int& e, int& d) {
 }
 
 // ---------------------------------------------------------------- 5.4 φ（全画面 [3]）
-void share_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const Plane Ssat[3], Plane P[3]) {
+void share_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const PlaneView Ssat[3], Plane P[3]) {
   const size_t n = size_t(H) * W;
   for (int k = 0; k < 3; k++) {
     Plane a(n);
@@ -126,30 +136,9 @@ void share_planes(const float* m, const uint8_t* label, int H, int W, const SatL
 }
 
 // ---------------------------------------------------------------- 5.4 M_k
-void own_place(const float* m, const uint8_t* label, int H, int W, const uint8_t* sat, Plane M[3], bool use_metal = false) {
+void own_place(const float* m, const uint8_t* label, int H, int W, const uint8_t* sat, Plane M[3]) {
   const size_t n = size_t(H) * W;
   const float lo = float(std::pow(EPS, double(Q_E)));
-#ifdef __APPLE__
-  // Metal：pow と log は CPU（libm とビット一致させるため）、3 色のマスク・ぼかし・Sm/max(Nm,1e-8) の max は GPU
-  if (use_metal && front_metal_on()) {
-    std::string why;
-    const bool ok = own_place_metal(label, sat, H, W, lo,
-        [&](float* vq) {
-#pragma omp parallel for schedule(static)
-          for (int64_t i = 0; i < int64_t(n); i++) vq[i] = std::pow(std::max(m[i], 0.f), float(Q_E));
-        },
-        [&](const float* Q) {
-          for (int k = 0; k < 3; k++) {
-            M[k].resize(n);
-            const float* Qk = Q + size_t(k) * n;
-#pragma omp parallel for schedule(static)
-            for (int64_t i = 0; i < int64_t(n); i++) M[k][i] = std::log(Qk[i]) / float(Q_E);
-          }
-        }, why);
-    if (ok) return;
-    log_front_unavailable("own_place", why);
-  }
-#endif
   Plane vq(n);
 #pragma omp parallel for schedule(static)
   for (int64_t i = 0; i < int64_t(n); i++) vq[i] = std::pow(std::max(m[i], 0.f), float(Q_E));
@@ -335,24 +324,9 @@ std::vector<std::vector<double>> pyramid_q(const std::vector<const float*>& in, 
   return std::move(p.q);
 }
 
-SharedPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, bool use_metal) {
+SharedPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat) {
   SharedPlanes S;
   const size_t n = size_t(H) * W;
-#ifdef __APPLE__
-  // Metal：マスク・sepE・φ（max・除算だけで log/exp 無し）をすべて GPU で。結果の 9 面だけ CPU の面に写す
-  if (use_metal && front_metal_on()) {
-    float* out[9];
-    for (int k = 0; k < 3; k++) {
-      S.Ssat[k].resize(n); S.Slab[k].resize(n); S.Pf[k].resize(n);
-      out[k] = S.Ssat[k].data(); out[3 + k] = S.Slab[k].data(); out[6 + k] = S.Pf[k].data();
-    }
-    std::string why;
-    if (shared_planes_metal(m, label, sat, H, W, lv.s, lv.has, out, why)) return S;
-    log_front_unavailable("share", why);
-    SharedPlanes fresh;
-    S = std::move(fresh);
-  }
-#endif
   for (int k = 0; k < 3; k++) {
     Plane a(n), b(n);
 #pragma omp parallel for schedule(static)
@@ -360,12 +334,50 @@ SharedPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int
     S.Ssat[k] = sepe(a, H, W);
     S.Slab[k] = sepe(b, H, W);
   }
-  share_planes(m, label, H, W, lv, sat, S.Ssat, S.Pf);
+  Plane P[3];
+  share_planes(m, label, H, W, lv, sat, S.Ssat, P);
+  for (int k = 0; k < 3; k++) S.Pf[k] = std::move(P[k]);
   return S;
 }
 
 // ---------------------------------------------------------------- 段 1
-Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn, bool want_xp, bool use_metal) {
+namespace {
+// GPU 版の途中の失敗（stage1 が最初から CPU 版で流し直す）
+struct GpuFail { std::string why; };
+
+// 分散の重み（5.6 の 4）の中央値 v0：a>0 の画素の log var（lvar、他は 0）を a を重みにヒストグラム（600 区間）に入れ、重みの中央値の区間の右端の exp。CPU 版・GPU 版で共通
+float variance_v0(const float* a, const float* lvar, size_t N) {
+  std::vector<float> lx; std::vector<double> lw;
+  {   // a>0 の画素を元の順に詰める（ブロックごとに数えて前置和）
+    const int64_t BL = 1 << 16, nb = (int64_t(N) + BL - 1) / BL;
+    std::vector<int64_t> off(nb + 1, 0);
+#pragma omp parallel for schedule(static)
+    for (int64_t b = 0; b < nb; b++) {
+      int64_t c = 0;
+      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) c += a[i] > 0.f;
+      off[b + 1] = c;
+    }
+    for (int64_t b = 0; b < nb; b++) off[b + 1] += off[b];
+    lx.resize(off[nb]); lw.resize(off[nb]);
+#pragma omp parallel for schedule(static)
+    for (int64_t b = 0; b < nb; b++) {
+      int64_t o = off[b];
+      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++)
+        if (a[i] > 0.f) { lx[o] = lvar[i]; lw[o] = double(a[i]); o++; }
+    }
+  }
+  std::vector<double> hh; std::vector<float> ed;
+  np_histogram_f32(lx.data(), lw.data(), int64_t(lx.size()), 600, hh, ed);
+  const double total = np_sum(hh.data(), 600), target = 0.5 * total;
+  double cum = 0; int k = 0;
+  for (; k < 600; k++) { cum += hh[k]; if (cum >= target) break; }  // cumsum と searchsorted(left)
+  if (k > 599) k = 599;
+  return std::exp(ed[k + 1]);
+}
+
+// gpu_front：own_place から ピラミッド F/K/M まで GPU に置いたまま流す（CPU 版とビット一致。失敗したら GpuFail）。false で CPU の面の計算（ピラミッドは use_metal なら Metal）
+Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn, bool want_xp,
+                        bool use_metal, bool gpu_front) {
   Stage1Result R;
   const size_t N = size_t(H) * W;
   Timer tm(&R.timings);
@@ -387,19 +399,64 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
   }
   tm.lap("setup");
 
+  // 源 a の閾値（5.6 の 1〜2）
+  double smax = -std::numeric_limits<double>::infinity(), smin = std::numeric_limits<double>::infinity();
+  for (int k = 0; k < 3; k++) if (lv.has[k]) { smax = std::max(smax, double(lv.s[k])); smin = std::min(smin, double(lv.s[k])); }
+  const float lnfl = float(std::log(FLOOR * smax));
+  const float ratio = float(smax / smin);
+
+#ifdef __APPLE__
+  FrontGpuPtr fg;
+  if (gpu_front) {
+    std::string why;
+    if (front_force_fail("start")) throw GpuFail{"forced (LIBRAW_ENHANCED_V10L_FRONT_FAIL)"};
+    fg = front_gpu_start(m, label, sat, H, W, lv.s, lv.has, lnfl, ratio, float(std::pow(EPS, double(Q_E))), why);
+    if (!fg) throw GpuFail{why};
+  }
+#else
+  const bool fg = false;
+  (void)gpu_front;
+#endif
   Plane Mf[3];
-  own_place(m, label, H, W, sat, Mf, use_metal);
+  if (!fg) own_place(m, label, H, W, sat, Mf);
   tm.lap("own_place");
 
   // φ と idx2
-  {
-    R.shared = make_shared_planes(m, label, H, W, lv, sat, use_metal);
-    const Plane* Pf = R.shared.Pf;
+  auto build_idx2 = [&](const float* Pf0, const float* Pf1, const float* Pf2) {
+    const float* Pf[3] = {Pf0, Pf1, Pf2};
     R.phi.resize(n * 3);
     for (size_t r = 0; r < n; r++)
       for (int k = 0; k < 3; k++) R.phi[r * 3 + k] = double(Pf[k][R.idx[r]]);
-    for (size_t i = 0; i < N; i++)
-      if (sat[i] || Pf[0][i] < 1.f || Pf[1][i] < 1.f || Pf[2][i] < 1.f) R.idx2.push_back(int64_t(i));
+    // idx2：昇順（ブロックごとに数えて前置和）
+    const int64_t BL = 1 << 16, nb = (int64_t(N) + BL - 1) / BL;
+    auto in2 = [&](size_t i) { return sat[i] || Pf0[i] < 1.f || Pf1[i] < 1.f || Pf2[i] < 1.f; };
+    std::vector<int64_t> off(nb + 1, 0);
+#pragma omp parallel for schedule(static)
+    for (int64_t b = 0; b < nb; b++) {
+      int64_t c = 0;
+      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) c += in2(size_t(i));
+      off[b + 1] = c;
+    }
+    for (int64_t b = 0; b < nb; b++) off[b + 1] += off[b];
+    R.idx2.resize(off[nb]);
+#pragma omp parallel for schedule(static)
+    for (int64_t b = 0; b < nb; b++) {
+      int64_t o = off[b];
+      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) if (in2(size_t(i))) R.idx2[o++] = i;
+    }
+  };
+#ifdef __APPLE__
+  if (fg) {
+    std::string why;
+    const float* Pg[3];
+    if (front_force_fail("share")) throw GpuFail{"forced (LIBRAW_ENHANCED_V10L_FRONT_FAIL)"};
+    if (!front_gpu_wait_share(*fg, Pg, why)) throw GpuFail{why};
+    build_idx2(Pg[0], Pg[1], Pg[2]);
+  } else
+#endif
+  {
+    R.shared = make_shared_planes(m, label, H, W, lv, sat);
+    build_idx2(R.shared.Pf[0].data(), R.shared.Pf[1].data(), R.shared.Pf[2].data());
   }
   const size_t n2 = R.idx2.size();
   std::vector<size_t> pos(n);  // idx の idx2 での位置
@@ -412,94 +469,86 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
   }
   tm.lap("share");
 
-  // 源 a（5.6 の 1〜2）
-  double smax = -std::numeric_limits<double>::infinity(), smin = std::numeric_limits<double>::infinity();
-  for (int k = 0; k < 3; k++) if (lv.has[k]) { smax = std::max(smax, double(lv.s[k])); smin = std::min(smin, double(lv.s[k])); }
-  const float lnfl = float(std::log(FLOOR * smax));
-  const float ratio = float(smax / smin);
-  Plane a(N), u(N), v(N);
-  {
-    // far：5×5 の箱に sat が無い
-    std::vector<uint8_t> hd(N, 0), dil(N, 0);
-#pragma omp parallel for schedule(static)
-    for (int y = 0; y < H; y++)
-      for (int x = 0; x < W; x++) {
-        uint8_t any = 0;
-        for (int dx = -2; dx <= 2; dx++) { int xx = x + dx; if (xx >= 0 && xx < W && sat[size_t(y) * W + xx]) { any = 1; break; } }
-        hd[size_t(y) * W + x] = any;
-      }
-#pragma omp parallel for schedule(static)
-    for (int y = 0; y < H; y++)
-      for (int x = 0; x < W; x++) {
-        uint8_t any = 0;
-        for (int dy = -2; dy <= 2; dy++) { int yy = y + dy; if (yy >= 0 && yy < H && hd[size_t(yy) * W + x]) { any = 1; break; } }
-        dil[size_t(y) * W + x] = any;
-      }
-#pragma omp parallel for schedule(static)
-    for (int64_t i = 0; i < int64_t(N); i++) {
-      float t5 = std::numeric_limits<float>::infinity(), t4 = 0.f;
-      for (int k = 0; k < 3; k++)
-        if (lv.has[k]) {
-          const float r = std::exp(Mf[k][i]) / lv.s[k];
-          t5 = std::min(t5, r);
-          t4 = std::max(t4, r);
-        }
-      t5 *= ratio;
-      const float tmv = std::min(t4, t5);
-      const bool ok = !dil[i] && Mf[0][i] > lnfl && Mf[1][i] > lnfl && Mf[2][i] > lnfl;
-      a[i] = ok ? std::pow(std::min(std::max(tmv, 0.f), 1.f), P_BRIGHT_F) : 0.f;
-      u[i] = Mf[0][i] - Mf[1][i];
-      v[i] = Mf[2][i] - Mf[1][i];
-    }
+  // ℓ_M（5.8）の入力（sat のサイトの値。F・K の結果に依らないので先に作る）：wM、a1、a2
+  std::vector<float> mvals(3 * n);
+  for (size_t r = 0; r < n; r++) {
+    const int c = cc[r];
+    int e, d; other_ch(c, e, d);
+    double t[3] = {Lo[r * 3], Lo[r * 3 + 1], Lo[r * 3 + 2]};
+    t[c] = 0.5 * (Lo[r * 3 + e] + Lo[r * 3 + d]);
+    double wM = R.phi[r * 3 + e] * R.phi[r * 3 + d];
+    wM = wM * std::pow(std::min(1.0, std::exp(t[c] - Ls[r])), P_BRIGHT);
+    mvals[r] = float(wM); mvals[n + r] = float(t[0] - t[1]); mvals[2 * n + r] = float(t[2] - t[1]);
   }
-  Mf[0].clear(); Mf[0].shrink_to_fit(); Mf[1].clear(); Mf[1].shrink_to_fit(); Mf[2].clear(); Mf[2].shrink_to_fit();
-  tm.lap("source");
 
-  // 分散の重み（5.6 の 4）
-  {
-    // var を得た後の処理（CPU 版・Metal 版で共通）：log→ヒストグラム→中央値→a に掛ける
-    auto after_var = [&](const float* var) {
-      std::vector<float> lx, lvar(N); std::vector<double> lw;
-#pragma omp parallel for schedule(static)
-      for (int64_t i = 0; i < int64_t(N); i++) lvar[i] = a[i] > 0.f ? std::log(var[i]) : 0.f;
-      {   // a>0 の画素を元の順に詰める（ブロックごとに数えて前置和）
-        const int64_t BL = 1 << 16, nb = (int64_t(N) + BL - 1) / BL;
-        std::vector<int64_t> off(nb + 1, 0);
-#pragma omp parallel for schedule(static)
-        for (int64_t b = 0; b < nb; b++) {
-          int64_t c = 0;
-          for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) c += a[i] > 0.f;
-          off[b + 1] = c;
-        }
-        for (int64_t b = 0; b < nb; b++) off[b + 1] += off[b];
-        lx.resize(off[nb]); lw.resize(off[nb]);
-#pragma omp parallel for schedule(static)
-        for (int64_t b = 0; b < nb; b++) {
-          int64_t o = off[b];
-          for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++)
-            if (a[i] > 0.f) { lx[o] = lvar[i]; lw[o] = double(a[i]); o++; }
-        }
-      }
-      std::vector<double> hh; std::vector<float> ed;
-      np_histogram_f32(lx.data(), lw.data(), int64_t(lx.size()), 600, hh, ed);
-      const double total = np_sum(hh.data(), 600), target = 0.5 * total;
-      double cum = 0; int k = 0;
-      for (; k < 600; k++) { cum += hh[k]; if (cum >= target) break; }  // cumsum と searchsorted(left)
-      if (k > 599) k = 599;
-      const float v0 = std::exp(ed[k + 1]);
-#pragma omp parallel for schedule(static)
-      for (int64_t i = 0; i < int64_t(N); i++) a[i] *= std::min(1.0f, v0 / var[i]);
-    };
-    bool done = false;
+  Pyr pf, pk, pm;
+  bool have_pm = false;
 #ifdef __APPLE__
-    // Metal：a·u、a·v、a·(u²+v²) の 4 面のぼかしと var を GPU で（log・ヒストグラムは CPU）
-    if (use_metal && front_metal_on()) {
-      std::string why;
-      done = variance_metal(a.data(), u.data(), v.data(), H, W, after_var, why);
-      if (!done) log_front_unavailable("variance", why);
+  if (fg) {
+    // 源・分散は cb1b で GPU が済ませている。CPU は共有の面の取り込み（コピー無し）と中央値 v0（a と log var を共有メモリから直接読む）
+    std::string why;
+    {   // 共有の面は GPU の共有メモリをそのまま使う。持ち主は 3 つのバッファを束ねた owner
+      const float* pl[9];
+      std::shared_ptr<const void> owner = front_gpu_take_shared(*fg, pl);
+      for (int k = 0; k < 3; k++) {
+        R.shared.Ssat[k] = PlaneView(pl[k], N, owner); R.shared.Slab[k] = PlaneView(pl[3 + k], N, owner); R.shared.Pf[k] = PlaneView(pl[6 + k], N, owner);
+      }
     }
+    const float *ga, *glv;
+    if (front_force_fail("var")) throw GpuFail{"forced (LIBRAW_ENHANCED_V10L_FRONT_FAIL)"};
+    if (!front_gpu_wait_var(*fg, &ga, &glv, why)) throw GpuFail{why};
+    tm.lap("source");
+    const float v0 = variance_v0(ga, glv, N);
+    tm.lap("variance");
+    std::vector<std::vector<double>> qF, qM;
+    if (front_force_fail("pyr_fm")) throw GpuFail{"forced (LIBRAW_ENHANCED_V10L_FRONT_FAIL)"};
+    if (!front_gpu_pyr_fm(*fg, v0, R.idx, R.idx2, mvals.data(), qF, qM, why)) throw GpuFail{why};
+    pf.C = std::move(qF[2]); qF.pop_back(); pf.q = std::move(qF);
+    pm.C = std::move(qM[2]); qM.pop_back(); pm.q = std::move(qM);
+    have_pm = true;
+  } else
 #endif
-    if (!done) {
+  {
+    Plane a(N), u(N), v(N);
+    {
+      // far：5×5 の箱に sat が無い
+      std::vector<uint8_t> hd(N, 0), dil(N, 0);
+#pragma omp parallel for schedule(static)
+      for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+          uint8_t any = 0;
+          for (int dx = -2; dx <= 2; dx++) { int xx = x + dx; if (xx >= 0 && xx < W && sat[size_t(y) * W + xx]) { any = 1; break; } }
+          hd[size_t(y) * W + x] = any;
+        }
+#pragma omp parallel for schedule(static)
+      for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+          uint8_t any = 0;
+          for (int dy = -2; dy <= 2; dy++) { int yy = y + dy; if (yy >= 0 && yy < H && hd[size_t(yy) * W + x]) { any = 1; break; } }
+          dil[size_t(y) * W + x] = any;
+        }
+#pragma omp parallel for schedule(static)
+      for (int64_t i = 0; i < int64_t(N); i++) {
+        float t5 = std::numeric_limits<float>::infinity(), t4 = 0.f;
+        for (int k = 0; k < 3; k++)
+          if (lv.has[k]) {
+            const float r = std::exp(Mf[k][i]) / lv.s[k];
+            t5 = std::min(t5, r);
+            t4 = std::max(t4, r);
+          }
+        t5 *= ratio;
+        const float tmv = std::min(t4, t5);
+        const bool ok = !dil[i] && Mf[0][i] > lnfl && Mf[1][i] > lnfl && Mf[2][i] > lnfl;
+        a[i] = ok ? std::pow(std::min(std::max(tmv, 0.f), 1.f), P_BRIGHT_F) : 0.f;
+        u[i] = Mf[0][i] - Mf[1][i];
+        v[i] = Mf[2][i] - Mf[1][i];
+      }
+    }
+    Mf[0].clear(); Mf[0].shrink_to_fit(); Mf[1].clear(); Mf[1].shrink_to_fit(); Mf[2].clear(); Mf[2].shrink_to_fit();
+    tm.lap("source");
+
+    // 分散の重み（5.6 の 4）
+    {
       Plane t(N), B0, B1, B2, B3;
       B0 = blur(a, H, W);
 #pragma omp parallel for schedule(static)
@@ -511,21 +560,23 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
 #pragma omp parallel for schedule(static)
       for (int64_t i = 0; i < int64_t(N); i++) t[i] = a[i] * (u[i] * u[i] + v[i] * v[i]);
       B3 = blur(t, H, W);
-      Plane var(N);
+      Plane var(N), lvar(N);
 #pragma omp parallel for schedule(static)
       for (int64_t i = 0; i < int64_t(N); i++) {
         const float den = std::max(B0[i], 1e-12f);
         const float q1 = B1[i] / den, q2 = B2[i] / den;
         var[i] = std::max(B3[i] / den - q1 * q1 - q2 * q2, 1e-12f);
+        lvar[i] = a[i] > 0.f ? std::log(var[i]) : 0.f;
       }
-      after_var(var.data());
+      const float v0 = variance_v0(a.data(), lvar.data(), N);
+#pragma omp parallel for schedule(static)
+      for (int64_t i = 0; i < int64_t(N); i++) a[i] *= std::min(1.0f, v0 / var[i]);
     }
-  }
-  tm.lap("variance");
+    tm.lap("variance");
 
-  // ℓ_F（5.6 の 5〜6）
-  Pyr pf = pyramid({a.data(), u.data(), v.data()}, H, W, R.idx2, use_metal);
-  a.clear(); a.shrink_to_fit(); u.clear(); u.shrink_to_fit(); v.clear(); v.shrink_to_fit();
+    // ℓ_F（5.6 の 5〜6）
+    pf = pyramid({a.data(), u.data(), v.data()}, H, W, R.idx2, use_metal);
+  }
   const std::vector<double>& C2 = pf.C;
   std::vector<double> lbb2(n2 * 3);
   for (size_t r = 0; r < n2; r++) {
@@ -535,36 +586,43 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
   tm.lap("pyramid_F");
 
   // κ（5.7）
-  Plane wf(N, 0.f), cfp(N, 0.f);
+  std::vector<float> kv(2 * n);   // wf、cfp
   for (size_t r = 0; r < n; r++) {
     int e, d; other_ch(cc[r], e, d);
     const double cf = std::min(1.0, C2[pos[r]]);
     const double dl = (Lo[r * 3 + e] - Lo[r * 3 + d]) - (lbb2[pos[r] * 3 + e] - lbb2[pos[r] * 3 + d]);
     const double chk = std::exp(-dl * dl / (2 * (SIG_CHI * SIG_CHI)));
     const double w = R.phi[r * 3 + e] * R.phi[r * 3 + d] * cf;
-    wf[R.idx[r]] = float(w); cfp[R.idx[r]] = float(chk);
+    kv[r] = float(w); kv[n + r] = float(chk);
   }
-  Pyr pk = pyramid({wf.data(), cfp.data()}, H, W, R.idx2, use_metal);
-  wf.clear(); wf.shrink_to_fit(); cfp.clear(); cfp.shrink_to_fit();
+  bool k_done = false;
+#ifdef __APPLE__
+  if (fg) {
+    std::string why;
+    std::vector<std::vector<double>> qK;
+    if (front_force_fail("pyr_k")) throw GpuFail{"forced (LIBRAW_ENHANCED_V10L_FRONT_FAIL)"};
+    if (!front_gpu_pyr_k(*fg, kv.data(), qK, why)) throw GpuFail{why};
+    fg.reset();   // 後半の CPU 計算の間 GPU の面（X・T・S など 40MP で約 1.9GB）を抱えない
+    pk.C = std::move(qK[1]); qK.pop_back(); pk.q = std::move(qK);
+    k_done = true;
+  }
+#endif
+  if (!k_done) {
+    Plane wf(N, 0.f), cfp(N, 0.f);
+    for (size_t r = 0; r < n; r++) { wf[R.idx[r]] = kv[r]; cfp[R.idx[r]] = kv[n + r]; }
+    pk = pyramid({wf.data(), cfp.data()}, H, W, R.idx2, use_metal);
+  }
   std::vector<double> kap2(n2);
   for (size_t r = 0; r < n2; r++) kap2[r] = pk.q[0][r] + (1 - pk.C[r]) * 0.0;
   tm.lap("pyramid_K");
 
   // ℓ_M（5.8）
-  Plane wm(N, 0.f), a1(N, 0.f), a2(N, 0.f);
-  for (size_t r = 0; r < n; r++) {
-    const int c = cc[r];
-    int e, d; other_ch(c, e, d);
-    double t[3] = {Lo[r * 3], Lo[r * 3 + 1], Lo[r * 3 + 2]};
-    t[c] = 0.5 * (Lo[r * 3 + e] + Lo[r * 3 + d]);
-    double wM = R.phi[r * 3 + e] * R.phi[r * 3 + d];
-    wM = wM * std::pow(std::min(1.0, std::exp(t[c] - Ls[r])), P_BRIGHT);
-    wm[R.idx[r]] = float(wM); a1[R.idx[r]] = float(t[0] - t[1]); a2[R.idx[r]] = float(t[2] - t[1]);
+  if (!have_pm) {
+    Plane wm(N, 0.f), a1(N, 0.f), a2(N, 0.f);
+    for (size_t r = 0; r < n; r++) { wm[R.idx[r]] = mvals[r]; a1[R.idx[r]] = mvals[n + r]; a2[R.idx[r]] = mvals[2 * n + r]; }
+    pm = pyramid({wm.data(), a1.data(), a2.data()}, H, W, R.idx2, use_metal);
   }
-  Pyr pm = pyramid({wm.data(), a1.data(), a2.data()}, H, W, R.idx2, use_metal);
-  wm.clear(); wm.shrink_to_fit(); a1.clear(); a1.shrink_to_fit(); a2.clear(); a2.shrink_to_fit();
   tm.lap("pyramid_M");
-
   // ℓ（5.9）
   R.l.resize(n2 * 3);
   std::vector<double> l2(n2 * 3);
@@ -598,10 +656,25 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
   return R;
 }
 
+}  // namespace
+
+Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn, bool want_xp, bool use_metal) {
+#ifdef __APPLE__
+  if (use_metal && front_metal_on()) {
+    try {
+      return stage1_run(m, label, H, W, lv, sat, bn, want_xp, use_metal, true);
+    } catch (const GpuFail& f) {
+      log_front_unavailable("stage1", f.why);   // GPU の結果は捨てて、最初から CPU 版（ピラミッドだけ Metal）で流し直す
+    }
+  }
+#endif
+  return stage1_run(m, label, H, W, lv, sat, bn, want_xp, use_metal, false);
+}
+
 // ---------------------------------------------------------------- 5.13d PD の埋め
 namespace {
 // ref.carrier：c＝clip(φ_R+φ_G+φ_B−1, 0, 1)（f32）。Pf＝share_planes の結果。
-Plane carrier_plane(const Plane Pf[3], size_t N) {
+Plane carrier_plane(const PlaneView Pf[3], size_t N) {
   Plane c(N);
   for (size_t i = 0; i < N; i++) c[i] = std::min(std::max(((Pf[0][i] + Pf[1][i]) + Pf[2][i]) - 1.f, 0.f), 1.f);
   return c;
@@ -690,7 +763,7 @@ PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const S
   const float epsf = float(EPS);
   SharedPlanes loc;
   if (!sh) { loc = make_shared_planes(m, label, H, W, lv, sat); sh = &loc; }
-  const Plane* Pf = sh->Pf;
+  const PlaneView* Pf = sh->Pf;
   const Plane car = carrier_plane(Pf, N);
   tm.lap("pd_share");
   // 案 G（ref.lift_measured）：同色の飽和サイトに囲まれた実測を持ち上げる（上げるだけ）
@@ -699,7 +772,7 @@ PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const S
   {
     Plane wf(N, 0.f);
     for (int k = 0; k < 3; k++) {
-      const Plane& da = sh->Ssat[k]; const Plane& db = sh->Slab[k];
+      const PlaneView& da = sh->Ssat[k]; const PlaneView& db = sh->Slab[k];
       for (size_t i = 0; i < N; i++)
         if (label[i] == k) wf[i] = std::min(std::max(da[i] / std::max(db[i], 1e-8f) / LATTICE_CONF, 0.f), 1.f);
     }
@@ -758,7 +831,7 @@ void post_case_a(const float* V6s, const float* m, const uint8_t* label, const u
   }
   // 広げる重み（den、c）は sat サイトだけで決まり、パスによらず同じ
   for (int k = 0; k < 3; k++) {
-    const Plane& den = S.Ssat[k]; const Plane& dk = S.Slab[k];   // sepE(自色 k の sat)、sepE(自色 k)
+    const PlaneView& den = S.Ssat[k]; const PlaneView& dk = S.Slab[k];   // sepE(自色 k の sat)、sepE(自色 k)
 #pragma omp parallel for schedule(static)
     for (int64_t r = 0; r < int64_t(n2); r++) {
       const int64_t p = idx2[r];
@@ -851,7 +924,7 @@ void apply_lattice(const float* m, const uint8_t* label, const uint8_t* sat, int
         nm[p] = float(rk);
       }
     }, [&](int k, const float* num) {
-      const Plane& den = S.Ssat[k]; const Plane& dk = S.Slab[k];
+      const PlaneView& den = S.Ssat[k]; const PlaneView& dk = S.Slab[k];
 #pragma omp parallel for schedule(static)
       for (int64_t r = 0; r < int64_t(n2); r++) {
         if (!(prv[r * 3 + k] < 1)) continue;
@@ -914,7 +987,7 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
   SharedPlanes loc;
   if (!sh) { loc = make_shared_planes(m, label, H, W, lv, sat); sh = &loc; }
   {
-    const Plane* Pf = sh->Pf;
+    const PlaneView* Pf = sh->Pf;
 #pragma omp parallel for schedule(static)
     for (int64_t r = 0; r < int64_t(n2); r++)
       for (int k = 0; k < 3; k++) pi[r * 3 + k] = double(Pf[k][idx2[r]]);
@@ -929,7 +1002,7 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
 #pragma omp parallel for schedule(static)
     for (int64_t i = 0; i < int64_t(N); i++) dm[i] = dq[i] * float(sat[i] && label[i] == k);
   }, [&](int k, const float* num) {
-    const Plane& den = sh->Ssat[k];
+    const PlaneView& den = sh->Ssat[k];
 #pragma omp parallel for schedule(static)
     for (int64_t r = 0; r < int64_t(n2); r++) {
       const int64_t p = idx2[r];

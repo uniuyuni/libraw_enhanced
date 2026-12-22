@@ -1,14 +1,20 @@
-// V10L 段 1 のピラミッド（5.6）の Metal 版。CPU 版（highlight_v10l_stage1.cpp の pyramid）と出力がビット一致する。
+// V10L の Metal 版。ピラミッド（5.6）・psync・post の sepE・段 1 の GPU 常駐版（front_gpu_*）はすべて CPU 版とビット一致する。
+// 段 1 の log・exp・pow は GPU の float-float 関数（highlight_v10l_metal_cr.h）が作り、丸めの境目に近い要素（約 6%）だけ CPU が libm で作り直す。
 // 実装は highlight_v10l_metal.mm（-ffp-contract=off・fast-math 無し、シェーダーも fastMath 無し・FMA は明示のみ）。
 // Metal が使えない・コンパイル失敗・実行エラーのときは false を返す（呼び出し側は CPU 版を使う）。
 #pragma once
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace libraw_enhanced {
 namespace v10l {
+
+// 段 1 の pow の指数（stage1.cpp の Q_E・P_BRIGHT_F と同じ値であることを stage1.cpp の static_assert が固定する。GPU の pow4・pow3 はこの値の専用実装）
+constexpr int V10L_Q_E = 4;
+constexpr float V10L_P_BRIGHT_F = 3.0f;
 
 // in[0]＝a、in[1..]＝チャンネル（CPU 版 pyramid と同じ）。Q の全面のうち idx の位置の値を q[面][k] に書く（面は in.size() 本、最後が確信度の面）。
 // 失敗したら false を返し、why に理由を入れる。
@@ -27,19 +33,39 @@ void psync_metal_stats(double& gpu_sec, double& wall_sec, int& calls, bool reset
 // psync_sync_metal が使い回している GPU の面のバッファをすべて手放す（V10L の処理が終わったら呼ぶ）。
 void metal_release_buffers();
 
-// ---- 段 1 の前半。CPU 版（stage1.cpp の own_place・make_shared_planes・variance）とビット一致。log/exp/pow は CPU のまま（libm とビット一致しないため）。
-// own_place：CPU が fill_vq(vq の面) で pow(max(m,0),4) を共有メモリに書く → GPU で 3 色の a・b をぼかして Q=max(Sm/max(Nm,1e-8),lo) → finish(Q[3 面、各 H*W])（log は CPU）。
-bool own_place_metal(const uint8_t* label, const uint8_t* sat, int H, int W, float lo, const std::function<void(float*)>& fill_vq,
-                     const std::function<void(const float*)>& finish, std::string& why);
-// 共有の面：out[0..2]＝Ssat、out[3..5]＝Slab、out[6..8]＝Pf（各 H*W の書き込み先）。sk・hk は SatLevels の s・has。
-bool shared_planes_metal(const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const float* sk, const bool* hk, float* const* out,
-                         std::string& why);
-// 分散の重み：a・u・v から var（max(B3/den−q1²−q2²,1e-12)）を GPU で作り、finish(var)（H*W）に渡す（log・ヒストグラム・a への掛け算は CPU）。
-bool variance_metal(const float* a, const float* u, const float* v, int H, int W, const std::function<void(const float*)>& finish, std::string& why);
 // post 段の sepE を nplanes 面まとめて（fill が X に入力を直接書き、finish が結果を直接読む）。CPU の sep_e とビット一致。統計は share の枠に足す。
 bool sepe_planes_metal(int nplanes, int H, int W, const std::function<void(float*)>& fill, const std::function<void(const float*)>& finish, std::string& why);
-// 計測用：[0]=own_place [1]=share [2]=variance の GPU 時間（GPUStartTime/GPUEndTime）・壁時計（CPU の callback と準備を含む関数全体）・回数
-void front_metal_stats(double gpu_sec[3], double wall_sec[3], int calls[3], bool reset);
+// 計測用の GPU 時間（GPUStartTime/GPUEndTime）・壁時計・回数。[0]＝front_gpu_start の cb1a（own_place・share）、[1]＝post の sepE、[2]＝cb1b（源・分散）、
+// [3]＝ピラミッド F・M、[4]＝ピラミッド K。壁時計は [0]＝start の呼び出し、[2]＝wait_var、[3]・[4]＝その関数全体。
+void front_metal_stats(double gpu_sec[5], double wall_sec[5], int calls[5], bool reset);
+// 計測用：GPU が「丸めの境目に近い」として CPU の libm で作り直した要素数の累計（[0]＝pow(m,4) の画素、[1]＝log(Q) の画素×色、[2]＝源の画素、[3]＝log(var) の画素）。
+void front_metal_bad(size_t out[4], bool reset);
+// 実行ごとの自己点検（front_gpu_start が行うもの）を単独で：GPU の log・exp・pow4・pow3 を固定の標本 4×2^18 点で libm と比べる。bad でないのに違う点があれば false（why に理由）。n_bad＝bad の点の数。
+bool front_metal_selfcheck(std::string& why, size_t* n_bad);
+
+// ---- 段 1 を GPU に置いたまま流す（GPU 設定時の既定。CPU 版とビット一致）。
+// 順番：start（pow4 を作って bad を CPU で直し、own_place・share を積んで commit）→ wait_share（own_place の bad を直し、源を積む。idx2 を決める CPU 処理へ Pf を渡す）→
+// take_shared → wait_var（源の bad を直し、分散を回して bad を直す。a と log var を CPU がヒストグラムの中央値 v0 に使う）→ pyr_fm（a を v0 で直してピラミッド F と M）→ pyr_k。
+// bad のリストが容量を超えたら失敗を返す（呼び出し側が CPU 版で流し直す）。
+// どれかが false を返したら、呼び出し側は GPU の結果を捨てて最初から CPU 版で流し直す。
+struct FrontGpu;
+struct FrontGpuDeleter { void operator()(FrontGpu*) const; };
+using FrontGpuPtr = std::unique_ptr<FrontGpu, FrontGpuDeleter>;
+// s3・has3＝SatLevels の s・has、lnfl・ratio＝源の閾値と比（stage1.cpp）、lo＝pow(EPS,4)。失敗したら nullptr（why に理由）。
+FrontGpuPtr front_gpu_start(const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const float* s3, const bool* has3,
+                            float lnfl, float ratio, float lo, std::string& why);
+// share の完了を待ち、Pf[3]（各 H*W、GPU の共有メモリ。take_shared まで有効）を返す。
+bool front_gpu_wait_share(FrontGpu& f, const float* Pf[3], std::string& why);
+// share の 9 面（out[0..2]＝Ssat、3..5＝Slab、6..8＝Pf、各 H*W）の GPU 共有メモリへのポインタを返し、バッファの持ち主（これが生きている間バッファが残る）を返す。コピー無し。
+std::shared_ptr<const void> front_gpu_take_shared(FrontGpu& f, const float* out[9]);
+// 分散の完了を待ち、a（H*W）と log var（a>0 の画素だけ、他は 0。H*W）を返す（GPU の共有メモリ）。
+bool front_gpu_wait_var(FrontGpu& f, const float** a, const float** lvar, std::string& why);
+// a *= min(1, v0/var) のあと、ピラミッド F（in＝a・u・v）と M（in＝mvals の 3 面＝wM・a1・a2、各 idx.size() 個を idx の位置に置く）を 1 つのコマンドバッファで回し、
+// idx2 の位置の Q を qF・qM（3 行、最後が確信度）に。wait_var の後。
+bool front_gpu_pyr_fm(FrontGpu& f, float v0, const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const float* mvals,
+                      std::vector<std::vector<double>>& qF, std::vector<std::vector<double>>& qM, std::string& why);
+// ピラミッド K（in＝kvals の 2 面＝wf・cfp、各 idx.size() 個）。qK は 2 行（最後が確信度）。pyr_fm の後。
+bool front_gpu_pyr_k(FrontGpu& f, const float* kvals, std::vector<std::vector<double>>& qK, std::string& why);
 
 }  // namespace v10l
 }  // namespace libraw_enhanced
