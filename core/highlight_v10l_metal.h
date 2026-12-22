@@ -36,6 +36,8 @@ bool shared_planes_metal(const float* m, const uint8_t* label, const uint8_t* sa
                          std::string& why);
 // 分散の重み：a・u・v から var（max(B3/den−q1²−q2²,1e-12)）を GPU で作り、finish(var)（H*W）に渡す（log・ヒストグラム・a への掛け算は CPU）。
 bool variance_metal(const float* a, const float* u, const float* v, int H, int W, const std::function<void(const float*)>& finish, std::string& why);
+// post 段の sepE を nplanes 面まとめて（fill が X に入力を直接書き、finish が結果を直接読む）。CPU の sep_e とビット一致。統計は share の枠に足す。
+bool sepe_planes_metal(int nplanes, int H, int W, const std::function<void(float*)>& fill, const std::function<void(const float*)>& finish, std::string& why);
 // 計測用：[0]=own_place [1]=share [2]=variance の GPU 時間（GPUStartTime/GPUEndTime）・壁時計（CPU の callback と準備を含む関数全体）・回数
 void front_metal_stats(double gpu_sec[3], double wall_sec[3], int calls[3], bool reset);
 

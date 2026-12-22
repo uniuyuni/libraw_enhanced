@@ -669,6 +669,30 @@ bool variance_metal(const float* a, const float* u, const float* v, int H, int W
   return true;
 }
 
+// post 段の sepE（ガウス 7・σ1）を nplanes 面まとめて。fill が共有メモリの X（nplanes*N）に入力を直接書き、GPU でぼかし、finish が同じ X を直接読む（コピー無し）。
+// ぼかしは f32 の和だけで CPU の sep_e とビット一致（段 1 前半の own_place・share と同じ核・同じ enc_blur）。
+bool sepe_planes_metal(int nplanes, int H, int W, const std::function<void(float*)>& fill, const std::function<void(const float*)>& finish, std::string& why) {
+  Ctx& g = ctx();
+  if (!front_prep(g, H, W, why)) return false;
+  const auto t0 = std::chrono::steady_clock::now();
+  const size_t N = size_t(H) * W;
+  @autoreleasepool {
+    auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
+    id<MTLBuffer> X = mk(size_t(nplanes) * N * 4), T = mk(size_t(nplanes) * N * 4), DM = mk(16);
+    if (!X || !T || !DM) { why = "Metal buffer allocation failed"; return false; }
+    fill(static_cast<float*>(X.contents));
+    static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
+    id<MTLCommandBuffer> cb = [g.q commandBuffer];
+    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+    enc_blur(e, g, X, T, X, W, H, 0, ge, ge, nplanes, N, DM);
+    [e endEncoding];
+    if (!finish_cb(cb, why, 1)) return false;
+    finish(static_cast<const float*>(X.contents));
+  }
+  front_done(1, t0);
+  return true;
+}
+
 void metal_release_buffers() {
   std::lock_guard<std::mutex> lk(g_mu);
   for (auto& b : g_pool) b = nil;

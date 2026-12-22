@@ -429,7 +429,15 @@ void np_histogram_f32(const float* x, const double* w, int64_t n, int nbins, std
   float first = 0.f, last = 1.f;
   if (n > 0) {
     first = last = x[0];
-    for (int64_t i = 1; i < n; i++) { first = std::min(first, x[i]); last = std::max(last, x[i]); }
+    // 最小・最大は順序によらない（NaN を含まない前提：log(max(var,1e-12)) なので）
+#pragma omp parallel
+    {
+      float f = x[0], l = x[0];
+#pragma omp for schedule(static) nowait
+      for (int64_t i = 1; i < n; i++) { f = std::min(f, x[i]); l = std::max(l, x[i]); }
+#pragma omp critical
+      { first = std::min(first, f); last = std::max(last, l); }
+    }
   }
   if (first == last) { first = first - 0.5f; last = last + 0.5f; }
   // np.linspace(first, last, nbins+1, dtype=float32)：step＝delta/div（f32）、y＝i*step＋first、最後は last
@@ -442,9 +450,13 @@ void np_histogram_f32(const float* x, const double* w, int64_t n, int nbins, std
   hh.assign(nbins, 0.0);
   const float denom = last - first;
   const int64_t BLOCK = 65536;
-  std::vector<double> part(nbins);
-  for (int64_t b0 = 0; b0 < n; b0 += BLOCK) {
-    std::fill(part.begin(), part.end(), 0.0);
+  // ブロックごとの部分和は独立（ブロック内の足し順は元のまま）。ブロック順の足し込みも元のまま
+  const int64_t nblk = (n + BLOCK - 1) / BLOCK;
+  std::vector<double> parts(size_t(nblk) * nbins, 0.0);
+#pragma omp parallel for schedule(dynamic, 4)
+  for (int64_t bi = 0; bi < nblk; bi++) {
+    const int64_t b0 = bi * BLOCK;
+    double* part = parts.data() + size_t(bi) * nbins;
     for (int64_t i = b0; i < std::min(n, b0 + BLOCK); i++) {
       float v = x[i];
       if (!(v >= first && v <= last)) continue;
@@ -455,8 +467,9 @@ void np_histogram_f32(const float* x, const double* w, int64_t n, int nbins, std
       if (v >= edges[idx + 1] && idx != nbins - 1) idx += 1;
       part[idx] += w[i];
     }
-    for (int k = 0; k < nbins; k++) hh[k] += part[k];
   }
+  for (int64_t bi = 0; bi < nblk; bi++)
+    for (int k = 0; k < nbins; k++) hh[k] += parts[size_t(bi) * nbins + k];
 }
 
 }  // namespace v10l

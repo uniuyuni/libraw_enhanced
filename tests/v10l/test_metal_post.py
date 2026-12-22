@@ -1,0 +1,50 @@
+"""V10L post の sepE（delta_bar・lattice・spread の 3 色まとめ）の Metal 版が CPU 版とビット一致すること。
+post は sepE の入力・出力を共有メモリで直接やり取りするだけで、ぼかしは f32 の和（段 1 前半と同じ核）なので CPU とビット一致する。
+v10l_post を use_metal=False / True で走らせ、P・V1 が同じビット。Bayer・X-Trans 風、小さい面・細い帯、PD（bn あり＝案 H と局所 β）も。
+Metal が無い環境では skip。"""
+import numpy as np
+import pytest
+
+lre = pytest.importorskip('libraw_enhanced')
+core = lre._core
+if not hasattr(core, 'v10l_metal_front_stats'):
+    pytest.skip('libraw_enhanced._core に v10l_metal_front_stats が無い', allow_module_level=True)
+from test_metal_front import _scene
+
+
+def _inputs(kind, H, W, density, seed):
+    m, label, s, sat, bn = _scene(H, W, kind, density, seed)
+    if sat.sum() == 0:
+        pytest.skip('no saturation')
+    r = core.v10l_stage1(m, label, s, sat, bn, False)
+    if r['no_sat']:
+        pytest.skip('no_sat')
+    rng = np.random.default_rng(seed)
+    V6s = (bn * (0.3 + 0.7 * rng.random((H, W, 3), dtype=np.float32))).astype(np.float32)
+    return m, label, s, sat, bn, r, V6s
+
+
+def _both(kind, H, W, density, seed, pd):
+    m, label, s, sat, bn, r, V6s = _inputs(kind, H, W, density, seed)
+    core.v10l_metal_front_stats(True)
+    args = (V6s, m, label, s, sat, r['idx'], r['idx2'], r['l'], r['delta'])
+    kw = dict(bn=bn) if pd else {}
+    c = core.v10l_post(*args, **kw, use_metal=False)
+    core.v10l_metal_front_stats(True)
+    g = core.v10l_post(*args, **kw, use_metal=True)
+    calls = core.v10l_metal_front_stats(True)[2]
+    return c, g, calls
+
+
+@pytest.mark.parametrize('pd', [False, True])
+@pytest.mark.parametrize('kind,shape', [('bayer', (64, 96)), ('bayer', (130, 203)), ('xtrans', (72, 108)), ('xtrans', (133, 251)),
+                                        ('bayer', (33, 9)), ('bayer', (9, 33)), ('bayer', (5, 700)), ('xtrans', (200, 13))])
+@pytest.mark.parametrize('density', [0.2, 1.0])
+def test_post_metal_bit_identical(kind, shape, density, pd):
+    H, W = shape
+    c, g, calls = _both(kind, H, W, density, H * 1000 + W, pd)
+    if calls[1] == 0:
+        pytest.skip('Metal is not available')
+    for i in (0, 1):
+        a, b = np.ascontiguousarray(c[i]), np.ascontiguousarray(g[i])
+        assert np.array_equal(a.view(np.uint32), b.view(np.uint32)), f'{"PV"[i]}: n_diff={int((a.view(np.uint32) != b.view(np.uint32)).sum())}'
