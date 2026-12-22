@@ -1665,6 +1665,13 @@ public:
   // TODO(ShadeWave integration): temporary development gate.  ShadeWave's
   // default decode (PV1, highlight_mode 5) must not change until the user
   // approves V10L; remove this env check when V10L is adopted.
+  // Test hook: LIBRAW_ENHANCED_V10L_FINISH_FAIL=1 makes V10L's main pass fail,
+  // to exercise the fallback to recover_highlights.
+  static bool v10l_force_finish_fail() {
+    const char *v = std::getenv("LIBRAW_ENHANCED_V10L_FINISH_FAIL");
+    return v && v[0] == '1';
+  }
+
   static bool v10l_gate_open() {
     const char *e = std::getenv("LIBRAW_ENHANCED_V10L");
     return e && e[0] == '1';
@@ -2072,15 +2079,29 @@ public:
             camera_matrix.transform, imgdata.color.cam_mul,
             maximum_result.maximum);
       };
-      if (!v10l_pipe.finish(&rgb_buffer2.image[0][0], &bn.image[0][0], demosaic2)) {
-        std::cerr << "❌ V10L highlight recovery failed" << std::endl;
-        return false;
-      }
+      // finish leaves bn untouched when it fails (it writes bn only after the
+      // last step that can fail), so the old recovery can run on it as if
+      // V10L had been ineligible from the start.
+      const bool v10l_ok = !v10l_force_finish_fail() &&
+          v10l_pipe.finish(&rgb_buffer2.image[0][0], &bn.image[0][0], demosaic2);
       if (half_xtrans) average_2x2(full, rgb_buffer);
-      for (const auto &kv : v10l::last_timings())
-        std::cout << "[T] v10l_" << kv.first << " " << std::fixed
-                  << std::setprecision(1) << kv.second * 1000.0 << " ms" << std::endl;
-      _stage("highlight_recovery_v10l");
+      if (v10l_ok) {
+        for (const auto &kv : v10l::last_timings())
+          std::cout << "[T] v10l_" << kv.first << " " << std::fixed
+                    << std::setprecision(1) << kv.second * 1000.0 << " ms" << std::endl;
+        _stage("highlight_recovery_v10l");
+      } else {
+        std::cout << "[v10l] falling back to recover_highlights: V10L finish failed" << std::endl;
+        recover_highlights(rgb_buffer, threshold);
+        _stage("highlight_recovery");
+        // The old path estimates the LCA field after its recovery.
+        if (params.lateral_ca_correction && !fuji_will_rotate) {
+          const float clip_level = std::min(1.f, 1.f / std::max(threshold, 1e-6f));
+          lca_field = LateralCaField();
+          lca_estimated = estimate_lateral_ca(rgb_buffer, lca_uses_mask ? highlight_mask : nullptr,
+                                              clip_level, lca_field);
+        }
+      }
     }
 
     // Highlight detail stages (see apply_highlight_detail_stages).
