@@ -106,19 +106,28 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) 
   if (dbg) g_debug.bn.assign(bn, bn + N * 3);
   Stage1Result r = stage1(m_.data(), label_.data(), H, W, lv_, sat_.data(), bn);
   timings_.emplace_back("stage1", since(t));
-  // 2 回目のデモザイクの入力：sat サイトの自色の欄だけ f32(x'·maximum)、他の 2 欄は 0、実測サイトは rgb_buffer2 と同じ
+  // PD：案 G の持ち上げ＋同期除去の埋め。x_pd を x'（N1L の結果）の代わりに使い、持ち上げた実測サイト（moved）にも置く
+  PdFillResult pdf;
+  if (cfg_.pd) {
+    pdf = pd_fill(m_.data(), label_.data(), H, W, lv_, sat_.data(), bn, r.idx2, r.l, r.x);
+    timings_.emplace_back("pd_fill", since(t));
+    for (auto& kv : pdf.timings) timings_.emplace_back("pdf_" + kv.first, kv.second);
+  }
+  const std::vector<float>& xfill = cfg_.pd ? pdf.xd : r.xp;
+  // 2 回目のデモザイクの入力：x を使うサイト（sat、PD は sat|moved）の自色の欄だけ f32(x·maximum)、他の 2 欄は 0、他は rgb_buffer2 と同じ
   std::vector<float> V6s(N * 3);
   {
     std::vector<float> in2(rgb2, rgb2 + N * 3);
     for (size_t p = 0; p < N; p++) {
-      if (!sat_[p]) continue;
+      if (!sat_[p] && !(cfg_.pd && pdf.moved[p])) continue;
       const int c = label_[p];
-      for (int k = 0; k < 3; k++) in2[p * 3 + k] = (k == c) ? float(r.xp[p] * cfg_.maximum) : 0.f;
+      for (int k = 0; k < 3; k++) in2[p * 3 + k] = (k == c) ? float(xfill[p] * cfg_.maximum) : 0.f;
     }
     if (!demosaic(in2.data(), V6s.data())) return false;
   }
   timings_.emplace_back("demosaic2", since(t));
-  PostResult pr = post(V6s.data(), m_.data(), label_.data(), H, W, lv_, sat_.data(), r.idx, r.idx2, r.l, r.delta, true, true);
+  PostResult pr = post(V6s.data(), m_.data(), label_.data(), H, W, lv_, sat_.data(), r.idx, r.idx2, r.l, r.delta, true, true, true, LUMA_MATCH,
+                       cfg_.pd ? bn : nullptr);   // PD の後段は bn（案 H の下限）を使う。bn はここではまだ上書きしていない
   timings_.emplace_back("post", since(t));
   std::memcpy(bn, pr.V1.data(), N * 3 * sizeof(float));
   for (auto& kv : r.timings) timings_.emplace_back("s1_" + kv.first, kv.second);
@@ -127,7 +136,7 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) 
   if (dbg) {
     DebugStore& d = g_debug;
     d.idx = std::move(r.idx); d.idx2 = std::move(r.idx2); d.phi = std::move(r.phi); d.l = std::move(r.l); d.delta = std::move(r.delta);
-    d.x = std::move(r.x); d.xp = std::move(r.xp); d.V6s = std::move(V6s); d.P = std::move(pr.P); d.V1 = std::move(pr.V1);
+    d.x = std::move(r.x); d.xp = cfg_.pd ? std::move(pdf.xd) : std::move(r.xp); d.V6s = std::move(V6s); d.P = std::move(pr.P); d.V1 = std::move(pr.V1);
   }
   return true;
 }

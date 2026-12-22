@@ -29,41 +29,51 @@ std::vector<float> gaussian_kernel_f32(int n, double sigma) {
 }
 
 namespace {
-inline int reflect(int p, int len) {  // BORDER_REFLECT（端の画素を繰り返す）
+// 境界：0＝外は 0、1＝BORDER_REFLECT（端の画素を繰り返す）、2＝BORDER_REFLECT_101（端を繰り返さない）
+inline int reflect_idx(int p, int len, int mode) {
   if (len == 1) return 0;
-  while (p < 0 || p >= len) p = p < 0 ? -p - 1 : 2 * len - 1 - p;
+  while (p < 0 || p >= len) p = (mode == 1) ? (p < 0 ? -p - 1 : 2 * len - 1 - p) : (p < 0 ? -p : 2 * len - 2 - p);
   return p;
 }
 
-// 分離可能な対称核（長さ 2r+1）。row→col、中間は f32。reflect=false なら外は 0。
-void sep_sym(const float* src, int H, int W, float* dst, const std::vector<float>& kx, const std::vector<float>& ky, bool refl) {
+// 分離可能な対称核（長さ 2r+1）。row→col、中間は f32。各画素の和の順序は cv2（NEON）と同じ（核の添字順の FMA の連鎖）。
+// 内側のループを x にして SIMD に乗せる（画素ごとの演算の並びは変わらない）。外側の行は OpenMP（入れ子の中では 1 スレッド）。
+void sep_sym(const float* src, int H, int W, float* dst, const std::vector<float>& kx, const std::vector<float>& ky, int mode) {
   const int r = int(kx.size()) / 2, ry = int(ky.size()) / 2;
-  std::vector<float> tmp(size_t(H) * W), pad(size_t(W) + 2 * r);
-  for (int y = 0; y < H; y++) {
-    const float* s = src + size_t(y) * W;
-    for (int x = -r; x < W + r; x++) pad[x + r] = (x >= 0 && x < W) ? s[x] : (refl ? s[reflect(x, W)] : 0.f);
-    float* t = tmp.data() + size_t(y) * W;
-    for (int x = 0; x < W; x++) {
-      const float* p = pad.data() + x;
-      float a = kx[0] * p[0];
-      for (int j = 1; j <= 2 * r; j++) a = std::fmaf(kx[j], p[j], a);  // cv2（NEON）は FMA の連鎖（実測でビット一致）
-      t[x] = a;
+  std::vector<float> tmp(size_t(H) * W), zrow(W, 0.f);
+#pragma omp parallel
+  {
+    std::vector<float> pad(size_t(W) + 2 * r);
+#pragma omp for schedule(static)
+    for (int y = 0; y < H; y++) {
+      const float* s = src + size_t(y) * W;
+      for (int x = -r; x < W + r; x++) pad[x + r] = (x >= 0 && x < W) ? s[x] : (mode ? s[reflect_idx(x, W, mode)] : 0.f);
+      float* t = tmp.data() + size_t(y) * W;
+      const float* p = pad.data();
+      for (int x = 0; x < W; x++) t[x] = kx[0] * p[x];
+      for (int j = 1; j <= 2 * r; j++) {
+        const float kj = kx[j], *pj = p + j;
+        for (int x = 0; x < W; x++) t[x] = std::fmaf(kj, pj[x], t[x]);
+      }
     }
   }
-  std::vector<const float*> rows(2 * ry + 1);
-  std::vector<float> zrow(W, 0.f);
-  for (int y = 0; y < H; y++) {
-    // 対称：中心 r の重み k[r]、(r-j) と (r+j)
-    for (int j = -ry; j <= ry; j++) {
-      int yy = y + j;
-      if (yy < 0 || yy >= H) { if (refl) yy = reflect(yy, H); }
-      rows[j + ry] = (yy < 0 || yy >= H) ? zrow.data() : tmp.data() + size_t(yy) * W;
-    }
-    float* d = dst + size_t(y) * W;
-    for (int x = 0; x < W; x++) {
-      float a = ky[ry] * rows[ry][x];
-      for (int j = 1; j <= ry; j++) a = std::fmaf(ky[ry - j], rows[ry + j][x] + rows[ry - j][x], a);
-      d[x] = a;
+#pragma omp parallel
+  {
+    std::vector<const float*> rows(2 * ry + 1);
+#pragma omp for schedule(static)
+    for (int y = 0; y < H; y++) {
+      for (int j = -ry; j <= ry; j++) {
+        int yy = y + j;
+        if ((yy < 0 || yy >= H) && mode) yy = reflect_idx(yy, H, mode);
+        rows[j + ry] = (yy < 0 || yy >= H) ? zrow.data() : tmp.data() + size_t(yy) * W;
+      }
+      float* d = dst + size_t(y) * W;
+      const float* c = rows[ry];
+      for (int x = 0; x < W; x++) d[x] = ky[ry] * c[x];
+      for (int j = 1; j <= ry; j++) {
+        const float kj = ky[ry - j], *up = rows[ry + j], *dn = rows[ry - j];
+        for (int x = 0; x < W; x++) d[x] = std::fmaf(kj, up[x] + dn[x], d[x]);
+      }
     }
   }
 }
@@ -71,13 +81,86 @@ void sep_sym(const float* src, int H, int W, float* dst, const std::vector<float
 
 void sep_e(const float* src, int H, int W, float* dst) {
   static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
-  sep_sym(src, H, W, dst, ge, ge, false);
+  sep_sym(src, H, W, dst, ge, ge, 0);
 }
 void blur_s2(const float* src, int H, int W, float* dst) {
   static const std::vector<float> g = gaussian_kernel_f32(17, 2.0);
   // cv2.GaussianBlur は 1 行／1 列の画像ではその方向の核を長さ 1（恒等）にする（実測）
   static const std::vector<float> id(1, 1.0f);
-  sep_sym(src, H, W, dst, W == 1 ? id : g, H == 1 ? id : g, true);
+  sep_sym(src, H, W, dst, W == 1 ? id : g, H == 1 ? id : g, 1);
+}
+void gaussian_blur_r101(const float* src, int H, int W, double sigma, float* dst) {
+  // cv2.GaussianBlur(a, (0,0), sigma)：核長 round(sigma*8+1)|1（f32）、境界 REFLECT_101
+  const int n = int(std::nearbyint(sigma * 8 + 1)) | 1;
+  const std::vector<float> g = gaussian_kernel_f32(n, sigma);
+  const std::vector<float> id(1, 1.0f);
+  sep_sym(src, H, W, dst, W == 1 ? id : g, H == 1 ? id : g, 2);
+}
+
+// ---------------------------------------------------------------- 5.13d 位相に同期した成分
+int phase_period(const uint8_t* label, int H, int W) {
+  if (H < 6 || W < 6) return 6;
+  for (int y = 0; y < 6; y++)
+    for (int x = 0; x < 6; x++)
+      if (label[size_t(y) * W + x] != label[size_t(y % 2) * W + (x % 2)]) return 6;
+  return 2;
+}
+
+void psync(const float* h, const float* w0, const uint8_t* label, int H, int W, int P, bool bycol, float* out) {
+  const size_t N = size_t(H) * W;
+  if (H < P || W < P) { std::fill(out, out + N, 0.f); return; }
+  std::vector<float> w(N);
+  {
+    std::vector<float> h2(N), b(N);
+    for (size_t i = 0; i < N; i++) h2[i] = h[i] * h[i];
+    blur_s2(h2.data(), H, W, b.data());
+    for (size_t i = 0; i < N; i++) w[i] = w0[i] / std::max(b[i], 1e-12f);
+  }
+  const int Hc = H / P * P, Wc = W / P * P, hs = Hc / P, ws = Wc / P, nph = P * P;
+  const size_t ns = size_t(hs) * ws;
+  const double sg = 64.0 / P;   // SIG_REF / P
+  std::fill(out, out + N, 0.f);
+  std::vector<std::vector<float>> num(nph), den(nph), d0(nph);
+#pragma omp parallel for schedule(dynamic, 1)
+  for (int ph = 0; ph < nph; ph++) {
+    const int py = ph / P, px = ph % P;
+    std::vector<float> a(ns), b(ns), c(ns);
+    for (int y = 0; y < hs; y++)
+      for (int x = 0; x < ws; x++) {
+        const size_t s = size_t(py + y * P) * W + (px + x * P), t = size_t(y) * ws + x;
+        a[t] = h[s] * w[s]; b[t] = w[s]; c[t] = w0[s];
+      }
+    num[ph].resize(ns); den[ph].resize(ns); d0[ph].resize(ns);
+    gaussian_blur_r101(a.data(), hs, ws, sg, num[ph].data());
+    gaussian_blur_r101(b.data(), hs, ws, sg, den[ph].data());
+    gaussian_blur_r101(c.data(), hs, ws, sg, d0[ph].data());
+  }
+  // 全位相の平均（None）と同じ色の位相だけの平均。位相の順（py→px）に f32 で足す（ref の sum と同じ）
+  std::vector<float> mean[4];   // 0..2＝色、3＝全位相
+  auto accum = [&](int sel, std::vector<float>& m_) {
+    std::vector<float> tn(ns), td(ns);
+    bool first = true;
+    for (int ph = 0; ph < nph; ph++) {
+      if (sel < 3 && label[size_t(ph / P) * W + (ph % P)] != sel) continue;
+      if (first) { tn = num[ph]; td = den[ph]; first = false; continue; }
+      for (size_t i = 0; i < ns; i++) { tn[i] = tn[i] + num[ph][i]; td[i] = td[i] + den[ph][i]; }
+    }
+    m_.resize(ns);
+    for (size_t i = 0; i < ns; i++) m_[i] = first ? 0.f : tn[i] / std::max(td[i], 1e-20f);
+  };
+  if (bycol) for (int c = 0; c < 3; c++) accum(c, mean[c]);
+  else accum(3, mean[3]);
+  for (int ph = 0; ph < nph; ph++) {
+    const int py = ph / P, px = ph % P;
+    const std::vector<float>& mn = bycol ? mean[std::min<int>(label[size_t(py) * W + px], 2)] : mean[3];
+    for (int y = 0; y < hs; y++)
+      for (int x = 0; x < ws; x++) {
+        const size_t t = size_t(y) * ws + x;
+        const float cf = std::min(std::max(d0[ph][t] / 0.05f, 0.f), 1.f);
+        const float v = (den[ph][t] > 1e-20f) ? num[ph][t] / std::max(den[ph][t], 1e-20f) - mn[t] : 0.f;
+        out[size_t(py + y * P) * W + (px + x * P)] = cf * v;
+      }
+  }
 }
 
 // ---------------------------------------------------------------- resize

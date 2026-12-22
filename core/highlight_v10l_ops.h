@@ -15,6 +15,12 @@ std::vector<float> gaussian_kernel_f32(int n, double sigma);
 void sep_e(const float* src, int H, int W, float* dst);
 // blur：cv2.GaussianBlur(a, (0,0), 2.0, BORDER_REFLECT)（核 17）。
 void blur_s2(const float* src, int H, int W, float* dst);
+// cv2.GaussianBlur(a, (0,0), sigma)（f32、BORDER_REFLECT_101、核長 round(sigma*8+1)|1）。
+void gaussian_blur_r101(const float* src, int H, int W, double sigma, float* dst);
+// 5.13d：CFA の周期 P（Bayer＝2×2 の繰り返しなら 2、それ以外は 6）。
+int phase_period(const uint8_t* label, int H, int W);
+// 5.13d：高域 h の位相に同期した成分（ref.psync）。w0＝重み、bycol＝同じ色の位相だけの平均を引く。out は [H*W]。
+void psync(const float* h, const float* w0, const uint8_t* label, int H, int W, int P, bool bycol, float* out);
 // cv2.resize(a, (dw, dh), INTER_AREA)（縮小のみ。dh,dw ≤ sh,sw）。
 void resize_area(const float* src, int sh, int sw, float* dst, int dh, int dw);
 // cv2.resize(a, (dw, dh), INTER_LINEAR)。

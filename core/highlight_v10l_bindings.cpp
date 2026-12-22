@@ -152,23 +152,59 @@ void bind_v10l(py::module_& m) {
   }, py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("bn"));
 
   m.def("v10l_post", [](F32 v6s, F32 mm, U8 label, F64 s, U8 sat, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx,
-                        py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, F32 l, F32 delta, bool own_floor, bool lattice_fix) {
+                        py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, F32 l, F32 delta, bool own_floor, bool lattice_fix, bool case_a, float luma_match, py::object pd_bn_obj) {
     auto b = mm.request(); check2d(b, "m"); check_same(b, label.request(), "label"); check_same(b, sat.request(), "sat");
     const int H = int(b.shape[0]), W = int(b.shape[1]);
     if (v6s.ndim() != 3 || v6s.shape(0) != H || v6s.shape(1) != W || v6s.shape(2) != 3) throw std::invalid_argument("V6s must be [H,W,3]");
     std::vector<int64_t> vi(idx.data(), idx.data() + idx.size()), vi2(idx2.data(), idx2.data() + idx2.size());
     std::vector<float> vl(l.data(), l.data() + l.size()), vd(delta.data(), delta.data() + delta.size());
     if (vl.size() != vi2.size() * 3 || vd.size() != vi.size()) throw std::invalid_argument("l/delta size mismatch");
+    F32 pd_bn;
+    if (!pd_bn_obj.is_none()) {
+      pd_bn = pd_bn_obj.cast<F32>();
+      if (pd_bn.ndim() != 3 || pd_bn.shape(0) != H || pd_bn.shape(1) != W || pd_bn.shape(2) != 3) throw std::invalid_argument("bn must be [H,W,3]");
+    }
     PostResult r;
     {
       py::gil_scoped_release nogil;
-      r = post(v6s.data(), mm.data(), label.data(), H, W, levels_from(s), sat.data(), vi, vi2, vl, vd, own_floor, lattice_fix);
+      r = post(v6s.data(), mm.data(), label.data(), H, W, levels_from(s), sat.data(), vi, vi2, vl, vd, own_floor, lattice_fix, case_a, luma_match,
+               pd_bn_obj.is_none() ? nullptr : pd_bn.data());
     }
     py::array_t<float> P({H, W, 3}), V1({H, W, 3});
     std::copy(r.P.begin(), r.P.end(), P.mutable_data()); std::copy(r.V1.begin(), r.V1.end(), V1.mutable_data());
     py::dict t; for (auto& kv : r.timings) t[py::str(kv.first)] = kv.second;
     return py::make_tuple(P, V1, t);
-  }, py::arg("V6s"), py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("idx"), py::arg("idx2"), py::arg("l"), py::arg("delta"), py::arg("own_floor") = true, py::arg("lattice_fix") = true);
+  }, py::arg("V6s"), py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("idx"), py::arg("idx2"), py::arg("l"), py::arg("delta"), py::arg("own_floor") = true, py::arg("lattice_fix") = true, py::arg("case_a") = true, py::arg("luma_match") = LUMA_MATCH, py::arg("bn") = py::none());
+
+  // 5.13d PD の埋め（案 G の持ち上げ＋同期除去）。x＝v10l_stage1 の "x"（N1L の前）。戻り (xd, moved, timings)
+  m.def("v10l_pd_fill", [](F32 mm, U8 label, F64 s, U8 sat, F32 bn, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, F32 l, F32 x) {
+    auto b = mm.request(); check2d(b, "m"); check_same(b, label.request(), "label"); check_same(b, sat.request(), "sat"); check_same(b, x.request(), "x");
+    const int H = int(b.shape[0]), W = int(b.shape[1]);
+    if (bn.ndim() != 3 || bn.shape(0) != H || bn.shape(1) != W || bn.shape(2) != 3) throw std::invalid_argument("bn must be [H,W,3]");
+    std::vector<int64_t> vi2(idx2.data(), idx2.data() + idx2.size());
+    std::vector<float> vl(l.data(), l.data() + l.size()), vx(x.data(), x.data() + x.size());
+    if (vl.size() != vi2.size() * 3) throw std::invalid_argument("l size mismatch");
+    PdFillResult r;
+    {
+      py::gil_scoped_release nogil;
+      r = pd_fill(mm.data(), label.data(), H, W, levels_from(s), sat.data(), bn.data(), vi2, vl, vx);
+    }
+    py::array_t<float> xd({H, W}); py::array_t<uint8_t> mv({H, W});
+    std::copy(r.xd.begin(), r.xd.end(), xd.mutable_data()); std::copy(r.moved.begin(), r.moved.end(), mv.mutable_data());
+    py::dict t; for (auto& kv : r.timings) t[py::str(kv.first)] = kv.second;
+    return py::make_tuple(xd, mv, t);
+  }, py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("bn"), py::arg("idx2"), py::arg("l"), py::arg("x"));
+
+  // ref.psync と ref.phase_period の単体テスト用
+  m.def("v10l_psync", [](F32 h, F32 w0, U8 label, int P, bool bycol) {
+    auto b = h.request(); check2d(b, "h"); check_same(b, w0.request(), "w0"); check_same(b, label.request(), "label");
+    if (P < 1) throw std::invalid_argument("P must be >= 1");
+    py::array_t<float> o({b.shape[0], b.shape[1]});
+    { py::gil_scoped_release nogil; psync(h.data(), w0.data(), label.data(), int(b.shape[0]), int(b.shape[1]), P, bycol, o.mutable_data()); }
+    return o; }, py::arg("h"), py::arg("w0"), py::arg("label"), py::arg("P"), py::arg("bycol") = false);
+  m.def("v10l_phase_period", [](U8 label) { auto b = label.request(); check2d(b, "label"); return phase_period(label.data(), int(b.shape[0]), int(b.shape[1])); });
+  m.def("v10l_op_gauss", [](F32 a, double sigma) { auto b = a.request(); check2d(b, "a"); py::array_t<float> o({b.shape[0], b.shape[1]});
+    gaussian_blur_r101(a.data(), int(b.shape[0]), int(b.shape[1]), sigma, o.mutable_data()); return o; });
 
   // ---- 段 B2：パイプラインのデバッグ出口（環境変数 LIBRAW_ENHANCED_V10L_DEBUG=1 のときだけ中身が入る）----
   m.def("v10l_last_timings", []() {

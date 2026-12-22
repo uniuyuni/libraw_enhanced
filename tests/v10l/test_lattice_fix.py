@@ -1,4 +1,4 @@
-"""設計 5.13b・5.14：GL（post_p の G×(1−π)＋post_luma の L1）。小さな合成データ、数秒。
+"""設計 5.13b・5.14：GL（post_p の G×(1−π)＋post_luma の L1。C++ は case_a=False で GL、既定は案A→test_case_a.py）。小さな合成データ、数秒。
 - 下限（自色 sat サイトの max(o,m)）が効かない入力では恒等（lattice_fix の有無でビット一致）。
 - 効く入力では、π_k＜1 の k 成分が持ち上がる（下がらない）。pi_k>=1 の成分は変わらない。
 - lattice_fix=False は従来、C++（v10l_post）と参照が一致（on / off とも）。
@@ -40,10 +40,10 @@ def test_lifts_non_own_components_and_cpp_matches(seed, scale):
     assert not (moved.any(-1) & ~idx2).any(), 'idx2 の外は不変'
     sat_u8 = sat.astype(np.uint8)
     for lf, ref_out in ((True, new), (False, old)):
-        P, _, _ = core.v10l_post(V6s, m, label, s, sat_u8, r['idx'], r['idx2'], r['l'], r['delta'], lattice_fix=lf)
+        P, _, _ = core.v10l_post(V6s, m, label, s, sat_u8, r['idx'], r['idx2'], r['l'], r['delta'], lattice_fix=lf, case_a=False)
         assert b1.bad_frac(P, ref_out) <= 1e-4
-    P_on = core.v10l_post(V6s, m, label, s, sat_u8, r['idx'], r['idx2'], r['l'], r['delta'])[0]
-    assert b1.bad_frac(P_on, new) <= 1e-4, '既定は on'
+    P_on = core.v10l_post(V6s, m, label, s, sat_u8, r['idx'], r['idx2'], r['l'], r['delta'], case_a=False)[0]
+    assert b1.bad_frac(P_on, new) <= 1e-4, 'lattice_fix の既定は on'
 
 
 @pytest.mark.parametrize('own_floor', [False, True])
@@ -69,7 +69,7 @@ def test_l1_cpp_matches_ref(seed, scale):
     sat_u8 = sat.astype(np.uint8)
     for of in (True, False):
         V1ref = ref.post_luma(V6s, P, label, sat, m, own_floor=of, q=q)
-        _, V1, _ = core.v10l_post(V6s, m, label, s, sat_u8, r['idx'], r['idx2'], r['l'], r['delta'], own_floor=of)
+        _, V1, _ = core.v10l_post(V6s, m, label, s, sat_u8, r['idx'], r['idx2'], r['l'], r['delta'], own_floor=of, case_a=False)
         assert b1.bad_frac(V1, V1ref) <= 1e-4
         if of:
             lb = label[..., None].astype(np.int64)

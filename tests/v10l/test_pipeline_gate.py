@@ -70,3 +70,26 @@ def test_gate_on_mode5_goes_through_v10l_and_off_does_not(capfd):
     off, log0 = _decode(SAT_RAW, 5, False, capfd)
     assert log0 == []
     assert _sha(on) != _sha(off) and np.isfinite(on).all()
+
+
+@pytest.mark.skipif(not SAT_RAW.exists(), reason=f'saturated Bayer RAW missing: {SAT_RAW}')
+def test_pipeline_pd_wiring_matches_ref(capfd, monkeypatch):
+    """PD 配線：既定（PD）と LIBRAW_ENHANCED_V10L_PD=0 で出力が違う。デバッグ出口の V1 は自色 sat で V1≥m・有限、
+    C++ のデモザイク出力 V6s を渡した ref.v10l_stage1(pd=True) の V1 と一致（相対 1e-5 超が 0.01% 以下）。"""
+    from v10l import ref
+    from test_cpp_stage_b1 import bad_frac
+    core = lre._core
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_DEBUG', '1')
+    pd, _ = _decode(SAT_RAW, 3, True, capfd)
+    d = core.v10l_last_debug()
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_PD', '0')
+    old, _ = _decode(SAT_RAW, 3, True, capfd)
+    assert not np.array_equal(pd, old)
+    assert d is not None and not d['no_sat']
+    V1, sat, m, label = d['V1'], d['sat'].astype(bool), d['m'], d['label']
+    assert np.isfinite(V1).all()
+    own = np.arange(3)[None, None, :] == label[..., None]
+    sel = own & sat[..., None]
+    assert sel.any() and (V1[sel] >= np.broadcast_to(m[..., None], V1.shape)[sel]).all()
+    V1ref, _ = ref.v10l_stage1(m, label, d['s'], d['bn'], lambda x, st: d['V6s'], pd=True)
+    assert bad_frac(V1, V1ref) <= 1e-4

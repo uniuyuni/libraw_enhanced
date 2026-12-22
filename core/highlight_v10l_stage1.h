@@ -28,6 +28,19 @@ struct Stage1Result {
 // m：[H*W] f32、label：0/1/2、sat：0/1（near-clip 込み）、bn：[H*W*3] f32（飽和を直す前のデモザイク）。
 Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn);
 
+// 5.13d PD の埋め：案 G の持ち上げ（実測サイト）→ N1L と同期除去の埋め（fill_sync）を担い手 c で混ぜる。
+// x＝stage1 の R.x（N1L の前）、idx2・l＝stage1 の結果、bn＝飽和を直す前のデモザイク [H*W*3]。ref.pd_fill と同じ。
+struct PdFillResult {
+  std::vector<float> xd;        // [H*W] x_pd（sat のサイトは混ぜた値、実測サイトは持ち上げ後の値）
+  std::vector<uint8_t> moved;   // [H*W] 持ち上げた実測サイト
+  std::vector<std::pair<std::string, double>> timings;
+};
+PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn,
+                     const std::vector<int64_t>& idx2, const std::vector<float>& l, const std::vector<float>& x);
+
+// 案A の明るさ合わせの強さ β（12/19 ユーザー決定）。V1 = P0 + β(V1_A − P0)。ref.py の LUMA_MATCH と同じ値。
+constexpr float LUMA_MATCH = 0.3f;
+
 struct PostResult {
   std::vector<float> P;   // [H*W*3] post_p の出力
   std::vector<float> V1;  // [H*W*3] P7Yown の出力
@@ -35,10 +48,16 @@ struct PostResult {
 };
 // own_floor：5.15 の 5 の直し（自色が sat の画素で V1_c≥m）。false で従来（B1 と同じ）。
 // lattice_fix：GL（5.13b post_p の G×(1−π) と 5.14 の L1 post_luma）。false で従来の post_p・P7Yown。
+// case_a：lattice_fix=true のとき案A（5.13c：L1 を 3 回かけ、不足を模型に戻す。own_floor は見ない）。false で GL。
+// luma_match：案A のとき V1 = P0 + β(V1_A − P0)（P0＝GL の P）。1 で案A そのもの、0 で P0。
+// pd_bn（非 null）：5.13d PD の後段（ref.pd_post ＋ v10l_stage1 の案 H の下限）。V6s はデモザイクの出力そのまま、bn は飽和を直す前のデモザイク [H*W*3]。
+//   案 H（補間値は bn を下回らない）→ 同期除去つきの模型 → V1 = P0 + β_loc(V1_A − P0)（β_loc＝1−(1−β)c、β＝luma_match）→ 下限（bn、自色 sat は m）。
+//   lattice_fix・case_a・own_floor は見ない。
 // V6s：2 回目のデモザイク [H*W*3]。idx2 / idx / l / delta は stage1 の結果（φ は内部で作り直す、5.13）。
 PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat,
                 const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l,
-                const std::vector<float>& delta, bool own_floor = true, bool lattice_fix = true);
+                const std::vector<float>& delta, bool own_floor = true, bool lattice_fix = true, bool case_a = true, float luma_match = LUMA_MATCH,
+                const float* pd_bn = nullptr);
 
 }  // namespace v10l
 }  // namespace libraw_enhanced

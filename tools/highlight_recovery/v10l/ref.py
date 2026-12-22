@@ -173,42 +173,161 @@ def smooth_fill_edge(x, m, cfa, sat, ctx):
     return o
 
 
+# ---------------------------------------------------------------- 5.13d PD の部品
+def phase_period(cfa):
+    """CFA の周期 P：Bayer（2×2 の繰り返し）は 2、それ以外（X-Trans）は 6。"""
+    return 2 if np.array_equal(cfa[:6, :6], np.tile(cfa[:2, :2], (3, 3))) else 6
+
+
+def _nblur(a, w):
+    return _blur((a * w).astype(np.float32)) / np.maximum(_blur(w), 1e-8)
+
+
+def psync(h, w0, cfa, P, bycol=False):
+    """5.13d：高域 h の「位相に同期した成分」。同じ位相 (y mod P, x mod P) の画素だけで、重み w＝w0／max(blur(h²),1e-12)（逆分散）・ガウス σ＝SIG_REF/P（位相の部分格子上）の
+    重み付き平均を作り、全位相の平均（bycol=True は同じ色の位相だけの平均）を引く。標本が少ない所は clip(w0 の密度/A0,0,1) を掛ける。窓が部分格子 H//P*P×W//P*P の外（端の余り）は 0。"""
+    H, W = cfa.shape
+    if H < P or W < P: return np.zeros((H, W), np.float32)
+    w = (w0 / np.maximum(_blur(h * h), 1e-12)).astype(np.float32)
+    Hc, Wc = H // P * P, W // P * P; out = np.zeros((H, W), np.float32); sg = SIG_REF / P; subs = []; tn = td = 0
+    for py in range(P):
+        for px in range(P):
+            ws = np.ascontiguousarray(w[py:Hc:P, px:Wc:P]); hs = np.ascontiguousarray(h[py:Hc:P, px:Wc:P], np.float32)
+            num = cv2.GaussianBlur(hs * ws, (0, 0), sg); den = cv2.GaussianBlur(ws, (0, 0), sg)
+            d0 = cv2.GaussianBlur(np.ascontiguousarray(w0[py:Hc:P, px:Wc:P], np.float32), (0, 0), sg); subs.append((py, px, num, den, d0)); tn = tn + num; td = td + den
+    mean = {None: tn / np.maximum(td, 1e-20)}
+    if bycol:   # モザイク上の量：引く平均は同じ色の位相だけで取る（色どうしの水準の差は残す）
+        for c_ in range(3):
+            g_ = [(num, den) for py, px, num, den, d0 in subs if cfa[py, px] == c_]; mean[c_] = sum(x_[0] for x_ in g_) / np.maximum(sum(x_[1] for x_ in g_), 1e-20)
+    for py, px, num, den, d0 in subs:
+        out[py:Hc:P, px:Wc:P] = np.clip(d0 / A0, 0, 1) * np.where(den > 1e-20, num / np.maximum(den, 1e-20) - mean[int(cfa[py, px]) if bycol else None], 0)
+    return out
+
+
+def lift_measured(m, cfa, sat, s, bn, ctx, x):
+    """5.13d 案 G：同色の飽和サイトに囲まれた実測を持ち上げる（上げるだけ）。pr＝_fill3 を実測サイトでも評価、w_c＝clip(den/dk/LATTICE_CONF,0,1)
+    （den＝同色の sat サイト密度、dk＝同色のサイト密度、_sepE）、x＝m·exp(w_c·max(pr−ln m,0))。戻り (x の複製に書いたもの, moved[H,W bool])。"""
+    H, W = cfa.shape; idx2 = ctx['idx2']; c = cfa.ravel()[idx2].astype(np.int64); n = len(idx2); ar = np.arange(n)
+    Ls = np.log(np.maximum(m.ravel()[idx2], EPS)).astype(np.float64); Lo = np.log(np.maximum(bn.reshape(-1, 3)[idx2], EPS)).astype(np.float64); Lo[ar, c] = Ls
+    Pf = share(m, cfa, sat, s); Ph = np.stack([p.ravel()[idx2] for p in Pf], 1).astype(np.float64); del Pf
+    pr = _fill3(Ls, c, Lo, Ph, ctx['l2'].astype(np.float64)); q = ~sat.ravel()[idx2]
+    wf = np.zeros((H, W), np.float32)
+    for k in range(3):
+        mk = cfa == k; wf[mk] = np.clip(_sepE((sat & mk).astype(np.float32)) / np.maximum(_sepE(mk.astype(np.float32)), 1e-8) / LATTICE_CONF, 0, 1)[mk]
+    w = wf.ravel()[idx2].astype(np.float64); up = np.exp(w[q] * np.maximum(pr[q] - Ls[q], 0))
+    xg = x.copy(); xg.ravel()[idx2[q]] = (m.ravel()[idx2[q]] * up).astype(np.float32)
+    moved = np.zeros(H * W, bool); moved[idx2[q][up > 1.0]] = True
+    return xg, moved.reshape(H, W)
+
+
+def carrier(m, cfa, sat, s):
+    """5.13d 担い手の数 c＝clip(φ_R+φ_G+φ_B−1, 0, 1)（f32 [H,W]）。"""
+    Pf = share(m, cfa, sat, s); return np.clip(Pf[0] + Pf[1] + Pf[2] - 1, 0, 1).astype(np.float32)
+
+
+def fill_sync(xb, m, cfa, sat, ctx):
+    """5.13d 埋め（c=1 の側）：飽和サイトの λ＝ln x−ℓ_c の同期成分 psync(λ の高域, sat サイト, bycol) を引く（x≥m を保つ）。実測サイトは xb のまま。"""
+    H, W = cfa.shape; invf = np.zeros(H * W, np.float32); invf[ctx['idx2']] = 1; invf = invf.reshape(H, W)
+    l2f = np.zeros((H * W, 3), np.float32); l2f[ctx['idx2']] = ctx['l2']; lown = np.take_along_axis(l2f, cfa.reshape(-1, 1).astype(np.int64), 1).reshape(H, W)
+    lam = (np.log(np.maximum(xb, EPS)) - lown) * invf; Sx = psync((lam - _nblur(lam, invf)) * invf, sat.astype(np.float32), cfa, phase_period(cfa), bycol=True)
+    o = xb.copy(); o[sat] = np.maximum(m[sat], xb[sat] * np.exp(-Sx[sat])); return o
+
+
+def pd_fill(m, cfa, sat, s, bn, ctx, x):
+    """5.13d 埋めの全体：案 G の持ち上げ（実測サイト）→ N1L（smooth_fill_edge）と fill_sync を担い手 c で混ぜる。戻り (x_pd, moved)。
+    x_pd＝x_N1L＋c(x_同期除去−x_N1L)（sat のサイト）、実測サイトは持ち上げ後の値。"""
+    xg, moved = lift_measured(m, cfa, sat, s, bn, ctx, x)
+    xj = smooth_fill_edge(xg, m, cfa, sat, ctx); xs = fill_sync(xg, m, cfa, sat, ctx); c = carrier(m, cfa, sat, s)
+    xd = (xj + c * (xs - xj)).astype(np.float32); xd[~sat] = xg[~sat]; return xd, moved
+
+
+def pd_post(V6, m, cfa, sat, s, ctx, beta=0.3):
+    """5.13d 後段。V6＝補間値の下限（案 H）済みのデモザイク。模型は同期除去つき（sync=True）の P0＝post_p、VA＝post_a。
+    V＝P0＋β_loc(VA−P0)、β_loc＝1−(1−β)c（f32、FMA なし）。案 H の post の後の下限と自色 sat の max(V,m) は呼び出し側（v10l_stage1）。"""
+    _, VA = post_a(V6, m, cfa, sat, s, ctx, sync=True); P0 = post_p(V6, m, cfa, sat, s, ctx, lattice_fix=True, sync=True)
+    bl = (1 - (1 - np.float32(beta)) * carrier(m, cfa, sat, s))[..., None].astype(np.float32); return (P0 + bl * (VA - P0)).astype(np.float32)
+
+
 # ---------------------------------------------------------------- 後処理
 LATTICE_CONF = 0.25   # 同：自色 sat サイト密度／チャンネルのサイト密度 がこれ以上で全強度
 
 
-def post_p(rgb, m, cfa, sat, s, ctx, lattice_fix=True, return_q=False):
-    """5.13（v7=True）。lattice_fix=True は 5.13b「格子の直し」（GL の G 側）：モデル出力 o のうち、自色が k で sat のサイトで
-    下限 max(m,o_k) が戻した対数倍率 r_k=ln max(m,o_k)−ln o_k を、そのサイトの正規化ガウシアン（_sepE：σ=1、核 7、0 埋め）で R_k に広げ、
-    密度係数 c=clip(den/dk/LATTICE_CONF,0,1) をかけて pi_k<1 の画素の k 成分に exp((1−pi_k)·c·R_k) を掛ける。lattice_fix=False は従来（保存済み V10L とビット一致）。
-    return_q=True は (out, q) を返す。q＝1−pi（[H,W,3] f64、idx2 の外は 0）で、post_luma の L1（5.14）に渡す。"""
+def _post_model(rgb, m, cfa, sat, s, ctx, sync=False):
+    """5.13 のモデル出力 o（idx2 の画素、f64 [n2,3]、下限なし）と pi・nat・st（自色の欄は実測なら 1、sat なら 0）。
+    sync=True（5.13d PD）：λ の材料 a_k から、色ごとの位相の同期成分 psync(a_k の高域, π_k) を引く（出力の実測成分 ln_k は触らない）。"""
     idx2, l = ctx['idx2'], ctx['l2'].astype(np.float64)
     Pf = share(m, cfa, sat, s); pi = np.stack([p.ravel()[idx2] for p in Pf], 1).astype(np.float64); del Pf
     cc = cfa.ravel()[idx2].astype(np.int64); st = sat.ravel()[idx2]; nat = np.arange(3)[None, :] == cc[:, None]
     pi = np.where(nat, (~st)[:, None].astype(np.float64), pi)
     r = rgb.reshape(-1, 3)[idx2].astype(np.float64); ln = np.log(np.maximum(r, EPS)); a = ln - l
+    H, W = cfa.shape
+    if sync:
+        invf = np.zeros(H * W, np.float32); invf[idx2] = 1; invf = invf.reshape(H, W); P = phase_period(cfa); ac = a.copy()
+        for k in range(3):
+            Af = np.zeros(H * W, np.float32); Af[idx2] = a[:, k]; Af = Af.reshape(H, W); wk = np.zeros(H * W, np.float32); wk[idx2] = pi[:, k]; wk = wk.reshape(H, W)
+            ac[:, k] -= psync((Af - _nblur(Af, invf)) * invf, wk, cfa, P).ravel()[idx2]
+        a = ac
     psi = (1 - np.prod(1 - pi, 1))[:, None]; lam = (pi * a).sum(1, keepdims=True) / np.maximum(pi.sum(1, keepdims=True), 1e-12)
-    H, W = cfa.shape; dq = np.zeros(H * W, np.float32); dq[ctx['idx']] = ctx['dq']; dq = dq.reshape(H, W); db = np.zeros((len(idx2), 3))
+    dq = np.zeros(H * W, np.float32); dq[ctx['idx']] = ctx['dq']; dq = dq.reshape(H, W); db = np.zeros((len(idx2), 3))
     for k in range(3):
         mk = (sat & (cfa == k)).astype(np.float32); den = _sepE(mk)
         db[:, k] = np.where(den > 1e-8, _sepE(dq * mk) / np.maximum(den, 1e-8), 0).ravel()[idx2]
     o = np.exp(pi * ln + (1 - pi) * (psi * (lam + l + db) + (1 - psi) * ln))
+    return o, pi, nat, st
+
+
+def _short(o, mm, ownsat):
+    """自色 sat のサイトで下限 max(m,o) が戻す対数倍率 r_k=ln max(m,o_k)−ln o_k（他は 0）。"""
+    return np.where(ownsat, np.maximum(np.log(np.maximum(np.maximum(mm, o), EPS)) - np.log(np.maximum(o, EPS)), 0), 0.0)
+
+
+def _spread(rs, nat, st, cfa, idx2):
+    """自色 sat のサイトごとの値 rs [n2,3] を正規化ガウシアン（_sepE：σ=1、核 7、0 埋め）で広げ、密度係数 c=clip(den/dk/LATTICE_CONF,0,1) をかけた R_k [n2,3]。"""
+    H, W = cfa.shape; Rall = np.zeros((len(idx2), 3))
+    for k in range(3):
+        sel = nat[:, k] & st; mkk = np.zeros(H * W, np.float32); nm = np.zeros(H * W, np.float32); mkk[idx2[sel]] = 1; nm[idx2[sel]] = rs[sel, k]
+        den = _sepE(mkk.reshape(H, W)); num = _sepE(nm.reshape(H, W)); dk = _sepE((cfa == k).astype(np.float32))
+        Rk = np.where(den > 1e-8, num / np.maximum(den, 1e-8), 0); c = np.clip(den / np.maximum(dk, 1e-8) / LATTICE_CONF, 0, 1)
+        Rall[:, k] = (c * Rk).ravel()[idx2]
+    return Rall
+
+
+def post_p(rgb, m, cfa, sat, s, ctx, lattice_fix=True, return_q=False, sync=False):
+    """5.13（v7=True）。lattice_fix=True は 5.13b「格子の直し」（GL の G 側）：モデル出力 o のうち、自色が k で sat のサイトで
+    下限 max(m,o_k) が戻した対数倍率 r_k=ln max(m,o_k)−ln o_k を、そのサイトの正規化ガウシアン（_sepE：σ=1、核 7、0 埋め）で R_k に広げ、
+    密度係数 c=clip(den/dk/LATTICE_CONF,0,1) をかけて pi_k<1 の画素の k 成分に exp((1−pi_k)·c·R_k) を掛ける。lattice_fix=False は従来（保存済み V10L とビット一致）。
+    return_q=True は (out, q) を返す。q＝1−pi（[H,W,3] f64、idx2 の外は 0）で、post_luma の L1（5.14）に渡す。"""
+    idx2 = ctx['idx2']; H, W = cfa.shape
+    o, pi, nat, st = _post_model(rgb, m, cfa, sat, s, ctx, sync)
     if lattice_fix:
-        mm = m.ravel()[idx2].astype(np.float64); lo = np.log(np.maximum(o, EPS))
-        rk = np.maximum(np.log(np.maximum(np.maximum(mm[:, None], o), EPS)) - lo, 0)
-        Rall = np.zeros((len(idx2), 3))
-        for k in range(3):
-            sel = nat[:, k] & st; mkk = np.zeros(H * W, np.float32); nm = np.zeros(H * W, np.float32); mkk[idx2[sel]] = 1; nm[idx2[sel]] = rk[sel, k]
-            den = _sepE(mkk.reshape(H, W)); num = _sepE(nm.reshape(H, W)); dk = _sepE((cfa == k).astype(np.float32))
-            Rk = np.where(den > 1e-8, num / np.maximum(den, 1e-8), 0); c = np.clip(den / np.maximum(dk, 1e-8) / LATTICE_CONF, 0, 1)
-            Rall[:, k] = (c * Rk).ravel()[idx2]
-        o = o * np.exp(np.where(pi < 1, Rall * (1 - pi), 0.0))
+        mm = m.ravel()[idx2].astype(np.float64)
+        o = o * np.exp(np.where(pi < 1, _spread(_short(o, mm[:, None], nat & st[:, None]), nat, st, cfa, idx2) * (1 - pi), 0.0))
     o = np.where(nat & st[:, None], np.maximum(o, m.ravel()[idx2][:, None]), o)
     o = np.where(pi >= 1, rgb.reshape(-1, 3)[idx2], o).astype(np.float32)
     out = rgb.copy(); out.reshape(-1, 3)[idx2] = o
     if not return_q: return out
     q = np.zeros((H * W, 3)); q[idx2] = 1 - np.clip(pi, 0, 1)
     return out, q.reshape(H, W, 3)
+
+
+def post_a(base, m, cfa, sat, s, ctx, sync=False):
+    """5.13c 案A。戻り (P, V1)：P＝モデル（下限なし）、V1＝明るさ合わせ（L1）まで済んだ出力。post_p＋post_luma（GL）の代わり。
+    モデル o → L1（own_floor なし）→ 不足 r0（自色 sat のサイトの ln max(m,V)−ln V）。r0 を o に足して L1 を再度 → 不足 r1。
+    L＝r0²/(r0−r1)（r1≥r0 なら rM、r0=0 なら 0、上限 rM＝o の不足）を o に足して L1 を 3 回目。最後に残った不足を R_k に広げ
+    π_k<1 の成分に exp((1−π_k)R_k) を掛け、自色 sat のサイトは max(V,m)。「足す」は o·exp((1−π_k)·spread(·))（π_k≥1 は base）。"""
+    idx2 = ctx['idx2']; H, W = cfa.shape
+    o, pi, nat, st = _post_model(base, m, cfa, sat, s, ctx, sync)
+    r6 = base.reshape(-1, 3)[idx2].astype(np.float64); o = np.where(pi >= 1, r6, o)
+    mm = m.ravel()[idx2].astype(np.float64)[:, None]; ownsat = nat & st[:, None]; wX = np.where(pi < 1, 1 - pi, 0.0)
+    q = np.zeros((H * W, 3)); q[idx2] = 1 - np.clip(pi, 0, 1); q = q.reshape(H, W, 3)
+    def put(v): out = base.copy(); out.reshape(-1, 3)[idx2] = v.astype(np.float32); return out
+    def l1(v): return post_luma(base, put(v), cfa, sat, m, False, q).reshape(-1, 3)[idx2].astype(np.float64)
+    def pre(L): return np.where(pi >= 1, r6, o * np.exp(wX * _spread(L, nat, st, cfa, idx2)))
+    rM = _short(o, mm, ownsat); r0 = _short(l1(o), mm, ownsat); r1 = _short(l1(pre(r0)), mm, ownsat)
+    L = np.where(r0 > 0, np.minimum(np.where(r0 > r1, r0 * r0 / np.maximum(r0 - r1, 1e-12), rM), rM), 0.0)
+    v = l1(pre(L)); o2 = v * np.exp(wX * _spread(_short(v, mm, ownsat), nat, st, cfa, idx2))
+    o2 = np.where(ownsat, np.maximum(o2, mm), o2); o2 = np.where(pi >= 1, v, o2)
+    return put(o), put(o2)
 
 
 def post_luma(base, post, cfa, sat, m=None, own_floor=True, q=None):
@@ -252,21 +371,41 @@ def _post_luma_l1(base, post, cfa, sat, m, own_floor, q):
 
 
 # ---------------------------------------------------------------- 入口
-def v10l_stage1(m, cfa, s, bn, demosaic_filled, own_floor=True, lattice_fix=True):
+LUMA_MATCH = 0.3   # 明るさ合わせの強さ β（12/19 ユーザー決定）。V1 = P0 + β(V1_A − P0)。1 で案A、0 で P0（明るさ合わせ前）
+
+
+def v10l_stage1(m, cfa, s, bn, demosaic_filled, own_floor=True, lattice_fix=True, case_a=True, luma_match=LUMA_MATCH, pd=True):
     """V10L の V1。戻り値 (V1 f32 [H,W,3], debug dict)。
-    debug：sat0, tau, near_clip, sat, idx, idx2, phi（idx の [n,3]）, l（f32）, delta（f32）, x（N1L の前）, xp（x'、N1L 後）, V6s, P。
-    sat0 が空のときは V1＝bn（ビット一致）。lattice_fix=True（既定）は GL（5.13b・5.14 L1）、保存済み V10L とのビット一致は lattice_fix=False のとき。"""
+    debug：sat0, tau, near_clip, sat, idx, idx2, phi（idx の [n,3]）, l（f32）, delta（f32）, x（N1L の前）, xp（x'、N1L 後）, V6s, P（PD は moved, xpd も）。
+    sat0 が空のときは V1＝bn（ビット一致）。
+    pd=True（既定、5.13d PD）：案 G の持ち上げ・位相の偏りの除去・担い手 c による N1L／β の切り替え・案 H の下限。demosaic_filled(x, sat) には x と
+      「x を使うサイト」＝sat｜moved（持ち上げた実測サイトを含む）を渡す。lattice_fix・case_a・own_floor は見ない。luma_match は pd_post の β（C++ と同じ）。
+    pd=False：従来。lattice_fix=True・case_a=True は案A（5.13c）、case_a=False で GL（5.13b・5.14 L1）、保存済み V10L とのビット一致は lattice_fix=False のとき。
+    案A の V1 は V1 = P0 + β(V1_A − P0)（β＝luma_match、P0＝post_p の lattice_fix=True）。β=1 は V1_A そのもの、β=0 は P0。"""
     xp, ctx, dbg = stage1_v10l(m, cfa, s, bn)
     if ctx is None:
         dbg['no_saturated_sites'] = True
         return np.asarray(bn, np.float32), dbg
-    sat = dbg['sat']
+    sat = dbg['sat']; m32, s64 = np.asarray(m, np.float32), np.asarray(s, np.float64)
+    if pd:
+        bn = np.asarray(bn, np.float32); xd, moved = pd_fill(m32, cfa, sat, s64, bn, ctx, dbg['x'])
+        V6 = demosaic_filled(xd, sat | moved); own = np.arange(3)[None, None, :] == cfa[..., None]
+        F = (~own) & (V6 < bn); V6 = np.where(F, bn, V6).astype(np.float32)   # 案 H：補間値は埋める前（bn）を下回らない
+        V1 = pd_post(V6, m32, cfa, sat, s64, ctx, beta=luma_match); V1 = np.where(F, np.maximum(V1, bn), V1).astype(np.float32)
+        V1 = np.where(own & sat[..., None], np.maximum(V1, m32[..., None]), V1).astype(np.float32)
+        dbg.update(V6s=V6, P=None, moved=moved, xpd=xd)
+        return V1, dbg
     V6s = demosaic_filled(xp, sat)
-    if lattice_fix:   # GL：post_p は G×(1−π)、post_luma は L1
-        P, q = post_p(V6s, np.asarray(m, np.float32), cfa, sat, np.asarray(s, np.float64), ctx, True, return_q=True)
-        V1 = post_luma(V6s, P, cfa, sat, np.asarray(m, np.float32), own_floor, q)
+    if lattice_fix and case_a:   # 案A
+        P, V1 = post_a(V6s, m32, cfa, sat, s64, ctx)
+        if luma_match != 1.0:
+            P0 = post_p(V6s, m32, cfa, sat, s64, ctx, lattice_fix=True)
+            V1 = (P0 + np.float32(luma_match) * (V1 - P0)).astype(np.float32)
+    elif lattice_fix:   # GL：post_p は G×(1−π)、post_luma は L1
+        P, q = post_p(V6s, m32, cfa, sat, s64, ctx, True, return_q=True)
+        V1 = post_luma(V6s, P, cfa, sat, m32, own_floor, q)
     else:
-        P = post_p(V6s, np.asarray(m, np.float32), cfa, sat, np.asarray(s, np.float64), ctx, False)
-        V1 = post_luma(V6s, P, cfa, sat, np.asarray(m, np.float32), own_floor)
+        P = post_p(V6s, m32, cfa, sat, s64, ctx, False)
+        V1 = post_luma(V6s, P, cfa, sat, m32, own_floor)
     dbg.update(V6s=V6s, P=P)
     return V1, dbg

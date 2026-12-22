@@ -23,6 +23,7 @@ struct PipelineConfig {
   size_t raw_stride = 0;           // raw の 1 行の要素数
   double black = 0, white = 0;     // plateau 用：black＝min(適用した黒[:3])、white＝color.maximum（黒込み）
   float maximum = 0;               // 正規化の maximum（adjust_maximum 後）
+  bool pd = true;                  // 5.13d PD（既定）。false で従来（案A＋β=0.3 の明るさ合わせ）
 };
 
 // デバッグ出口（環境変数 LIBRAW_ENHANCED_V10L_DEBUG=1 のときだけ最後の 1 回分を保持する）。

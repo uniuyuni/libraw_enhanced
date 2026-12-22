@@ -201,6 +201,42 @@ inline float edge_w(int r2) {
   return std::min(std::max(1.f - d / float(RAD_E), 0.f), 1.f);
 }
 
+// 5.11 N1L（ref.smooth_fill_edge）。x＝[H*W]（sat のサイトの値を平滑化で置き換える）。l＝[n2,3]（f32）。
+Plane smooth_fill_edge(const Plane& x, const float* m, const uint8_t* label, int H, int W, const uint8_t* sat,
+                       const std::vector<int64_t>& idx2, const std::vector<float>& l) {
+  const size_t N = size_t(H) * W, n2 = idx2.size();
+  const float epsf = float(EPS);
+  Plane valid(N, 0.f), lo(N, 0.f), lam(N, 0.f);
+  for (size_t r = 0; r < n2; r++) {
+    const int64_t p = idx2[r];
+    valid[p] = 1.f;
+    lo[p] = l[r * 3 + (label[p] < 3 ? label[p] : 0)];
+    lam[p] = std::exp(std::log(std::max(x[p], epsf)) - lo[p]);
+  }
+  Plane den = sepe(valid, H, W);
+  for (size_t i = 0; i < N; i++) lam[i] = lam[i] * valid[i];
+  Plane num = sepe(lam, H, W);
+  Plane xp = x;
+  for (size_t r = 0; r < n2; r++) {
+    const int64_t p = idx2[r];
+    if (!sat[p] || !(den[p] > 1e-6f)) continue;
+    const float xs = num[p] / std::max(den[p], 1e-8f) * std::exp(lo[p]);
+    const float o = std::max(m[p], xs);
+    // 縁の重み：5×5 の箱で非 sat サイトへの最小の r²
+    const int y = int(p / W), xq = int(p % W);
+    int best = 99;
+    for (int dy = -2; dy <= 2; dy++)
+      for (int dx = -2; dx <= 2; dx++) {
+        const int yy = y + dy, xx = xq + dx;
+        if (yy < 0 || yy >= H || xx < 0 || xx >= W || (dy == 0 && dx == 0)) continue;
+        if (!sat[size_t(yy) * W + xx]) best = std::min(best, dy * dy + dx * dx);
+      }
+    const float w = edge_w(best);
+    xp[p] = std::max(m[p], w * o + (1.f - w) * x[p]);
+  }
+  return xp;
+}
+
 }  // namespace
 
 // ---------------------------------------------------------------- 段 1
@@ -390,98 +426,202 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
   tm.lap("fill3");
 
   // N1L（5.11）
-  {
-    Plane valid(N, 0.f), lo(N, 0.f), lam(N, 0.f);
-    for (size_t r = 0; r < n2; r++) {
-      const int64_t p = R.idx2[r];
-      valid[p] = 1.f;
-      lo[p] = R.l[r * 3 + (label[p] < 3 ? label[p] : 0)];
-      lam[p] = std::exp(std::log(std::max(R.x[p], epsf)) - lo[p]);
-    }
-    Plane den = sepe(valid, H, W);
-    for (size_t i = 0; i < N; i++) lam[i] = lam[i] * valid[i];
-    Plane num = sepe(lam, H, W);
-    R.xp = R.x;
-    for (size_t r = 0; r < n; r++) {
-      const int64_t p = R.idx[r];
-      if (den[p] > 1e-6f) {
-        const float xs = num[p] / std::max(den[p], 1e-8f) * std::exp(lo[p]);
-        const float o = std::max(m[p], xs);
-        // 縁の重み：5×5 の箱で非 sat サイトへの最小の r²
-        const int y = int(p / W), xq = int(p % W);
-        int best = 99;
-        for (int dy = -2; dy <= 2; dy++)
-          for (int dx = -2; dx <= 2; dx++) {
-            const int yy = y + dy, xx = xq + dx;
-            if (yy < 0 || yy >= H || xx < 0 || xx >= W || (dy == 0 && dx == 0)) continue;
-            if (!sat[size_t(yy) * W + xx]) best = std::min(best, dy * dy + dx * dx);
-          }
-        const float w = edge_w(best);
-        R.xp[p] = std::max(m[p], w * o + (1.f - w) * R.x[p]);
-      }
-    }
-  }
+  R.xp = smooth_fill_edge(R.x, m, label, H, W, sat, R.idx2, R.l);
   tm.lap("n1l");
   return R;
 }
 
-// ---------------------------------------------------------------- post（5.13、5.14）
-PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat,
-                const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l,
-                const std::vector<float>& delta, bool own_floor, bool lattice_fix) {
-  PostResult R;
+// ---------------------------------------------------------------- 5.13d PD の埋め
+namespace {
+// ref.carrier：c＝clip(φ_R+φ_G+φ_B−1, 0, 1)（f32）。Pf＝share_planes の結果。
+Plane carrier_plane(const Plane Pf[3], size_t N) {
+  Plane c(N);
+  for (size_t i = 0; i < N; i++) c[i] = std::min(std::max(((Pf[0][i] + Pf[1][i]) + Pf[2][i]) - 1.f, 0.f), 1.f);
+  return c;
+}
+// ref._nblur：_blur(a·w) / max(_blur(w),1e-8)。bw＝_blur(w)（呼び出し側が持つ）
+Plane nblur(const Plane& a, const Plane& w, const Plane& bw, int H, int W) {
+  const size_t N = a.size();
+  Plane t(N);
+  for (size_t i = 0; i < N; i++) t[i] = a[i] * w[i];
+  Plane b = blur(t, H, W);
+  for (size_t i = 0; i < N; i++) b[i] = b[i] / std::max(bw[i], 1e-8f);
+  return b;
+}
+// ref.fill_sync（飽和サイトの λ＝ln x−ℓ_c の同期成分を引く）。xb＝案 G の持ち上げ後の x。戻り＝xb の複製に sat のサイトを書いたもの。
+Plane fill_sync(const Plane& xb, const float* m, const uint8_t* label, int H, int W, const uint8_t* sat,
+                const std::vector<int64_t>& idx2, const std::vector<float>& l) {
   const size_t N = size_t(H) * W, n2 = idx2.size();
-  Timer tm(&R.timings);
-  R.P.assign(V6s, V6s + N * 3);
-  R.V1.assign(V6s, V6s + N * 3);
-  std::vector<double> pi(n2 * 3);
-  {
-    Plane Pf[3];
-    share_planes(m, label, H, W, lv, sat, Pf);
-    for (size_t r = 0; r < n2; r++)
-      for (int k = 0; k < 3; k++) pi[r * 3 + k] = double(Pf[k][idx2[r]]);
-  }
-  tm.lap("share");
-  Plane dq(N, 0.f);
-  for (size_t r = 0; r < idx.size(); r++) dq[idx[r]] = delta[r];
-  std::vector<double> db(n2 * 3, 0.0);
-  for (int k = 0; k < 3; k++) {
-    Plane mk(N), dm(N);
-    for (size_t i = 0; i < N; i++) { mk[i] = float(sat[i] && label[i] == k); dm[i] = dq[i] * mk[i]; }
-    Plane den = sepe(mk, H, W), num = sepe(dm, H, W);
-    for (size_t r = 0; r < n2; r++) {
-      const int64_t p = idx2[r];
-      db[r * 3 + k] = (den[p] > 1e-8f) ? double(num[p] / std::max(den[p], 1e-8f)) : 0.0;
-    }
-  }
-  tm.lap("delta_bar");
-  const double W3[3] = {0.2126, 0.7152, 0.0722};
-  std::vector<double> ov(n2 * 3), prv(n2 * 3);
+  const float epsf = float(EPS);
+  Plane invf(N, 0.f), lam(N, 0.f);
+  for (size_t r = 0; r < n2; r++) invf[idx2[r]] = 1.f;
   for (size_t r = 0; r < n2; r++) {
     const int64_t p = idx2[r];
-    const int c = label[p] < 3 ? label[p] : -1;
-    const bool st = sat[p];
-    double pr[3], ln[3], lam_num = 0, lam_den = 0, prod = 1;
-    bool nat[3];
-    for (int k = 0; k < 3; k++) {
-      nat[k] = (k == c);
-      pr[k] = nat[k] ? (st ? 0.0 : 1.0) : pi[r * 3 + k];
-      const double rgb = double(V6s[p * 3 + k]);
-      ln[k] = std::log(std::max(rgb, EPS));
-    }
-    for (int k = 0; k < 3; k++) prod = prod * (1 - pr[k]);
-    const double psi = 1 - prod;
-    double aa[3];
-    for (int k = 0; k < 3; k++) aa[k] = ln[k] - double(l[r * 3 + k]);
-    lam_num = (pr[0] * aa[0] + pr[1] * aa[1]) + pr[2] * aa[2];
-    lam_den = (pr[0] + pr[1]) + pr[2];
-    const double lam = lam_num / std::max(lam_den, 1e-12);
-    for (int k = 0; k < 3; k++)
-      ov[r * 3 + k] = std::exp(pr[k] * ln[k] + (1 - pr[k]) * (psi * ((lam + double(l[r * 3 + k])) + db[r * 3 + k]) + (1 - psi) * ln[k]));
-    for (int k = 0; k < 3; k++) prv[r * 3 + k] = pr[k];
+    const float lown = l[r * 3 + (label[p] < 3 ? label[p] : 0)];
+    lam[p] = (std::log(std::max(xb[p], epsf)) - lown) * invf[p];
   }
-  tm.lap("post_model");
-  if (lattice_fix) {
+  const Plane binv = blur(invf, H, W), nb = nblur(lam, invf, binv, H, W);
+  Plane hh(N), sw(N);
+  for (size_t i = 0; i < N; i++) { hh[i] = (lam[i] - nb[i]) * invf[i]; sw[i] = float(sat[i]); }
+  Plane Sx(N);
+  psync(hh.data(), sw.data(), label, H, W, phase_period(label, H, W), true, Sx.data());
+  Plane o = xb;
+  for (size_t i = 0; i < N; i++) if (sat[i]) o[i] = std::max(m[i], xb[i] * std::exp(-Sx[i]));
+  return o;
+}
+}  // namespace
+
+PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn,
+                     const std::vector<int64_t>& idx2, const std::vector<float>& l, const std::vector<float>& x) {
+  PdFillResult R;
+  const size_t N = size_t(H) * W, n2 = idx2.size();
+  Timer tm(&R.timings);
+  const float epsf = float(EPS);
+  Plane Pf[3];
+  share_planes(m, label, H, W, lv, sat, Pf);
+  const Plane car = carrier_plane(Pf, N);
+  tm.lap("pd_share");
+  // 案 G（ref.lift_measured）：同色の飽和サイトに囲まれた実測を持ち上げる（上げるだけ）
+  Plane xg = x;
+  R.moved.assign(N, 0);
+  {
+    Plane wf(N, 0.f);
+    for (int k = 0; k < 3; k++) {
+      Plane a(N), b(N);
+      for (size_t i = 0; i < N; i++) { a[i] = float(label[i] == k && sat[i]); b[i] = float(label[i] == k); }
+      const Plane da = sepe(a, H, W), db = sepe(b, H, W);
+      for (size_t i = 0; i < N; i++)
+        if (label[i] == k) wf[i] = std::min(std::max(da[i] / std::max(db[i], 1e-8f) / LATTICE_CONF, 0.f), 1.f);
+    }
+    for (size_t r = 0; r < n2; r++) {
+      const int64_t p = idx2[r];
+      if (sat[p]) continue;
+      const int c = label[p];
+      const double Ls = double(std::log(std::max(m[p], epsf)));
+      double Lo[3], Ph[3], lb[3];
+      for (int k = 0; k < 3; k++) { Lo[k] = double(std::log(std::max(bn[p * 3 + k], epsf))); Ph[k] = double(Pf[k][p]); lb[k] = double(l[r * 3 + k]); }
+      Lo[c] = Ls;
+      const double pr = fill3(Ls, c, Lo, Ph, lb);
+      const double up = std::exp(double(wf[p]) * std::max(pr - Ls, 0.0));
+      xg[p] = float(double(m[p]) * up);
+      if (up > 1.0) R.moved[p] = 1;
+    }
+  }
+  tm.lap("pd_lift");
+  const Plane xj = smooth_fill_edge(xg, m, label, H, W, sat, idx2, l);
+  tm.lap("pd_n1l");
+  const Plane xs = fill_sync(xg, m, label, H, W, sat, idx2, l);
+  tm.lap("pd_fill_sync");
+  R.xd = xg;
+  for (size_t i = 0; i < N; i++)
+    if (sat[i]) R.xd[i] = xj[i] + car[i] * (xs[i] - xj[i]);
+  tm.lap("pd_mix");
+  return R;
+}
+
+// 5.14 L1 の 1 画素：u＝max((Y(V6s)−Y(P))/max(Σ W_k P_k q_k,1e-9), −1)、out_k＝P_k(1＋q_k·u)（Yb＝Y(V6s)、Pd＝P の f64）
+inline void l1_luma(double Yb, const double* Pd, const double* q, double* out) {
+  const double W3[3] = {0.2126, 0.7152, 0.0722};
+  const double Yp = (Pd[0] * W3[0] + Pd[1] * W3[1]) + Pd[2] * W3[2];
+  const double D = std::max(((Pd[0] * q[0]) * W3[0] + (Pd[1] * q[1]) * W3[1]) + (Pd[2] * q[2]) * W3[2], 1e-9);
+  const double u = std::max((Yb - Yp) / D, -1.0);
+  for (int k = 0; k < 3; k++) out[k] = Pd[k] * (1 + q[k] * u);
+}
+
+// 5.13c 案A（ref.py post_a と同じ式・順序）。ov は post_model の出力（f64、下限なし）、prv は π（自色の欄は実測 1／sat 0）。
+// 戻り：R.P＝モデル（π≥1 は V6s）、R.V1＝L1 を 3 回かけた最終出力。idx2 の外は V6s のまま。
+void post_case_a(const float* V6s, const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const std::vector<int64_t>& idx2,
+                 std::vector<double>& ov, const std::vector<double>& prv, PostResult& R, Timer& tm) {
+  const size_t N = size_t(H) * W, n2 = idx2.size(), n3 = n2 * 3;
+  auto ownsat = [&](size_t r, int k) { const int64_t p = idx2[r]; return label[p] == k && sat[p]; };
+  std::vector<double> qv(n3), r6(n3), v(n3), pre(n3), Rall(n3), r0(n3), r1(n3), rM(n3), L(n3);
+  std::vector<float> den_(n3), c_(n3);
+  for (size_t r = 0; r < n2; r++) {
+    const int64_t p = idx2[r];
+    for (int k = 0; k < 3; k++) {
+      r6[r * 3 + k] = double(V6s[p * 3 + k]);
+      if (prv[r * 3 + k] >= 1) ov[r * 3 + k] = r6[r * 3 + k];
+      qv[r * 3 + k] = 1 - std::min(std::max(prv[r * 3 + k], 0.0), 1.0);
+      R.P[p * 3 + k] = float(ov[r * 3 + k]);
+    }
+  }
+  // 広げる重み（den、c）は sat サイトだけで決まり、パスによらず同じ
+  for (int k = 0; k < 3; k++) {
+    Plane mkk(N, 0.f), dkin(N);
+    for (size_t i = 0; i < N; i++) dkin[i] = float(label[i] == k);
+    for (size_t r = 0; r < n2; r++) if (ownsat(r, k)) mkk[idx2[r]] = 1.f;
+    const Plane den = sepe(mkk, H, W), dk = sepe(dkin, H, W);
+    for (size_t r = 0; r < n2; r++) {
+      const int64_t p = idx2[r];
+      den_[r * 3 + k] = den[p];
+      c_[r * 3 + k] = std::min(std::max(den[p] / std::max(dk[p], 1e-8f) / LATTICE_CONF, 0.f), 1.f);
+    }
+  }
+  tm.lap("a_coef");
+  auto shortfall = [&](const std::vector<double>& x, std::vector<double>& out) {   // 自色 sat のサイトの ln max(m,x)−ln x
+    for (size_t r = 0; r < n2; r++)
+      for (int k = 0; k < 3; k++)
+        out[r * 3 + k] = !ownsat(r, k) ? 0.0
+            : std::max(std::log(std::max(std::max(double(m[idx2[r]]), x[r * 3 + k]), EPS)) - std::log(std::max(x[r * 3 + k], EPS)), 0.0);
+  };
+  Plane nm(N);
+  auto spread = [&](const std::vector<double>& rs) {   // rs（自色 sat のサイトの値）を _sepE で広げて c をかけた R_k
+    for (int k = 0; k < 3; k++) {
+      std::fill(nm.begin(), nm.end(), 0.f);
+      for (size_t r = 0; r < n2; r++) if (ownsat(r, k)) nm[idx2[r]] = float(rs[r * 3 + k]);
+      const Plane num = sepe(nm, H, W);
+      for (size_t r = 0; r < n2; r++) {
+        const float d = den_[r * 3 + k];
+        const float Rk = (d > 1e-8f) ? num[idx2[r]] / d : 0.f;
+        Rall[r * 3 + k] = double(c_[r * 3 + k] * Rk);
+      }
+    }
+  };
+  auto pre_of = [&](const std::vector<double>& rs) {   // o に rs を足したモデル（π≥1 は V6s）
+    spread(rs);
+    for (size_t i = 0; i < n3; i++) pre[i] = (prv[i] >= 1) ? r6[i] : ov[i] * std::exp((1 - prv[i]) * Rall[i]);
+  };
+  auto l1 = [&](const std::vector<double>& x) {   // x を P として L1（own_floor なし）→ v
+    for (size_t r = 0; r < n2; r++) {
+      const int64_t p = idx2[r];
+      const float* b = V6s + p * 3;
+      double Pd[3], out[3]; float pf[3];
+      for (int k = 0; k < 3; k++) { pf[k] = float(x[r * 3 + k]); Pd[k] = double(pf[k]); }
+      if (b[0] == pf[0] && b[1] == pf[1] && b[2] == pf[2]) { for (int k = 0; k < 3; k++) v[r * 3 + k] = double(b[k]); continue; }
+      const double Yb = (double(b[0]) * 0.2126 + double(b[1]) * 0.7152) + double(b[2]) * 0.0722;
+      l1_luma(Yb, Pd, &qv[r * 3], out);
+      for (int k = 0; k < 3; k++) v[r * 3 + k] = double(float(out[k]));
+    }
+  };
+  shortfall(ov, rM);
+  l1(ov); tm.lap("a_l1_0");
+  shortfall(v, r0);
+  pre_of(r0); tm.lap("a_spread_1");
+  l1(pre); tm.lap("a_l1_1");
+  shortfall(v, r1);
+  for (size_t i = 0; i < n3; i++)
+    L[i] = (r0[i] > 0) ? std::min((r0[i] > r1[i]) ? r0[i] * r0[i] / std::max(r0[i] - r1[i], 1e-12) : rM[i], rM[i]) : 0.0;
+  pre_of(L); tm.lap("a_spread_2");
+  l1(pre); tm.lap("a_l1_2");
+  shortfall(v, r0);   // 最後に残った不足（r0 を使い回す）
+  spread(r0); tm.lap("a_lift");
+  for (size_t r = 0; r < n2; r++) {
+    const int64_t p = idx2[r];
+    for (int k = 0; k < 3; k++) {
+      const size_t i = r * 3 + k;
+      double o2 = v[i] * std::exp((prv[i] < 1 ? 1 - prv[i] : 0.0) * Rall[i]);
+      if (ownsat(r, k)) o2 = std::max(o2, double(m[p]));
+      if (prv[i] >= 1) o2 = v[i];
+      R.V1[p * 3 + k] = float(o2);
+    }
+  }
+  tm.lap("a_floor");
+}
+
+// 5.13b：自色が k で sat のサイトの不足を広げて ov に掛ける（ov を直接書き換える）
+void apply_lattice(const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const std::vector<int64_t>& idx2,
+                   std::vector<double>& ov, const std::vector<double>& prv, Timer& tm) {
+  const size_t N = size_t(H) * W, n2 = idx2.size();
     // 5.13b：自色が k で sat のサイトの r_k=ln max(m,o_k)−ln o_k を正規化ガウシアンで R_k に広げ、pi_k<1 の k 成分に exp((1−pi_k)·c·R_k) を掛ける
     for (int k = 0; k < 3; k++) {
       Plane mkk(N, 0.f), nm(N, 0.f), dkin(N);
@@ -504,7 +644,153 @@ PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, i
       }
     }
     tm.lap("lattice");
+}
+
+// V1 = P0 + β(V1_A − P0)（float32 の演算順を ref.py と同じにする。FMA にしない）
+// car 非 null（PD）：β_loc＝1−(1−β)c（f32、ref.pd_post と同じ順）。
+void blend_luma(const std::vector<int64_t>& idx2, const std::vector<float>& P0, float beta, std::vector<float>& V1, const Plane* car = nullptr) {
+  const float onem = 1.f - beta;
+  for (const int64_t p : idx2) {
+    const float bl = car ? 1.f - onem * (*car)[p] : beta;
+    for (int k = 0; k < 3; k++) {
+      const float a = P0[p * 3 + k], d = V1[p * 3 + k] - a, t = bl * d;
+      V1[p * 3 + k] = a + t;
+    }
   }
+}
+
+// ---------------------------------------------------------------- post（5.13、5.14）
+PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat,
+                const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l,
+                const std::vector<float>& delta, bool own_floor, bool lattice_fix, bool case_a, float luma_match, const float* pd_bn) {
+  PostResult R;
+  const size_t N = size_t(H) * W, n2 = idx2.size();
+  Timer tm(&R.timings);
+  const bool pd = pd_bn != nullptr;
+  // PD：案 H（自色でない補間値は bn を下回らない）。F＝下回った成分（idx2 のサイトだけ記録。idx2 の外は V6＝bn で最後の max が効かない）
+  std::vector<float> V6b;
+  std::vector<uint8_t> Fv;
+  const float* V6s = V6raw;
+  if (pd) {
+    Fv.assign(n2 * 3, 0);
+    for (size_t r = 0; r < n2; r++) {
+      const int64_t p = idx2[r];
+      for (int k = 0; k < 3; k++) Fv[r * 3 + k] = (k != label[p]) && V6raw[p * 3 + k] < pd_bn[p * 3 + k];
+    }
+    V6b.assign(V6raw, V6raw + N * 3);
+    for (size_t i = 0; i < N; i++)
+      for (int k = 0; k < 3; k++)
+        if (k != label[i] && V6b[i * 3 + k] < pd_bn[i * 3 + k]) V6b[i * 3 + k] = pd_bn[i * 3 + k];
+    V6s = V6b.data();
+    tm.lap("pd_floorH");
+  }
+  R.P.assign(V6s, V6s + N * 3);
+  R.V1.assign(V6s, V6s + N * 3);
+  std::vector<double> pi(n2 * 3);
+  Plane car;
+  {
+    Plane Pf[3];
+    share_planes(m, label, H, W, lv, sat, Pf);
+    for (size_t r = 0; r < n2; r++)
+      for (int k = 0; k < 3; k++) pi[r * 3 + k] = double(Pf[k][idx2[r]]);
+    if (pd) car = carrier_plane(Pf, N);
+  }
+  tm.lap("share");
+  Plane dq(N, 0.f);
+  for (size_t r = 0; r < idx.size(); r++) dq[idx[r]] = delta[r];
+  std::vector<double> db(n2 * 3, 0.0);
+  for (int k = 0; k < 3; k++) {
+    Plane mk(N), dm(N);
+    for (size_t i = 0; i < N; i++) { mk[i] = float(sat[i] && label[i] == k); dm[i] = dq[i] * mk[i]; }
+    Plane den = sepe(mk, H, W), num = sepe(dm, H, W);
+    for (size_t r = 0; r < n2; r++) {
+      const int64_t p = idx2[r];
+      db[r * 3 + k] = (den[p] > 1e-8f) ? double(num[p] / std::max(den[p], 1e-8f)) : 0.0;
+    }
+  }
+  tm.lap("delta_bar");
+  const double W3[3] = {0.2126, 0.7152, 0.0722};
+  // PD：模型の λ の材料 a_k から、色ごとの位相の同期成分 psync(a_k の高域, π_k) を引く（ref._post_model(sync=True)）
+  std::vector<float> syn;
+  if (pd) {
+    syn.assign(n2 * 3, 0.f);
+    Plane invf(N, 0.f);
+    for (size_t r = 0; r < n2; r++) invf[idx2[r]] = 1.f;
+    const Plane binv = blur(invf, H, W);
+    const int P = phase_period(label, H, W);
+    Plane Af(N), wk(N), hh(N), S(N);
+    for (int k = 0; k < 3; k++) {
+      std::fill(Af.begin(), Af.end(), 0.f); std::fill(wk.begin(), wk.end(), 0.f);
+      for (size_t r = 0; r < n2; r++) {
+        const int64_t p = idx2[r];
+        const bool nat = (k == label[p]);
+        Af[p] = float(std::log(std::max(double(V6s[p * 3 + k]), EPS)) - double(l[r * 3 + k]));
+        wk[p] = float(nat ? (sat[p] ? 0.0 : 1.0) : pi[r * 3 + k]);
+      }
+      const Plane nb = nblur(Af, invf, binv, H, W);
+      for (size_t i = 0; i < N; i++) hh[i] = (Af[i] - nb[i]) * invf[i];
+      psync(hh.data(), wk.data(), label, H, W, P, false, S.data());
+      for (size_t r = 0; r < n2; r++) syn[r * 3 + k] = S[idx2[r]];
+    }
+    tm.lap("pd_psync_model");
+  }
+  std::vector<double> ov(n2 * 3), prv(n2 * 3);
+  for (size_t r = 0; r < n2; r++) {
+    const int64_t p = idx2[r];
+    const int c = label[p] < 3 ? label[p] : -1;
+    const bool st = sat[p];
+    double pr[3], ln[3], lam_num = 0, lam_den = 0, prod = 1;
+    bool nat[3];
+    for (int k = 0; k < 3; k++) {
+      nat[k] = (k == c);
+      pr[k] = nat[k] ? (st ? 0.0 : 1.0) : pi[r * 3 + k];
+      const double rgb = double(V6s[p * 3 + k]);
+      ln[k] = std::log(std::max(rgb, EPS));
+    }
+    for (int k = 0; k < 3; k++) prod = prod * (1 - pr[k]);
+    const double psi = 1 - prod;
+    double aa[3];
+    for (int k = 0; k < 3; k++) aa[k] = pd ? (ln[k] - double(l[r * 3 + k])) - double(syn[r * 3 + k]) : ln[k] - double(l[r * 3 + k]);
+    lam_num = (pr[0] * aa[0] + pr[1] * aa[1]) + pr[2] * aa[2];
+    lam_den = (pr[0] + pr[1]) + pr[2];
+    const double lam = lam_num / std::max(lam_den, 1e-12);
+    for (int k = 0; k < 3; k++)
+      ov[r * 3 + k] = std::exp(pr[k] * ln[k] + (1 - pr[k]) * (psi * ((lam + double(l[r * 3 + k])) + db[r * 3 + k]) + (1 - psi) * ln[k]));
+    for (int k = 0; k < 3; k++) prv[r * 3 + k] = pr[k];
+  }
+  tm.lap("post_model");
+  if (pd || (lattice_fix && case_a)) {   // 案A（5.13c）／PD（案A の後段に局所の β を使う）。own_floor は見ない（下限は最後に自色 sat で max(V,m)）
+    std::vector<float> P0;
+    if (pd || luma_match != 1.f) {   // 明るさ合わせ前 P0（lattice＋下限）。β=1 のときは不要
+      std::vector<double> ov0 = ov;
+      apply_lattice(m, label, sat, H, W, idx2, ov0, prv, tm);
+      P0.assign(V6s, V6s + N * 3);
+      for (size_t r = 0; r < n2; r++) {
+        const int64_t p = idx2[r];
+        for (int k = 0; k < 3; k++) {
+          double ok = ov0[r * 3 + k];
+          if (label[p] == k && sat[p]) ok = std::max(ok, double(m[p]));
+          if (prv[r * 3 + k] >= 1) ok = double(V6s[p * 3 + k]);
+          P0[p * 3 + k] = float(ok);
+        }
+      }
+    }
+    post_case_a(V6s, m, label, sat, H, W, idx2, ov, prv, R, tm);
+    if (pd || luma_match != 1.f) { blend_luma(idx2, P0, luma_match, R.V1, pd ? &car : nullptr); tm.lap("a_blend"); }
+    if (pd) {   // 案 H の下限（bn）と自色 sat の max(V,m)
+      for (size_t r = 0; r < n2; r++) {
+        const int64_t p = idx2[r];
+        for (int k = 0; k < 3; k++) {
+          float& v = R.V1[p * 3 + k];
+          if (Fv[r * 3 + k]) v = std::max(v, pd_bn[p * 3 + k]);
+          if (label[p] == k && sat[p]) v = std::max(v, m[p]);
+        }
+      }
+      tm.lap("pd_floor");
+    }
+    return R;
+  }
+  if (lattice_fix) apply_lattice(m, label, sat, H, W, idx2, ov, prv, tm);
   for (size_t r = 0; r < n2; r++) {
     const int64_t p = idx2[r];
     const int c = label[p] < 3 ? label[p] : -1;
@@ -526,13 +812,12 @@ PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, i
     const int c = label[p] < 3 ? label[p] : -1;
     const double Yb = (double(b[0]) * W3[0] + double(b[1]) * W3[1]) + double(b[2]) * W3[2];
     if (lattice_fix) {
-      // L1：q_k＝1−π_k、u＝max((Y(V6s)−Y(P))/max(Σ W_k P_k q_k,1e-9), −1)、V1_k＝P_k(1＋q_k·u)
+      // L1：q_k＝1−π_k（l1_luma）
       double q[3], Pd[3];
       for (int k = 0; k < 3; k++) { q[k] = 1 - std::min(std::max(prv[r * 3 + k], 0.0), 1.0); Pd[k] = double(pp[k]); }
-      const double Yp = (Pd[0] * W3[0] + Pd[1] * W3[1]) + Pd[2] * W3[2];
-      const double D = std::max(((Pd[0] * q[0]) * W3[0] + (Pd[1] * q[1]) * W3[1]) + (Pd[2] * q[2]) * W3[2], 1e-9);
-      const double u = std::max((Yb - Yp) / D, -1.0);
-      for (int k = 0; k < 3; k++) R.V1[p * 3 + k] = float(Pd[k] * (1 + q[k] * u));
+      double o[3];
+      l1_luma(Yb, Pd, q, o);
+      for (int k = 0; k < 3; k++) R.V1[p * 3 + k] = float(o[k]);
       if (own_floor && sat[p] && c >= 0 && R.V1[p * 3 + c] < m[p]) {
         double ro[3], rq[3];   // 自色を 0 にした Σ W_k P_k と Σ W_k P_k q_k
         for (int k = 0; k < 3; k++) { ro[k] = (k == c ? 0.0 : Pd[k]) * W3[k]; rq[k] = (k == c ? 0.0 : (Pd[k] * q[k])) * W3[k]; }

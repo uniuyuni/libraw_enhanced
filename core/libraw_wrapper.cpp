@@ -1717,6 +1717,9 @@ public:
     cfg.black = double(std::min({last_applied_black_levels[0], last_applied_black_levels[1], last_applied_black_levels[2]}));
     cfg.white = white_incl_black;
     cfg.maximum = mr.maximum;
+    // 5.13d PD（既定）。LIBRAW_ENHANCED_V10L_PD=0 で従来（案A＋β=0.3）
+    const char *pd_env = std::getenv("LIBRAW_ENHANCED_V10L_PD");
+    cfg.pd = !(pd_env && pd_env[0] == '0');
     return cfg;
   }
 
