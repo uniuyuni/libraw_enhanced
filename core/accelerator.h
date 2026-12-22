@@ -429,12 +429,12 @@ public:
                         float strength = 0.3f,
                         float reference_level = 0.f);
 
+  // GPU/CPU selection logic（use_gpu_acceleration が立っていて Metal が使えるとき true。V10L の Metal 版も見る）
+  bool should_use_gpu() const;
+
 private:
   class Impl;
   std::unique_ptr<Impl> pimpl_;
-
-  // GPU/CPU selection logic
-  bool should_use_gpu() const;
 };
 
 } // namespace libraw_enhanced

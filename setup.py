@@ -226,7 +226,9 @@ class CustomBuildExt(build_ext):
                         # カーネルが inline されると、その関数の unsafe-fp-math で和が組み替わる（np_sum で確認）
                         patched_postargs += ["-O2", "-fno-fast-math", "-ffp-contract=off"]
                 elif ext == ".mm":
-                    patched_postargs = extra_postargs + [
+                    # V10L の Metal 版（highlight_v10l_metal.mm）も CPU 版とビット一致させるので同じ扱い（FMA 融合・fast-math 無し）
+                    v10l_fp = ["-O2", "-fno-fast-math", "-ffp-contract=off"] if os.path.basename(src) == "highlight_v10l_metal.mm" else []
+                    patched_postargs = extra_postargs + v10l_fp + [
                         "-x", "objective-c++",  # Objective-C++として強制
                         "-fobjc-arc",          # ARC有効
                         "-fobjc-weak",         # weak参照サポート
@@ -379,6 +381,7 @@ def create_extension():
         sources.append('core/accelerator.cpp')    # Unified GPU/CPU accelerator interface
         sources.append('core/cpu_accelerator.cpp')      # CPU Accelerate framework
         sources.append('core/gpu_accelerator.mm')       # True GPU Metal acceleration (Objective-C++)
+        sources.append('core/highlight_v10l_metal.mm')  # V10L stage 1 pyramid on Metal (bit-identical to CPU; -ffp-contract=off, see patched_compile)
         print("Added Metal acceleration support: CPU + GPU unified with Metal shaders")
     else:
         print("Skipping Metal accelerator on non-Apple platform")

@@ -22,6 +22,11 @@ int phase_period(const uint8_t* label, int H, int W);
 // 5.13d：高域 h の位相に同期した成分（ref.psync）。w0＝重み、bycol＝同じ色の位相だけの平均を引く。out は [H*W]。
 void psync(const float* h, const float* w0, const uint8_t* label, int H, int W, int P, bool bycol, float* out,
             const uint8_t* need = nullptr);   // need 非 null：out を読む画素（full 解像度）。それ以外の out は 0 のまま
+// resize の係数表（Metal 版も同じ表を使う）。area：1 次元の分解表（dx→sx の重み）。linear：xmax＝端の複製が始まる最初の出力。
+struct Dec { int di, si; float alpha; };
+std::vector<Dec> area_tab(int ssize, int dsize, double scale);
+struct Lin { int s0, s1; float a0, a1; };
+std::vector<Lin> linear_tab(int ssize, int dsize, int* xmax_out);
 // cv2.resize(a, (dw, dh), INTER_AREA)（縮小のみ。dh,dw ≤ sh,sw）。
 void resize_area(const float* src, int sh, int sw, float* dst, int dh, int dw);
 // cv2.resize(a, (dw, dh), INTER_LINEAR)。

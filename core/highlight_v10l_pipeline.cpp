@@ -104,7 +104,7 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) 
     return true;
   }
   if (dbg) g_debug.bn.assign(bn, bn + N * 3);
-  Stage1Result r = stage1(m_.data(), label_.data(), H, W, lv_, sat_.data(), bn, !cfg_.pd);
+  Stage1Result r = stage1(m_.data(), label_.data(), H, W, lv_, sat_.data(), bn, !cfg_.pd, cfg_.use_metal);
   timings_.emplace_back("stage1", since(t));
   // PD：案 G の持ち上げ＋同期除去の埋め。x_pd を x'（N1L の結果）の代わりに使い、持ち上げた実測サイト（moved）にも置く
   PdFillResult pdf;

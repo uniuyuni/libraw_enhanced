@@ -125,17 +125,33 @@ void bind_v10l(py::module_& m) {
     std::vector<double> hh; std::vector<float> ed;
     np_histogram_f32(x.data(), w.data(), int64_t(x.size()), nbins, hh, ed);
     return py::make_tuple(py::cast(hh), py::cast(ed)); });
+  // pyramid（5.6）の Q を idx の位置で読む。planes＝[a, ch...]（各 [H,W]）。戻り：(q[np,n] f64, Metal で作ったか)
+  m.def("v10l_pyramid", [](std::vector<F32> planes, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx, bool use_metal) {
+    if (planes.size() < 2) throw std::invalid_argument("need a and at least one channel");
+    auto b0 = planes[0].request(); check2d(b0, "a");
+    std::vector<const float*> in;
+    for (auto& p : planes) { check_same(b0, p.request(), "plane"); in.push_back(p.data()); }
+    std::vector<int64_t> vi(idx.data(), idx.data() + idx.size());
+    std::vector<std::vector<double>> q; bool used = false;
+    {
+      py::gil_scoped_release nogil;
+      q = pyramid_q(in, int(b0.shape[0]), int(b0.shape[1]), vi, use_metal, &used);
+    }
+    py::array_t<double> o({py::ssize_t(q.size()), py::ssize_t(vi.size())});
+    for (size_t i = 0; i < q.size(); i++) std::copy(q[i].begin(), q[i].end(), o.mutable_data() + i * vi.size());
+    return py::make_tuple(o, used);
+  }, py::arg("planes"), py::arg("idx"), py::arg("use_metal") = false);
   m.def("v10l_op_np_sum", [](F64 a) { return np_sum(a.data(), int64_t(a.size())); });
 
   // ---- 段 B1：段 1 と post（中間値も返す）----
-  m.def("v10l_stage1", [](F32 mm, U8 label, F64 s, U8 sat, F32 bn) {
+  m.def("v10l_stage1", [](F32 mm, U8 label, F64 s, U8 sat, F32 bn, bool use_metal) {
     auto b = mm.request(); check2d(b, "m"); check_same(b, label.request(), "label"); check_same(b, sat.request(), "sat");
     const int H = int(b.shape[0]), W = int(b.shape[1]);
     if (bn.ndim() != 3 || bn.shape(0) != H || bn.shape(1) != W || bn.shape(2) != 3) throw std::invalid_argument("bn must be [H,W,3]");
     Stage1Result r;
     {
       py::gil_scoped_release nogil;
-      r = stage1(mm.data(), label.data(), H, W, levels_from(s), sat.data(), bn.data());
+      r = stage1(mm.data(), label.data(), H, W, levels_from(s), sat.data(), bn.data(), true, use_metal);
     }
     py::dict d;
     d["no_sat"] = r.no_sat;
@@ -149,7 +165,7 @@ void bind_v10l(py::module_& m) {
     py::dict t; for (auto& kv : r.timings) t[py::str(kv.first)] = kv.second;
     d["timings"] = t;
     return d;
-  }, py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("bn"));
+  }, py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("bn"), py::arg("use_metal") = false);
 
   m.def("v10l_post", [](F32 v6s, F32 mm, U8 label, F64 s, U8 sat, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx,
                         py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, F32 l, F32 delta, bool own_floor, bool lattice_fix, bool case_a, float luma_match, py::object pd_bn_obj) {

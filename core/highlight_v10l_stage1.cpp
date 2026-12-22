@@ -13,6 +13,10 @@
 #include <limits>
 
 #include "highlight_v10l_ops.h"
+#ifdef __APPLE__
+#include <iostream>
+#include "highlight_v10l_metal.h"
+#endif
 
 namespace libraw_enhanced {
 namespace v10l {
@@ -111,8 +115,25 @@ struct Pyr {
 };
 
 // in[0]＝a、in[1..]＝チャンネル。ref._pyramid(a, chans, idx)（fade なし）。sig の面は ref では使われないので作らない。
-Pyr pyramid(const std::vector<const float*>& in, int H, int W, const std::vector<int64_t>& idx) {
+// use_metal：Metal 版（CPU 版とビット一致）を試す。使えなければログ 1 行で CPU 版に戻る。
+Pyr pyramid(const std::vector<const float*>& in, int H, int W, const std::vector<int64_t>& idx, bool use_metal = false, bool* used_metal = nullptr) {
   const int nch = int(in.size()) - 1;
+#ifdef __APPLE__
+  if (use_metal) {
+    std::vector<std::vector<double>> q;
+    std::string why;
+    if (pyramid_metal(in, H, W, idx, q, why)) {
+      Pyr out;
+      out.C = std::move(q[nch]);
+      q.pop_back();
+      out.q = std::move(q);
+      if (used_metal) *used_metal = true;
+      return out;
+    }
+    static std::string logged;  // 同じ理由は 1 回だけ出す
+    if (why != logged) { logged = why; std::cout << "[v10l] Metal pyramid unavailable (" << why << "); using CPU" << std::endl; }
+  }
+#endif
   const float a0f = float(A0);
   std::vector<int> hs(N_LEVELS), ws(N_LEVELS);
   std::vector<std::vector<Plane>> S(N_LEVELS);
@@ -244,6 +265,15 @@ Plane smooth_fill_edge(const Plane& x, const float* m, const uint8_t* label, int
 
 }  // namespace
 
+// テスト用：pyramid の Q を idx で読んだ値（in.size() 本、最後が確信度）。used_metal＝Metal 版で作ったか。
+std::vector<std::vector<double>> pyramid_q(const std::vector<const float*>& in, int H, int W, const std::vector<int64_t>& idx,
+                                           bool use_metal, bool* used_metal) {
+  if (used_metal) *used_metal = false;
+  Pyr p = pyramid(in, H, W, idx, use_metal, used_metal);
+  p.q.push_back(std::move(p.C));
+  return std::move(p.q);
+}
+
 SharedPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat) {
   SharedPlanes S;
   const size_t n = size_t(H) * W;
@@ -259,7 +289,7 @@ SharedPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int
 }
 
 // ---------------------------------------------------------------- 段 1
-Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn, bool want_xp) {
+Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn, bool want_xp, bool use_metal) {
   Stage1Result R;
   const size_t N = size_t(H) * W;
   Timer tm(&R.timings);
@@ -386,7 +416,7 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
   tm.lap("variance");
 
   // ℓ_F（5.6 の 5〜6）
-  Pyr pf = pyramid({a.data(), u.data(), v.data()}, H, W, R.idx2);
+  Pyr pf = pyramid({a.data(), u.data(), v.data()}, H, W, R.idx2, use_metal);
   a.clear(); a.shrink_to_fit(); u.clear(); u.shrink_to_fit(); v.clear(); v.shrink_to_fit();
   const std::vector<double>& C2 = pf.C;
   std::vector<double> lbb2(n2 * 3);
@@ -406,7 +436,7 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
     const double w = R.phi[r * 3 + e] * R.phi[r * 3 + d] * cf;
     wf[R.idx[r]] = float(w); cfp[R.idx[r]] = float(chk);
   }
-  Pyr pk = pyramid({wf.data(), cfp.data()}, H, W, R.idx2);
+  Pyr pk = pyramid({wf.data(), cfp.data()}, H, W, R.idx2, use_metal);
   wf.clear(); wf.shrink_to_fit(); cfp.clear(); cfp.shrink_to_fit();
   std::vector<double> kap2(n2);
   for (size_t r = 0; r < n2; r++) kap2[r] = pk.q[0][r] + (1 - pk.C[r]) * 0.0;
@@ -423,7 +453,7 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
     wM = wM * std::pow(std::min(1.0, std::exp(t[c] - Ls[r])), P_BRIGHT);
     wm[R.idx[r]] = float(wM); a1[R.idx[r]] = float(t[0] - t[1]); a2[R.idx[r]] = float(t[2] - t[1]);
   }
-  Pyr pm = pyramid({wm.data(), a1.data(), a2.data()}, H, W, R.idx2);
+  Pyr pm = pyramid({wm.data(), a1.data(), a2.data()}, H, W, R.idx2, use_metal);
   wm.clear(); wm.shrink_to_fit(); a1.clear(); a1.shrink_to_fit(); a2.clear(); a2.shrink_to_fit();
   tm.lap("pyramid_M");
 

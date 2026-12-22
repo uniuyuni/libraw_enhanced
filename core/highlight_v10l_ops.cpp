@@ -258,8 +258,6 @@ void psync(const float* h, const float* w0, const uint8_t* label, int H, int W, 
 }
 
 // ---------------------------------------------------------------- resize
-namespace {
-struct Dec { int di, si; float alpha; };
 std::vector<Dec> area_tab(int ssize, int dsize, double scale) {
   std::vector<Dec> tab;
   for (int dx = 0; dx < dsize; dx++) {
@@ -273,7 +271,6 @@ std::vector<Dec> area_tab(int ssize, int dsize, double scale) {
   }
   return tab;
 }
-}  // namespace
 
 void resize_area(const float* src, int sh, int sw, float* dst, int dh, int dw) {
   const double scale_x = double(sw) / dw, scale_y = double(sh) / dh;
@@ -316,8 +313,6 @@ void resize_area(const float* src, int sh, int sw, float* dst, int dh, int dw) {
   emit(prev_dy);
 }
 
-namespace {
-struct Lin { int s0, s1; float a0, a1; };
 // cv2.resize(INTER_LINEAR) の係数表。xmax＝sx+1 が右端を越える最初の出力（それ以降は端の複製）。
 std::vector<Lin> linear_tab(int ssize, int dsize, int* xmax_out) {
   std::vector<Lin> t(dsize);
@@ -337,7 +332,6 @@ std::vector<Lin> linear_tab(int ssize, int dsize, int* xmax_out) {
   if (xmax_out) *xmax_out = xmax;
   return t;
 }
-}  // namespace
 
 void resize_linear(const float* src, int sh, int sw, float* dst, int dh, int dw) {
   int xmax = 0;

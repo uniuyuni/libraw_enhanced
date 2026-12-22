@@ -1720,6 +1720,9 @@ public:
     // 5.13d PD（既定）。LIBRAW_ENHANCED_V10L_PD=0 で従来（案A＋β=0.3）
     const char *pd_env = std::getenv("LIBRAW_ENHANCED_V10L_PD");
     cfg.pd = !(pd_env && pd_env[0] == '0');
+    // 段 1 のピラミッドの Metal 版：use_gpu_acceleration に従う。LIBRAW_ENHANCED_V10L_METAL=0 で強制 CPU
+    const char *metal_env = std::getenv("LIBRAW_ENHANCED_V10L_METAL");
+    cfg.use_metal = accelerator && accelerator->should_use_gpu() && !(metal_env && metal_env[0] == '0');
     return cfg;
   }
 

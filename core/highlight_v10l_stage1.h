@@ -21,6 +21,11 @@ struct SharedPlanes {
 // Pf・Ssat・Slab を作る（Binv は空）。
 SharedPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat);
 
+// テスト用：ピラミッド（5.6）の Q を idx の位置で読んだ値（in.size() 本、最後が確信度）。in[0]＝a、in[1..]＝チャンネル。
+// use_metal で Metal 版を試す（used_metal に実際に Metal で作ったかを返す。使えなければ CPU）。
+std::vector<std::vector<double>> pyramid_q(const std::vector<const float*>& in, int H, int W, const std::vector<int64_t>& idx,
+                                           bool use_metal, bool* used_metal = nullptr);
+
 struct Stage1Result {
   bool no_sat = true;             // sat が空なら true（x'＝m、他は空）
   std::vector<int64_t> idx;       // sat のサイト（昇順、n 個）
@@ -36,7 +41,8 @@ struct Stage1Result {
 
 // m：[H*W] f32、label：0/1/2、sat：0/1（near-clip 込み）、bn：[H*W*3] f32（飽和を直す前のデモザイク）。
 Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn,
-                   bool want_xp = true);   // want_xp=false で N1L（xp）を作らない（PD は使わない）
+                   bool want_xp = true,    // want_xp=false で N1L（xp）を作らない（PD は使わない）
+                   bool use_metal = false);  // ピラミッド F/K/M を Metal で（CPU 版とビット一致。使えなければ CPU）
 
 // 5.13d PD の埋め：案 G の持ち上げ（実測サイト）→ N1L と同期除去の埋め（fill_sync）を担い手 c で混ぜる。
 // x＝stage1 の R.x（N1L の前）、idx2・l＝stage1 の結果、bn＝飽和を直す前のデモザイク [H*W*3]。ref.pd_fill と同じ。
