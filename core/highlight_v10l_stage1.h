@@ -44,6 +44,14 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
                    bool want_xp = true,    // want_xp=false で N1L（xp）を作らない（PD は使わない）
                    bool use_metal = false);  // ピラミッド F/K/M を Metal で（CPU 版とビット一致。使えなければ CPU）
 
+// psync_model・fill_sync：nblur → hh → psync（ref.psync）を、idx2（invf＝1 のサイト）の値から作って sites の値だけ返す。
+// ジョブごとに a_vals（Af の idx2 の順の値）と w0（w_vals＝idx2 の順の値、または w_bytes＝[H*W] の 0/1 を f32 にしたもの）。res[j]＝sites[j] の出力。
+// need＝psync の need（null なら全画素）、sh＝Binv の共有（null なら作る）。use_metal なら 1 つのコマンドバッファで GPU に（CPU 版とビット一致。使えなければ CPU）。
+// 戻り＝Metal で計算したか。
+struct PsyncSyncJob { const float* a_vals; const float* w_vals; const uint8_t* w_bytes; float* res; };
+bool psync_sync_batch(const uint8_t* label, int H, int W, bool bycol, const std::vector<int64_t>& idx2, const std::vector<int64_t>& sites,
+                      const uint8_t* need, std::vector<PsyncSyncJob>& jobs, SharedPlanes* sh, bool use_metal);
+
 // 5.13d PD の埋め：案 G の持ち上げ（実測サイト）→ N1L と同期除去の埋め（fill_sync）を担い手 c で混ぜる。
 // x＝stage1 の R.x（N1L の前）、idx2・l＝stage1 の結果、bn＝飽和を直す前のデモザイク [H*W*3]。ref.pd_fill と同じ。
 struct PdFillResult {

@@ -11,6 +11,16 @@ namespace v10l {
 // cv2.getGaussianKernel(n, sigma, CV_32F)（sigma>0）と同じ f32 の核。
 std::vector<float> gaussian_kernel_f32(int n, double sigma);
 
+// 範囲の間、psync の Metal 版（stage1.h の psync_sync_batch）を有効にする（on=false なら何もしない）。
+bool metal_enabled();
+struct MetalScope {
+  explicit MetalScope(bool on);
+  ~MetalScope();
+  MetalScope(const MetalScope&) = delete;
+  MetalScope& operator=(const MetalScope&) = delete;
+ private:
+  bool prev_, on_;
+};
 // _sepE：cv2.sepFilter2D(a, CV_32F, GE, GE, BORDER_CONSTANT)。GE＝gaussian_kernel_f32(7, 1.0)。
 void sep_e(const float* src, int H, int W, float* dst);
 // blur：cv2.GaussianBlur(a, (0,0), 2.0, BORDER_REFLECT)（核 17）。

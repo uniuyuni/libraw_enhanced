@@ -14,5 +14,17 @@ namespace v10l {
 bool pyramid_metal(const std::vector<const float*>& in, int H, int W, const std::vector<int64_t>& idx,
                    std::vector<std::vector<double>>& q, std::string& why);
 
+// psync_model・fill_sync の「nblur → hh → psync」を 1 つのコマンドバッファで（途中の面は GPU に置いたまま）。CPU 版 psync（ops.cpp）・nblur（stage1.cpp）とビット一致。
+// idx2＝指示面 invf が 1 のサイト、sites＝出力を読むサイト（res に sites の順で入れる）、need＝psync の need（null なら全画素）。
+// ジョブごとに Af の値（idx2 の順、n2 個）と w0（w_vals＝idx2 の順の値、または w_bytes＝[H*W] を f32 にしたもの）。H,W≥P。
+struct PsyncMetalJob { const float* a_vals; const float* w_vals; const uint8_t* w_bytes; float* res; };
+bool psync_sync_metal(int H, int W, int P, bool bycol, const uint8_t* label, const uint8_t* need, const std::vector<int64_t>& idx2,
+                      const std::vector<int64_t>& sites, std::vector<PsyncMetalJob>& jobs, std::string& why);
+// 計測用：psync_sync_metal の GPU 時間（MTLCommandBuffer の GPUStartTime/GPUEndTime）・壁時計（関数全体）・回数。reset で 0 に戻す。
+void psync_metal_stats(double& gpu_sec, double& wall_sec, int& calls, bool reset);
+
+// psync_sync_metal が使い回している GPU の面のバッファをすべて手放す（V10L の処理が終わったら呼ぶ）。
+void metal_release_buffers();
+
 }  // namespace v10l
 }  // namespace libraw_enhanced

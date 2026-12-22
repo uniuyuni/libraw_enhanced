@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <chrono>
 #include <mutex>
 
 #include "highlight_v10l_metal.h"
@@ -144,12 +145,143 @@ kernel void combine(device const float* S [[buffer(0)]], device const float* up 
     out[i * n + p] = d.d ? t : (t + (1.f - c) * up[i * n + p]);
   }
 }
+// ---- 汎用の分離型ガウスぼかし（highlight_v10l_ops.cpp の sep_sym と同じ演算順）。a=W b=H c=mode d=核長 e=cell フラグ有り(1)/無し(0) f=タイル数
+inline int refl_m(int p, int len, int mode) {  // ops.cpp の reflect_idx
+  if (len == 1) return 0;
+  while (p < 0 || p >= len) p = (mode == 1) ? (p < 0 ? -p - 1 : 2 * len - 1 - p) : (p < 0 ? -p : 2 * len - 2 - p);
+  return p;
+}
+// 1 スレッドが横に連続する 4 画素を作る（内側は packed_float4 の読み出し。画素ごとの演算の並びはスカラー版と同じ）
+inline float ss_ld(device const float* s, int p, int W, int mode) {
+  return (p >= 0 && p < W) ? s[p] : (mode ? s[refl_m(p, W, mode)] : 0.f);
+}
+kernel void ss_row(device const float* src [[buffer(0)]], device float* dst [[buffer(1)]], constant P8& d [[buffer(2)]],
+                   constant float* k [[buffer(3)]], device const uchar* flag [[buffer(4)]], uint3 g [[thread_position_in_grid]]) {
+  const int W = d.a, H = d.b, mode = d.c, n = d.d, r = n / 2, x0 = int(g.x) * 4, y = int(g.y);
+  if (x0 >= W || y >= H) return;
+  device const float* s = src + size_t(g.z) * d.g + size_t(y) * W;
+  device float* o = dst + size_t(g.z) * d.g + size_t(y) * W;
+  if (d.e) {  // この行の中間が要らないタイルは作らない（4 画素は同じタイルに入る：64 が 4 の倍数）
+    if (!(flag[size_t(y) * d.f + (x0 >> 6)] & 2)) return;
+  }
+  if (x0 + 3 < W && x0 - r >= 0 && x0 + 3 - r + (n - 1) < W) {
+    float4 acc = k[0] * float4(((device const packed_float4*)(s + (x0 - r)))[0]);
+    for (int j = 1; j < n; j++) acc = fma(float4(k[j]), float4(((device const packed_float4*)(s + (x0 - r + j)))[0]), acc);
+    ((device packed_float4*)(o + x0))[0] = packed_float4(acc);
+    return;
+  }
+  for (int i = 0; i < 4 && x0 + i < W; i++) {
+    const int x = x0 + i;
+    float acc = k[0] * ss_ld(s, x - r, W, mode);
+    for (int j = 1; j < n; j++) acc = fma(k[j], ss_ld(s, x - r + j, W, mode), acc);
+    o[x] = acc;
+  }
+}
+kernel void ss_col(device const float* src [[buffer(0)]], device float* dst [[buffer(1)]], constant P8& d [[buffer(2)]],
+                   constant float* k [[buffer(3)]], device const uchar* flag [[buffer(4)]], uint3 g [[thread_position_in_grid]]) {
+  const int W = d.a, H = d.b, mode = d.c, n = d.d, ry = n / 2, x0 = int(g.x) * 4, y = int(g.y);
+  if (x0 >= W || y >= H) return;
+  src += size_t(g.z) * d.g; dst += size_t(g.z) * d.g;
+  if (d.e && !(flag[size_t(y) * d.f + (x0 >> 6)] & 1)) return;  // cell のタイルに入っていない行は dst を触らない（TILE=64）
+  const bool vec = x0 + 3 < W;
+  const int nx = vec ? 4 : W - x0;
+  float4 acc = 0.f;
+  {
+    float4 c = 0.f;
+    for (int i = 0; i < nx; i++) c[i] = src[size_t(y) * W + x0 + i];
+    acc = k[ry] * c;
+  }
+  for (int j = 1; j <= ry; j++) {
+    int yu = y + j, yd = y - j;
+    if ((yu < 0 || yu >= H) && mode) yu = refl_m(yu, H, mode);
+    if ((yd < 0 || yd >= H) && mode) yd = refl_m(yd, H, mode);
+    const bool ou = (yu < 0 || yu >= H), od = (yd < 0 || yd >= H);
+    float4 up = 0.f, dn = 0.f;
+    if (vec) {
+      if (!ou) up = float4(((device const packed_float4*)(src + size_t(yu) * W + x0))[0]);
+      if (!od) dn = float4(((device const packed_float4*)(src + size_t(yd) * W + x0))[0]);
+    } else {
+      for (int i = 0; i < nx; i++) {
+        if (!ou) up[i] = src[size_t(yu) * W + x0 + i];
+        if (!od) dn[i] = src[size_t(yd) * W + x0 + i];
+      }
+    }
+    acc = fma(float4(k[ry - j]), up + dn, acc);
+  }
+  if (vec) ((device packed_float4*)(dst + size_t(y) * W + x0))[0] = packed_float4(acc);
+  else for (int i = 0; i < nx; i++) dst[size_t(y) * W + x0 + i] = acc[i];
+}
+// ---- psync（ops.cpp の psync と stage1.cpp の nblur）の要素ごとの演算。std::max/std::min と同じ引数の順（NaN の扱いも同じ）
+inline float smax(float a, float b) { return a < b ? b : a; }       // std::max(a, b)
+inline float smin(float a, float b) { return b < a ? b : a; }       // std::min(a, b)
+struct PP { int a, b, c, d, e, f, g, h; };
+kernel void p_zero(device float* p [[buffer(0)]], constant uint& n [[buffer(1)]], uint i [[thread_position_in_grid]]) { if (i < n) p[i] = 0.f; }
+kernel void p_scatter(device float* pl [[buffer(0)]], device const uint* idx [[buffer(1)]], device const float* val [[buffer(2)]], constant uint& n [[buffer(3)]], uint i [[thread_position_in_grid]]) {
+  if (i < n) pl[idx[i]] = val[i];
+}
+kernel void p_scatter1(device float* pl [[buffer(0)]], device const uint* idx [[buffer(1)]], constant uint& n [[buffer(2)]], uint i [[thread_position_in_grid]]) {
+  if (i < n) pl[idx[i]] = 1.f;
+}
+kernel void p_b2f(device const uchar* b [[buffer(0)]], device float* o [[buffer(1)]], constant uint& n [[buffer(2)]], uint i [[thread_position_in_grid]]) { if (i < n) o[i] = float(b[i]); }
+kernel void p_mul(device const float* a [[buffer(0)]], device const float* b [[buffer(1)]], device float* o [[buffer(2)]], constant uint& n [[buffer(3)]], uint i [[thread_position_in_grid]]) {
+  if (i < n) o[i] = a[i] * b[i];
+}
+// hh = (Af − nb)·invf、nb = (blur(Af·invf)) / max(binv, 1e-8)（nblur と呼び出し側の hh）
+kernel void p_hh(device const float* Af [[buffer(0)]], device const float* nbr [[buffer(1)]], device const float* binv [[buffer(2)]], device const float* invf [[buffer(3)]],
+                 device float* o [[buffer(4)]], constant uint& n [[buffer(5)]], uint i [[thread_position_in_grid]]) {
+  if (i < n) { const float nb = nbr[i] / smax(binv[i], 1e-8f); o[i] = (Af[i] - nb) * invf[i]; }
+}
+kernel void p_sq(device const float* a [[buffer(0)]], device float* o [[buffer(1)]], constant uint& n [[buffer(2)]], uint i [[thread_position_in_grid]]) { if (i < n) o[i] = a[i] * a[i]; }
+kernel void p_wdiv(device const float* w0 [[buffer(0)]], device const float* b [[buffer(1)]], device float* o [[buffer(2)]], constant uint& n [[buffer(3)]], uint i [[thread_position_in_grid]]) {
+  if (i < n) o[i] = w0[i] / smax(b[i], 1e-12f);
+}
+// 位相 (py,px) の抜き出し。a=W b=ws c=hs d=P e=py f=px g=ns
+kernel void p_gather(device const float* h [[buffer(0)]], device const float* w [[buffer(1)]], device const float* w0 [[buffer(2)]], device float* o [[buffer(3)]],
+                     constant PP& d [[buffer(4)]], uint2 g [[thread_position_in_grid]]) {
+  const int x = int(g.x), y = int(g.y);
+  if (x >= d.b || y >= d.c) return;
+  const size_t s = size_t(d.e + y * d.d) * d.a + (d.f + x * d.d), t = size_t(y) * d.b + x;
+  o[t] = h[s] * w[s]; o[size_t(d.g) + t] = w[s]; o[2 * size_t(d.g) + t] = w0[s];
+}
+// 同じ色の位相（phl の cnt 個、位相の順）の num・den の和（f32、順に足す）→ 平均。rn が 1 の行だけ。a=ws b=hs c=cnt d=ns e=rn 有り
+kernel void p_mean(device const float* num3 [[buffer(0)]], device const int* phl [[buffer(1)]], device float* m [[buffer(2)]], device const uchar* rn [[buffer(3)]],
+                   constant PP& d [[buffer(4)]], uint2 g [[thread_position_in_grid]]) {
+  const int x = int(g.x), y = int(g.y);
+  if (x >= d.a || y >= d.b) return;
+  if (d.e && !rn[y]) return;
+  const size_t t = size_t(y) * d.a + x;
+  if (d.c == 0) { m[t] = 0.f; return; }
+  float tn = num3[size_t(phl[0]) * 3 * d.d + t], td = num3[(size_t(phl[0]) * 3 + 1) * d.d + t];
+  for (int i = 1; i < d.c; i++) {
+    tn = tn + num3[size_t(phl[i]) * 3 * d.d + t];
+    td = td + num3[(size_t(phl[i]) * 3 + 1) * d.d + t];
+  }
+  m[t] = tn / smax(td, 1e-20f);
+}
+// 出力。a=W b=ws c=hs d=P e=py f=px g=ns h=rn 有り
+kernel void p_out(device const float* num3 [[buffer(0)]], device const float* mn [[buffer(1)]], device float* out [[buffer(2)]], device const uchar* rn [[buffer(3)]],
+                  constant PP& d [[buffer(4)]], uint2 g [[thread_position_in_grid]]) {
+  const int x = int(g.x), y = int(g.y);
+  if (x >= d.b || y >= d.c) return;
+  if (d.h && !rn[y]) return;
+  const size_t t = size_t(y) * d.b + x;
+  const float num = num3[t], den = num3[size_t(d.g) + t], d0 = num3[2 * size_t(d.g) + t];
+  const float cf = smin(smax(d0 / 0.05f, 0.f), 1.f);
+  const float v = (den > 1e-20f) ? num / smax(den, 1e-20f) - mn[t] : 0.f;
+  out[size_t(d.e + y * d.d) * d.a + (d.f + x * d.d)] = cf * v;
+}
+kernel void p_sites(device const float* out [[buffer(0)]], device const uint* idx [[buffer(1)]], device float* res [[buffer(2)]], constant uint& n [[buffer(3)]], uint i [[thread_position_in_grid]]) {
+  if (i < n) res[i] = out[idx[i]];
+}
 )MSL";
 
 struct P8 { int a, b, c, d, e, f, g, h; };
+struct PP { int a, b, c, d, e, f, g, h; };
 
-enum { K_PREMUL, K_BLUR_ROW, K_BLUR_COL, K_AREA_INT, K_AREA_GEN, K_LIN_UP, K_COMBINE, K_COUNT };
-const char* const kNames[K_COUNT] = {"premul", "blur_row", "blur_col", "area_int", "area_gen", "lin_up", "combine"};
+enum { K_PREMUL, K_BLUR_ROW, K_BLUR_COL, K_AREA_INT, K_AREA_GEN, K_LIN_UP, K_COMBINE, K_SS_ROW, K_SS_COL,
+       K_P_ZERO, K_P_SCATTER, K_P_SCATTER1, K_P_B2F, K_P_MUL, K_P_HH, K_P_SQ, K_P_WDIV, K_P_GATHER, K_P_MEAN, K_P_OUT, K_P_SITES, K_COUNT };
+const char* const kNames[K_COUNT] = {"premul", "blur_row", "blur_col", "area_int", "area_gen", "lin_up", "combine", "ss_row", "ss_col",
+       "p_zero", "p_scatter", "p_scatter1", "p_b2f", "p_mul", "p_hh", "p_sq", "p_wdiv", "p_gather", "p_mean", "p_out", "p_sites"};
 
 struct Ctx {
   id<MTLDevice> dev = nil;
@@ -195,6 +327,56 @@ void csr(const std::vector<Dec>& t, int nd, std::vector<int>& off, std::vector<i
   for (auto& e : t) off[e.di + 1]++;
   for (int i = 0; i < nd; i++) off[i + 1] += off[i];
   for (auto& e : t) { si.push_back(e.si); al.push_back(e.alpha); }
+}
+
+// psync の面のバッファ（1 回の V10L の処理の間は使い回し、MetalScope を抜けるとき metal_release_buffers() で手放す）
+std::mutex g_mu;
+id<MTLBuffer> g_pool[32];               // psync_sync_metal
+
+// 大きな面のコピー（並列）
+void pcopy(void* dst, const void* src, size_t bytes) {
+  const size_t chunk = size_t(1) << 22;
+#pragma omp parallel for schedule(static)
+  for (int64_t i = 0; i < int64_t((bytes + chunk - 1) / chunk); i++) {
+    const size_t o = size_t(i) * chunk;
+    std::memcpy(static_cast<char*>(dst) + o, static_cast<const char*>(src) + o, std::min(chunk, bytes - o));
+  }
+}
+
+// ops.cpp の sep_sym_t と同じ判定。f[y*ntile+t]：bit0＝出力する行（64 列のタイルの中に cell がある行）、bit1＝その行の中間が要る（出力行の ±ry と、反射で写る行）
+void tile_flags(const uint8_t* cell, int H, int W, int mode, int ny, uint8_t* f) {
+  const int ntile = (W + 63) / 64, ry = ny / 2;
+  const bool tiny = mode && H < 2 * ry + 2;
+#pragma omp parallel
+  {
+    std::vector<uint8_t> rf(H);
+    std::vector<int> diff(H + 2);
+#pragma omp for schedule(dynamic, 1)
+    for (int t = 0; t < ntile; t++) {
+      const int xs = t * 64, xe = std::min(W, xs + 64);
+      bool any = false;
+      for (int y = 0; y < H; y++) {
+        const uint8_t* q = cell + size_t(y) * W;
+        uint8_t a = 0;
+        for (int x = xs; x < xe; x++) a |= q[x];
+        rf[y] = a != 0; any |= a != 0;
+      }
+      if (!any) { for (int y = 0; y < H; y++) f[size_t(y) * ntile + t] = 0; continue; }
+      std::fill(diff.begin(), diff.end(), 0);
+      auto mark = [&](int lo, int hi) { lo = std::max(lo, 0); hi = std::min(hi, H - 1); if (lo <= hi) { diff[lo]++; diff[hi + 1]--; } };
+      if (!tiny)
+        for (int y = 0; y < H; y++) {
+          if (!rf[y]) continue;
+          mark(y - ry, y + ry);
+          if (mode) {
+            if (y - ry < 0) { if (mode == 2) mark(1, ry - y); else mark(0, ry - y - 1); }
+            if (y + ry >= H) { if (mode == 2) mark(2 * H - 2 - y - ry, H - 2); else mark(2 * H - 1 - y - ry, H - 1); }
+          }
+        }
+      int c = 0;
+      for (int y = 0; y < H; y++) { c += diff[y]; f[size_t(y) * ntile + t] = uint8_t(rf[y] | ((tiny || c > 0) ? 2 : 0)); }
+    }
+  }
 }
 
 }  // namespace
@@ -303,6 +485,191 @@ bool pyramid_metal(const std::vector<const float*>& in, int H, int W, const std:
       for (int64_t k = 0; k < int64_t(idx.size()); k++) o[k] = double(P[idx[k]]);
     }
   }
+  return true;
+}
+
+void metal_release_buffers() {
+  std::lock_guard<std::mutex> lk(g_mu);
+  for (auto& b : g_pool) b = nil;
+}
+
+namespace {
+double g_psync_gpu = 0, g_psync_wall = 0; int g_psync_calls = 0;
+}
+void psync_metal_stats(double& gpu_sec, double& wall_sec, int& calls, bool reset) {
+  gpu_sec = g_psync_gpu; wall_sec = g_psync_wall; calls = g_psync_calls;
+  if (reset) { g_psync_gpu = g_psync_wall = 0; g_psync_calls = 0; }
+}
+
+bool psync_sync_metal(int H, int W, int P, bool bycol, const uint8_t* label, const uint8_t* need, const std::vector<int64_t>& idx2,
+                      const std::vector<int64_t>& sites, std::vector<PsyncMetalJob>& jobs, std::string& why) {
+  Ctx& g = ctx();
+  if (!g.err.empty()) { why = g.err; return false; }
+  if (H < P || W < P || P < 1 || size_t(H) * W >= (size_t(1) << 31)) { why = "unsupported size"; return false; }
+  const auto tw0 = std::chrono::steady_clock::now();
+  std::lock_guard<std::mutex> lk(g_mu);
+  const size_t N = size_t(H) * W, n2 = idx2.size(), nsites = sites.size();
+  const int Hc = H / P * P, Wc = W / P * P, hs = Hc / P, ws = Wc / P, nph = P * P;
+  const size_t ns = size_t(hs) * ws;
+  const double sg = 64.0 / P;
+  const int ng = int(std::nearbyint(sg * 8 + 1)) | 1;
+  const std::vector<float> gk = gaussian_kernel_f32(ng, sg), g17 = gaussian_kernel_f32(17, 2.0), idk(1, 1.0f);
+  const std::vector<float>& kx = ws == 1 ? idk : gk;
+  const std::vector<float>& ky = hs == 1 ? idk : gk;
+  const int njobs = int(jobs.size());
+  if (ng * 4 > 4096) { why = "kernel too long"; return false; }
+
+  // ---- ホスト側の準備（CPU 版 psync と同じ cell・行の目印）
+  std::vector<uint8_t> cm, rn;
+  const bool cell = need != nullptr;
+  if (cell) {
+    cm.assign(ns, 0); rn.assign(hs, 0);
+#pragma omp parallel for schedule(static)
+    for (int y = 0; y < hs; y++)
+      for (int yy = y * P; yy < y * P + P; yy++) {
+        const uint8_t* q = need + size_t(yy) * W;
+        for (int x = 0; x < Wc; x++) if (q[x]) { cm[size_t(y) * ws + x / P] = 1; rn[y] = 1; }
+      }
+  }
+  std::vector<int> phcol(nph);
+  for (int ph = 0; ph < nph; ph++) phcol[ph] = label[size_t(ph / P) * W + (ph % P)];
+  std::vector<std::vector<int>> lists(4);
+  std::vector<int> msel(nph);
+  for (int ph = 0; ph < nph; ph++) {
+    if (bycol) { if (phcol[ph] >= 0 && phcol[ph] < 3) lists[phcol[ph]].push_back(ph); msel[ph] = std::min(phcol[ph], 2); }
+    else { lists[3].push_back(ph); msel[ph] = 3; }
+  }
+  const int ntile = (ws + 63) / 64;
+
+  @autoreleasepool {
+    __strong id<MTLBuffer>(&pool)[32] = g_pool;
+    auto buf = [&](int slot, size_t bytes) -> id<MTLBuffer> {
+      bytes = std::max<size_t>(bytes, 16);
+      if (!pool[slot] || pool[slot].length < bytes) pool[slot] = [g.dev newBufferWithLength:bytes options:MTLResourceStorageModeShared];
+      return pool[slot];
+    };
+    enum { S_INVF, S_BINV, S_AF, S_W0, S_T, S_X1, S_X3, S_NUM, S_M, S_FL, S_RN, S_IDX, S_SITES, S_VA, S_VW, S_WB, S_RES, S_PHL };
+    const size_t PB = N * 4;
+    id<MTLBuffer> invf = buf(S_INVF, PB), binv = buf(S_BINV, PB), Af = buf(S_AF, PB), w0 = buf(S_W0, PB), T = buf(S_T, PB), X1 = buf(S_X1, PB), X3 = buf(S_X3, PB);
+    id<MTLBuffer> NUM = buf(S_NUM, size_t(nph) * 3 * ns * 4), M = buf(S_M, 4 * ns * 4);
+    id<MTLBuffer> FL = buf(S_FL, size_t(ntile) * hs), RN = buf(S_RN, hs);
+    id<MTLBuffer> IDX = buf(S_IDX, n2 * 4), SITES = buf(S_SITES, nsites * 4), VA = buf(S_VA, n2 * 4 * njobs), VW = buf(S_VW, n2 * 4 * njobs);
+    size_t nbyte_jobs = 0; for (auto& j : jobs) if (!j.w_vals) nbyte_jobs++;
+    id<MTLBuffer> WB = buf(S_WB, N * std::max<size_t>(nbyte_jobs, 1)), RES = buf(S_RES, nsites * 4 * njobs);
+    size_t phl_n = 0; for (auto& l : lists) phl_n += l.size();
+    id<MTLBuffer> PHL = buf(S_PHL, phl_n * 4);
+    if (!invf || !binv || !Af || !w0 || !T || !X1 || !X3 || !NUM || !M || !FL || !RN || !IDX || !SITES || !VA || !VW || !WB || !RES || !PHL) { why = "Metal buffer allocation failed"; return false; }
+    {
+      uint32_t* ip = static_cast<uint32_t*>(IDX.contents);
+      for (size_t r = 0; r < n2; r++) ip[r] = uint32_t(idx2[r]);
+      uint32_t* sp = static_cast<uint32_t*>(SITES.contents);
+      for (size_t r = 0; r < nsites; r++) sp[r] = uint32_t(sites[r]);
+      size_t wbi = 0;
+      for (int k = 0; k < njobs; k++) {
+        std::memcpy(static_cast<float*>(VA.contents) + size_t(k) * n2, jobs[k].a_vals, n2 * 4);
+        if (jobs[k].w_vals) std::memcpy(static_cast<float*>(VW.contents) + size_t(k) * n2, jobs[k].w_vals, n2 * 4);
+        else { pcopy(static_cast<uint8_t*>(WB.contents) + wbi * N, jobs[k].w_bytes, N); wbi++; }
+      }
+      int* pl = static_cast<int*>(PHL.contents); size_t o = 0;
+      for (auto& l : lists) for (int v : l) pl[o++] = v;
+      if (cell) {
+        std::memcpy(RN.contents, rn.data(), hs);
+        tile_flags(cm.data(), hs, ws, 2, int(ky.size()), static_cast<uint8_t*>(FL.contents));
+      }
+    }
+
+    id<MTLCommandBuffer> cb = [g.q commandBuffer];
+    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+    auto d1 = [&](int k, size_t n) { [e setComputePipelineState:g.pso[k]]; (void)n; };
+    auto run1 = [&](size_t n) { if (n) [e dispatchThreads:MTLSizeMake(n, 1, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)]; };
+    auto zero = [&](id<MTLBuffer> b, size_t n) {
+      uint32_t nn = uint32_t(n); d1(K_P_ZERO, n); [e setBuffer:b offset:0 atIndex:0]; [e setBytes:&nn length:4 atIndex:1]; run1(n);
+    };
+    // 分離型ぼかし（sep_sym と同じ核）。planes 面（面の間隔 stride）。cell 有りなら FL を使う
+    auto blur = [&](id<MTLBuffer> src, id<MTLBuffer> tmp, id<MTLBuffer> dst, int w, int h, int mode, const std::vector<float>& bx, const std::vector<float>& by,
+                    int planes, size_t stride, bool uf, int nt) {
+      P8 a{w, h, mode, int(bx.size()), uf ? 1 : 0, nt, int(stride), 0}, b{w, h, mode, int(by.size()), uf ? 1 : 0, nt, int(stride), 0};
+      [e setComputePipelineState:g.pso[K_SS_ROW]]; [e setBuffer:src offset:0 atIndex:0]; [e setBuffer:tmp offset:0 atIndex:1];
+      [e setBytes:&a length:sizeof a atIndex:2]; [e setBytes:bx.data() length:bx.size() * 4 atIndex:3]; [e setBuffer:FL offset:0 atIndex:4];
+      [e dispatchThreads:MTLSizeMake((w + 3) / 4, h, planes) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+      [e setComputePipelineState:g.pso[K_SS_COL]]; [e setBuffer:tmp offset:0 atIndex:0]; [e setBuffer:dst offset:0 atIndex:1];
+      [e setBytes:&b length:sizeof b atIndex:2]; [e setBytes:by.data() length:by.size() * 4 atIndex:3]; [e setBuffer:FL offset:0 atIndex:4];
+      [e dispatchThreads:MTLSizeMake((w + 3) / 4, h, planes) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+    };
+    const uint32_t un = uint32_t(N), u2 = uint32_t(n2), us = uint32_t(nsites);
+    // invf（idx2 の指示面）と binv＝blur_s2(invf)（全画素、cell なし、境界 REFLECT）
+    zero(invf, N);
+    d1(K_P_SCATTER1, 0); [e setBuffer:invf offset:0 atIndex:0]; [e setBuffer:IDX offset:0 atIndex:1]; [e setBytes:&u2 length:4 atIndex:2]; run1(n2);
+    blur(invf, T, binv, W, H, 1, g17, g17, 1, 0, false, 0);
+    for (int k = 0; k < njobs; k++) {
+      // Af・w0 を作る
+      zero(Af, N);
+      d1(K_P_SCATTER, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:IDX offset:0 atIndex:1]; [e setBuffer:VA offset:size_t(k) * n2 * 4 atIndex:2]; [e setBytes:&u2 length:4 atIndex:3]; run1(n2);
+      if (jobs[k].w_vals) {
+        zero(w0, N);
+        d1(K_P_SCATTER, 0); [e setBuffer:w0 offset:0 atIndex:0]; [e setBuffer:IDX offset:0 atIndex:1]; [e setBuffer:VW offset:size_t(k) * n2 * 4 atIndex:2]; [e setBytes:&u2 length:4 atIndex:3]; run1(n2);
+      } else {
+        size_t wbi = 0; for (int q = 0; q < k; q++) if (!jobs[q].w_vals) wbi++;
+        d1(K_P_B2F, 0); [e setBuffer:WB offset:wbi * N atIndex:0]; [e setBuffer:w0 offset:0 atIndex:1]; [e setBytes:&un length:4 atIndex:2]; run1(N);
+      }
+      // nblur と hh：X1 = Af·invf → blur_s2 → X3、hh = (Af − X3/max(binv,1e-8))·invf → X1
+      d1(K_P_MUL, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:invf offset:0 atIndex:1]; [e setBuffer:X1 offset:0 atIndex:2]; [e setBytes:&un length:4 atIndex:3]; run1(N);
+      blur(X1, T, X3, W, H, 1, g17, g17, 1, 0, false, 0);
+      d1(K_P_HH, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:X3 offset:0 atIndex:1]; [e setBuffer:binv offset:0 atIndex:2]; [e setBuffer:invf offset:0 atIndex:3];
+      [e setBuffer:X1 offset:0 atIndex:4]; [e setBytes:&un length:4 atIndex:5]; run1(N);
+      // psync：w = w0 / max(blur_s2(h²), 1e-12)
+      d1(K_P_SQ, 0); [e setBuffer:X1 offset:0 atIndex:0]; [e setBuffer:X3 offset:0 atIndex:1]; [e setBytes:&un length:4 atIndex:2]; run1(N);
+      blur(X3, T, Af, W, H, 1, g17, g17, 1, 0, false, 0);
+      d1(K_P_WDIV, 0); [e setBuffer:w0 offset:0 atIndex:0]; [e setBuffer:Af offset:0 atIndex:1]; [e setBuffer:X3 offset:0 atIndex:2]; [e setBytes:&un length:4 atIndex:3]; run1(N);
+      // 位相ごとに 3 面を抜き出して cell 付きでぼかす（gaussian_blur_r101、境界 REFLECT_101）。抜き出し先は Af、中間は T（どちらも 3·ns ≤ N）
+      zero(NUM, size_t(nph) * 3 * ns);
+      for (int ph = 0; ph < nph; ph++) {
+        PP d{W, ws, hs, P, ph / P, ph % P, int(ns), 0};
+        [e setComputePipelineState:g.pso[K_P_GATHER]]; [e setBuffer:X1 offset:0 atIndex:0]; [e setBuffer:X3 offset:0 atIndex:1]; [e setBuffer:w0 offset:0 atIndex:2];
+        [e setBuffer:Af offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4];
+        [e dispatchThreads:MTLSizeMake(ws, hs, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+        // blur は src→tmp→dst。dst は NUM の位相 ph の 3 面（連続）。stride=ns
+        P8 a{ws, hs, 2, int(kx.size()), cell ? 1 : 0, ntile, int(ns), 0}, b{ws, hs, 2, int(ky.size()), cell ? 1 : 0, ntile, int(ns), 0};
+        [e setComputePipelineState:g.pso[K_SS_ROW]]; [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
+        [e setBytes:&a length:sizeof a atIndex:2]; [e setBytes:kx.data() length:kx.size() * 4 atIndex:3]; [e setBuffer:FL offset:0 atIndex:4];
+        [e dispatchThreads:MTLSizeMake((ws + 3) / 4, hs, 3) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+        [e setComputePipelineState:g.pso[K_SS_COL]]; [e setBuffer:T offset:0 atIndex:0]; [e setBuffer:NUM offset:size_t(ph) * 3 * ns * 4 atIndex:1];
+        [e setBytes:&b length:sizeof b atIndex:2]; [e setBytes:ky.data() length:ky.size() * 4 atIndex:3]; [e setBuffer:FL offset:0 atIndex:4];
+        [e dispatchThreads:MTLSizeMake((ws + 3) / 4, hs, 3) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+      }
+      // 平均
+      zero(M, 4 * ns);
+      size_t po = 0;
+      for (int sel = 0; sel < 4; sel++) {
+        const int cnt = int(lists[sel].size());
+        if (cnt || sel < 3) {
+          PP d{ws, hs, cnt, int(ns), cell ? 1 : 0, 0, 0, 0};
+          [e setComputePipelineState:g.pso[K_P_MEAN]]; [e setBuffer:NUM offset:0 atIndex:0]; [e setBuffer:PHL offset:po * 4 atIndex:1]; [e setBuffer:M offset:size_t(sel) * ns * 4 atIndex:2];
+          [e setBuffer:RN offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4];
+          if ((bycol && sel < 3) || (!bycol && sel == 3)) [e dispatchThreads:MTLSizeMake(ws, hs, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+        }
+        po += cnt;
+      }
+      // 出力（Af を出力の面に使う。全面 0 から）
+      zero(Af, N);
+      for (int ph = 0; ph < nph; ph++) {
+        PP d{W, ws, hs, P, ph / P, ph % P, int(ns), cell ? 1 : 0};
+        [e setComputePipelineState:g.pso[K_P_OUT]]; [e setBuffer:NUM offset:size_t(ph) * 3 * ns * 4 atIndex:0]; [e setBuffer:M offset:size_t(msel[ph]) * ns * 4 atIndex:1];
+        [e setBuffer:Af offset:0 atIndex:2]; [e setBuffer:RN offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4];
+        [e dispatchThreads:MTLSizeMake(ws, hs, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+      }
+      d1(K_P_SITES, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:SITES offset:0 atIndex:1]; [e setBuffer:RES offset:size_t(k) * nsites * 4 atIndex:2]; [e setBytes:&us length:4 atIndex:3]; run1(nsites);
+    }
+    [e endEncoding]; [cb commit]; [cb waitUntilCompleted];
+    if (cb.status != MTLCommandBufferStatusCompleted || cb.error) {
+      why = std::string("Metal command failed: ") + first_line(cb.error);
+      return false;
+    }
+    g_psync_gpu += cb.GPUEndTime - cb.GPUStartTime;
+    for (int k = 0; k < njobs; k++) std::memcpy(jobs[k].res, static_cast<const float*>(RES.contents) + size_t(k) * nsites, nsites * 4);
+  }
+  g_psync_wall += std::chrono::duration<double>(std::chrono::steady_clock::now() - tw0).count();
+  g_psync_calls++;
   return true;
 }
 

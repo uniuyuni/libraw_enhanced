@@ -8,6 +8,9 @@
 
 #include <algorithm>
 #include <cmath>
+#ifdef __APPLE__
+#include "highlight_v10l_metal.h"
+#endif
 
 namespace libraw_enhanced {
 namespace v10l {
@@ -145,7 +148,19 @@ void sep_sym(const float* src, int H, int W, float* dst, const std::vector<float
   if (kx.size() >= 65) sep_sym_t<64>(src, H, W, dst, kx, ky, mode, cell);
   else sep_sym_t<16>(src, H, W, dst, kx, ky, mode, cell);
 }
+
+// MetalScope が立てる（psync の Metal 版が見る）。スレッドごと：別スレッドで同時に現像しても互いのスコープに影響しない
+thread_local bool g_metal = false;
 }  // namespace
+
+bool metal_enabled() { return g_metal; }
+MetalScope::MetalScope(bool on) : prev_(g_metal), on_(on) { g_metal = on; }
+MetalScope::~MetalScope() {
+  g_metal = prev_;
+#ifdef __APPLE__
+  if (on_ && !prev_) metal_release_buffers();   // 一番外側の範囲を抜けたら GPU の面を手放す
+#endif
+}
 
 void sep_e(const float* src, int H, int W, float* dst) {
   static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);

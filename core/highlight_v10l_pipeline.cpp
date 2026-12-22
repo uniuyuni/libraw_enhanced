@@ -11,6 +11,7 @@
 #include <cstring>
 #include <iostream>
 
+#include "highlight_v10l_ops.h"
 #include "highlight_v10l_stage1.h"
 
 namespace libraw_enhanced {
@@ -99,6 +100,7 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) 
   const size_t N = size_t(H) * W;
   auto t = clk::now();
   const bool dbg = debug_enabled();
+  MetalScope metal_scope(cfg_.use_metal && !no_sat_);   // PD の埋め・post の psync（nblur を含む）を Metal で（CPU 版とビット一致）
   if (no_sat_) {  // V1＝bn
     if (dbg) { g_debug.bn.assign(bn, bn + N * 3); g_debug.V1 = g_debug.bn; }
     return true;

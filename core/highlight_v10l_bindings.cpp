@@ -7,6 +7,7 @@
 #include <stdexcept>
 
 #include "highlight_v10l.h"
+#include "highlight_v10l_metal.h"
 #include "highlight_v10l_ops.h"
 #include "highlight_v10l_pipeline.h"
 #include "highlight_v10l_stage1.h"
@@ -126,6 +127,39 @@ void bind_v10l(py::module_& m) {
     np_histogram_f32(x.data(), w.data(), int64_t(x.size()), nbins, hh, ed);
     return py::make_tuple(py::cast(hh), py::cast(ed)); });
   // pyramid（5.6）の Q を idx の位置で読む。planes＝[a, ch...]（各 [H,W]）。戻り：(q[np,n] f64, Metal で作ったか)
+  // テスト・計測用：psync_sync_batch（use_metal で Metal を試す）。jobs＝[(a_vals, w_vals か None, w_bytes か None)]。戻り＝([res...], Metal で作ったか)
+  m.def("v10l_psync_sync", [](py::array_t<uint8_t, py::array::c_style | py::array::forcecast> label, bool bycol,
+                              py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, py::array_t<int64_t, py::array::c_style | py::array::forcecast> sites,
+                              py::object need, std::vector<py::tuple> jobs, bool use_metal) {
+    auto lb = label.request(); check2d(lb, "label");
+    const int H = int(lb.shape[0]), W = int(lb.shape[1]);
+    std::vector<int64_t> i2(idx2.data(), idx2.data() + idx2.size()), st(sites.data(), sites.data() + sites.size());
+    py::array_t<uint8_t, py::array::c_style | py::array::forcecast> nd;
+    const uint8_t* np_ = nullptr;
+    if (!need.is_none()) { nd = need.cast<py::array_t<uint8_t, py::array::c_style | py::array::forcecast>>(); np_ = nd.data(); }
+    std::vector<py::array_t<float, py::array::c_style | py::array::forcecast>> av(jobs.size()), wv(jobs.size());
+    std::vector<py::array_t<uint8_t, py::array::c_style | py::array::forcecast>> wb(jobs.size());
+    std::vector<PsyncSyncJob> js; std::vector<py::array_t<float>> outs;
+    for (size_t k = 0; k < jobs.size(); k++) {
+      av[k] = jobs[k][0].cast<py::array_t<float, py::array::c_style | py::array::forcecast>>();
+      const float* wvp = nullptr; const uint8_t* wbp = nullptr;
+      if (!jobs[k][1].is_none()) { wv[k] = jobs[k][1].cast<py::array_t<float, py::array::c_style | py::array::forcecast>>(); wvp = wv[k].data(); }
+      else { wb[k] = jobs[k][2].cast<py::array_t<uint8_t, py::array::c_style | py::array::forcecast>>(); wbp = wb[k].data(); }
+      outs.emplace_back(py::array_t<float>(py::ssize_t(st.size())));
+      js.push_back({av[k].data(), wvp, wbp, outs.back().mutable_data()});
+    }
+    bool used;
+    { py::gil_scoped_release rel; used = psync_sync_batch(label.data(), H, W, bycol, i2, st, np_, js, nullptr, use_metal); }
+#ifdef __APPLE__
+    metal_release_buffers();   // テスト用なので残さない
+#endif
+    py::list o; for (auto& a : outs) o.append(a);
+    return py::make_tuple(o, used); });
+#ifdef __APPLE__
+  m.def("v10l_metal_psync_stats", [](bool reset) { double g, w; int c; psync_metal_stats(g, w, c, reset); return py::make_tuple(g, w, c); }, py::arg("reset") = true);
+#else
+  m.def("v10l_metal_psync_stats", [](bool) { return py::make_tuple(0.0, 0.0, 0); }, py::arg("reset") = true);
+#endif
   m.def("v10l_pyramid", [](std::vector<F32> planes, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx, bool use_metal) {
     if (planes.size() < 2) throw std::invalid_argument("need a and at least one channel");
     auto b0 = planes[0].request(); check2d(b0, "a");

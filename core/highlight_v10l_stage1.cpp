@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <limits>
 
 #include "highlight_v10l_ops.h"
@@ -521,26 +522,58 @@ Plane fill_sync(const Plane& xb, const float* m, const uint8_t* label, int H, in
                 const std::vector<int64_t>& idx2, const std::vector<float>& l, SharedPlanes& S) {
   const size_t N = size_t(H) * W, n2 = idx2.size();
   const float epsf = float(EPS);
-  Plane invf(N, 0.f), lam(N, 0.f);
-  for (size_t r = 0; r < n2; r++) invf[idx2[r]] = 1.f;
+  std::vector<float> lam(n2);
   for (size_t r = 0; r < n2; r++) {
     const int64_t p = idx2[r];
     const float lown = l[r * 3 + (label[p] < 3 ? label[p] : 0)];
-    lam[p] = (std::log(std::max(xb[p], epsf)) - lown) * invf[p];
+    lam[r] = (std::log(std::max(xb[p], epsf)) - lown) * 1.f;   // invf[p]＝1（idx2 のサイト）
   }
-  const Plane& binv = binv_of(S, idx2, H, W);
-  const Plane nb = nblur(lam, invf, binv, H, W);
-  Plane hh(N), sw(N);
-  for (size_t i = 0; i < N; i++) { hh[i] = (lam[i] - nb[i]) * invf[i]; sw[i] = float(sat[i]); }
-  Plane Sx(N);
-  std::vector<uint8_t> need(N, 0);   // Sx を読むのは sat のサイトだけ
-  for (size_t i = 0; i < N; i++) need[i] = sat[i];
-  psync(hh.data(), sw.data(), label, H, W, phase_period(label, H, W), true, Sx.data(), need.data());
+  std::vector<int64_t> sites;   // Sx を読むのは sat のサイトだけ（need も同じ）
+  for (size_t i = 0; i < N; i++) if (sat[i]) sites.push_back(int64_t(i));
+  std::vector<float> res(sites.size());
+  std::vector<PsyncSyncJob> jobs{{lam.data(), nullptr, sat, res.data()}};
+  psync_sync_batch(label, H, W, true, idx2, sites, sat, jobs, &S, metal_enabled());
   Plane o = xb;
-  for (size_t i = 0; i < N; i++) if (sat[i]) o[i] = std::max(m[i], xb[i] * std::exp(-Sx[i]));
+  for (size_t j = 0; j < sites.size(); j++) { const size_t i = size_t(sites[j]); o[i] = std::max(m[i], xb[i] * std::exp(-res[j])); }
   return o;
 }
 }  // namespace
+
+bool psync_sync_batch(const uint8_t* label, int H, int W, bool bycol, const std::vector<int64_t>& idx2, const std::vector<int64_t>& sites,
+                      const uint8_t* need, std::vector<PsyncSyncJob>& jobs, SharedPlanes* sh, bool use_metal) {
+  const size_t N = size_t(H) * W, n2 = idx2.size();
+  const int P = phase_period(label, H, W);
+#ifdef __APPLE__
+  const char* env_e = std::getenv("LIBRAW_ENHANCED_V10L_PSYNC_METAL");
+  const bool env_off = env_e && env_e[0] == '0';   // 計測用：psync だけ CPU に戻す
+  if (use_metal && !env_off && H >= P && W >= P && !jobs.empty() && !sites.empty()) {
+    std::vector<PsyncMetalJob> mj;
+    for (auto& j : jobs) mj.push_back({j.a_vals, j.w_vals, j.w_bytes, j.res});
+    std::string why;
+    if (psync_sync_metal(H, W, P, bycol, label, need, idx2, sites, mj, why)) return true;
+    static std::string logged;
+    if (why != logged) { logged = why; std::cout << "[v10l] Metal psync unavailable (" << why << "); using CPU" << std::endl; }
+  }
+#endif
+  Plane invf(N, 0.f);
+  for (size_t r = 0; r < n2; r++) invf[idx2[r]] = 1.f;
+  Plane loc;
+  const Plane* binv;
+  if (sh) binv = &binv_of(*sh, idx2, H, W);
+  else { loc = blur(invf, H, W); binv = &loc; }
+  Plane Af(N), w0(N), hh(N), S(N);
+  for (auto& j : jobs) {
+    std::fill(Af.begin(), Af.end(), 0.f);
+    for (size_t r = 0; r < n2; r++) Af[idx2[r]] = j.a_vals[r];
+    if (j.w_vals) { std::fill(w0.begin(), w0.end(), 0.f); for (size_t r = 0; r < n2; r++) w0[idx2[r]] = j.w_vals[r]; }
+    else for (size_t i = 0; i < N; i++) w0[i] = float(j.w_bytes[i]);
+    const Plane nb = nblur(Af, invf, *binv, H, W);
+    for (size_t i = 0; i < N; i++) hh[i] = (Af[i] - nb[i]) * invf[i];
+    psync(hh.data(), w0.data(), label, H, W, P, bycol, S.data(), need);
+    for (size_t k = 0; k < sites.size(); k++) j.res[k] = S[sites[k]];
+  }
+  return false;
+}
 
 PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn,
                      const std::vector<int64_t>& idx2, const std::vector<float>& l, const std::vector<float>& x, SharedPlanes* sh) {
@@ -783,26 +816,22 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
   std::vector<float> syn;
   if (pd) {
     syn.assign(n2 * 3, 0.f);
-    Plane invf(N, 0.f);
-    for (size_t r = 0; r < n2; r++) invf[idx2[r]] = 1.f;
-    const Plane& binv = binv_of(*sh, idx2, H, W);
-    const int P = phase_period(label, H, W);
-    Plane Af(N), wk(N), hh(N), S(N);
     std::vector<uint8_t> need2(N, 0);   // S を読むのは idx2 のサイトだけ
     for (size_t r = 0; r < n2; r++) need2[idx2[r]] = 1;
+    std::vector<float> av[3], wv[3], rs[3];
+    std::vector<PsyncSyncJob> jobs;
     for (int k = 0; k < 3; k++) {
-      std::fill(Af.begin(), Af.end(), 0.f); std::fill(wk.begin(), wk.end(), 0.f);
+      av[k].resize(n2); wv[k].resize(n2); rs[k].resize(n2);
       for (size_t r = 0; r < n2; r++) {
         const int64_t p = idx2[r];
         const bool nat = (k == label[p]);
-        Af[p] = float(std::log(std::max(double(V6s[p * 3 + k]), EPS)) - double(l[r * 3 + k]));
-        wk[p] = float(nat ? (sat[p] ? 0.0 : 1.0) : pi[r * 3 + k]);
+        av[k][r] = float(std::log(std::max(double(V6s[p * 3 + k]), EPS)) - double(l[r * 3 + k]));
+        wv[k][r] = float(nat ? (sat[p] ? 0.0 : 1.0) : pi[r * 3 + k]);
       }
-      const Plane nb = nblur(Af, invf, binv, H, W);
-      for (size_t i = 0; i < N; i++) hh[i] = (Af[i] - nb[i]) * invf[i];
-      psync(hh.data(), wk.data(), label, H, W, P, false, S.data(), need2.data());
-      for (size_t r = 0; r < n2; r++) syn[r * 3 + k] = S[idx2[r]];
+      jobs.push_back({av[k].data(), wv[k].data(), nullptr, rs[k].data()});
     }
+    psync_sync_batch(label, H, W, false, idx2, idx2, need2.data(), jobs, sh, metal_enabled());
+    for (int k = 0; k < 3; k++) for (size_t r = 0; r < n2; r++) syn[r * 3 + k] = rs[k][r];
     tm.lap("pd_psync_model");
   }
   std::vector<double> ov(n2 * 3), prv(n2 * 3);
