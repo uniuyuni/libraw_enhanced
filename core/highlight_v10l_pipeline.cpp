@@ -52,17 +52,21 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
   // m＝f32(rgb_buffer2/maximum)（11.1）。自色の欄以外が 0 でなければラベルの位相が合っていない（退避）
   m_.assign(N, 0.f);
   size_t off_label = 0;
+  bool bad_label = false;
+#pragma omp parallel for schedule(static) reduction(+ : off_label) reduction(|| : bad_label)
   for (size_t p = 0; p < N; p++) {
     const uint8_t c = label_[p];
-    if (c > 2) { reason = "label 255 (not a colour site)"; return false; }
+    if (c > 2) { bad_label = true; continue; }
     m_[p] = rgb2[p * 3 + c] / cfg.maximum;
     for (int k = 0; k < 3; k++)
       if (k != c && rgb2[p * 3 + k] != 0.f) off_label++;
   }
+  if (bad_label) { reason = "label 255 (not a colour site)"; return false; }
   if (off_label) { reason = "label phase mismatch (" + std::to_string(off_label) + " off-label non-zero values)"; return false; }
   timings_.emplace_back("setup", since(t));
   // plateau（可視範囲）→ s_k → site_sat → near-clip
   std::vector<uint16_t> raw(N);
+#pragma omp parallel for schedule(static)
   for (int y = 0; y < H; y++) std::memcpy(&raw[size_t(y) * W], cfg.raw + size_t(y) * cfg.raw_stride, size_t(W) * sizeof(uint16_t));
   clipped_.assign(N, 0);
   plateau_visible<uint16_t>(raw.data(), label_.data(), H, W, cfg.black, cfg.white, clipped_.data(), nullptr);
@@ -82,6 +86,7 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
     if (!g1v.empty() && !g2v.empty()) {
       const float s = std::min(med(g1v), med(g2v));
       lv_.s[1] = s; lv_.has[1] = true;
+#pragma omp parallel for schedule(static)
       for (size_t i = 0; i < N; i++) if (label_[i] == 1 && m_[i] >= s) clipped_[i] = 1;
     }
   }
@@ -107,6 +112,7 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
     // x＝m·up は自サイトの m を土台にするので、s_G を超える G の sat サイトの m は s_G で頭打ちにして解析する。
     // 実測の m への下限は finish の最後で戻す。
     m_real_ = m_;
+#pragma omp parallel for schedule(static)
     for (size_t i = 0; i < N; i++) if (label_[i] == 1 && sat_[i] && m_[i] > lv_.s[1]) m_[i] = lv_.s[1];
   }
   timings_.emplace_back("site_sat_near_clip", since(t));

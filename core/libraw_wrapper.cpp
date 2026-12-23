@@ -1944,7 +1944,8 @@ public:
         double ms = std::chrono::duration<double, std::milli>(now - _t_stage).count();
         _t_stage = now;
         std::cout << "[T] " << name << " " << std::fixed
-                  << std::setprecision(1) << ms << " ms" << std::endl;
+                  << std::setprecision(1) << ms << " ms"
+                  << std::defaultfloat << std::setprecision(6) << std::endl;  // 後のログの書式を既定に戻す
     };
 
     // Determine CFA type and apply appropriate WB processing
@@ -2187,7 +2188,8 @@ public:
       if (v10l_ok) {
         for (const auto &kv : v10l::last_timings())
           std::cout << "[T] v10l_" << kv.first << " " << std::fixed
-                    << std::setprecision(1) << kv.second * 1000.0 << " ms" << std::endl;
+                    << std::setprecision(1) << kv.second * 1000.0 << " ms"
+                    << std::defaultfloat << std::setprecision(6) << std::endl;
         _stage("highlight_recovery_v10l");
       } else {
         std::cout << "[v10l] falling back to recover_highlights: V10L finish failed" << std::endl;
@@ -2357,7 +2359,8 @@ public:
       double total_ms = std::chrono::duration<double, std::milli>(
           _clk::now() - _t_total0).count();
       std::cout << "[T] === PIPELINE TOTAL " << std::fixed
-                << std::setprecision(1) << total_ms << " ms ===" << std::endl;
+                << std::setprecision(1) << total_ms << " ms ==="
+                << std::defaultfloat << std::setprecision(6) << std::endl;
     }
     std::cout << "✅ Unified RAW→RGB processing pipeline completed successfully"
               << std::endl;
