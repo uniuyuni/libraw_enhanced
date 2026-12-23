@@ -703,31 +703,6 @@ void front_metal_stats(double gpu_sec[5], double wall_sec[5], int calls[5], bool
   if (reset) for (int i = 0; i < 5; i++) { g_front_gpu[i] = g_front_wall[i] = 0; g_front_calls[i] = 0; }
 }
 
-// post 段の sepE（ガウス 7・σ1）を nplanes 面まとめて。fill が共有メモリの X（nplanes*N）に入力を直接書き、GPU でぼかし、finish が同じ X を直接読む（コピー無し）。
-// ぼかしは f32 の和だけで CPU の sep_e とビット一致（段 1 前半の own_place・share と同じ核・同じ enc_blur）。
-bool sepe_planes_metal(int nplanes, int H, int W, const std::function<void(float*)>& fill, const std::function<void(const float*)>& finish, std::string& why) {
-  Ctx& g = ctx();
-  if (!front_prep(g, H, W, why)) return false;
-  const auto t0 = std::chrono::steady_clock::now();
-  const size_t N = size_t(H) * W;
-  @autoreleasepool {
-    auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
-    id<MTLBuffer> X = mk(size_t(nplanes) * N * 4), T = mk(size_t(nplanes) * N * 4), DM = mk(16);
-    if (!X || !T || !DM) { why = "Metal buffer allocation failed"; return false; }
-    fill(static_cast<float*>(X.contents));
-    static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
-    id<MTLCommandBuffer> cb = [g.q commandBuffer];
-    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
-    enc_blur(e, g, X, T, X, W, H, 0, ge, ge, nplanes, N, DM);
-    [e endEncoding];
-    if (!finish_cb(cb, why, 1)) return false;
-    finish(static_cast<const float*>(X.contents));
-  }
-  front_done(1, t0);
-  return true;
-}
-
-
 // ---- 段 1 を GPU に置いたまま流す（own_place → share → 源 → 分散 → ピラミッド F・M → ピラミッド K）。CPU が値を要る所（Pf の idx2、lvar の中央値 v0、
 // ピラミッドの結果）だけ待つ。log・exp・pow は GPU の float-float 関数で、丸めの境目に近い要素だけ CPU の libm で直す（CPU 版とビット一致）。待ちは pow4・share・源・分散・ピラミッド F/M・ピラミッド K の 6 回。
 struct FrontGpu {
@@ -1099,6 +1074,58 @@ bool front_gpu_pyr_k(FrontGpu& f, const float* kvals, std::vector<std::vector<do
   front_done(4, t0);
   return true;
 }
+
+// post の sepE の疎な版。入力は面ごとの（位置, 値）の並び（ほかは 0）、出力は gather の位置（idx2）だけ。X の 0 埋め・書き込み・ぼかし・取り出しをすべて GPU で行い、
+// CPU は O(点数) だけ。面のバッファは使い回す（metal_release_buffers で手放す）。ぼかしは sepe_planes_metal と同じ核なので CPU の sep_e とビット一致。
+bool sepe_sparse_metal(int nplanes, int H, int W, const std::vector<int64_t>& gather, const std::vector<SparseSites>& in, float* out, std::string& why) {
+  Ctx& g = ctx();
+  if (!front_prep(g, H, W, why)) return false;
+  if (nplanes < 1 || size_t(in.size()) != size_t(nplanes) || size_t(nplanes) * size_t(H) * W >= (size_t(1) << 32)) { why = "unsupported size"; return false; }
+  const auto t0 = std::chrono::steady_clock::now();
+  std::lock_guard<std::mutex> lk(g_mu);
+  const size_t N = size_t(H) * W, n2 = gather.size();
+  size_t ns = 0;
+  for (auto& s : in) ns += s.pos.size();
+  @autoreleasepool {
+    auto buf = [&](int slot, size_t bytes) -> id<MTLBuffer> {
+      bytes = std::max<size_t>(bytes, 16);
+      if (!g_pool[slot] || g_pool[slot].length < bytes) g_pool[slot] = [g.dev newBufferWithLength:bytes options:MTLResourceStorageModeShared];
+      return g_pool[slot];
+    };
+    id<MTLBuffer> X = buf(20, size_t(nplanes) * N * 4), T = buf(21, size_t(nplanes) * N * 4), GI = buf(22, n2 * 4), SI = buf(23, ns * 4), SV = buf(24, ns * 4),
+                  OUT = buf(25, size_t(nplanes) * n2 * 4), DM = buf(26, 16);
+    if (!X || !T || !GI || !SI || !SV || !OUT || !DM) { why = "Metal buffer allocation failed"; return false; }
+    to_u32(GI, gather);
+    {
+      uint32_t* ip = static_cast<uint32_t*>(SI.contents); float* vp = static_cast<float*>(SV.contents);
+      for (auto& s : in) {
+        for (size_t j = 0; j < s.pos.size(); j++) { *ip++ = uint32_t(s.pos[j]); *vp++ = s.val[j]; }
+      }
+    }
+    static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
+    id<MTLCommandBuffer> cb = [g.q commandBuffer];
+    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+    uint32_t nz = uint32_t(size_t(nplanes) * N);
+    [e setComputePipelineState:g.pso[K_P_ZERO]]; [e setBuffer:X offset:0 atIndex:0]; [e setBytes:&nz length:4 atIndex:1]; run_n(e, nz);
+    size_t off = 0;
+    for (int k = 0; k < nplanes; k++) {
+      const uint32_t nn = uint32_t(in[k].pos.size());
+      if (nn) {
+        [e setComputePipelineState:g.pso[K_P_SCATTER]]; [e setBuffer:X offset:size_t(k) * N * 4 atIndex:0]; [e setBuffer:SI offset:off * 4 atIndex:1];
+        [e setBuffer:SV offset:off * 4 atIndex:2]; [e setBytes:&nn length:4 atIndex:3]; run_n(e, nn);
+      }
+      off += nn;
+    }
+    enc_blur(e, g, X, T, X, W, H, 0, ge, ge, nplanes, N, DM);
+    if (n2) enc_gather(e, g, X, GI, OUT, N, n2, nplanes);
+    [e endEncoding];
+    if (!finish_cb(cb, why, 1)) return false;
+    std::memcpy(out, OUT.contents, size_t(nplanes) * n2 * 4);
+  }
+  front_done(1, t0);
+  return true;
+}
+
 
 void metal_release_buffers() {
   std::lock_guard<std::mutex> lk(g_mu);

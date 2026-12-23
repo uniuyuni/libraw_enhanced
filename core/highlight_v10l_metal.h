@@ -33,8 +33,9 @@ void psync_metal_stats(double& gpu_sec, double& wall_sec, int& calls, bool reset
 // psync_sync_metal が使い回している GPU の面のバッファをすべて手放す（V10L の処理が終わったら呼ぶ）。
 void metal_release_buffers();
 
-// post 段の sepE を nplanes 面まとめて（fill が X に入力を直接書き、finish が結果を直接読む）。CPU の sep_e とビット一致。統計は share の枠に足す。
-bool sepe_planes_metal(int nplanes, int H, int W, const std::function<void(float*)>& fill, const std::function<void(const float*)>& finish, std::string& why);
+// post 段の sepE（ガウス 7・σ1）の疎な版：面ごとに（位置 pos, 値 val）だけを置き（ほかは 0）、sepE して gather の位置の値だけを out[面*gather.size()+r] に返す。CPU の sep_e とビット一致。
+struct SparseSites { std::vector<int64_t> pos; std::vector<float> val; };
+bool sepe_sparse_metal(int nplanes, int H, int W, const std::vector<int64_t>& gather, const std::vector<SparseSites>& in, float* out, std::string& why);
 // 計測用の GPU 時間（GPUStartTime/GPUEndTime）・壁時計・回数。[0]＝front_gpu_start の cb1a（own_place・share）、[1]＝post の sepE、[2]＝cb1b（源・分散）、
 // [3]＝ピラミッド F・M、[4]＝ピラミッド K。壁時計は [0]＝start の呼び出し、[2]＝wait_var、[3]・[4]＝その関数全体。
 void front_metal_stats(double gpu_sec[5], double wall_sec[5], int calls[5], bool reset);

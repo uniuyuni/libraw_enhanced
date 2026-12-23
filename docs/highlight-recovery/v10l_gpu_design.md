@@ -81,3 +81,13 @@ imread（CPU）→ 準備・WB（GPU）→ prepare：ヒストグラムの数え
 - 速度（段 1 の lap、min/中央値、A＝HEAD の CPU の log/exp/pow、B＝12/22 の試作、C＝今回。A B C 交互 3 ラウンド×2 回）：1233 は A 1.93/2.09、B 1.24/1.37、C 1.32/1.42（load 8〜14）。Room は A 2.57/2.61、B 1.46/1.48、C 1.63/1.66（load 4〜7）。C は B より約 0.1〜0.17 秒遅いが A より 31〜37% 速い。GPU 時間は B と同じ（1233 0.8 秒、Room 1.2 秒）。処理後の footprint は 47〜52 MB（A 44、B 40）。bad として CPU で直した要素数（Room）：pow4 259 万、log(Q) 751 万（3 色）、源 752 万、log(var) 206 万。
 - 残り：CPU 側と GPU 側で 1 つの関数を共有する案（CPU 出力が変わる）は未実装（ユーザーの承認が要る）。
 - 残した指摘（12/23 レビュー）：統計グローバル・wait_* の autoreleasepool（N1）と二重 setup（N5）は、動作に影響せず今回の範囲外なので残した。
+
+### post・pd_fill の疎な sepE と N 全面の CPU 処理の除去（12/23〜24、v65_post_gpu）
+- 計測で分かったこと：post の sepE 5 回（delta_bar・lattice・spread×3）は GPU 時間が合計 0.13〜0.22 秒（1233）でも、壁時計は 0.8〜2.3 秒かかっていた。残りは CPU 側の面の作成（N 要素の 0 埋め・書き込み）、毎回の MTLBuffer の確保（3N×2 面、Room で約 1 GB）、結果の全面の読み出し。
+- 変更（CPU の出力は不変）：
+  - `sepe_sparse_metal`（metal.mm）：面ごとに（位置, 値）の並びだけを渡し、GPU が X を 0 埋め→scatter→ぼかし（これまでと同じ核）→idx2 の位置だけ gather。バッファは使い回し（metal_release_buffers で手放す）。CPU は O(点数)。失敗（強制失敗 LIBRAW_ENHANCED_V10L_POST_FAIL=1 を含む）なら 1 行ログを出して CPU（密な面を作って sep_e）に戻る。
+  - post：carrier（c）は全面を作らず 1 点ずつ（carrier_at）、P0 は idx2 の順の [n2,3]（読むのは idx2 だけ）。
+  - pd_fill：N1L（smooth_fill_edge）の sepE 2 面も疎な Metal 版。valid・lo・lam の全面をやめ idx2 の順の配列に。案 G の持ち上げの wf も 1 点ずつ。`v10l_pd_fill` に use_metal 引数（既定 False）。
+- 新しい数学は無い（log・exp・pow を GPU に足していない。sepE の核は既存でビット一致を確認済み）ので、全数検証の対象は無い。double の log・exp（post のモデル・lattice・shortfall・spread、pd_fill の持ち上げ）は CPU に残した：Metal に double が無く、double の libm と一致する GPU 実装は float-float（約 46bit）では足りず、点ごとに閉じない（spread の入力が隣の点の結果）ため境目の再計算も使えない。これらは n2（idx2、全画素の約 1.7〜2%）点の OpenMP ループで、費用の中心ではない。
+- 検証（b958f8c＋3 パッチ）：GPU オフの sha 5 枚が v49_speed/baseline.json と一致。24 枚で use_gpu=True の METAL=0 と 1 が最終出力・V1・x・ℓ・V6s・idx・idx2・δ とも n_diff=0（v65_post_gpu/run24full.out）。
+- 速度（A＝b958f8c、C＝+3 パッチ、A C 交互 3 回×（暖機を除く 2 回）、min / 中央値、他のジョブの負荷が大きい）：Room の post 4.65/5.89→3.93/4.77、pd_fill 1.96/2.68→1.15/1.82、sepE の壁時計 2.30/2.54→0.62/0.96。1233 は post 2.41/3.70→2.66/3.99、pd_fill 0.76/1.42→0.73/1.06 で、差は計測のばらつき内（sepE の壁時計は 0.99/1.22→0.38/0.53）。

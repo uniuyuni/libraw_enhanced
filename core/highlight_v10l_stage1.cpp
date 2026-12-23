@@ -81,28 +81,45 @@ bool post_metal_on() {
   const char* e = std::getenv("LIBRAW_ENHANCED_V10L_POST_METAL");
   return !(e && e[0] == '0');
 }
+// テスト用：LIBRAW_ENHANCED_V10L_POST_FAIL=1 で post の Metal 処理を失敗させ、CPU 版に戻った結果が CPU 版とビット一致することを確かめる（tests/v10l/test_metal_post.py）
+bool post_force_fail() {
+  const char* e = std::getenv("LIBRAW_ENHANCED_V10L_POST_FAIL");
+  return e && e[0] && e[0] != '0';
+}
 #endif
 
-// post の sepE を 3 色まとめて：fill(k, dst[N]) で入力の面を作り、sepE して use(k, out[N]) に渡す。
-// Metal：3 面を 1 コマンドバッファで（共有メモリを直接読み書き。CPU の sep_e とビット一致）。失敗したら CPU で 1 面ずつ。fill は何度呼んでも同じ結果になる作りにする
+// sepE を np 面まとめて（疎）：fill(k, SparseSites&) が面 k の入力（位置と値。ほかは 0）を作り、sepE した結果の idx2 の位置の値を use(k, out[n2]) に渡す（out[r]＝idx2[r] の位置）。
+// Metal：zero・書き込み・ぼかし・取り出しをすべて GPU で 1 コマンドバッファ（CPU の sep_e とビット一致、CPU は O(点数)）。失敗したら CPU で 1 面ずつ（密な面を作って sep_e）。
 template <class Fill, class Use>
-void sepe3(int H, int W, Fill fill, Use use) {
-  const size_t N = size_t(H) * W;
+void sepe_sites(int np, int H, int W, const std::vector<int64_t>& idx2, Fill fill, Use use) {
+  const size_t N = size_t(H) * W, n2 = idx2.size();
+  std::vector<SparseSites> in(np);
+  for (int k = 0; k < np; k++) fill(k, in[k]);
+  std::vector<float> res;
 #ifdef __APPLE__
   if (metal_enabled() && post_metal_on()) {
     std::string why;
-    if (sepe_planes_metal(3, H, W, [&](float* X) { for (int k = 0; k < 3; k++) fill(k, X + size_t(k) * N); },
-                          [&](const float* Y) { for (int k = 0; k < 3; k++) use(k, Y + size_t(k) * N); }, why)) return;
+    res.resize(n2 * np);
+    if (post_force_fail()) why = "forced failure";
+    else if (sepe_sparse_metal(np, H, W, idx2, in, res.data(), why)) {
+      for (int k = 0; k < np; k++) use(k, res.data() + size_t(k) * n2);
+      return;
+    }
     log_front_unavailable("post sepE", why);
   }
 #endif
-  for (int k = 0; k < 3; k++) {
-    Plane a(N);
-    fill(k, a.data());
+  res.resize(n2);
+  for (int k = 0; k < np; k++) {
+    Plane a(N, 0.f);
+    for (size_t j = 0; j < in[k].pos.size(); j++) a[in[k].pos[j]] = in[k].val[j];
     const Plane o = sepe(a, H, W);
-    use(k, o.data());
+    for (size_t r = 0; r < n2; r++) res[r] = o[idx2[r]];
+    use(k, res.data());
   }
 }
+// post の 3 色（delta_bar・lattice・spread）
+template <class Fill, class Use>
+void sepe3(int H, int W, const std::vector<int64_t>& idx2, Fill fill, Use use) { sepe_sites(3, H, W, idx2, fill, use); }
 
 // e（自色の隣）と d の 2 つの他チャンネル（ref の e = where(c==0,1,0)、d = where(c==2,1,2)）
 inline void other_ch(int c, int& e, int& d) {
@@ -282,21 +299,24 @@ Plane smooth_fill_edge(const Plane& x, const float* m, const uint8_t* label, int
                        const std::vector<int64_t>& idx2, const std::vector<float>& l) {
   const size_t N = size_t(H) * W, n2 = idx2.size();
   const float epsf = float(EPS);
-  Plane valid(N, 0.f), lo(N, 0.f), lam(N, 0.f);
-  for (size_t r = 0; r < n2; r++) {
+  (void)N;
+  // 値を読む点は idx2 だけなので、面（valid・lo・lam）は作らず idx2 の順の配列で持つ。den＝sepE(valid)、num＝sepE(lam·valid)（valid＝1 なので lam·1＝lam）
+  std::vector<float> lo(n2), lam(n2), den(n2), num(n2);
+#pragma omp parallel for schedule(static)
+  for (int64_t r = 0; r < int64_t(n2); r++) {
     const int64_t p = idx2[r];
-    valid[p] = 1.f;
-    lo[p] = l[r * 3 + (label[p] < 3 ? label[p] : 0)];
-    lam[p] = std::exp(std::log(std::max(x[p], epsf)) - lo[p]);
+    lo[r] = l[r * 3 + (label[p] < 3 ? label[p] : 0)];
+    lam[r] = std::exp(std::log(std::max(x[p], epsf)) - lo[r]);
   }
-  Plane den = sepe(valid, H, W);
-  for (size_t i = 0; i < N; i++) lam[i] = lam[i] * valid[i];
-  Plane num = sepe(lam, H, W);
+  sepe_sites(2, H, W, idx2, [&](int k, SparseSites& in) {
+    in.pos = idx2;
+    if (k == 0) in.val.assign(n2, 1.f); else in.val = lam;
+  }, [&](int k, const float* out) { std::copy(out, out + n2, k == 0 ? den.begin() : num.begin()); });
   Plane xp = x;
   for (size_t r = 0; r < n2; r++) {
     const int64_t p = idx2[r];
-    if (!sat[p] || !(den[p] > 1e-6f)) continue;
-    const float xs = num[p] / std::max(den[p], 1e-8f) * std::exp(lo[p]);
+    if (!sat[p] || !(den[r] > 1e-6f)) continue;
+    const float xs = num[r] / std::max(den[r], 1e-8f) * std::exp(lo[r]);
     const float o = std::max(m[p], xs);
     // 縁の重み：5×5 の箱で非 sat サイトへの最小の r²
     const int y = int(p / W), xq = int(p % W);
@@ -673,12 +693,8 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
 
 // ---------------------------------------------------------------- 5.13d PD の埋め
 namespace {
-// ref.carrier：c＝clip(φ_R+φ_G+φ_B−1, 0, 1)（f32）。Pf＝share_planes の結果。
-Plane carrier_plane(const PlaneView Pf[3], size_t N) {
-  Plane c(N);
-  for (size_t i = 0; i < N; i++) c[i] = std::min(std::max(((Pf[0][i] + Pf[1][i]) + Pf[2][i]) - 1.f, 0.f), 1.f);
-  return c;
-}
+// ref.carrier の 1 点：c＝clip(φ_R+φ_G+φ_B−1, 0, 1)（f32）。Pf＝share_planes の結果。全面は作らず、読む点（idx2・sat のサイト）だけ求める
+inline float carrier_at(const PlaneView Pf[3], size_t i) { return std::min(std::max(((Pf[0][i] + Pf[1][i]) + Pf[2][i]) - 1.f, 0.f), 1.f); }
 // ref._nblur：_blur(a·w) / max(_blur(w),1e-8)。bw＝_blur(w)（呼び出し側が持つ）
 Plane nblur(const Plane& a, const Plane& w, const Plane& bw, int H, int W) {
   const size_t N = a.size();
@@ -764,28 +780,23 @@ PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const S
   SharedPlanes loc;
   if (!sh) { loc = make_shared_planes(m, label, H, W, lv, sat); sh = &loc; }
   const PlaneView* Pf = sh->Pf;
-  const Plane car = carrier_plane(Pf, N);
   tm.lap("pd_share");
   // 案 G（ref.lift_measured）：同色の飽和サイトに囲まれた実測を持ち上げる（上げるだけ）
   Plane xg = x;
   R.moved.assign(N, 0);
   {
-    Plane wf(N, 0.f);
-    for (int k = 0; k < 3; k++) {
-      const PlaneView& da = sh->Ssat[k]; const PlaneView& db = sh->Slab[k];
-      for (size_t i = 0; i < N; i++)
-        if (label[i] == k) wf[i] = std::min(std::max(da[i] / std::max(db[i], 1e-8f) / LATTICE_CONF, 0.f), 1.f);
-    }
     for (size_t r = 0; r < n2; r++) {
       const int64_t p = idx2[r];
       if (sat[p]) continue;
       const int c = label[p];
+      // wf（自色の Ssat/Slab から。読むのは idx2 の点だけなので全面は作らない）
+      const float wfp = (c >= 0 && c < 3) ? std::min(std::max(sh->Ssat[c][p] / std::max(sh->Slab[c][p], 1e-8f) / LATTICE_CONF, 0.f), 1.f) : 0.f;
       const double Ls = double(std::log(std::max(m[p], epsf)));
       double Lo[3], Ph[3], lb[3];
       for (int k = 0; k < 3; k++) { Lo[k] = double(std::log(std::max(bn[p * 3 + k], epsf))); Ph[k] = double(Pf[k][p]); lb[k] = double(l[r * 3 + k]); }
       Lo[c] = Ls;
       const double pr = fill3(Ls, c, Lo, Ph, lb);
-      const double up = std::exp(double(wf[p]) * std::max(pr - Ls, 0.0));
+      const double up = std::exp(double(wfp) * std::max(pr - Ls, 0.0));
       xg[p] = float(double(m[p]) * up);
       if (up > 1.0) R.moved[p] = 1;
     }
@@ -797,7 +808,7 @@ PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const S
   tm.lap("pd_fill_sync");
   R.xd = xg;
   for (size_t i = 0; i < N; i++)
-    if (sat[i]) R.xd[i] = xj[i] + car[i] * (xs[i] - xj[i]);
+    if (sat[i]) R.xd[i] = xj[i] + carrier_at(Pf, i) * (xs[i] - xj[i]);
   tm.lap("pd_mix");
   return R;
 }
@@ -848,16 +859,13 @@ void post_case_a(const float* V6s, const float* m, const uint8_t* label, const u
             : std::max(std::log(std::max(std::max(double(m[idx2[r]]), x[r * 3 + k]), EPS)) - std::log(std::max(x[r * 3 + k], EPS)), 0.0);
   };
   auto spread = [&](const std::vector<double>& rs) {   // rs（自色 sat のサイトの値）を _sepE で広げて c をかけた R_k
-    sepe3(H, W, [&](int k, float* nm) {
-#pragma omp parallel for schedule(static)
-      for (int64_t i = 0; i < int64_t(N); i++) nm[i] = 0.f;
-#pragma omp parallel for schedule(static)
-      for (int64_t r = 0; r < int64_t(n2); r++) if (ownsat(r, k)) nm[idx2[r]] = float(rs[r * 3 + k]);
+    sepe3(H, W, idx2, [&](int k, SparseSites& nm) {
+      for (size_t r = 0; r < n2; r++) if (ownsat(r, k)) { nm.pos.push_back(idx2[r]); nm.val.push_back(float(rs[r * 3 + k])); }
     }, [&](int k, const float* num) {
 #pragma omp parallel for schedule(static)
       for (int64_t r = 0; r < int64_t(n2); r++) {
         const float d = den_[r * 3 + k];
-        const float Rk = (d > 1e-8f) ? num[idx2[r]] / d : 0.f;
+        const float Rk = (d > 1e-8f) ? num[r] / d : 0.f;
         Rall[r * 3 + k] = double(c_[r * 3 + k] * Rk);
       }
     });
@@ -912,16 +920,13 @@ void apply_lattice(const float* m, const uint8_t* label, const uint8_t* sat, int
                    std::vector<double>& ov, const std::vector<double>& prv, Timer& tm, const SharedPlanes& S) {
   const size_t N = size_t(H) * W, n2 = idx2.size();
     // 5.13b：自色が k で sat のサイトの r_k=ln max(m,o_k)−ln o_k を正規化ガウシアンで R_k に広げ、pi_k<1 の k 成分に exp((1−pi_k)·c·R_k) を掛ける
-    sepe3(H, W, [&](int k, float* nm) {
-#pragma omp parallel for schedule(static)
-      for (int64_t i = 0; i < int64_t(N); i++) nm[i] = 0.f;
-#pragma omp parallel for schedule(static)
-      for (int64_t r = 0; r < int64_t(n2); r++) {
+    sepe3(H, W, idx2, [&](int k, SparseSites& nm) {
+      for (size_t r = 0; r < n2; r++) {
         const int64_t p = idx2[r];
         if (!(label[p] == k && sat[p])) continue;
         const double o = ov[r * 3 + k];
         const double rk = std::max(std::log(std::max(std::max(double(m[p]), o), EPS)) - std::log(std::max(o, EPS)), 0.0);
-        nm[p] = float(rk);
+        nm.pos.push_back(p); nm.val.push_back(float(rk));
       }
     }, [&](int k, const float* num) {
       const PlaneView& den = S.Ssat[k]; const PlaneView& dk = S.Slab[k];
@@ -929,7 +934,7 @@ void apply_lattice(const float* m, const uint8_t* label, const uint8_t* sat, int
       for (int64_t r = 0; r < int64_t(n2); r++) {
         if (!(prv[r * 3 + k] < 1)) continue;
         const int64_t p = idx2[r];
-        const float Rk = (den[p] > 1e-8f) ? num[p] / den[p] : 0.f;
+        const float Rk = (den[p] > 1e-8f) ? num[r] / den[p] : 0.f;
         const float c = std::min(std::max(den[p] / std::max(dk[p], 1e-8f) / LATTICE_CONF, 0.f), 1.f);
         ov[r * 3 + k] = ov[r * 3 + k] * std::exp((1 - prv[r * 3 + k]) * double(c * Rk));
       }
@@ -938,16 +943,16 @@ void apply_lattice(const float* m, const uint8_t* label, const uint8_t* sat, int
 }
 
 // V1 = P0 + β(V1_A − P0)（float32 の演算順を ref.py と同じにする。FMA にしない）
-// car 非 null（PD）：β_loc＝1−(1−β)c（f32、ref.pd_post と同じ順）。
-void blend_luma(const std::vector<int64_t>& idx2, const std::vector<float>& P0, float beta, std::vector<float>& V1, const Plane* car = nullptr) {
+// P0＝idx2 の順の [n2,3]。Pf 非 null（PD）：β_loc＝1−(1−β)c（c＝carrier_at、f32、ref.pd_post と同じ順）。
+void blend_luma(const std::vector<int64_t>& idx2, const std::vector<float>& P0, float beta, std::vector<float>& V1, const PlaneView* Pf = nullptr) {
   const float onem = 1.f - beta;
   const int64_t n2 = int64_t(idx2.size());
 #pragma omp parallel for schedule(static)
   for (int64_t r = 0; r < n2; r++) {
     const int64_t p = idx2[r];
-    const float bl = car ? 1.f - onem * (*car)[p] : beta;
+    const float bl = Pf ? 1.f - onem * carrier_at(Pf, size_t(p)) : beta;
     for (int k = 0; k < 3; k++) {
-      const float a = P0[p * 3 + k], d = V1[p * 3 + k] - a, t = bl * d;
+      const float a = P0[r * 3 + k], d = V1[p * 3 + k] - a, t = bl * d;
       V1[p * 3 + k] = a + t;
     }
   }
@@ -983,7 +988,6 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
   R.P.assign(V6s, V6s + N * 3);
   R.V1.assign(V6s, V6s + N * 3);
   std::vector<double> pi(n2 * 3);
-  Plane car;
   SharedPlanes loc;
   if (!sh) { loc = make_shared_planes(m, label, H, W, lv, sat); sh = &loc; }
   {
@@ -991,22 +995,19 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
 #pragma omp parallel for schedule(static)
     for (int64_t r = 0; r < int64_t(n2); r++)
       for (int k = 0; k < 3; k++) pi[r * 3 + k] = double(Pf[k][idx2[r]]);
-    if (pd) car = carrier_plane(Pf, N);
   }
   tm.lap("share");
-  Plane dq(N, 0.f);
-#pragma omp parallel for schedule(static)
-  for (int64_t r = 0; r < int64_t(idx.size()); r++) dq[idx[r]] = delta[r];
   std::vector<double> db(n2 * 3, 0.0);
-  sepe3(H, W, [&](int k, float* dm) {
+  sepe3(H, W, idx2, [&](int k, SparseSites& dm) {   // dq（idx の位置に delta、ほかは 0）× 自色 k の sat のサイト
+    dm.pos.resize(idx.size()); dm.val.resize(idx.size());
 #pragma omp parallel for schedule(static)
-    for (int64_t i = 0; i < int64_t(N); i++) dm[i] = dq[i] * float(sat[i] && label[i] == k);
+    for (int64_t r = 0; r < int64_t(idx.size()); r++) { const int64_t p = idx[r]; dm.pos[r] = p; dm.val[r] = delta[r] * float(sat[p] && label[p] == k); }
   }, [&](int k, const float* num) {
     const PlaneView& den = sh->Ssat[k];
 #pragma omp parallel for schedule(static)
     for (int64_t r = 0; r < int64_t(n2); r++) {
       const int64_t p = idx2[r];
-      db[r * 3 + k] = (den[p] > 1e-8f) ? double(num[p] / std::max(den[p], 1e-8f)) : 0.0;
+      db[r * 3 + k] = (den[p] > 1e-8f) ? double(num[r] / std::max(den[p], 1e-8f)) : 0.0;
     }
   });
   tm.lap("delta_bar");
@@ -1069,7 +1070,7 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
     if (pd || luma_match != 1.f) {   // 明るさ合わせ前 P0（lattice＋下限）。β=1 のときは不要
       std::vector<double> ov0 = ov;
       apply_lattice(m, label, sat, H, W, idx2, ov0, prv, tm, *sh);
-      P0.assign(V6s, V6s + N * 3);
+      P0.resize(n2 * 3);   // idx2 の順（blend_luma が読むのは idx2 のサイトだけ）
 #pragma omp parallel for schedule(static)
       for (int64_t r = 0; r < int64_t(n2); r++) {
         const int64_t p = idx2[r];
@@ -1077,12 +1078,12 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
           double ok = ov0[r * 3 + k];
           if (label[p] == k && sat[p]) ok = std::max(ok, double(m[p]));
           if (prv[r * 3 + k] >= 1) ok = double(V6s[p * 3 + k]);
-          P0[p * 3 + k] = float(ok);
+          P0[r * 3 + k] = float(ok);
         }
       }
     }
     post_case_a(V6s, m, label, sat, H, W, idx2, ov, prv, R, tm, *sh);
-    if (pd || luma_match != 1.f) { blend_luma(idx2, P0, luma_match, R.V1, pd ? &car : nullptr); tm.lap("a_blend"); }
+    if (pd || luma_match != 1.f) { blend_luma(idx2, P0, luma_match, R.V1, pd ? sh->Pf : nullptr); tm.lap("a_blend"); }
     if (pd) {   // 案 H の下限（bn）と自色 sat の max(V,m)
 #pragma omp parallel for schedule(static)
       for (int64_t r = 0; r < int64_t(n2); r++) {

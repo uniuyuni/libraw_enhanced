@@ -48,3 +48,38 @@ def test_post_metal_bit_identical(kind, shape, density, pd):
     for i in (0, 1):
         a, b = np.ascontiguousarray(c[i]), np.ascontiguousarray(g[i])
         assert np.array_equal(a.view(np.uint32), b.view(np.uint32)), f'{"PV"[i]}: n_diff={int((a.view(np.uint32) != b.view(np.uint32)).sum())}'
+
+
+@pytest.mark.parametrize('pd', [False, True])
+def test_post_forced_failure_falls_back_bit_identically(pd, monkeypatch):
+    """post の Metal 処理が失敗（LIBRAW_ENHANCED_V10L_POST_FAIL=1）したら 1 行ログを出して CPU 版（密な面の sep_e）で続け、出力は CPU 版とビット一致する。"""
+    m, label, s, sat, bn, r, V6s = _inputs('bayer', 130, 203, 0.5, 11)
+    args = (V6s, m, label, s, sat, r['idx'], r['idx2'], r['l'], r['delta'])
+    kw = dict(bn=bn) if pd else {}
+    c = core.v10l_post(*args, **kw, use_metal=False)
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_POST_FAIL', '1')
+    core.v10l_metal_front_stats(True)
+    g = core.v10l_post(*args, **kw, use_metal=True)
+    assert core.v10l_metal_front_stats(True)[2][1] == 0   # post の sepE は 1 回も GPU で完了していない
+    for i in (0, 1):
+        a, b = np.ascontiguousarray(c[i]), np.ascontiguousarray(g[i])
+        assert np.array_equal(a.view(np.uint32), b.view(np.uint32))
+
+
+@pytest.mark.parametrize('kind,shape', [('bayer', (130, 203)), ('xtrans', (133, 251)), ('bayer', (5, 700))])
+def test_pd_fill_sparse_sepe_matches_cpu(kind, shape, monkeypatch):
+    """pd_fill の N1L の sepE（疎な Metal 版）が、Metal 無し（POST_METAL=0）・強制失敗（POST_FAIL=1）の CPU 版とビット一致する。"""
+    H, W = shape
+    m, label, s, sat, bn, r, _ = _inputs(kind, H, W, 0.5, H * 7 + W)
+    args = (m, label, s, sat, bn, r['idx2'], r['l'], r['x'])
+    core.v10l_metal_front_stats(True)
+    g = core.v10l_pd_fill(*args, use_metal=True)
+    if core.v10l_metal_front_stats(True)[2][1] == 0:
+        pytest.skip('Metal is not available')
+    for env, val in (('LIBRAW_ENHANCED_V10L_POST_METAL', '0'), ('LIBRAW_ENHANCED_V10L_POST_FAIL', '1')):
+        monkeypatch.setenv(env, val)
+        c = core.v10l_pd_fill(*args, use_metal=True)
+        monkeypatch.delenv(env)
+        for i in (0, 1):
+            a, b = np.ascontiguousarray(c[i]), np.ascontiguousarray(g[i])
+            assert np.array_equal(a.view(np.uint8), b.view(np.uint8)), f'{env}: pd_fill output {i} differs'

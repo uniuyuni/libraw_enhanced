@@ -245,7 +245,7 @@ void bind_v10l(py::module_& m) {
   }, py::arg("V6s"), py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("idx"), py::arg("idx2"), py::arg("l"), py::arg("delta"), py::arg("own_floor") = true, py::arg("lattice_fix") = true, py::arg("case_a") = true, py::arg("luma_match") = LUMA_MATCH, py::arg("bn") = py::none(), py::arg("use_metal") = false);
 
   // 5.13d PD の埋め（案 G の持ち上げ＋同期除去）。x＝v10l_stage1 の "x"（N1L の前）。戻り (xd, moved, timings)
-  m.def("v10l_pd_fill", [](F32 mm, U8 label, F64 s, U8 sat, F32 bn, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, F32 l, F32 x) {
+  m.def("v10l_pd_fill", [](F32 mm, U8 label, F64 s, U8 sat, F32 bn, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, F32 l, F32 x, bool use_metal) {
     auto b = mm.request(); check2d(b, "m"); check_same(b, label.request(), "label"); check_same(b, sat.request(), "sat"); check_same(b, x.request(), "x");
     const int H = int(b.shape[0]), W = int(b.shape[1]);
     if (bn.ndim() != 3 || bn.shape(0) != H || bn.shape(1) != W || bn.shape(2) != 3) throw std::invalid_argument("bn must be [H,W,3]");
@@ -255,13 +255,14 @@ void bind_v10l(py::module_& m) {
     PdFillResult r;
     {
       py::gil_scoped_release nogil;
+      MetalScope metal_scope(use_metal);   // N1L の sepE・psync を Metal で（CPU 版とビット一致）
       r = pd_fill(mm.data(), label.data(), H, W, levels_from(s), sat.data(), bn.data(), vi2, vl, vx);
     }
     py::array_t<float> xd({H, W}); py::array_t<uint8_t> mv({H, W});
     std::copy(r.xd.begin(), r.xd.end(), xd.mutable_data()); std::copy(r.moved.begin(), r.moved.end(), mv.mutable_data());
     py::dict t; for (auto& kv : r.timings) t[py::str(kv.first)] = kv.second;
     return py::make_tuple(xd, mv, t);
-  }, py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("bn"), py::arg("idx2"), py::arg("l"), py::arg("x"));
+  }, py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("bn"), py::arg("idx2"), py::arg("l"), py::arg("x"), py::arg("use_metal") = false);
 
   // ref.psync と ref.phase_period の単体テスト用
   m.def("v10l_psync", [](F32 h, F32 w0, U8 label, int P, bool bycol, py::object need) {
