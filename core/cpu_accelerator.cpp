@@ -1125,6 +1125,10 @@ bool CPUAccelerator::demosaic_bayer_dcb(const ImageBufferFloat& raw_buffer, Imag
 // AMaZE demosaicing algorithm implementation
 //===================================================================
 
+// AMaZE and X-Trans are the reference for a bit-exact GPU port: no FMA contraction
+// (the build does not enable fast-math). Restored to the default after X-Trans.
+#pragma STDC FP_CONTRACT OFF
+
 namespace { // This file is for internal use only
 
 class AMaZE_Processor_RT {
@@ -1238,6 +1242,7 @@ public:
                     int rrmax = (bottom > (int)height_) ? (int)height_ - top : rr1;
                     int ccmax = (right > (int)width_) ? (int)width_ - left : cc1;
 
+                    std::fill(processing_buffer.begin(), processing_buffer.end(), 0); // same start state for every tile
                     // === Tile Initialization with 16-pixel border ===
                     const float scale = 1.0f / maximum_value_;
                     
@@ -1271,7 +1276,7 @@ public:
                     
                     // Fill lower border
                     if (rrmax < rr1) {
-                        for (int rr = 0; rr < 16; rr++) {
+                        for (int rr = 0; rr < rr1 - rrmax; rr++) {
                             for (int cc = ccmin; cc < ccmax; cc++) {
                                 int safe_row = std::max(0, std::min((int)height_ - 1, (int)height_ - rr - 2));
                                 int safe_col = std::max(0, std::min((int)width_ - 1, left + cc));
@@ -1298,7 +1303,7 @@ public:
                     }
                     if (ccmax < cc1) {
                         for (int rr = rrmin; rr < rrmax; rr++) {
-                            for (int cc = 0; cc < 16; cc++) {
+                            for (int cc = 0; cc < cc1 - ccmax; cc++) {
                                 int safe_row = std::max(0, std::min((int)height_ - 1, top + rr));
                                 int safe_col = std::max(0, std::min((int)width_ - 1, (int)width_ - cc - 2));
                                 int c = fc_rt(safe_row, safe_col);
@@ -1308,7 +1313,26 @@ public:
                             }
                         }
                     }
-                    // ... corners ...
+                    // Fill the four corners, mirrored in both directions like the borders
+                    auto corner = [&](int rr, int cc, int row, int col) {
+                        row = std::max(0, std::min((int)height_ - 1, row));
+                        col = std::max(0, std::min((int)width_ - 1, col));
+                        float val = (float)raw_buffer_.image[row * width_ + col][fc_rt(row, col)] * scale;
+                        cfa[rr * TS + cc] = val;
+                        rgbgreen[rr * TS + cc] = val;
+                    };
+                    for (int rr = 0; rr < rrmin; rr++) {
+                        for (int cc = 0; cc < ccmin; cc++)
+                            corner(rr, cc, 32 - rr + top, 32 - cc + left);
+                        for (int cc = 0; cc < cc1 - ccmax; cc++)
+                            corner(rr, ccmax + cc, 32 - rr + top, (int)width_ - cc - 2);
+                    }
+                    for (int rr = 0; rr < rr1 - rrmax; rr++) {
+                        for (int cc = 0; cc < ccmin; cc++)
+                            corner(rrmax + rr, cc, (int)height_ - rr - 2, 32 - cc + left);
+                        for (int cc = 0; cc < cc1 - ccmax; cc++)
+                            corner(rrmax + rr, ccmax + cc, (int)height_ - rr - 2, (int)width_ - cc - 2);
+                    }
 
                     // === Start of RawTherapee AMaZE Algorithm Stages ===
                     
@@ -1357,6 +1381,20 @@ public:
                         }
                     }
                     
+                    // STAGE 2 computes [4, n-4); STAGES 3 and 4 also read the two rows/columns
+                    // on each side of it: replicate the nearest computed value of the same CFA phase.
+                    auto extend = [&](float* p) {
+                        for (int rr = 4; rr < rr1 - 4; rr++) {
+                            float* q = p + rr * TS;
+                            q[2] = q[4]; q[3] = q[5]; q[cc1 - 4] = q[cc1 - 6]; q[cc1 - 3] = q[cc1 - 5];
+                        }
+                        for (int cc = 4; cc < cc1 - 4; cc++) {
+                            p[2 * TS + cc] = p[4 * TS + cc]; p[3 * TS + cc] = p[5 * TS + cc];
+                            p[(rr1 - 4) * TS + cc] = p[(rr1 - 6) * TS + cc]; p[(rr1 - 3) * TS + cc] = p[(rr1 - 5) * TS + cc];
+                        }
+                    };
+                    for (float* p : {vcd, hcd, vcdalt, hcdalt}) extend(p);
+
                     // STAGE 3: Variance calculation and interpolation bounding
                     for (int rr = 4; rr < rr1 - 4; rr++) {
                         for (int cc = 4, idx = rr*TS+cc; cc < cc1-4; cc++, idx++) {
@@ -1381,6 +1419,9 @@ public:
                             cddiffsq[idx] = SQR(vcd[idx]-hcd[idx]);
                         }
                     }
+
+                    extend(vcd);
+                    extend(hcd);
 
                     // STAGE 4 & 5: Directional variance, Texture analysis & Nyquist test calculation
                     for (int rr=6; rr<rr1-6; rr++) {
@@ -1954,6 +1995,10 @@ public:
                 for (int left = 3; left < (int)width_ - 19; left += ts - 16) {
                     int mrow = std::min (top + ts, (int)height_ - 3);
                     int mcol = std::min (left + ts, (int)width_ - 3);
+                    // same start state for every tile, whatever the thread ran before
+                    auto zero = [](auto& v) { std::memset(v.data(), 0, v.size() * sizeof(v[0])); };
+                    zero(rgb_buffer_tile); zero(lab_buffer_tile); zero(drv_buffer_tile); zero(homo_buffer_tile);
+                    zero(homosum_buffer_tile); zero(homosummax_buffer_tile); zero(greenminmax_buffer_tile);
 
                     /* Set greenmin and greenmax to the minimum and maximum allowed values: */
                     for (int row = top; row < mrow; row++) {
@@ -2055,7 +2100,7 @@ public:
 //                    #pragma omp critical
 #endif
                     for(int c = 0; c < 3; c++) {
-                        memcpy (rgb[c + 1], rgb[0], sizeof(*rgb) - sizeof(float));
+                        memcpy (rgb[c + 1], rgb[0], sizeof(*rgb));
                     }
                     /* Interpolate green horizontally, vertically, and along both diagonals: */
                     // std::cout << "[DEBUG] Interpolate green horizontally, vertically, and along both diagonals:" << std::endl;
@@ -2117,7 +2162,7 @@ public:
 #ifdef _OPENMP
 //                        #pragma omp critical
 #endif
-                            memcpy (rgb += 4, rgb_buffer_tile.data(), 4 * sizeof(*rgb) - sizeof(float));
+                            memcpy (rgb += 4, rgb_buffer_tile.data(), 4 * sizeof(*rgb));
 //                            memcpy (rgb += 4, rgb_buffer_tile.data(), sizeof(*rgb) - sizeof(float));
                         }
 
@@ -2360,8 +2405,8 @@ public:
                                     
                                     // Calculate Y component: 0.2627*R + 0.6780*G + 0.0593*B
                                     float32x4_t yv = vmulq_f32(redv, zd2627v);
-                                    yv = vmlaq_f32(yv, greenv, zd6780v);
-                                    yv = vmlaq_f32(yv, bluev, zd0593v);
+                                    yv = vaddq_f32(yv, vmulq_f32(greenv, zd6780v));
+                                    yv = vaddq_f32(yv, vmulq_f32(bluev, zd0593v));
                                     
                                     // Calculate U/Pb component: (B - Y) * 0.56433
                                     float32x4_t uv = vmulq_f32(vsubq_f32(bluev, yv), zd56433v);
@@ -2479,6 +2524,9 @@ public:
                         }
                     }
 
+                    // homo was computed for [6, homo_rows) x [6, homo_cols) only
+                    const int homo_rows = mrow - 6, homo_cols = mcol - 6;
+
                     if (height_ - top < ts + 4) {
                         mrow = height_ - top + 2;
                     }
@@ -2490,6 +2538,20 @@ public:
                     /* Build 5x5 sum of homogeneity maps */
                     //std::cout << "[DEBUG] Build 5x5 sum of homogeneity maps" << std::endl;
                     const int startcol = std::min(left, 8);
+
+                    // The 5x5 sums of tiles on the image edges reach outside that range:
+                    // replicate its edge.
+                    for (int d = 0; d < ndir; d++) {
+                        for (int row = std::min(top, 8) - 2; row < mrow - 6; row++) {
+                            const int r = std::max(6, std::min(row, homo_rows - 1));
+                            for (int col = startcol - 2; col < 6; col++)
+                                homo[d][row][col] = homo[d][r][6];
+                            if (r != row)
+                                memcpy(&homo[d][row][6], &homo[d][r][6], homo_cols - 6);
+                            for (int col = homo_cols; col < mcol - 6; col++)
+                                homo[d][row][col] = homo[d][r][homo_cols - 1];
+                        }
+                    }
 
                     for(int d = 0; d < ndir; d++) {
                         for (int row = std::min(top, 8); row < mrow - 8; row++) {
@@ -2766,6 +2828,8 @@ bool CPUAccelerator::demosaic_xtrans_3pass(const ImageBufferFloat& raw_buffer, I
     processor.run_3pass();
     return true;
 }
+
+#pragma STDC FP_CONTRACT DEFAULT
 
 //===================================================================
 // ホワイトバランス
