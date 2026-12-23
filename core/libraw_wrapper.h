@@ -69,6 +69,8 @@ struct ProcessedImageData {
   bool spatial_black_levels = false;
   float normalization_maximum = 0.f;
   float decode_saturation_threshold = 0.f;
+  // Per-channel (R, G, B) levels the old highlight recovery tests against.
+  std::array<float, 3> decode_saturation_levels{{0.f, 0.f, 0.f}};
 
   ProcessedImageData() {
     color_matrix.fill(0.0f);

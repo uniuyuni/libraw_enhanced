@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <unordered_map>
 #include <functional>
 #include <iostream>
 #include <limits>
@@ -143,6 +144,9 @@ public:
   // decode takes it from adjust_maximum's float result, which is not exactly
   // what get_threshold() recomputes from LibRaw's integer fields.  0 = none.
   float last_decode_threshold = 0.f;
+  // Per-channel (R, G, B) saturation levels the old highlight recovery used in
+  // the last decode (see compute_saturation_levels); 0 = none.
+  std::array<float, 3> last_decode_sat_levels{{0.f, 0.f, 0.f}};
   std::array<float, 4> last_effective_white_balance{{1.f, 1.f, 1.f, 1.f}};
   std::array<unsigned, 4> last_applied_black_levels{{0, 0, 0, 0}};
   bool last_black_levels_available = false;
@@ -1070,14 +1074,80 @@ public:
     }
   }
 
+  // Per-channel saturation level of the post-demosaic, white-balanced buffer
+  // (the units recover_highlights compares in), decided per photo and per
+  // channel from what the decode itself used:
+  //
+  //   raw_c  = min(white - black_c, maximum)   black-subtracted raw level at
+  //            which channel c clips.  `white` is LibRaw's maximum with the
+  //            black level still included.  `maximum` is that white minus the
+  //            black, pulled down to data_maximum by adjust_maximum only when
+  //            the data stops just short of it (a sensor that clips below the
+  //            nominal white).  An unclipped photo whose data_maximum is far
+  //            below white keeps the nominal white, so its own brightest
+  //            pixels are never taken for clipped ones.
+  //   level_c = raw_c * wb_c / maximum              (WB applied before the
+  //            demosaic, demosaic divides by `maximum`)
+  //   sat_c   = level_c * (1 - kSatMargin)
+  //
+  // kSatMargin covers the per-position spread of the sensor's clip level: the
+  // plateau is not one value.  Measured on 24 X-T5 / Pentax photos, the
+  // plateau V10L finds sits 0 to 0.82% below this nominal level (worst case
+  // IMGP1792, 0.9918; X-T5 B channel typically 0.3-0.4%), so 1% covers it.
+  // Kept small on purpose: widening it (3%, 5%) only lets more unsaturated
+  // pixels in (IMGP1299: 347 unsaturated pixels selected at 1%, 537 at 3%).
+  // With maximum unknown the old fixed level 1.0 is returned.
+  static constexpr float kSatMargin = 0.01f;
+  std::array<float, 3> compute_saturation_levels(
+      double white_incl_black, const MaximumResult &mr,
+      const float effective_wb[4]) const {
+    std::array<float, 3> sat{{1.f, 1.f, 1.f}};
+    if (!(std::isfinite(mr.maximum) && mr.maximum > 0.f)) return sat;
+    for (int c = 0; c < 3; ++c) {
+      const double raw = std::min(white_incl_black - double(last_applied_black_levels[c]),
+                                  double(mr.maximum));
+      const double level = raw * double(effective_wb[c]) / double(mr.maximum);
+      sat[c] = float(level * (1.0 - double(kSatMargin)));
+    }
+    return sat;
+  }
+
   //===============================================================
   // LibRaw recover_highlights equivalent for float32 processing
   //===============================================================
 
-  bool recover_highlights(ImageBufferFloat &rgb_buffer,
-                          float saturation_threshold) {
-    std::cout << "🔧 Starting highlight recovery... sat: "
-              << saturation_threshold << std::endl;
+  // sat[c] = per-channel saturation level in the units of rgb_buffer (post
+  // demosaic, white-balanced, divided by `maximum`); see
+  // compute_saturation_levels().
+  //
+  // A pixel is selected when its G is at G's saturation level (G is the lost
+  // channel this recovery rebuilds) and R and B are at least that level too
+  // (so the rebuilt G = (R + B) / 2 never lowers G).  The old test was
+  // R >= thr && B >= thr with one fixed thr = 1.0, which never looked at G:
+  // on X-T5 R and B clip near 2.0, so it also rewrote bright pixels whose G
+  // was not clipped at all.  Requiring R and B to clip at their own levels
+  // (sat[0], sat[2]) was tried and rejected: it leaves the many pixels where
+  // G has clipped but R and B have not magenta (X-T5 _DSF4124: 15k tinted
+  // pixels in saturated areas before, 155k with that rule).
+  //
+  // The G test is a soft ramp, not a hard cut: demosaic interpolation pulls G
+  // of some clipped pixels a little below its level, and a hard cut left them
+  // alone and magenta among rewritten neighbours.  Between sat[1]*kRampLo and
+  // sat[1] the rebuilt G' = max(G, (R + B) / 2) is blended in with the weight
+  // w = smoothstep((G / sat[1] - kRampLo) / (1 - kRampLo)); w = 1 from sat[1]
+  // up.  Every later step that treats a selected pixel (white-pixel
+  // averaging, the LoCA compensation) is scaled by the same w, so nothing
+  // jumps at the edge of the ramp.  kRampLo 0.95 over 0.90 (IMGP1299, X-T5
+  // _DSF4124): fewer unsaturated pixels rewritten (4124: 1,034 vs 4,648), the
+  // magenta count about the same.
+  static constexpr float kRampLo = 0.95f;
+  bool recover_highlights(ImageBufferFloat &rgb_buffer, float sat_all) {
+    const float sat[3] = {sat_all, sat_all, sat_all};
+    return recover_highlights(rgb_buffer, sat);
+  }
+  bool recover_highlights(ImageBufferFloat &rgb_buffer, const float sat[3]) {
+    std::cout << "🔧 Starting highlight recovery... sat: " << sat[0] << ", "
+              << sat[1] << ", " << sat[2] << std::endl;
 
     const size_t width = rgb_buffer.width;
     const size_t height = rgb_buffer.height;
@@ -1085,18 +1155,26 @@ public:
 
     // ハイライト部のR/G, B/G比を求める
     float grf = 0.f, gbf = 0.f, count = 0.f;
+    const float lo = kRampLo;
+    std::vector<float> hw; // highlight と同じ順の重み w (G の肩)
     std::deque<size_t>
         highlight; // ついでにハイライト処理するピクセルインデクスを保持
     for (size_t idx = 0; idx < width * height; ++idx) {
       float *pixel = rgb_buffer.image[idx];
 
 
-      if (pixel[0] >= saturation_threshold &&
-          pixel[2] >= saturation_threshold) {
+      if (pixel[1] >= sat[1] * lo && pixel[0] >= sat[1] && pixel[2] >= sat[1]) {
         {
           highlight.push_back(idx); // ハイライト
+          const float gr = pixel[1] / sat[1];
+          if (gr >= 1.f) {
+            hw.push_back(1.f);
+          } else {
+            const float t = std::clamp((gr - lo) / (1.f - lo), 0.f, 1.f);
+            hw.push_back(t * t * (3.f - 2.f * t));
+          }
         }
-        if (pixel[0] < 0.95f && pixel[1] >= saturation_threshold &&
+        if (pixel[0] < 0.95f && pixel[1] >= sat[1] &&
             pixel[1] < 0.95f && pixel[2] < 0.95f) {
           // ハイライトだが、白飛びしてないピクセルの比率を平均化する
           grf += pixel[0] / pixel[1];
@@ -1116,11 +1194,14 @@ public:
     // highlight処理
     std::deque<size_t>
         white; // ついでに完全白飛び処理するピクセルインデクスを保持
+    std::unordered_map<size_t, float> wmap; // idx -> w, only for w < 1
     float max_val = 0.f;
+    size_t hi = 0;
     for (std::deque<size_t>::iterator it = highlight.begin();
-         it != highlight.end(); ++it) {
+         it != highlight.end(); ++it, ++hi) {
       const size_t idx = *it;
       float *pixel = rgb_buffer.image[idx];
+      const float w = hw[hi];
 
       for (size_t i = 0; i < channels; ++i) {
         if (pixel[i] > max_val) {
@@ -1137,20 +1218,23 @@ public:
       //                    pixel[1] = pixel[0] / grf;
       //                }
       //                pixel[1] = (pixel[0] + pixel[2]) * 0.5f;
-      pixel[1] = (pixel[0] / grf + pixel[2] / gbf) * 0.5f;
       //            }
 
-      float sp = (pixel[0] < pixel[2]) ? pixel[0] : pixel[2];
-      float sl =
-          (std::min(sp, 1.f) - saturation_threshold) / (saturation_threshold);
-      /*
-                  pixel[0] = pixel[0] * (1.f-sl) + (pixel[0] *
-         saturation_threshold) * sl; pixel[2] = pixel[2] * (1.f-sl) + (pixel[2]
-         * saturation_threshold) * sl; pixel[1] = (pixel[0] + pixel[2]) * 0.5f;
-      */
-      pixel[0] = pixel[0] * (1.f - sl) + (pixel[1] * grf) * sl;
-      pixel[2] = pixel[2] * (1.f - sl) + (pixel[1] * gbf) * sl;
-      pixel[1] = (pixel[0] / grf + pixel[2] / gbf) * 0.5f;
+      // The old code blended R and B toward G*grf by
+      // sl = (min(min(R, B), 1) - thr) / thr.  Every selected pixel already
+      // has R >= sat[1] and B >= sat[1], so with the level normalised per
+      // channel the blend weight is exactly 0 (it was 0 for thr == 1 and a
+      // stray negative value for thr > 1); R and B are left as they are.
+      {
+        const float rebuilt = (pixel[0] / grf + pixel[2] / gbf) * 0.5f;
+        if (w >= 1.f) {
+          pixel[1] = rebuilt;
+        } else {
+          const float g_new = std::max(pixel[1], rebuilt);
+          pixel[1] = pixel[1] + w * (g_new - pixel[1]);
+          wmap[idx] = w;
+        }
+      }
 
       if (pixel[1] >= 0.95f) {
         white.push_back(idx); // 白飛び
@@ -1168,6 +1252,7 @@ public:
     struct PixelCorrection {
       size_t idx;
       float avg[3];
+      float w;
     };
     std::vector<PixelCorrection> corrections;
     corrections.reserve(white.size());
@@ -1183,6 +1268,7 @@ public:
 
       PixelCorrection pc;
       pc.idx = idx;
+      { auto f = wmap.find(idx); pc.w = (f == wmap.end()) ? 1.f : f->second; }
       for (uint32_t c = 0; c < channels; ++c) {
         pc.avg[c] = (image[idx - width - 1][c] + image[idx - width + 0][c] +
                      image[idx - width + 1][c] + image[idx - 1][c] +
@@ -1196,17 +1282,24 @@ public:
     // Step 2: 計算した平均値を一括書き込み（処理順序に依存しない）
     for (const auto &pc : corrections) {
       for (uint32_t c = 0; c < channels; ++c) {
-        image[pc.idx][c] = pc.avg[c];
+        image[pc.idx][c] = (pc.w >= 1.f)
+            ? pc.avg[c]
+            : image[pc.idx][c] + pc.w * (pc.avg[c] - image[pc.idx][c]);
       }
     }
 
     // LoCA-specific green compensation on highlight boundaries:
     // if R/B remain dominant after highlight recovery, lift G locally and
     // slightly trim R/B to avoid purple halos while preserving detail.
+    // Lowest level a selected pixel's channels reach (the old fixed threshold
+    // when all channels share one level).
+    const float ref_level = sat[1];
     size_t loca_compensated = 0;
+    hi = 0;
     for (std::deque<size_t>::iterator it = highlight.begin();
-         it != highlight.end(); ++it) {
+         it != highlight.end(); ++it, ++hi) {
       const size_t idx = *it;
+      const float hw_i = hw[hi];
       const size_t y = idx / width;
       const size_t x = idx % width;
       if (x <= 1 || x >= width - 2 || y <= 1 || y >= height - 2) {
@@ -1215,7 +1308,7 @@ public:
 
       float *p = image[idx];
       const float l = std::max(p[0], std::max(p[1], p[2]));
-      if (l < saturation_threshold * 0.90f) {
+      if (l < ref_level * 0.90f) {
         continue;
       }
 
@@ -1250,7 +1343,7 @@ public:
           const float *np = image[nidx];
           const float nrb = 0.5f * (np[0] + np[2]);
           const float nl = std::max(np[0], std::max(np[1], np[2]));
-          if (nl < saturation_threshold * 0.75f || nrb <= 1e-6f) {
+          if (nl < ref_level * 0.75f || nrb <= 1e-6f) {
             continue;
           }
           const float ratio = np[1] / nrb;
@@ -1270,12 +1363,12 @@ public:
         continue;
       }
 
-      const float sat_w = std::clamp((l - saturation_threshold) /
-                                         std::max(1e-6f, std::max(1.0f, max_val) - saturation_threshold),
+      const float sat_w = std::clamp((l - ref_level) /
+                                         std::max(1e-6f, std::max(ref_level, max_val) - ref_level),
                                      0.0f, 1.0f);
       const float edge_w =
           std::clamp((local_max - local_min) / 0.08f, 0.0f, 1.0f);
-      const float alpha = std::clamp(0.30f + 0.55f * sat_w * edge_w, 0.0f, 0.90f);
+      const float alpha = hw_i * std::clamp(0.30f + 0.55f * sat_w * edge_w, 0.0f, 0.90f);
 
       const float g_boost = alpha * std::min(g_missing, (rb - p[1]) * 0.90f);
       p[1] += g_boost;
@@ -2004,6 +2097,9 @@ public:
     }
 
     last_decode_threshold = threshold;
+    const std::array<float, 3> sat_levels = compute_saturation_levels(
+        v10l_white_incl_black, maximum_result, effective_wb);
+    last_decode_sat_levels = sat_levels;
 
     // Soft highlight mask shared between recover_highlights and
     // enhance_micro_contrast, also used to keep clipped pixels out of the
@@ -2039,7 +2135,7 @@ public:
     // V10L replaces only this recovery step; its LCA estimate below then runs
     // on the first demosaic (bn) and V10L itself runs right after it.
     if (params.highlight_mode > 2 && !use_v10l) {
-      recover_highlights(rgb_buffer, threshold);
+      recover_highlights(rgb_buffer, sat_levels.data());
       _stage("highlight_recovery");
     }
 
@@ -2095,7 +2191,7 @@ public:
         _stage("highlight_recovery_v10l");
       } else {
         std::cout << "[v10l] falling back to recover_highlights: V10L finish failed" << std::endl;
-        recover_highlights(rgb_buffer, threshold);
+        recover_highlights(rgb_buffer, sat_levels.data());
         _stage("highlight_recovery");
         // The old path estimates the LCA field after its recovery.
         if (params.lateral_ca_correction && !fuji_will_rotate) {
@@ -2852,6 +2948,7 @@ public:
     last_lateral_ca_field = LateralCaField{};
     last_chroma_reference_level = 0.f;
     last_decode_threshold = 0.f;
+    last_decode_sat_levels.fill(0.f);
     last_effective_white_balance.fill(1.f);
     last_applied_black_levels.fill(0);
     last_black_levels_available = false;
@@ -3026,6 +3123,7 @@ public:
       result.spatial_black_levels = last_spatial_black_levels;
       result.normalization_maximum = last_normalization_maximum;
       result.decode_saturation_threshold = last_decode_threshold;
+      result.decode_saturation_levels = last_decode_sat_levels;
 
       return result;
     }
@@ -3637,8 +3735,16 @@ LibRawWrapper::recover_highlights_numpy(py::array_t<float> image,
     throw std::invalid_argument(
         "recover_highlights_numpy: image must be shape (H, W, 3) float32");
   }
+  // A scalar threshold applies to all channels.  The default is the
+  // per-channel levels of the last decode when there was one.
+  float sat[3] = {threshold, threshold, threshold};
   if (threshold < 0.f) {
-    threshold = compute_default_threshold(pimpl->processor);
+    const auto &lv = pimpl->last_decode_sat_levels;
+    if (lv[0] > 0.f && lv[1] > 0.f && lv[2] > 0.f) {
+      sat[0] = lv[0]; sat[1] = lv[1]; sat[2] = lv[2];
+    } else {
+      sat[0] = sat[1] = sat[2] = compute_default_threshold(pimpl->processor);
+    }
   }
 
   const size_t height = buf.shape[0];
@@ -3660,7 +3766,7 @@ LibRawWrapper::recover_highlights_numpy(py::array_t<float> image,
   rgb_buffer.height = height;
   rgb_buffer.channels = channels;
 
-  pimpl->recover_highlights(rgb_buffer, threshold);
+  pimpl->recover_highlights(rgb_buffer, sat);
 
   return output;
 }

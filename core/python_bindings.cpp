@@ -356,6 +356,8 @@ PYBIND11_MODULE(_core, m) {
             info["white_balance"] = py::make_tuple(wb[0], wb[1], wb[2], wb[3]);
             info["normalization_maximum"] = self.normalization_maximum;
             info["saturation_threshold"] = self.decode_saturation_threshold;
+            const auto &sl = self.decode_saturation_levels;
+            info["saturation_levels"] = py::make_tuple(sl[0], sl[1], sl[2]);
             info["black_levels"] = self.black_levels_available
                 ? py::object(py::make_tuple(bl[0], bl[1], bl[2], bl[3])) : py::object(py::none());
             info["spatial_black_levels"] = self.spatial_black_levels;
@@ -505,7 +507,9 @@ PYBIND11_MODULE(_core, m) {
       .def("recover_highlights", &LibRawWrapper::recover_highlights_numpy,
            py::arg("image"), py::arg("threshold") = -1.f,
            "Recover highlights on a (H,W,3) float32 numpy array. "
-           "threshold<0 uses maximum/data_maximum automatically. "
+           "threshold<0 uses the per-channel saturation levels of the last "
+           "decode (maximum/data_maximum if there was none); a scalar "
+           "threshold applies to R, G and B alike. "
            "Returns a new array.")
       .def("tone_mapping", &LibRawWrapper::tone_mapping_numpy, py::arg("image"),
            py::arg("after_scale") = 1.f,
