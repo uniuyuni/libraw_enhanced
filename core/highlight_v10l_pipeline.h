@@ -24,6 +24,7 @@ struct PipelineConfig {
   double black = 0, white = 0;     // plateau 用：black＝min(適用した黒[:3])、white＝color.maximum（黒込み）
   float maximum = 0;               // 正規化の maximum（adjust_maximum 後）
   bool use_metal = false;          // 段 1 のピラミッドを Metal で（Accelerator::should_use_gpu() かつ LIBRAW_ENHANCED_V10L_METAL!=0）
+  bool g_split = false;            // Bayer で G1/G2 の WB が違う（G の飽和の水準が 2 つ）
   bool pd = true;                  // 5.13d PD（既定）。false で従来（案A＋β=0.3 の明るさ合わせ）
 };
 
@@ -56,6 +57,8 @@ class Pipeline {
   // true：V10L を使う。false：reason に退避の理由（復元の段だけ従来の recover_highlights）。
   bool prepare(const PipelineConfig& cfg, const float* rgb2, std::string& reason);
   bool no_sat() const { return no_sat_; }
+  // G1≠G2 のとき、1 回目のデモザイクの前に呼ぶ（rgb2 を書き換える。G1＝G2 なら何もしない）。prepare が true のときだけ。
+  void clamp_rgb2_for_demosaic(float* rgb2) const;
   // 2 回目のデモザイク。in は rgb_buffer2 と同じ形、out は [H*W][3]。
   using DemosaicFn = std::function<bool(const float* in, float* out)>;
   // bn（1 回目のデモザイク）を読み、V1 を同じバッファに書く。sat0 が空なら何もしない（V1＝bn）。
@@ -65,7 +68,7 @@ class Pipeline {
   PipelineConfig cfg_;
   bool no_sat_ = true;
   std::vector<uint8_t> label_, sat0_, sat_, clipped_;
-  std::vector<float> m_;
+  std::vector<float> m_, m_real_;   // m_real_：G1≠G2 のときだけ、頭打ちにする前の m
   SatLevels lv_;
   SiteSatResult ss_;
   NearClipInfo nc_[3];

@@ -20,8 +20,6 @@ void build_label_pattern(const uint8_t* pattern, int period, int H, int W, int r
 void build_label_bayer(unsigned filters, int H, int W, int row0, int col0, uint8_t* label);
 // X-Trans：xtrans[6][6]（LibRaw の idata.xtrans と同じ並び）。
 void build_label_xtrans(const char xtrans[6][6], int H, int W, int row0, int col0, uint8_t* label);
-// Bayer は G1/G2 の倍率が同じことが前提（設計 7 節）。
-inline bool bayer_wb_g_consistent(float wb_g1, float wb_g2) { return wb_g1 == wb_g2; }
 
 // ---- plateau（5.1、可視範囲） ----
 struct PlateauDiag {

@@ -223,7 +223,7 @@ idx2 の画素（自色 c）、a_k＝V6s_k：
 ## 7. CFA のラベルと X-T6
 - 事実：段 1〜P7Yown が読むのは「サイトのチャンネル」「チャンネルごとの s_k」「画素の距離」だけ。周期・位相は読まない。G1/G2 は分けない。
 - 案：`uint8 label[H×W]` の 1 面を `filters`／`xtrans` から作る（R=0、G=1（G2 も 1）、B=2）。予約値 255＝「色のサイトでない。すべての和（φ、M、源、ℓ_M、δ̄、N1L、post_p の π）から外す」。内側のループで `COLOR()` を呼ばない。
-- s_k はチャンネルごと。Bayer は wb[3]＝wb[1] を assert（G2 が別の倍率なら s_G が 1 つでなくなる）。黒レベルは位置ごとの cblack を引いた後の値を使う（引かれていることを assert）。
+- s_k はチャンネルごと。Bayer で wb[3]≠wb[1]（G1/G2 の飽和の水準が 2 つ）のときは、s_G を 2 つの水準の低い方にし（`PipelineConfig::g_split`）、G で m が s_G 以上のサイトを全部 clipped にして sat に入れる。段 1 以降は m の sat の G サイトを s_G で頭打ちにして解析し、1 回目のデモザイクの前に rgb_buffer2 の sat の G サイトも s_G に頭打ちにし（`clamp_rgb2_for_demosaic`。デモザイクが G サイトの R・B を自サイトの G で補間するので、水準の差が bn に載り G1/G2 の市松が残るため）、finish の最後に G の sat サイトの自色を実測の m 以上に戻す。**実カメラでは未確認。合成データ 1 枚（K-70 の IMGP1233、G2 を a=0.97 で先に飽和、G1/G2 の差 1.4%→BASE 並み 1.7e-5）と tests/v10l/test_g1g2_split.py の合成 CFA（頭打ちなし 3.0%→0.0）で確認。** 黒レベルは位置ごとの cblack を引いた後の値を使う（引かれていることを assert）。
 - X-T6（未検証。位相差画素の一部がクリアで約 2 倍の感度という情報、LibRaw の扱いは不明）：位置の表で該当サイトを 255 にする。**約束：デモザイクに渡すすべてのサイトは、ラベルがデモザイクの CFA の色と同じか、デモザイクの前に置き換えられている。** クリアを埋める式（RGB の線形和）は別に要る。要るデータ：分光の係数、LibRaw の出力、飽和のある X-T6 の RAW。
 
 ## 8. 決定の記録
@@ -271,6 +271,18 @@ idx2 の画素（自色 c）、a_k＝V6s_k：
 - 回帰の基準：上の表と全 24 枚の値は V10L の保存値（`site/v10/out/<tag>_V10L_*.npz`、`v10/metrics`）を基準にする（12/18 Q3）。
 - 旧い門（**報告のみ**、12/18 Q3 で決定）：6748 窓 6 edge_magenta ≤V8+3%（V10L 19550、V8 12277）、1855 むら ≤0.098（0.1109、V4 以降ずっと）、1792 pink_vivid ≤2（291）、GUDZ6S 基準の窓の pink・cyan、lattice_a。absent_colour・mono_frac は V6 までしか測っていない。
 
+### 9.2b 退避の条件の見直し（12/23、v68_eligibility）
+- 事実：条件ごとに構造的な理由を調べ、理由が無かったものを外した（no_auto_scale、iwidth/iheight（この経路では常に等しい死んだ条件）、Bayer の AMaZE 以外のうち Linear・AAHD と AMaZE に落ちるもの、Bayer の G1≠G2）。不変条件（自色 sat ≥ m、非有限なし、idx2 外の変化なし、実測を下げない）は K-70・X-T5 の実 RAW で 0 件。既定の経路（AMaZE の Bayer、X-Trans 3 パス）は 5 枚の CPU・GPU の sha256 が変更前と一致。
+- 事実：Linear・AAHD の門（IMGP1792 の線 p90：PD 0.0598・0.0508／OLD 0.0765・0.0677）は PD の方が良い。IMGP1299 の mesh は AMaZE と同じ傾向（PD が OLD より少し悪い）。
+- 事実：DCB は IMGP1792 の線 p90 が PD 0.51／OLD 0.0008、IMGP1299 の格子が PD 0.0385／OLD 0.0002 で、洋紅の塊が出る。デモザイクに maximum の 8 倍の余裕を渡しても直らなかった。デモザイクは変更しない（ユーザーの規則）ので退避のまま。
+
+## 9.2c 残る課題（退避のまま、12/23）
+- **Fuji SuperCCD**（構造的な理由あり）。デモザイクに渡るモザイクは LibRaw が 45°にずらした並び（`copy_bayer_image_mosaic`）で、`rawdata.raw_image` の並びと違う。V10L は `cfg.raw` を raw_image の可視範囲として読むので、plateau・clipped・ラベルの位相が全部ずれる。ずらした並びは有効サイトが約 48%（空き隅は値 0）。要る作り：(1) 同じ写像で黒込みの raw をずらした並びに組み直す、(2) 光電変換のあるサイトの valid マスクを `PipelineConfig` に持たせ、空き隅を clipped・サンプル・統計から外す。試作の差分と結果は ~/Prototype/highlight-daily-20261202/adopted/site/v68_eligibility/superccd/。
+  - S5Pro 1 枚（S5PRO Town.RAF）だけの結果：LibRaw は S の面だけを読む（raw_image 4352×1444、ファイルの約半分で R の面は捨てられる）。飽和は G だけ（G1 3545・G2 3561 サイトが plateau 15872）、B は 18 サイトしか白に届かず山が立たないため「山の見落とし」（805 サイト）でも退避する。この退避を試験用に外して試作を走らせると、不変条件は全て 0 件、空き隅の sat・変化は 0、復元なしの紫が旧復元と同様に中立になった。他の SuperCCD 機・実運用では未確認。
+- **X-Trans の Linear**（1 パス）：構造的な理由は無いが、_DSF6748 の J の門で PD 0.390／OLD 0.353 と OLD より悪い。必要なら使う運用があるか決めてから。
+- **Bayer の half_size**（構造的な理由あり）：`bin_bayer_half` が半分の寸法の rgb_buffer を作り、finish は H×W の V1 を bn に書く。X-Trans の half と同じ「全寸でデモザイク→`average_2x2`」にすればできるが、ビニングと違う絵になるので設計判断が要る。
+- **黒レベルが適用されていない経路**：LibRaw が先に黒を引く場合は cfg.black が分からない。この経路が起きるカメラを確認できていないので保留。
+
 ### 9.3 既知の残りと未検証
 - 事実（残り）：6748 の空が窓 6 付近でわずかにピンク寄り、窓 6 は暖かい灰ベージュ（12/18 にユーザーが「たぶん可」）。6694 の線の門が限界。1855 のむら。6748 の枝先の緑の点（減ったが残る）。near-clip の k=3 は選んだ数（1792 で k=1〜6 は 7,904〜25,635 サイト）。暗い孤立した点（R7 で残す）。1792 の電線が赤寄り。縁が半画素柔らかい。1503 の空がクリーム寄り。
 - 未検証：glow off の 24 枚（15 節で見せる）。V10L の 1.0 を超える値が mode 4〜6 の詳細段に入ったときの挙動（3.2）。可視範囲の plateau と全 raw の plateau の s_k の差（5.1）。5.15 の 5。留保の 8 枚（_DSF0609、_DSF0893、_DSF3224、_DSF3402、IMGP1950、_IMG2352、IMGP1956、IMGP1760）。電球色の組（_DSF0077〜0081）。ShadeWave のハイライト段を通した見え方。bn での LCA 推定と、隅で色収差のずれが埋める色に入る量（隅の切り出しで後日測る）。PV1 経路、green matching on、他のデモザイク。G 以外が先に飽和するカメラ・光源。合成の回帰（c=0.28／0.15）。研究ブリッジのコア（`_core_e9debe5`）と現行コアの差（飽和していない画素で平均差 3e-6、v10_prod）。Canon・Nikon・Sony・圧縮・DNG（10 節）。X-T6。
@@ -279,8 +291,11 @@ idx2 の画素（自色 c）、a_k＝V6s_k：
 | 条件 | 動き |
 |---|---|
 | 山の見落とし（12/18 決定）：山の無いチャンネル k（s_k なし）で、「値 ≥ white − 0.05·(white−black) のサイトのうち、自分を中心とする 5×5 に他チャンネルの clipped サイトがあるもの」が 20（MIN_PEAK）以上 | 復元の段だけ従来の `recover_highlights`（理由をログ）。モードの後の段はそのまま |
-| filters＝0、colors＝1、4 色 CFA、SuperCCD（Fuji の回転）、no_auto_scale | 同上 |
-| デモザイクが AMaZE（Bayer）・X-Trans 3 パス以外 | 同上（検証していない） |
+| filters＝0、colors＝1、4 色 CFA、SuperCCD（Fuji の回転） | 同上 |
+| Bayer のデモザイクが DCB | 同上（DCB は中間値を maximum で頭打ちにし、復元した 1 超の値を潰す。実測で洋紅の塊と門の悪化。12/23） |
+| X-Trans のデモザイクが Linear（1 パス） | 同上（保留。J の門で PD が OLD より悪い値が出た。12/23） |
+| Bayer のデモザイクが AMaZE・Linear・AAHD、それ以外（VNG・PPG・AHD など。`Accelerator::demosaic_compute` が AMaZE で処理する） | V10L を通す（12/23。no_auto_scale も通す。WB が 1 倍になるだけで plateau・m は変わらない） |
+| Bayer で G1/G2 の WB が違う | V10L を通す（7 節の G の頭打ち。実カメラ未確認） |
 | half_size：Bayer | 同上（2×2 にまとめた後はモザイクでない） |
 | half_size：X-Trans | 全サイズで V10L、その後 `average_2x2` |
 | sat0 が空 | V1＝bn |
@@ -295,7 +310,7 @@ idx2 の画素（自色 c）、a_k＝V6s_k：
 - 案：**正は C++ の m＝f32(rgb_buffer2/maximum)**。Python の参照は、C++ のデバッグ用の出口（m、sat0、sat、τ、s、bn、φ、ℓ、δ、x'、V6s、P、V1）から受けた m と bn で再実行して比べる。これでデモザイクと丸めの差が比較から消える。
 ### 11.2 デモザイクの依存
 - 事実：X-Trans 3 パスの `CLIP` は何もしない（`#define CLIP(x) (x)`）、出力は max(0,·)、緑は近傍の最小〜最大（`LIM`）。AMaZE は clip_pt＝1/initialGain（R・B の cam_mul の比）を超える補間値で中央値の分岐に入る。maximum での頭打ちは見つからなかった。
-- 案：契約テスト（14 節）で「maximum を超える入力が頭打ちされない」「実測サイトの自色が素通り」を固定する。V10L は AMaZE・X-Trans 3 パスだけ（10 節）。
+- 案：契約テスト（14 節）で「maximum を超える入力が頭打ちされない」「実測サイトの自色が素通り」を固定する。V10L は AMaZE・Linear・AAHD の Bayer と X-Trans 3 パス（10 節。12/23 に広げた。DCB は maximum で頭打ちにするので除外）。
 
 ## 12. 一致の約束（Python 参照と C++）
 | 対象 | 約束 |

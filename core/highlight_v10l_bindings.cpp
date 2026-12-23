@@ -310,5 +310,27 @@ void bind_v10l(py::module_& m) {
       o["x"] = cp(d.x, {H, W}); o["xp"] = cp(d.xp, {H, W}); o["V6s"] = cp(d.V6s, {H, W, 3}); o["P"] = cp(d.P, {H, W, 3});
     }
     return o; });
+  // ---- パイプライン全体（prepare → G1≠G2 の頭打ち → 1 回目のデモザイク → finish）を Python のデモザイクで流す（tests/v10l/test_g1g2_split.py）----
+  // rgb2：[H,W,3] 黒引き・WB 後（サイトの自色の欄だけ値）、raw：[H,W] uint16（黒込み）。demosaic(rgb[H,W,3])→[H,W,3] float32。
+  // 戻り：(ok, 理由, V1[H,W,3] または None)。wrapper の呼び順と同じ（頭打ちは rgb2 のコピーに対して。finish にもその頭打ち後を渡す）。
+  m.def("v10l_pipeline_run", [](F32 rgb2, py::array_t<uint16_t, py::array::c_style | py::array::forcecast> raw, unsigned filters, double black, double white,
+                                float maximum, bool g_split, bool use_metal, py::function demosaic) -> py::object {
+    auto b = rgb2.request(); auto br = raw.request();
+    if (b.ndim != 3 || b.shape[2] != 3 || br.ndim != 2 || br.shape[0] != b.shape[0] || br.shape[1] != b.shape[1]) throw std::invalid_argument("rgb2 [H,W,3] and raw [H,W] required");
+    const py::ssize_t H = b.shape[0], W = b.shape[1], N = H * W;
+    PipelineConfig cfg; cfg.H = int(H); cfg.W = int(W); cfg.filters = filters; cfg.raw = raw.data(); cfg.raw_stride = size_t(W);
+    cfg.black = black; cfg.white = white; cfg.maximum = maximum; cfg.use_metal = use_metal; cfg.g_split = g_split;
+    std::vector<float> work(rgb2.data(), rgb2.data() + N * 3);
+    Pipeline pipe; std::string why;
+    if (!pipe.prepare(cfg, work.data(), why)) return py::make_tuple(false, why, py::none());
+    pipe.clamp_rgb2_for_demosaic(work.data());
+    auto run = [&](const float* in, float* out) {
+      py::array_t<float> a({H, W, py::ssize_t(3)}); std::copy(in, in + N * 3, a.mutable_data());
+      F32 r = demosaic(a).cast<F32>(); if (r.size() != N * 3) return false;
+      std::copy(r.data(), r.data() + N * 3, out); return true; };
+    py::array_t<float> V1({H, W, py::ssize_t(3)});
+    if (!run(work.data(), V1.mutable_data())) return py::make_tuple(false, std::string("demosaic callback failed"), py::none());
+    if (!pipe.finish(work.data(), V1.mutable_data(), run)) return py::make_tuple(false, std::string("finish failed"), py::none());
+    return py::make_tuple(true, std::string(), V1); });
   m.def("v10l_clear_debug", []() { last_debug() = DebugStore(); });
 }

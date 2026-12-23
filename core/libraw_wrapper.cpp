@@ -1679,27 +1679,25 @@ public:
 
   // Empty string = eligible; otherwise the reason for falling back to the old
   // recover_highlights (the later stages of the mode still run).
-  std::string v10l_ineligible_reason(const ProcessingParams &params,
-                                     const float effective_wb[4]) {
+  std::string v10l_ineligible_reason(const ProcessingParams &params) {
     auto &imgdata = processor.imgdata;
-    const auto &sz = imgdata.sizes;
     if (imgdata.idata.filters == 0 || imgdata.idata.colors != 3)
       return "filters=0 or colors!=3 (not a 3-colour CFA)";
-    if (imgdata.params.no_auto_scale) return "no_auto_scale";
     if (imgdata.rawdata.ioparams.fuji_width > 0 || fuji_rotate_applies())
-      return "Fuji SuperCCD";
+      return "Fuji SuperCCD";   // the mosaic is LibRaw's sheared layout, not raw_image (design doc 10)
     if (!imgdata.rawdata.raw_image) return "no raw_image (non-mosaic raw)";
     if (!last_black_levels_available) return "black level correction not applied by this pipeline";
     if (imgdata.idata.filters == FILTERS_XTRANS) {
       if (params.demosaic_algorithm == static_cast<int>(DemosaicAlgorithm::Linear))
         return "X-Trans demosaic is not the 3-pass";
     } else {
-      if (params.demosaic_algorithm != static_cast<int>(DemosaicAlgorithm::AMaZE))
-        return "Bayer demosaic is not AMaZE";
+      // Bayer: AMaZE, Linear and AAHD pass the recovered (> maximum) values through.  DCB clips
+      // every intermediate at maximum and breaks the recovered region.  Every other value is run
+      // by Accelerator::demosaic_compute as AMaZE, so it is eligible as well.
+      if (params.demosaic_algorithm == static_cast<int>(DemosaicAlgorithm::DCB))
+        return "Bayer DCB demosaic clips at maximum";
       if (half_size_output(params)) return "Bayer half_size (mosaic is binned)";
-      if (effective_wb[3] != effective_wb[1]) return "Bayer G1/G2 white balance differ";
     }
-    if (sz.iwidth != sz.width || sz.iheight != sz.height) return "iwidth/iheight differ from width/height";
     return "";
   }
 
@@ -1707,7 +1705,8 @@ public:
   // rawdata.raw_image) and the values the decode actually used.
   v10l::PipelineConfig v10l_make_config(const ImageBufferFloat &rgb_buffer2,
                                         double white_incl_black,
-                                        const MaximumResult &mr) {
+                                        const MaximumResult &mr,
+                                        const float effective_wb[4]) {
     auto &imgdata = processor.imgdata;
     const auto &sz = imgdata.sizes;
     v10l::PipelineConfig cfg;
@@ -1721,6 +1720,8 @@ public:
     const size_t stride = cfg.is_xtrans ? size_t(sz.raw_width) : size_t(sz.raw_pitch) / 2;
     cfg.raw = imgdata.rawdata.raw_image + size_t(sz.top_margin) * stride + sz.left_margin;
     cfg.raw_stride = stride;
+    // Bayer G1/G2 with different white-balance multipliers have two saturation levels (design doc 7)
+    cfg.g_split = !cfg.is_xtrans && effective_wb[3] != effective_wb[1];
     cfg.black = double(std::min({last_applied_black_levels[0], last_applied_black_levels[1], last_applied_black_levels[2]}));
     cfg.white = white_incl_black;
     cfg.maximum = mr.maximum;
@@ -1940,13 +1941,15 @@ public:
     v10l::Pipeline v10l_pipe;
     bool use_v10l = false;
     if (params.highlight_mode > 2 && v10l_gate_open()) {
-      std::string why = v10l_ineligible_reason(params, effective_wb);
+      std::string why = v10l_ineligible_reason(params);
       if (why.empty()) {
         v10l::PipelineConfig cfg = v10l_make_config(
-            rgb_buffer2, v10l_white_incl_black, maximum_result);
+            rgb_buffer2, v10l_white_incl_black, maximum_result, effective_wb);
         use_v10l = v10l_pipe.prepare(cfg, &rgb_buffer2.image[0][0], why);
       }
       if (use_v10l) {
+        // G1/G2 white balance differ: cap the saturated G sites for the first demosaic (no-op otherwise)
+        v10l_pipe.clamp_rgb2_for_demosaic(&rgb_buffer2.image[0][0]);
         std::cout << "[v10l] V10L highlight recovery enabled" << std::endl;
       } else {
         std::cout << "[v10l] falling back to recover_highlights: " << why << std::endl;
