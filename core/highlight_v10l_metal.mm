@@ -1099,7 +1099,10 @@ bool sepe_sparse_metal(int nplanes, int H, int W, const std::vector<int64_t>& ga
     {
       uint32_t* ip = static_cast<uint32_t*>(SI.contents); float* vp = static_cast<float*>(SV.contents);
       for (auto& s : in) {
-        for (size_t j = 0; j < s.pos.size(); j++) { *ip++ = uint32_t(s.pos[j]); *vp++ = s.val[j]; }
+        const int64_t n = int64_t(s.pos.size());
+#pragma omp parallel for schedule(static)
+        for (int64_t j = 0; j < n; j++) { ip[j] = uint32_t(s.pos[j]); vp[j] = s.val[j]; }
+        ip += n; vp += n;
       }
     }
     static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
@@ -1120,7 +1123,7 @@ bool sepe_sparse_metal(int nplanes, int H, int W, const std::vector<int64_t>& ga
     if (n2) enc_gather(e, g, X, GI, OUT, N, n2, nplanes);
     [e endEncoding];
     if (!finish_cb(cb, why, 1)) return false;
-    std::memcpy(out, OUT.contents, size_t(nplanes) * n2 * 4);
+    pcopy(out, OUT.contents, size_t(nplanes) * n2 * 4);
   }
   front_done(1, t0);
   return true;

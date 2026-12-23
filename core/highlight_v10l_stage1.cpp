@@ -95,7 +95,7 @@ void sepe_sites(int np, int H, int W, const std::vector<int64_t>& idx2, Fill fil
   const size_t N = size_t(H) * W, n2 = idx2.size();
   std::vector<SparseSites> in(np);
   for (int k = 0; k < np; k++) fill(k, in[k]);
-  std::vector<float> res;
+  RawVec<float> res;
 #ifdef __APPLE__
   if (metal_enabled() && post_metal_on()) {
     std::string why;
@@ -116,6 +116,14 @@ void sepe_sites(int np, int H, int W, const std::vector<int64_t>& idx2, Fill fil
     for (size_t r = 0; r < n2; r++) res[r] = o[idx2[r]];
     use(k, res.data());
   }
+}
+// idx2 の全サイトに val(r)（対象外は 0）を置く。push_back の直列走査を避ける（面の 0 に 0 を置くので入力は同じ）。
+template <class Val>
+void all_sites(const std::vector<int64_t>& idx2, SparseSites& s, Val val) {
+  const int64_t n2 = int64_t(idx2.size());
+  s.pos.resize(n2); s.val.resize(n2);
+#pragma omp parallel for schedule(static)
+  for (int64_t r = 0; r < n2; r++) { s.pos[r] = idx2[r]; s.val[r] = val(r); }
 }
 // post の 3 色（delta_bar・lattice・spread）
 template <class Fill, class Use>
@@ -309,8 +317,7 @@ Plane smooth_fill_edge(const Plane& x, const float* m, const uint8_t* label, int
     lam[r] = std::exp(std::log(std::max(x[p], epsf)) - lo[r]);
   }
   sepe_sites(2, H, W, idx2, [&](int k, SparseSites& in) {
-    in.pos = idx2;
-    if (k == 0) in.val.assign(n2, 1.f); else in.val = lam;
+    all_sites(idx2, in, [&](int64_t r) { return k == 0 ? 1.f : lam[r]; });
   }, [&](int k, const float* out) { std::copy(out, out + n2, k == 0 ? den.begin() : num.begin()); });
   Plane xp = x;
   for (size_t r = 0; r < n2; r++) {
@@ -825,11 +832,11 @@ inline void l1_luma(double Yb, const double* Pd, const double* q, double* out) {
 // 5.13c 案A（ref.py post_a と同じ式・順序）。ov は post_model の出力（f64、下限なし）、prv は π（自色の欄は実測 1／sat 0）。
 // 戻り：R.P＝モデル（π≥1 は V6s）、R.V1＝L1 を 3 回かけた最終出力。idx2 の外は V6s のまま。
 void post_case_a(const float* V6s, const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const std::vector<int64_t>& idx2,
-                 std::vector<double>& ov, const std::vector<double>& prv, PostResult& R, Timer& tm, const SharedPlanes& S) {
+                 RawVec<double>& ov, const RawVec<double>& prv, PostResult& R, Timer& tm, const SharedPlanes& S) {
   const size_t N = size_t(H) * W, n2 = idx2.size(), n3 = n2 * 3;
   auto ownsat = [&](size_t r, int k) { const int64_t p = idx2[r]; return label[p] == k && sat[p]; };
-  std::vector<double> qv(n3), r6(n3), v(n3), pre(n3), Rall(n3), r0(n3), r1(n3), rM(n3), L(n3);
-  std::vector<float> den_(n3), c_(n3);
+  RawVec<double> qv(n3), r6(n3), v(n3), pre(n3), Rall(n3), r0(n3), r1(n3), rM(n3), L(n3);   // 各配列は読む前に全要素を書く
+  RawVec<float> den_(n3), c_(n3);
 #pragma omp parallel for schedule(static)
   for (int64_t r = 0; r < int64_t(n2); r++) {
     const int64_t p = idx2[r];
@@ -851,16 +858,16 @@ void post_case_a(const float* V6s, const float* m, const uint8_t* label, const u
     }
   }
   tm.lap("a_coef");
-  auto shortfall = [&](const std::vector<double>& x, std::vector<double>& out) {   // 自色 sat のサイトの ln max(m,x)−ln x
+  auto shortfall = [&](const RawVec<double>& x, RawVec<double>& out) {   // 自色 sat のサイトの ln max(m,x)−ln x
 #pragma omp parallel for schedule(static)
     for (int64_t r = 0; r < int64_t(n2); r++)
       for (int k = 0; k < 3; k++)
         out[r * 3 + k] = !ownsat(r, k) ? 0.0
             : std::max(std::log(std::max(std::max(double(m[idx2[r]]), x[r * 3 + k]), EPS)) - std::log(std::max(x[r * 3 + k], EPS)), 0.0);
   };
-  auto spread = [&](const std::vector<double>& rs) {   // rs（自色 sat のサイトの値）を _sepE で広げて c をかけた R_k
+  auto spread = [&](const RawVec<double>& rs) {   // rs（自色 sat のサイトの値）を _sepE で広げて c をかけた R_k
     sepe3(H, W, idx2, [&](int k, SparseSites& nm) {
-      for (size_t r = 0; r < n2; r++) if (ownsat(r, k)) { nm.pos.push_back(idx2[r]); nm.val.push_back(float(rs[r * 3 + k])); }
+      all_sites(idx2, nm, [&](int64_t r) { return ownsat(r, k) ? float(rs[r * 3 + k]) : 0.f; });
     }, [&](int k, const float* num) {
 #pragma omp parallel for schedule(static)
       for (int64_t r = 0; r < int64_t(n2); r++) {
@@ -870,12 +877,12 @@ void post_case_a(const float* V6s, const float* m, const uint8_t* label, const u
       }
     });
   };
-  auto pre_of = [&](const std::vector<double>& rs) {   // o に rs を足したモデル（π≥1 は V6s）
+  auto pre_of = [&](const RawVec<double>& rs) {   // o に rs を足したモデル（π≥1 は V6s）
     spread(rs);
 #pragma omp parallel for schedule(static)
     for (int64_t i = 0; i < int64_t(n3); i++) pre[i] = (prv[i] >= 1) ? r6[i] : ov[i] * std::exp((1 - prv[i]) * Rall[i]);
   };
-  auto l1 = [&](const std::vector<double>& x) {   // x を P として L1（own_floor なし）→ v
+  auto l1 = [&](const RawVec<double>& x) {   // x を P として L1（own_floor なし）→ v
 #pragma omp parallel for schedule(static)
     for (int64_t r = 0; r < int64_t(n2); r++) {
       const int64_t p = idx2[r];
@@ -917,17 +924,16 @@ void post_case_a(const float* V6s, const float* m, const uint8_t* label, const u
 
 // 5.13b：自色が k で sat のサイトの不足を広げて ov に掛ける（ov を直接書き換える）
 void apply_lattice(const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const std::vector<int64_t>& idx2,
-                   std::vector<double>& ov, const std::vector<double>& prv, Timer& tm, const SharedPlanes& S) {
+                   RawVec<double>& ov, const RawVec<double>& prv, Timer& tm, const SharedPlanes& S) {
   const size_t N = size_t(H) * W, n2 = idx2.size();
     // 5.13b：自色が k で sat のサイトの r_k=ln max(m,o_k)−ln o_k を正規化ガウシアンで R_k に広げ、pi_k<1 の k 成分に exp((1−pi_k)·c·R_k) を掛ける
     sepe3(H, W, idx2, [&](int k, SparseSites& nm) {
-      for (size_t r = 0; r < n2; r++) {
+      all_sites(idx2, nm, [&](int64_t r) {
         const int64_t p = idx2[r];
-        if (!(label[p] == k && sat[p])) continue;
+        if (!(label[p] == k && sat[p])) return 0.f;
         const double o = ov[r * 3 + k];
-        const double rk = std::max(std::log(std::max(std::max(double(m[p]), o), EPS)) - std::log(std::max(o, EPS)), 0.0);
-        nm.pos.push_back(p); nm.val.push_back(float(rk));
-      }
+        return float(std::max(std::log(std::max(std::max(double(m[p]), o), EPS)) - std::log(std::max(o, EPS)), 0.0));
+      });
     }, [&](int k, const float* num) {
       const PlaneView& den = S.Ssat[k]; const PlaneView& dk = S.Slab[k];
 #pragma omp parallel for schedule(static)
@@ -944,7 +950,7 @@ void apply_lattice(const float* m, const uint8_t* label, const uint8_t* sat, int
 
 // V1 = P0 + β(V1_A − P0)（float32 の演算順を ref.py と同じにする。FMA にしない）
 // P0＝idx2 の順の [n2,3]。Pf 非 null（PD）：β_loc＝1−(1−β)c（c＝carrier_at、f32、ref.pd_post と同じ順）。
-void blend_luma(const std::vector<int64_t>& idx2, const std::vector<float>& P0, float beta, std::vector<float>& V1, const PlaneView* Pf = nullptr) {
+void blend_luma(const std::vector<int64_t>& idx2, const RawVec<float>& P0, float beta, std::vector<float>& V1, const PlaneView* Pf = nullptr) {
   const float onem = 1.f - beta;
   const int64_t n2 = int64_t(idx2.size());
 #pragma omp parallel for schedule(static)
@@ -967,7 +973,7 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
   Timer tm(&R.timings);
   const bool pd = pd_bn != nullptr;
   // PD：案 H（自色でない補間値は bn を下回らない）。F＝下回った成分（idx2 のサイトだけ記録。idx2 の外は V6＝bn で最後の max が効かない）
-  std::vector<float> V6b;
+  RawVec<float> V6b;
   std::vector<uint8_t> Fv;
   const float* V6s = V6raw;
   if (pd) {
@@ -977,17 +983,24 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
       const int64_t p = idx2[r];
       for (int k = 0; k < 3; k++) Fv[r * 3 + k] = (k != label[p]) && V6raw[p * 3 + k] < pd_bn[p * 3 + k];
     }
-    V6b.assign(V6raw, V6raw + N * 3);
+    V6b.resize(N * 3);
 #pragma omp parallel for schedule(static)
     for (int64_t i = 0; i < int64_t(N); i++)
-      for (int k = 0; k < 3; k++)
-        if (k != label[i] && V6b[i * 3 + k] < pd_bn[i * 3 + k]) V6b[i * 3 + k] = pd_bn[i * 3 + k];
+      for (int k = 0; k < 3; k++) {
+        const float v = V6raw[i * 3 + k], b = pd_bn[i * 3 + k];
+        V6b[i * 3 + k] = (k != label[i] && v < b) ? b : v;
+      }
     V6s = V6b.data();
     tm.lap("pd_floorH");
   }
-  R.P.assign(V6s, V6s + N * 3);
-  R.V1.assign(V6s, V6s + N * 3);
-  std::vector<double> pi(n2 * 3);
+#pragma omp parallel sections
+  {
+#pragma omp section
+    R.P.assign(V6s, V6s + N * 3);
+#pragma omp section
+    R.V1.assign(V6s, V6s + N * 3);
+  }
+  RawVec<double> pi(n2 * 3);
   SharedPlanes loc;
   if (!sh) { loc = make_shared_planes(m, label, H, W, lv, sat); sh = &loc; }
   {
@@ -997,7 +1010,7 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
       for (int k = 0; k < 3; k++) pi[r * 3 + k] = double(Pf[k][idx2[r]]);
   }
   tm.lap("share");
-  std::vector<double> db(n2 * 3, 0.0);
+  RawVec<double> db(n2 * 3);
   sepe3(H, W, idx2, [&](int k, SparseSites& dm) {   // dq（idx の位置に delta、ほかは 0）× 自色 k の sat のサイト
     dm.pos.resize(idx.size()); dm.val.resize(idx.size());
 #pragma omp parallel for schedule(static)
@@ -1013,13 +1026,13 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
   tm.lap("delta_bar");
   const double W3[3] = {0.2126, 0.7152, 0.0722};
   // PD：模型の λ の材料 a_k から、色ごとの位相の同期成分 psync(a_k の高域, π_k) を引く（ref._post_model(sync=True)）
-  std::vector<float> syn;
+  RawVec<float> syn;
   if (pd) {
-    syn.assign(n2 * 3, 0.f);
+    syn.resize(n2 * 3);
     std::vector<uint8_t> need2(N, 0);   // S を読むのは idx2 のサイトだけ
 #pragma omp parallel for schedule(static)
     for (int64_t r = 0; r < int64_t(n2); r++) need2[idx2[r]] = 1;
-    std::vector<float> av[3], wv[3], rs[3];
+    RawVec<float> av[3], wv[3], rs[3];
     std::vector<PsyncSyncJob> jobs;
     for (int k = 0; k < 3; k++) {
       av[k].resize(n2); wv[k].resize(n2); rs[k].resize(n2);
@@ -1039,7 +1052,7 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
     }
     tm.lap("pd_psync_model");
   }
-  std::vector<double> ov(n2 * 3), prv(n2 * 3);
+  RawVec<double> ov(n2 * 3), prv(n2 * 3);
 #pragma omp parallel for schedule(static)
   for (int64_t r = 0; r < int64_t(n2); r++) {
     const int64_t p = idx2[r];
@@ -1066,9 +1079,11 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
   }
   tm.lap("post_model");
   if (pd || (lattice_fix && case_a)) {   // 案A（5.13c）／PD（案A の後段に局所の β を使う）。own_floor は見ない（下限は最後に自色 sat で max(V,m)）
-    std::vector<float> P0;
+    RawVec<float> P0;
     if (pd || luma_match != 1.f) {   // 明るさ合わせ前 P0（lattice＋下限）。β=1 のときは不要
-      std::vector<double> ov0 = ov;
+      RawVec<double> ov0(ov.size());
+#pragma omp parallel for schedule(static)
+      for (int64_t i = 0; i < int64_t(ov.size()); i++) ov0[i] = ov[i];
       apply_lattice(m, label, sat, H, W, idx2, ov0, prv, tm, *sh);
       P0.resize(n2 * 3);   // idx2 の順（blend_luma が読むのは idx2 のサイトだけ）
 #pragma omp parallel for schedule(static)
