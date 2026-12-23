@@ -1828,6 +1828,123 @@ public:
   }
 
   //===============================================================
+  // V10L second demosaic restricted to where its input changed
+  //===============================================================
+  // AMaZE and the X-Trans 3-pass work tile by tile on a fixed grid, and a
+  // tile's output depends only on its own input window.  Where no window
+  // pixel changed, the second demosaic equals the first one (out1), so only
+  // the other tiles are re-run, as crops aligned to that grid.  Bit-identical
+  // to a full run.  The grid constants mirror cpu_accelerator.cpp (AMaZE:
+  // TS=160, start -16, step TS-32; X-Trans: ts=114, start 3, step ts-16,
+  // top < height-19); change them together.
+  bool demosaic_changed_region(
+      const float *in, const float *in1, const float *out1, float *out,
+      int H, int W, bool xtrans_cfa,
+      const std::function<bool(const ImageBufferFloat &, ImageBufferFloat &)> &run) {
+    const int step = xtrans_cfa ? 98 : 128;
+    const int first = xtrans_cfa ? 3 : -16;     // top of tile 0
+    const int size = xtrans_cfa ? 114 : 160;
+    const int pad = xtrans_cfa ? 8 : 16;        // reads beyond the tile (hex offsets, mirrored border)
+    const int shift = xtrans_cfa ? 11 : 0;      // tile j writes [j*step+shift, (j+1)*step+shift)
+    const int extra = xtrans_cfa ? 32 : 16;     // crop size past the last wanted tile
+    const int align = xtrans_cfa ? 3 : 1;       // crop origin in tiles: 3*98 is also a multiple of the CFA period 6
+    const int ny = xtrans_cfa ? (H - 19 - first + step - 1) / step : (H + step - 1) / step;
+    const int nx = xtrans_cfa ? (W - 19 - first + step - 1) / step : (W + step - 1) / step;
+
+    std::vector<uint8_t> changed(size_t(H) * W);
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+    for (size_t p = 0; p < changed.size(); ++p)
+      changed[p] = std::memcmp(in + p * 3, in1 + p * 3, 3 * sizeof(float)) != 0;
+
+    std::vector<uint8_t> dirty(size_t(ny) * nx, 0);
+#ifdef _OPENMP
+#pragma omp parallel for collapse(2) schedule(dynamic, 8)
+#endif
+    for (int j = 0; j < ny; ++j)
+      for (int i = 0; i < nx; ++i) {
+        const int top = first + j * step, left = first + i * step;
+        // the first and last tiles also own the image border
+        const int y0 = j ? std::max(top - pad, 0) : 0;
+        const int y1 = j == ny - 1 ? H : std::min(top + size + pad, H);
+        const int x0 = i ? std::max(left - pad, 0) : 0;
+        const int x1 = i == nx - 1 ? W : std::min(left + size + pad, W);
+        for (int y = y0; y < y1 && !dirty[size_t(j) * nx + i]; ++y)
+          if (std::memchr(&changed[size_t(y) * W + x0], 1, size_t(x1 - x0)))
+            dirty[size_t(j) * nx + i] = 1;
+      }
+
+    // Cover the dirty tiles with rectangles, cutting while that lowers the
+    // number of tiles the crops have to compute (lead and trailing tiles).
+    struct Box { int j0, j1, i0, i1; };
+    auto shrink = [&](const Box &b) {
+      Box r = {b.j1, b.j0, b.i1, b.i0};
+      for (int j = b.j0; j < b.j1; ++j)
+        for (int i = b.i0; i < b.i1; ++i)
+          if (dirty[size_t(j) * nx + i])
+            r = {std::min(r.j0, j), std::max(r.j1, j + 1), std::min(r.i0, i), std::max(r.i1, i + 1)};
+      return r;
+    };
+    auto extent = [&](int lo, int hi, int n) {
+      return std::min(hi + 1, n) - std::max(lo - 1, 0) / align * align;
+    };
+    auto cost = [&](const Box &b) {
+      return b.j0 < b.j1 ? extent(b.j0, b.j1, ny) * extent(b.i0, b.i1, nx) : 0;
+    };
+    std::vector<Box> boxes;
+    std::function<void(const Box &)> split = [&](const Box &b) {
+      int best = cost(b);
+      Box a0{}, a1{};
+      auto consider = [&](const Box &p, const Box &q) {
+        const Box sp = shrink(p), sq = shrink(q);
+        const int c = cost(sp) + cost(sq);
+        if (c < best) { best = c; a0 = sp; a1 = sq; }
+      };
+      for (int j = b.j0 + 1; j < b.j1; ++j)
+        consider({b.j0, j, b.i0, b.i1}, {j, b.j1, b.i0, b.i1});
+      for (int i = b.i0 + 1; i < b.i1; ++i)
+        consider({b.j0, b.j1, b.i0, i}, {b.j0, b.j1, i, b.i1});
+      if (best == cost(b)) { boxes.push_back(b); return; }
+      if (cost(a0)) split(a0);
+      if (cost(a1)) split(a1);
+    };
+    const Box all = shrink({0, ny, 0, nx});
+    if (cost(all)) split(all);
+
+    int total = 0;
+    for (const Box &b : boxes) total += cost(b);
+    ImageBufferFloat full_in = {reinterpret_cast<float(*)[3]>(const_cast<float *>(in)), size_t(W), size_t(H), 3};
+    ImageBufferFloat full_out = {reinterpret_cast<float(*)[3]>(out), size_t(W), size_t(H), 3};
+    if (total >= ny * nx) return run(full_in, full_out);
+
+    std::memcpy(out, out1, size_t(H) * W * 3 * sizeof(float));
+    for (const Box &b : boxes) {
+      // crop [y0, y1) x [x0, x1); paste back rows [py0, py1) x cols [px0, px1)
+      auto span = [&](int j0, int j1, int n, int len, int &c0, int &c1, int &p0, int &p1) {
+        c0 = std::max(j0 - 1, 0) / align * align * step;
+        c1 = j1 == n ? len : std::min(j1 * step + extra, len);
+        p0 = j0 ? j0 * step + shift : 0;
+        p1 = j1 == n ? len : j1 * step + shift;
+      };
+      int y0, y1, py0, py1, x0, x1, px0, px1;
+      span(b.j0, b.j1, ny, H, y0, y1, py0, py1);
+      span(b.i0, b.i1, nx, W, x0, x1, px0, px1);
+      const int h = y1 - y0, w = x1 - x0;
+      AlignedFloatVec ci(size_t(h) * w * 3), co(size_t(h) * w * 3, 0.f);
+      for (int y = 0; y < h; ++y)
+        std::memcpy(&ci[size_t(y) * w * 3], in + (size_t(y0 + y) * W + x0) * 3, size_t(w) * 3 * sizeof(float));
+      ImageBufferFloat src = {reinterpret_cast<float(*)[3]>(ci.data()), size_t(w), size_t(h), 3};
+      ImageBufferFloat dst = {reinterpret_cast<float(*)[3]>(co.data()), size_t(w), size_t(h), 3};
+      if (!run(src, dst)) return false;
+      for (int y = py0; y < py1; ++y)
+        std::memcpy(out + (size_t(y) * W + px0) * 3, &co[(size_t(y - y0) * w + px0 - x0) * 3],
+                    size_t(px1 - px0) * 3 * sizeof(float));
+    }
+    return true;
+  }
+
+  //===============================================================
   // Main RAW to RGB processing pipeline
   //===============================================================
 
@@ -2169,15 +2286,28 @@ public:
       // demosaic and averages 2x2 afterwards.
       const bool half_xtrans = (full.image != nullptr);
       ImageBufferFloat &bn = half_xtrans ? full : rgb_buffer;
-      auto demosaic2 = [&](const float *in, float *out) {
-        ImageBufferFloat src = {reinterpret_cast<float(*)[3]>(const_cast<float *>(in)),
-                                rgb_buffer2.width, rgb_buffer2.height, 3};
-        ImageBufferFloat dst = {reinterpret_cast<float(*)[3]>(out),
-                                rgb_buffer2.width, rgb_buffer2.height, 3};
+      auto run_demosaic = [&](const ImageBufferFloat &src, ImageBufferFloat &dst) {
         return accelerator->demosaic_compute(
             src, dst, params.demosaic_algorithm, filters, xtrans,
             camera_matrix.transform, imgdata.color.cam_mul,
             maximum_result.maximum);
+      };
+      // Only the tiled demosaics (AMaZE, X-Trans 3-pass) can be re-run by region.
+      const int alg = params.demosaic_algorithm;
+      const bool tiled = alg != static_cast<int>(DemosaicAlgorithm::Linear) &&
+                         (filters == FILTERS_XTRANS ||
+                          (alg != static_cast<int>(DemosaicAlgorithm::AAHD) &&
+                           alg != static_cast<int>(DemosaicAlgorithm::DCB)));
+      auto demosaic2 = [&](const float *in, float *out) {
+        if (tiled)
+          return demosaic_changed_region(in, &rgb_buffer2.image[0][0], &bn.image[0][0], out,
+                                         int(rgb_buffer2.height), int(rgb_buffer2.width),
+                                         filters == FILTERS_XTRANS, run_demosaic);
+        ImageBufferFloat src = {reinterpret_cast<float(*)[3]>(const_cast<float *>(in)),
+                                rgb_buffer2.width, rgb_buffer2.height, 3};
+        ImageBufferFloat dst = {reinterpret_cast<float(*)[3]>(out),
+                                rgb_buffer2.width, rgb_buffer2.height, 3};
+        return run_demosaic(src, dst);
       };
       // finish leaves bn untouched when it fails (it writes bn only after the
       // last step that can fail), so the old recovery can run on it as if
