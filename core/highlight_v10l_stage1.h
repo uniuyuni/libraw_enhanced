@@ -86,8 +86,8 @@ PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const S
 constexpr float LUMA_MATCH = 0.3f;
 
 struct PostResult {
-  std::vector<float> P;   // [H*W*3] post_p の出力
-  std::vector<float> V1;  // [H*W*3] P7Yown の出力
+  std::vector<float> P;   // [H*W*3] post_p の出力（want_p=false なら空）
+  std::vector<float> V1;  // [H*W*3] P7Yown の出力（v1_out を渡したら空）
   std::vector<std::pair<std::string, double>> timings;
 };
 // own_floor：5.15 の 5 の直し（自色が sat の画素で V1_c≥m）。false で従来（B1 と同じ）。
@@ -101,7 +101,10 @@ struct PostResult {
 PostResult post(const float* V6s, const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat,
                 const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l,
                 const std::vector<float>& delta, bool own_floor = true, bool lattice_fix = true, bool case_a = true, float luma_match = LUMA_MATCH,
-                const float* pd_bn = nullptr, SharedPlanes* sh = nullptr);   // sh＝stage1 の共有（null なら作る）
+                const float* pd_bn = nullptr, SharedPlanes* sh = nullptr,   // sh＝stage1 の共有（null なら作る）
+                bool want_p = true,   // false：P を返さない（案A の経路は P を読まない。他の経路は読むので作る）
+                float* v1_out = nullptr,    // 非 null：V1 をここに書く（[H*W*3]。pd_bn と同じ面でよい）
+                float* v6_work = nullptr);  // 非 null：PD の下限後の V6s をここに作る（V6s と同じ面でよい）
 
 }  // namespace v10l
 }  // namespace libraw_enhanced

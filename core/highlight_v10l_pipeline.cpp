@@ -68,9 +68,9 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
   std::vector<uint16_t> raw(N);
 #pragma omp parallel for schedule(static)
   for (int y = 0; y < H; y++) std::memcpy(&raw[size_t(y) * W], cfg.raw + size_t(y) * cfg.raw_stride, size_t(W) * sizeof(uint16_t));
-  clipped_.assign(N, 0);
-  plateau_visible<uint16_t>(raw.data(), label_.data(), H, W, cfg.black, cfg.white, clipped_.data(), nullptr);
-  lv_ = sat_levels(m_.data(), label_.data(), clipped_.data(), N);
+  std::vector<uint8_t> clipped(N, 0), sat0(N, 0);
+  plateau_visible<uint16_t>(raw.data(), label_.data(), H, W, cfg.black, cfg.white, clipped.data(), nullptr);
+  lv_ = sat_levels(m_.data(), label_.data(), clipped.data(), N);
   if (cfg.g_split && !cfg.is_xtrans) {
     // G1/G2 の WB が違う Bayer（設計 7 節）：G の飽和の水準が 2 つある。s_G は 2 つの水準の低い方にし、
     // G で m が s_G 以上のサイトは全部 clipped として扱う（高い方の G の s_G 以上の実測も sat になるが、sat は自色 ≥ m に保たれ、実測を下げない）。
@@ -79,7 +79,7 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
     for (int y = 0; y < H; y++)
       for (int x = 0; x < W; x++) {
         const size_t i = size_t(y) * W + x;
-        if (label_[i] != 1 || !clipped_[i]) continue;
+        if (label_[i] != 1 || !clipped[i]) continue;
         ((cfg.filters >> (((y << 1 & 14) | (x & 1)) << 1) & 3) == 3 ? g2v : g1v).push_back(m_[i]);   // build_label_bayer と同じ FC
       }
     auto med = [](std::vector<float>& v) { std::nth_element(v.begin(), v.begin() + v.size() / 2, v.end()); return v[v.size() / 2]; };
@@ -87,13 +87,13 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
       const float s = std::min(med(g1v), med(g2v));
       lv_.s[1] = s; lv_.has[1] = true;
 #pragma omp parallel for schedule(static)
-      for (size_t i = 0; i < N; i++) if (label_[i] == 1 && m_[i] >= s) clipped_[i] = 1;
+      for (size_t i = 0; i < N; i++) if (label_[i] == 1 && m_[i] >= s) clipped[i] = 1;
     }
   }
   timings_.emplace_back("plateau", since(t));
   const bool any_level = lv_.has[0] || lv_.has[1] || lv_.has[2];
   // 山の見落とし（設計 10 節）：山の無いチャンネルに、他色の飽和の隣で白に届くサイトが kMinPeak 以上
-  missed_plateau_counts(raw.data(), label_.data(), clipped_.data(), H, W, cfg.black, cfg.white, lv_, g_missed);
+  missed_plateau_counts(raw.data(), label_.data(), clipped.data(), H, W, cfg.black, cfg.white, lv_, g_missed);
   for (int k = 0; k < 3; k++)
     if (g_missed[k] >= kMinPeak) {
       static const char* names = "RGB";
@@ -101,12 +101,11 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
                " sites at the white level next to other-colour clipped sites)";
       return false;
     }
-  sat0_.assign(N, 0);
-  if (any_level) ss_ = site_sat(m_.data(), label_.data(), H, W, lv_, sat0_.data());
-  sat_ = sat0_;
+  if (any_level) ss_ = site_sat(m_.data(), label_.data(), H, W, lv_, sat0.data());
+  sat_ = sat0;
   no_sat_ = true;
-  for (size_t i = 0; i < N; i++) if (sat0_[i]) { no_sat_ = false; break; }
-  if (!no_sat_) near_clip(m_.data(), label_.data(), H, W, lv_, sat0_.data(), ss_, 3.0, sat_.data(), nc_);
+  for (size_t i = 0; i < N; i++) if (sat0[i]) { no_sat_ = false; break; }
+  if (!no_sat_) near_clip(m_.data(), label_.data(), H, W, lv_, sat0.data(), ss_, 3.0, sat_.data(), nc_);
   m_real_.clear();
   if (cfg.g_split && !cfg.is_xtrans && lv_.has[1] && !no_sat_) {
     // x＝m·up は自サイトの m を土台にするので、s_G を超える G の sat サイトの m は s_G で頭打ちにして解析する。
@@ -121,7 +120,7 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
     DebugStore& d = g_debug;
     d.valid = true; d.H = H; d.W = W; d.no_sat = no_sat_; d.black = cfg.black; d.white = cfg.white; d.maximum = cfg.maximum;
     d.lv = lv_; for (int k = 0; k < 3; k++) d.missed[k] = g_missed[k]; d.ss = ss_; for (int k = 0; k < 3; k++) d.nc[k] = nc_[k];
-    d.label = label_; d.clipped = clipped_; d.sat0 = sat0_; d.sat = sat_; d.m = m_real_.empty() ? m_ : m_real_;
+    d.label = label_; d.clipped = clipped; d.sat0 = sat0; d.sat = sat_; d.m = m_real_.empty() ? m_ : m_real_;
   }
   return true;
 }
@@ -170,20 +169,26 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) 
     if (!demosaic(in2.data(), V6s.data())) return false;
   }
   timings_.emplace_back("demosaic2", since(t));
+  if (!dbg) {   // post が読まない面を先に返す
+    std::vector<float>().swap(pdf.xd); std::vector<uint8_t>().swap(pdf.moved);
+    std::vector<float>().swap(r.x); std::vector<float>().swap(r.xp);
+  }
+  // V1 は bn に直接書く（post は bn を案 H の下限に使い終えてから上書きする）。デバッグ以外は P を作らず、下限は V6s の面の上で作る
   PostResult pr = post(V6s.data(), m_.data(), label_.data(), H, W, lv_, sat_.data(), r.idx, r.idx2, r.l, r.delta, true, true, true, LUMA_MATCH,
-                       cfg_.pd ? bn : nullptr, &r.shared);   // PD の後段は bn（案 H の下限）を使う。bn はここではまだ上書きしていない
+                       cfg_.pd ? bn : nullptr, &r.shared, dbg, bn, dbg ? nullptr : V6s.data());
   timings_.emplace_back("post", since(t));
   if (!m_real_.empty())   // G の sat サイトの自色は実測の m 以上（解析は s_G で頭打ちにしていた）
-    for (size_t p = 0; p < N; p++) if (label_[p] == 1 && sat_[p] && pr.V1[p * 3 + 1] < m_real_[p]) pr.V1[p * 3 + 1] = m_real_[p];
-  std::memcpy(bn, pr.V1.data(), N * 3 * sizeof(float));
+    for (size_t p = 0; p < N; p++) if (label_[p] == 1 && sat_[p] && bn[p * 3 + 1] < m_real_[p]) bn[p * 3 + 1] = m_real_[p];
   for (auto& kv : r.timings) timings_.emplace_back("s1_" + kv.first, kv.second);
   for (auto& kv : pr.timings) timings_.emplace_back("post_" + kv.first, kv.second);
   g_timings = timings_;
   if (dbg) {
     DebugStore& d = g_debug;
     d.idx = std::move(r.idx); d.idx2 = std::move(r.idx2); d.phi = std::move(r.phi); d.l = std::move(r.l); d.delta = std::move(r.delta);
-    d.x = std::move(r.x); d.xp = cfg_.pd ? std::move(pdf.xd) : std::move(r.xp); d.V6s = std::move(V6s); d.P = std::move(pr.P); d.V1 = std::move(pr.V1);
+    d.x = std::move(r.x); d.xp = cfg_.pd ? std::move(pdf.xd) : std::move(r.xp); d.V6s = std::move(V6s); d.P = std::move(pr.P); d.V1.assign(bn, bn + N * 3);
   }
+  std::vector<uint8_t>().swap(label_); std::vector<uint8_t>().swap(sat_);   // 現像の残りの段の間は抱えない
+  std::vector<float>().swap(m_); std::vector<float>().swap(m_real_);
   return true;
 }
 

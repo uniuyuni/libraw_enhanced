@@ -67,7 +67,7 @@ class Pipeline {
  private:
   PipelineConfig cfg_;
   bool no_sat_ = true;
-  std::vector<uint8_t> label_, sat0_, sat_, clipped_;
+  std::vector<uint8_t> label_, sat_;
   std::vector<float> m_, m_real_;   // m_real_：G1≠G2 のときだけ、頭打ちにする前の m
   SatLevels lv_;
   SiteSatResult ss_;

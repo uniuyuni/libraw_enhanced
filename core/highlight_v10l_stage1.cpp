@@ -832,7 +832,7 @@ inline void l1_luma(double Yb, const double* Pd, const double* q, double* out) {
 // 5.13c 案A（ref.py post_a と同じ式・順序）。ov は post_model の出力（f64、下限なし）、prv は π（自色の欄は実測 1／sat 0）。
 // 戻り：R.P＝モデル（π≥1 は V6s）、R.V1＝L1 を 3 回かけた最終出力。idx2 の外は V6s のまま。
 void post_case_a(const float* V6s, const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const std::vector<int64_t>& idx2,
-                 RawVec<double>& ov, const RawVec<double>& prv, PostResult& R, Timer& tm, const SharedPlanes& S) {
+                 RawVec<double>& ov, const RawVec<double>& prv, float* P, float* V1, Timer& tm, const SharedPlanes& S) {
   const size_t N = size_t(H) * W, n2 = idx2.size(), n3 = n2 * 3;
   auto ownsat = [&](size_t r, int k) { const int64_t p = idx2[r]; return label[p] == k && sat[p]; };
   RawVec<double> qv(n3), r6(n3), v(n3), pre(n3), Rall(n3), r0(n3), r1(n3), rM(n3), L(n3);   // 各配列は読む前に全要素を書く
@@ -844,7 +844,7 @@ void post_case_a(const float* V6s, const float* m, const uint8_t* label, const u
       r6[r * 3 + k] = double(V6s[p * 3 + k]);
       if (prv[r * 3 + k] >= 1) ov[r * 3 + k] = r6[r * 3 + k];
       qv[r * 3 + k] = 1 - std::min(std::max(prv[r * 3 + k], 0.0), 1.0);
-      R.P[p * 3 + k] = float(ov[r * 3 + k]);
+      if (P) P[p * 3 + k] = float(ov[r * 3 + k]);
     }
   }
   // 広げる重み（den、c）は sat サイトだけで決まり、パスによらず同じ
@@ -916,7 +916,7 @@ void post_case_a(const float* V6s, const float* m, const uint8_t* label, const u
       double o2 = v[i] * std::exp((prv[i] < 1 ? 1 - prv[i] : 0.0) * Rall[i]);
       if (ownsat(r, k)) o2 = std::max(o2, double(m[p]));
       if (prv[i] >= 1) o2 = v[i];
-      R.V1[p * 3 + k] = float(o2);
+      V1[p * 3 + k] = float(o2);
     }
   }
   tm.lap("a_floor");
@@ -950,7 +950,7 @@ void apply_lattice(const float* m, const uint8_t* label, const uint8_t* sat, int
 
 // V1 = P0 + β(V1_A − P0)（float32 の演算順を ref.py と同じにする。FMA にしない）
 // P0＝idx2 の順の [n2,3]。Pf 非 null（PD）：β_loc＝1−(1−β)c（c＝carrier_at、f32、ref.pd_post と同じ順）。
-void blend_luma(const std::vector<int64_t>& idx2, const RawVec<float>& P0, float beta, std::vector<float>& V1, const PlaneView* Pf = nullptr) {
+void blend_luma(const std::vector<int64_t>& idx2, const RawVec<float>& P0, float beta, float* V1, const PlaneView* Pf = nullptr) {
   const float onem = 1.f - beta;
   const int64_t n2 = int64_t(idx2.size());
 #pragma omp parallel for schedule(static)
@@ -967,7 +967,8 @@ void blend_luma(const std::vector<int64_t>& idx2, const RawVec<float>& P0, float
 // ---------------------------------------------------------------- post（5.13、5.14）
 PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat,
                 const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l,
-                const std::vector<float>& delta, bool own_floor, bool lattice_fix, bool case_a, float luma_match, const float* pd_bn, SharedPlanes* sh) {
+                const std::vector<float>& delta, bool own_floor, bool lattice_fix, bool case_a, float luma_match, const float* pd_bn, SharedPlanes* sh,
+                bool want_p, float* v1_out, float* v6_work) {
   PostResult R;
   const size_t N = size_t(H) * W, n2 = idx2.size();
   Timer tm(&R.timings);
@@ -983,23 +984,30 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
       const int64_t p = idx2[r];
       for (int k = 0; k < 3; k++) Fv[r * 3 + k] = (k != label[p]) && V6raw[p * 3 + k] < pd_bn[p * 3 + k];
     }
-    V6b.resize(N * 3);
+    float* w = v6_work;
+    if (!w) { V6b.resize(N * 3); w = V6b.data(); }
 #pragma omp parallel for schedule(static)
     for (int64_t i = 0; i < int64_t(N); i++)
       for (int k = 0; k < 3; k++) {
         const float v = V6raw[i * 3 + k], b = pd_bn[i * 3 + k];
-        V6b[i * 3 + k] = (k != label[i] && v < b) ? b : v;
+        w[i * 3 + k] = (k != label[i] && v < b) ? b : v;
       }
-    V6s = V6b.data();
+    V6s = w;
     tm.lap("pd_floorH");
   }
+  const bool a_path = pd || (lattice_fix && case_a);
+  if (!a_path) want_p = true;   // L1・P7Yown は P を読む
+  // ここから pd_bn は読まない（v1_out と同じ面でよい）
 #pragma omp parallel sections
   {
 #pragma omp section
-    R.P.assign(V6s, V6s + N * 3);
+    if (want_p) R.P.assign(V6s, V6s + N * 3);
 #pragma omp section
-    R.V1.assign(V6s, V6s + N * 3);
+    if (v1_out) std::memcpy(v1_out, V6s, N * 3 * sizeof(float));
+    else R.V1.assign(V6s, V6s + N * 3);
   }
+  float* const P = want_p ? R.P.data() : nullptr;
+  float* const V1 = v1_out ? v1_out : R.V1.data();
   RawVec<double> pi(n2 * 3);
   SharedPlanes loc;
   if (!sh) { loc = make_shared_planes(m, label, H, W, lv, sat); sh = &loc; }
@@ -1077,8 +1085,9 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
       ov[r * 3 + k] = std::exp(pr[k] * ln[k] + (1 - pr[k]) * (psi * ((lam + double(l[r * 3 + k])) + db[r * 3 + k]) + (1 - psi) * ln[k]));
     for (int k = 0; k < 3; k++) prv[r * 3 + k] = pr[k];
   }
+  pi = RawVec<double>(); db = RawVec<double>(); syn = RawVec<float>();   // この先は読まない
   tm.lap("post_model");
-  if (pd || (lattice_fix && case_a)) {   // 案A（5.13c）／PD（案A の後段に局所の β を使う）。own_floor は見ない（下限は最後に自色 sat で max(V,m)）
+  if (a_path) {   // 案A（5.13c）／PD（案A の後段に局所の β を使う）。own_floor は見ない（下限は最後に自色 sat で max(V,m)）
     RawVec<float> P0;
     if (pd || luma_match != 1.f) {   // 明るさ合わせ前 P0（lattice＋下限）。β=1 のときは不要
       RawVec<double> ov0(ov.size());
@@ -1097,15 +1106,15 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
         }
       }
     }
-    post_case_a(V6s, m, label, sat, H, W, idx2, ov, prv, R, tm, *sh);
-    if (pd || luma_match != 1.f) { blend_luma(idx2, P0, luma_match, R.V1, pd ? sh->Pf : nullptr); tm.lap("a_blend"); }
+    post_case_a(V6s, m, label, sat, H, W, idx2, ov, prv, P, V1, tm, *sh);
+    if (pd || luma_match != 1.f) { blend_luma(idx2, P0, luma_match, V1, pd ? sh->Pf : nullptr); tm.lap("a_blend"); }
     if (pd) {   // 案 H の下限（bn）と自色 sat の max(V,m)
 #pragma omp parallel for schedule(static)
       for (int64_t r = 0; r < int64_t(n2); r++) {
         const int64_t p = idx2[r];
         for (int k = 0; k < 3; k++) {
-          float& v = R.V1[p * 3 + k];
-          if (Fv[r * 3 + k]) v = std::max(v, pd_bn[p * 3 + k]);
+          float& v = V1[p * 3 + k];
+          if (Fv[r * 3 + k]) v = std::max(v, V6s[p * 3 + k]);   // 下回った成分は V6s＝bn（pd_bn は v1_out で上書き済みでありうる）
           if (label[p] == k && sat[p]) v = std::max(v, m[p]);
         }
       }
@@ -1122,7 +1131,7 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
       double ok = ov[r * 3 + k];
       if (k == c && st) ok = std::max(ok, double(m[p]));
       if (prv[r * 3 + k] >= 1) ok = double(V6s[p * 3 + k]);
-      R.P[p * 3 + k] = float(ok);
+      P[p * 3 + k] = float(ok);
     }
   }
   tm.lap("post_p");
@@ -1130,7 +1139,7 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
   for (size_t r = 0; r < n2; r++) {
     const int64_t p = idx2[r];
     const float* b = V6s + p * 3;
-    const float* pp = R.P.data() + p * 3;
+    const float* pp = P + p * 3;
     if (b[0] == pp[0] && b[1] == pp[1] && b[2] == pp[2]) continue;
     const int c = label[p] < 3 ? label[p] : -1;
     const double Yb = (double(b[0]) * W3[0] + double(b[1]) * W3[1]) + double(b[2]) * W3[2];
@@ -1140,13 +1149,13 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
       for (int k = 0; k < 3; k++) { q[k] = 1 - std::min(std::max(prv[r * 3 + k], 0.0), 1.0); Pd[k] = double(pp[k]); }
       double o[3];
       l1_luma(Yb, Pd, q, o);
-      for (int k = 0; k < 3; k++) R.V1[p * 3 + k] = float(o[k]);
-      if (own_floor && sat[p] && c >= 0 && R.V1[p * 3 + c] < m[p]) {
+      for (int k = 0; k < 3; k++) V1[p * 3 + k] = float(o[k]);
+      if (own_floor && sat[p] && c >= 0 && V1[p * 3 + c] < m[p]) {
         double ro[3], rq[3];   // 自色を 0 にした Σ W_k P_k と Σ W_k P_k q_k
         for (int k = 0; k < 3; k++) { ro[k] = (k == c ? 0.0 : Pd[k]) * W3[k]; rq[k] = (k == c ? 0.0 : (Pd[k] * q[k])) * W3[k]; }
         const double D2 = std::max((rq[0] + rq[1]) + rq[2], 1e-9);
         const double u2 = std::max((Yb - W3[c] * double(m[p]) - ((ro[0] + ro[1]) + ro[2])) / D2, -1.0);
-        for (int k = 0; k < 3; k++) R.V1[p * 3 + k] = (k == c) ? m[p] : float(Pd[k] * (1 + q[k] * u2));
+        for (int k = 0; k < 3; k++) V1[p * 3 + k] = (k == c) ? m[p] : float(Pd[k] * (1 + q[k] * u2));
       }
       continue;
     }
@@ -1160,14 +1169,14 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
     const double fix = (fix_t[0] + fix_t[1]) + fix_t[2];
     const double rest = std::max((rest_t[0] + rest_t[1]) + rest_t[2], 1e-9);
     const double t = std::max((Yb - fix) / rest, 0.0);
-    for (int k = 0; k < 3; k++) R.V1[p * 3 + k] = float(nat[k] ? double(pp[k]) : double(pp[k]) * t);
+    for (int k = 0; k < 3; k++) V1[p * 3 + k] = float(nat[k] ? double(pp[k]) : double(pp[k]) * t);
     // 5.15 の 5：自色が sat の画素で V1_c<m なら V1_c＝m とし、残り 2 色の倍率を解き直す
-    if (own_floor && sat[p] && c >= 0 && R.V1[p * 3 + c] < m[p]) {
+    if (own_floor && sat[p] && c >= 0 && V1[p * 3 + c] < m[p]) {
       double terms[3];
       for (int k = 0; k < 3; k++) terms[k] = (k == c ? 0.0 : double(pp[k])) * W3[k];
       const double rest_o = std::max((terms[0] + terms[1]) + terms[2], 1e-9);
       const double t2 = std::max((Yb - W3[c] * double(m[p])) / rest_o, 0.0);
-      for (int k = 0; k < 3; k++) R.V1[p * 3 + k] = (k == c) ? m[p] : float(double(pp[k]) * t2);
+      for (int k = 0; k < 3; k++) V1[p * 3 + k] = (k == c) ? m[p] : float(double(pp[k]) * t2);
     }
   }
   tm.lap("p7yown");

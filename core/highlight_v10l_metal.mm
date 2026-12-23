@@ -930,13 +930,16 @@ bool front_gpu_wait_share(FrontGpu& f, const float* Pf[3], std::string& why) {
     [e setBytes:&sp length:sizeof sp atIndex:2]; [e setBuffer:f.LST offset:0 atIndex:3]; run_n(e, N);
     [e endEncoding]; [f.cb1b commit];
   }
-  for (int k = 0; k < 3; k++) Pf[k] = static_cast<const float*>(f.R(k).contents) + 2 * f.N;
+  // contents は内部ポインタを返すので ARC が retain＋autorelease を入れる。Python のスレッドにはプールが無く、プールで囲まないと面が残る
+  @autoreleasepool {
+    for (int k = 0; k < 3; k++) Pf[k] = static_cast<const float*>(f.R(k).contents) + 2 * f.N;
+  }
   return true;
 }
 
 namespace {
 // 3 つのバッファを束ねた持ち主（C 配列・vector の要素は nil の代入で手放されず漏れたので、個別のメンバーにする）
-// 共有の面のバッファの持ち主。バッファの実体は手放しても残る（原因未特定：他に retain しているものがある）ので、中身（メモリ）は purgeable で明示的に返す
+// 共有の面のバッファの持ち主。手放すときに中身（メモリ）を purgeable で先に返す
 struct SharedOwner {
   id<MTLBuffer> R0, R1, R2;
   ~SharedOwner() { for (id<MTLBuffer> b : {R0, R1, R2}) [b setPurgeableState:MTLPurgeableStateEmpty]; }
@@ -944,11 +947,13 @@ struct SharedOwner {
 }
 std::shared_ptr<const void> front_gpu_take_shared(FrontGpu& f, const float* out[9]) {
   auto o = std::make_shared<SharedOwner>();
+  @autoreleasepool {
   for (int k = 0; k < 3; k++) {
     (k == 0 ? o->R0 : (k == 1 ? o->R1 : o->R2)) = f.R(k);
     const float* b = static_cast<const float*>(f.R(k).contents);
     out[k] = b; out[3 + k] = b + f.N; out[6 + k] = b + 2 * f.N;   // Ssat、Slab、Pf
     f.R(k) = nil;
+  }
   }
   return o;
 }
