@@ -2,7 +2,7 @@
 
 現行の白の均しなしを基準に、色の正規化補間と残存信号への明るさ合わせを3枚で確認した。**試作1は未採用。**
 
-[3枚の比較（全体・切り抜き・露出切り替え）](/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/highlight-simple-01/index.html)
+[3枚の比較（全体・切り抜き・露出切り替え）](~/Documents/Codex/2026-11-11/raw/outputs/highlight-simple-01/index.html)
 
 | 画像 | 見え方 |
 |---|---|

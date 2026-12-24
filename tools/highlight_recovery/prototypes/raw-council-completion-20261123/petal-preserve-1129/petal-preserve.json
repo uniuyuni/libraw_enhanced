@@ -3,8 +3,8 @@
   "description": "fixed 2\u20135px taxicab taper of 80% trial correction; no additional RAW decode",
   "cases": {
     "petals": {
-      "archive": "/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/highlight-headroom-rgb-01/linear/_DSF4124/crop0.npz",
-      "cache": "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/flower_petals.npz",
+      "archive": "~/Documents/Codex/2026-11-11/raw/outputs/highlight-headroom-rgb-01/linear/_DSF4124/crop0.npz",
+      "cache": "~/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/flower_petals.npz",
       "coordinate": [
         3168,
         6528,
@@ -166,8 +166,8 @@
       "negative_trial_changed": 0
     },
     "leaf": {
-      "archive": "/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/highlight-headroom-rgb-01/linear/_DSF4124/crop1.npz",
-      "cache": "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/flower_leaf.npz",
+      "archive": "~/Documents/Codex/2026-11-11/raw/outputs/highlight-headroom-rgb-01/linear/_DSF4124/crop1.npz",
+      "cache": "~/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/flower_leaf.npz",
       "coordinate": [
         4300,
         1850,

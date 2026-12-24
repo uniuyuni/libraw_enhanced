@@ -45,7 +45,7 @@ rootはTerraの実装を見る前に、別のvector実装で上表を計算し�
 
 ## 再現・レビュー
 
-試作とデータは規約指定の [Prototypeフォルダ](/Users/uniuyuni/Prototype/highlight-council-loca-support-20261115) に保存。`loca_support_audit.py` 0.1.0、実行前manifest、全例results、READMEを保持。再現はShadeWaveから `pixi run python /Users/uniuyuni/Prototype/highlight-council-loca-support-20261115/loca_support_audit.py`。既存結果を書き直すため、保存済み結果の確認だけならresultsを読む。
+試作とデータは規約指定の [Prototypeフォルダ](~/Prototype/highlight-council-loca-support-20261115) に保存。`loca_support_audit.py` 0.1.0、実行前manifest、全例results、READMEを保持。再現はShadeWaveから `pixi run python ~/Prototype/highlight-council-loca-support-20261115/loca_support_audit.py`。既存結果を書き直すため、保存済み結果の確認だけならresultsを読む。
 
 Terraが実装・計測、rootが元C++条件とコードをレビュー。比×距離重みのNumPy演算にfloat32積が残っていた点をfloat64昇格へ修正し、C++の昇格規則へ揃えた。最終版は未取得・下限・上限・端除外・負値/HDR入力不変の小fixture成功。太陽以外4例各12点、計48点で独立scalar比が完全一致。rootはfixtureを再実行し、別実装の5例件数と結果JSONの一致、manifestの入力・コードhash一致を確認。全5例の入力は不変。画質変更は実施しておらず、本番バージョンは更新しない。
 

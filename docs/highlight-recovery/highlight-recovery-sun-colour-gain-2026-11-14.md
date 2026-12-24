@@ -44,15 +44,15 @@ RAW由来の色比q／一次式A・Bと推定Y・支持は保存済みのまま�
 - ブラウザで通常／−6EVのカラー、色比の輝度のみ−8EV、400%／800%（192px幅が768px／1536px）を確認。正本へ保存した58ファイルは一時出力とSHA-256一致。
 - 完了した生成処理はPV1に`use_gpu_acceleration=False`を明示し、カラーデモザイクはCPUAccelerator。初期の中断試行は共通設定にGPU有効化が残っており、Metalを使用していないとは断言できない。判明時に停止し、CPU明示の専用ローダーで生成し直した。
 
-成果物：[/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison)。`results.json`、`validation.json`、`root-review.json`、`native-bridge-provenance.json`、全画面色配列、比較線形NPZ、PNG、HTMLを保存。native bridgeバイナリのハッシュは生成後に採取したものと明記している。
+成果物：[~/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison](~/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison)。`results.json`、`validation.json`、`root-review.json`、`native-bridge-provenance.json`、全画面色配列、比較線形NPZ、PNG、HTMLを保存。native bridgeバイナリのハッシュは生成後に採取したものと明記している。
 
 コード：`scripts/evaluate_sun_colour_gain.py`、`tests/test_sun_colour_gain_comparison.py`。既存処理モジュールとアプリ版は変更していない。
 
 ```sh
 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 pixi run python scripts/evaluate_sun_colour_gain.py \
-  --manifest '/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json' \
-  --input '/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz' \
-  --targets '/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-center/_DSF3426/linear.npz' \
+  --manifest "$HOME/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json" \
+  --input "$HOME/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz" \
+  --targets "$HOME/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-center/_DSF3426/linear.npz" \
   --output /private/tmp/shadewave-sun-colour-gain-comparison-new
 ```
 

@@ -52,7 +52,7 @@
 
 ## 成果物と確認
 
-- 出力：`/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/sky-tone-rendering/`
+- 出力：`~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/sky-tone-rendering/`
 - `index.html` はIMGP1858と紫陽花を左右任意の条件で比較。全体・100〜800%、任意位置・同期移動。Lightroom標準比較を両画像に、カメラJPEGを空に追加した。
 - `sky-overview.jpg`, `hydrangea-crop.jpg`, `display-profiles.png`, `variants.json`, `summary.json` と元解像度PNGを保存。
 - 元データ3ファイルずつのSHA256が処理前後で一致。元表示の再生成は既存PNGと最大1コード差。数値は有限。

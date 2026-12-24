@@ -2,7 +2,7 @@
 
 2026-11-13。ユーザーの指示で、選択11枚を③の方式で元解像度のまま全画面処理し、生成を完了した。前回停止したA案の生成とは別の出力先を使い、古い基準A・①・②は今回のビューアに掲載しない。
 
-[全画面ビューア](/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/index.html)
+[全画面ビューア](~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/index.html)
 
 ## 比較相手と表示
 

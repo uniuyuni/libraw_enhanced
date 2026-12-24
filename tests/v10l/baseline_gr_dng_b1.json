@@ -1,6 +1,6 @@
 {
  "tag": "gr",
- "path": "/Users/uniuyuni/PythonProjects/ShadeWave/external/libraw_enhanced/tests/fixtures/temp/GR IIIx Plant.DNG",
+ "path": "tests/fixtures/temp/GR IIIx Plant.DNG",
  "kw": {
   "demosaic_algorithm": "10",
   "output_bps": "32",

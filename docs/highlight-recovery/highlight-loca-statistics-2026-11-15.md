@@ -37,4 +37,4 @@
 
 ## 成果物と検証
 
-[/Users/uniuyuni/Prototype/highlight-loca-statistics-20261115](/Users/uniuyuni/Prototype/highlight-loca-statistics-20261115) のrun.py 0.1.0、manifest/results/README。pixi実行。手計算可能な同一出力ゼロ、全区画正負一定、空色除外fixture成功。rootはコードレビュー後fixture再実行、2 ROI×3色の区画平均/改善悪化件数を独立再計算し一致、入力/script hash一致を確認。本番版数は据え置き。
+[~/Prototype/highlight-loca-statistics-20261115](~/Prototype/highlight-loca-statistics-20261115) のrun.py 0.1.0、manifest/results/README。pixi実行。手計算可能な同一出力ゼロ、全区画正負一定、空色除外fixture成功。rootはコードレビュー後fixture再実行、2 ROI×3色の区画平均/改善悪化件数を独立再計算し一致、入力/script hash一致を確認。本番版数は据え置き。

@@ -27,7 +27,7 @@
 
 768pxまでは上記の全円環を取得し、矩形境界までの最短距離は中心から約1022px。768–1024pxの96サイトはROI外、1024pxより外は大きく欠ける。理想格子は画素格子上の全CFA数で、ROI外を観測したとする意味ではない。各半径帯・16扇形・各色の期待数／ROI内数／valid／候補censor／ROI外unknownと、valid画素の同色p10・中央値・p90（WB前）は `results.json` にある。扇形はnativeの `floor((atan2(行差,列差)+π)*8/π)` で0〜15。
 
-[配置図](/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/flare-2d-coverage-v1/coverage.png)は同じ切出しの処理済み基準RGBを−4EVで表示し、その隣にvalidを示す。太陽の下には雲状構造、港湾設備、地平線と水面があり、下方向では空だけの定数・平面背景を一律に仮定できない。色・方向別の中央値は[図](/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/flare-2d-coverage-v1/sector-medians.png)を参照。RGBは構図の参照であり、各画素が3色を直接測ったRAWではない。画素を都合よく物体除外しておらず、カウントや中央値からフレアと背景の分離や光学応答の等方性を主張できない。
+[配置図](~/PythonProjects/ShadeWave/tests/results/flare-2d-coverage-v1/coverage.png)は同じ切出しの処理済み基準RGBを−4EVで表示し、その隣にvalidを示す。太陽の下には雲状構造、港湾設備、地平線と水面があり、下方向では空だけの定数・平面背景を一律に仮定できない。色・方向別の中央値は[図](~/PythonProjects/ShadeWave/tests/results/flare-2d-coverage-v1/sector-medians.png)を参照。RGBは構図の参照であり、各画素が3色を直接測ったRAWではない。画素を都合よく物体除外しておらず、カウントや中央値からフレアと背景の分離や光学応答の等方性を主張できない。
 
 太陽周囲の広がりにはレンズ内迷光だけでなく大気の前方散乱によるcircumsolar aureoleもあり得る（[Optica原著](https://opg.optica.org/ao/abstract.cfm?uri=ao-42-3-492)、[NASA資料](https://ntrs.nasa.gov/citations/19760043800)）。本画像での存在・寄与は未確定。空の勾配、物体、大気散乱、レンズ迷光を単一profileから分離できたとは言わない。
 

@@ -6,4 +6,4 @@ legacyのLoCA段は中央576画素を変化させたが、下限除去を含む2
 
 phase2には元のG/RB推定が含まれるため、phase3誤差の全てをLoCAの寄与とみなさない。RGBの作り物でありCFAやレンズによる物理LoCAを再現せず、本物の偽色補正が維持される証明ではない。負値・HDR非対象fixtureはbridge段のno-opに限る。入力ファイルとコードの前後hashは一致。
 
-再現はShadeWaveをcwdに `pixi run python /Users/uniuyuni/Prototype/highlight-loca-identifiability-20261115/run.py`。manifestおよびresultsは上書きされる。
+再現はShadeWaveをcwdに `pixi run python ~/Prototype/highlight-loca-identifiability-20261115/run.py`。manifestおよびresultsは上書きされる。

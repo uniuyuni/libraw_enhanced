@@ -2,7 +2,7 @@
 
 ## 現在の描写目標
 
-2026-11-23に、[固定の比較画像](/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/hydrangea-clipped-color/comparison.png)の部位ごとの参照を確認した。
+2026-11-23に、[固定の比較画像](~/Documents/Codex/2026-11-11/raw/outputs/hydrangea-clipped-color/comparison.png)の部位ごとの参照を確認した。
 
 - **花びらは上段中央「前の試作」。** 同じRAWをプロジェクト内の自動補正で処理した出力（`0-1.png`）。5×5近傍のRAWが飽和値の80%に達したところから色比補正を徐々に反映した。ピンクの残り方と明部の階調を基準にする。ユーザーからは色が少し濃く見えるとの指摘があり、ピンクを少し穏やかにした候補も比較する。最終的な色の強さは未確定。
 - **葉の反射は下段左「Lightroom」。** 反射の色と、反射の中に見える葉脈や凹凸の描写を参照にする。
@@ -13,11 +13,11 @@
 
 2026-11-12追記：全画面の比較基準は80%試作に24pxのguided colourを加えた版へ進んだ。現在は、その平滑化を一つの連続色場の推定へ置き換える試作を6地点で検証中。[連続場の設計と結果](highlight-recovery-continuous-field.md)を参照。以下は、その前段の80%試作を選んだ根拠として残す。
 
-紫陽花の今後の比較基準は、[最後の比較画像](/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/hydrangea-clipped-color/comparison.png)の中央にある「前の試作」。近傍5×5のRAW信号が飽和値の80%に達したところから、現行の色比補正を徐々に反映する方式。ユーザー評価では、花びらのピンクの残り方が好ましく、葉の反射にわずかなピンクはあるが全体では許容範囲。Lightroomは最低限の画質を確認する参照とし、灰色の見え方への一致は採用条件にしない。
+紫陽花の今後の比較基準は、[最後の比較画像](~/Documents/Codex/2026-11-11/raw/outputs/hydrangea-clipped-color/comparison.png)の中央にある「前の試作」。近傍5×5のRAW信号が飽和値の80%に達したところから、現行の色比補正を徐々に反映する方式。ユーザー評価では、花びらのピンクの残り方が好ましく、葉の反射にわずかなピンクはあるが全体では許容範囲。Lightroomは最低限の画質を確認する参照とし、灰色の見え方への一致は採用条件にしない。
 
 _DSF4124の花びらと葉の反射を同じCPU X-Trans 3-pass、色変換、−4 EVの圧縮なし表示で比べた。現行の白の均しを外し、色比補正と後段の緑補正の間の出力も取得した。
 
-[切り抜き比較](/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/highlight-hydrangea-analysis/comparison.png) · [計測値](/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/highlight-hydrangea-analysis/measurements.json)
+[切り抜き比較](~/Documents/Codex/2026-11-11/raw/outputs/highlight-hydrangea-analysis/comparison.png) · [計測値](~/Documents/Codex/2026-11-11/raw/outputs/highlight-hydrangea-analysis/measurements.json)
 
 - 花びらの明部には、復元前から強いピンクがあった。単純試作ではそれが残り、葉の反射では緑が強くなった。葉の飽和Gサンプルの補正倍率の中央値は、単純試作が1.92倍、現行の出力を同じCFA位置で読むと1.65倍だった。
 - 現行は画面内の条件を満たした明部74,904点から平均色比を求めた。およそのR/Gは1.209、B/Gは1.069。RとBをこの比で換算して平均し、Gの推定とR・Bの調整に使う。この段階で葉の反射のマゼンタが大きく減り、後段の緑補正で残りが弱まった。葉の反射に含まれる飽和Bサイト6,645点では、現行出力のBは元の測定相当値から中央値で約7.3%下がった。

@@ -3,7 +3,7 @@
   "limitations": "Saved ROI plus halo; not full-frame equivalence. Sun reference is appearance target, not physical truth.",
   "cases": {
     "magenta_warm_line_bayer_p0": {
-      "input": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout/magenta_warm_line_bayer_p0-inputs.npz",
+      "input": "~/Prototype/raw-council-completion-20261123/holdout/magenta_warm_line_bayer_p0-inputs.npz",
       "input_sha256": "089aaec225ff6e5b7cf58e5d84d592c110978003780b43625118c5ba179eeb71",
       "eligible": 5160,
       "common": 4629,
@@ -127,7 +127,7 @@
       }
     },
     "magenta_warm_line_bayer_p1": {
-      "input": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout/magenta_warm_line_bayer_p1-inputs.npz",
+      "input": "~/Prototype/raw-council-completion-20261123/holdout/magenta_warm_line_bayer_p1-inputs.npz",
       "input_sha256": "6fa66f5a889c13423b2f0e2f0cbc674a74e48d432a2de86b548184850e262302",
       "eligible": 5141,
       "common": 4610,
@@ -251,7 +251,7 @@
       }
     },
     "magenta_warm_line_xtrans_p0": {
-      "input": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout/magenta_warm_line_xtrans_p0-inputs.npz",
+      "input": "~/Prototype/raw-council-completion-20261123/holdout/magenta_warm_line_xtrans_p0-inputs.npz",
       "input_sha256": "a40361976b3a6103dd5d54da9dfe19c12edc02e32e02eb6590c52febe73151f8",
       "eligible": 5140,
       "common": 4597,
@@ -375,7 +375,7 @@
       }
     },
     "magenta_warm_line_xtrans_p1": {
-      "input": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout/magenta_warm_line_xtrans_p1-inputs.npz",
+      "input": "~/Prototype/raw-council-completion-20261123/holdout/magenta_warm_line_xtrans_p1-inputs.npz",
       "input_sha256": "03f867dce0c1018ed3ea4b2c3fa84690a5b8accc0bf4040cd09596388e777148",
       "eligible": 5139,
       "common": 4609,
@@ -499,7 +499,7 @@
       }
     },
     "warm_gradient_bayer_p0": {
-      "input": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout/warm_gradient_bayer_p0-inputs.npz",
+      "input": "~/Prototype/raw-council-completion-20261123/holdout/warm_gradient_bayer_p0-inputs.npz",
       "input_sha256": "9c254374f64f3b8cd7fc8694fb9e8d578d0994c3121e6a9d7d0e63cd22c5af12",
       "eligible": 4663,
       "common": 3418,
@@ -623,7 +623,7 @@
       }
     },
     "warm_gradient_bayer_p1": {
-      "input": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout/warm_gradient_bayer_p1-inputs.npz",
+      "input": "~/Prototype/raw-council-completion-20261123/holdout/warm_gradient_bayer_p1-inputs.npz",
       "input_sha256": "70a241dc12fbdf7078f8ed005b1bbc1edd9ef6bc11b580a460ac9b8f5e274877",
       "eligible": 4657,
       "common": 3412,
@@ -747,7 +747,7 @@
       }
     },
     "warm_gradient_xtrans_p0": {
-      "input": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout/warm_gradient_xtrans_p0-inputs.npz",
+      "input": "~/Prototype/raw-council-completion-20261123/holdout/warm_gradient_xtrans_p0-inputs.npz",
       "input_sha256": "8fcda122b5d5d73f6fb1438716a36db93ea3e5a0532032868beb6daf59a878ab",
       "eligible": 4655,
       "common": 3397,
@@ -871,7 +871,7 @@
       }
     },
     "warm_gradient_xtrans_p1": {
-      "input": "/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout/warm_gradient_xtrans_p1-inputs.npz",
+      "input": "~/Prototype/raw-council-completion-20261123/holdout/warm_gradient_xtrans_p1-inputs.npz",
       "input_sha256": "e4adf1d3f356957c9f06720fa951f24f7a82b045e368f560d95d415970b2ed03",
       "eligible": 4691,
       "common": 3426,

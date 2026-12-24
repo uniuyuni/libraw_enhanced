@@ -28,7 +28,7 @@
 
 デスクトップの `highlight recovery` を作業データへ移動済み。追加RAW12枚・JPEG7枚。既存比較用RAW11枚もローカルへコピーし、このうち5枚は外付けT7、6枚は既存の内蔵側から取得した。外付け原本は変更していない。全30ファイルはサイズ・SHA-256一致を確認し、デスクトップ原本は全件再照合後に削除して移動を完了した。
 
-今後の入力は [raw-testset.json](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json) のローカル保存先を参照する。移動前のDesktopパスや外付けの接続に依存しない。[転送・照合記録](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/transfer-manifest.json)。新サンプルの内容選定・現像はこのファイル転送では行っていない。
+今後の入力は [raw-testset.json](~/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json) のローカル保存先を参照する。移動前のDesktopパスや外付けの接続に依存しない。[転送・照合記録](~/Documents/Codex/2026-11-14/raw/inputs/transfer-manifest.json)。新サンプルの内容選定・現像はこのファイル転送では行っていない。
 
 - 比較の主基準はユーザーが選んだ③。保存済みの全画面出力を保持する。復元なしも診断対照として用意する。
 - 白の均しはOFF。WB、色行列、露出、デモザイク、表示を比較条件間で固定する。前段でRAWを書き換える試作は、同じデモザイクへ新しい入力を渡す。

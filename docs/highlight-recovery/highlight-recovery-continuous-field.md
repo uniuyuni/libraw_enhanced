@@ -8,7 +8,7 @@
 
 同日追記：ユーザー評価では中心に残したマゼンタが不自然に見える。**下記の「次の主候補」という評価は保留へ戻す。** 色差や段差を小さくしたことだけでは自然さの改善を判定できない。中心の白寄り補正と周囲への補間を分け切れておらず、一色飽和で元の補正への固定を弱めた結果、周囲のピンクを中心へ戻す構造になっていた。
 
-[中心保持の診断比較：選択11枚](/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-core-review/index.html)を追加。既存24px、前回の連続場、飽和近傍を固定する連続場を比べる。後二者は同じ80%入力・同じエネルギーで、固定範囲だけを変えた対照実験。固定対象は復元weight=1の場所の既存補正であり、一律の白への置換ではない。全色飽和の判定でもない。新しい診断機能の試作バージョンは0.1.1。
+[中心保持の診断比較：選択11枚](~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-core-review/index.html)を追加。既存24px、前回の連続場、飽和近傍を固定する連続場を比べる。後二者は同じ80%入力・同じエネルギーで、固定範囲だけを変えた対照実験。固定対象は復元weight=1の場所の既存補正であり、一律の白への置換ではない。全色飽和の判定でもない。新しい診断機能の試作バージョンは0.1.1。
 
 斑中心16×16のRAW自色サンプルの飽和率はR=98.28%、G=0%、B=0%。各位置に全RGBの測定があるわけではないが、この範囲は全色飽和ではなかった。中心保持で白寄りの色は戻るものの斑の境界も戻るため、固定案をそのまま最良とは判断しない。基準24pxを保持する。
 
@@ -18,7 +18,7 @@
 
 紫陽花6地点では、連続場の尺度24pxが次の主候補。G/B比を追加制約にしても改善の上積みは小さかったため、**色比の追加制約なし**を主候補にする。既存24px版は、選択11枚で確認済みの比較基準として保持する。今回の結果だけで空・太陽・Roomを含む総合評価は更新しない。
 
-[6地点の比較](/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/hydrangea-continuous-field/index.html)では、Lightroom、基準の24px版、選択した新案を並べた。露出表示も切り替えられる。Lightroomは正解への一致を目指す対象にはしない。
+[6地点の比較](~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/hydrangea-continuous-field/index.html)では、Lightroom、基準の24px版、選択した新案を並べた。露出表示も切り替えられる。Lightroomは正解への一致を目指す対象にはしない。
 
 ## 一つの推定問題
 
@@ -70,5 +70,5 @@ WB適用済みの線形カメラRGBを、平均を除いたlog RGBの直交2座�
 コード：`scripts/highlight_chroma_field.py`。再生成：
 
 ```
-OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 pixi run python scripts/evaluate_highlight_chroma_field.py --output /Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/hydrangea-continuous-field
+OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 pixi run python scripts/evaluate_highlight_chroma_field.py --output ~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/hydrangea-continuous-field
 ```

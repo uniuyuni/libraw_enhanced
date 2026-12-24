@@ -31,4 +31,4 @@
 
 ## 再現と検証
 
-試作0.1.0：[/Users/uniuyuni/Prototype/highlight-loca-identifiability-20261115](/Users/uniuyuni/Prototype/highlight-loca-identifiability-20261115) にrun.py、manifest、results、README。pixi実行、入力を固定して1例のみ。Terra実装、rootコードレビュー。負値/HDRのbridge非対象no-op成功、入力不変/hash一致。rootは別プロセス・別のctypes呼出しで4方針×2段階×2truthの色方向/G誤差を再計算し一致。RAW再読出し、GPU、本番変更なし。app3.22.5／library0.14.5据え置き。
+試作0.1.0：[~/Prototype/highlight-loca-identifiability-20261115](~/Prototype/highlight-loca-identifiability-20261115) にrun.py、manifest、results、README。pixi実行、入力を固定して1例のみ。Terra実装、rootコードレビュー。負値/HDRのbridge非対象no-op成功、入力不変/hash一致。rootは別プロセス・別のctypes呼出しで4方針×2段階×2truthの色方向/G誤差を再計算し一致。RAW再読出し、GPU、本番変更なし。app3.22.5／library0.14.5据え置き。

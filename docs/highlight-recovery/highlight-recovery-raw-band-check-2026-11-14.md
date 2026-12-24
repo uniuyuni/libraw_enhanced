@@ -18,4 +18,4 @@
 
 ## 成果物
 
-[scripts/analyze_raw_gray_sky_band.py](../../tools/highlight_recovery/analyze_raw_gray_sky_band.py) を pixi 環境で実行。出力先は [stage-audit](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-pilot/stage-audit) の `raw-cfa-2row.csv`, `binned-comparison.csv`, `metrics.json`, `raw-band-stages.png`。既存画像・本番実装は変更していない。出力は無加工の RAW 線形値と、別の表示工程の Y を混同しないよう別軸に示した。
+[scripts/analyze_raw_gray_sky_band.py](../../tools/highlight_recovery/analyze_raw_gray_sky_band.py) を pixi 環境で実行。出力先は [stage-audit](~/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-pilot/stage-audit) の `raw-cfa-2row.csv`, `binned-comparison.csv`, `metrics.json`, `raw-band-stages.png`。既存画像・本番実装は変更していない。出力は無加工の RAW 線形値と、別の表示工程の Y を混同しないよう別軸に示した。

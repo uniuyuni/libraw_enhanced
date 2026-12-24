@@ -58,7 +58,7 @@
 - 懸念：c4__DSF6101 の曇り空（K が画像の 7%、画像端に接する）で 15 が中央に明るいふくらみ（1.6 倍）を作る。大きな面・画像端に接する成分の扱いが未解決。橙の縁取りと弧の輪は 15 では未対応。
 - ページ `day14_view.html`（http で動作確認済み）。ユーザーの目視判定待ち。
 
-**12/03 13e を調整に使っていない 12 枚へそのまま当てた（規則・定数は不変）。破綻は見つかっていない。ユーザーの目視待ち。** ページ `/Users/uniuyuni/Prototype/highlight-daily-20261202/day12_view.html`（1〜4 キーで 復元なし／方式3／12回目／13e、左右で写真、上下で露出、等倍リンク、下に自動で選んだ窓）、数値 `day12_manifest.json`、スクリプト `day12_run.py`。実装は Sonnet。
+**12/03 13e を調整に使っていない 12 枚へそのまま当てた（規則・定数は不変）。破綻は見つかっていない。ユーザーの目視待ち。** ページ `~/Prototype/highlight-daily-20261202/day12_view.html`（1〜4 キーで 復元なし／方式3／12回目／13e、左右で写真、上下で露出、等倍リンク、下に自動で選んだ窓）、数値 `day12_manifest.json`、スクリプト `day12_run.py`。実装は Sonnet。
 - **留保 4 枚（開いていない。最終判定の1回だけ開く）：`_DSF0609`、`_DSF0893`、`_DSF3224`、`_DSF3402`**（残りの写真名の SHA-256 の小さい順）。
 - 12 枚とも処理成功、NaN/inf なし。**12 枚は全部 X-Trans で、未使用の Bayer は 1 枚も無い。** Bayer の確認は IMGP1858・IMGP1299 の 2 枚だけ。
 - 13e が12回目と違うのは `_DSF3204`（夕日と船、53,532 画素、最大 0.083）だけ。他の 11 枚は12回目とほぼ同一。色を延ばす作用が働いたのは `_DSF3204` と X-T5 Sankeien だけ。5 枚は飽和がほぼ無い。
@@ -78,7 +78,7 @@
 **12/03 ユーザーの判定：空は 13e が今までで一番良い。** これで全例（太陽・花びら・葉・屋根・カーテン・赤い花・白壁・空）で 13e が最良かそれと同じ。13e（`day11_rule.py`）を採用候補とする。残り：花火の紫の所がなめらかでない原因の調査（依頼中）、a_sky の R5 付近の未解決、留保画像での確認、製品（C++、Bayer 先行）への移し方。
 
 
-**12/03 13e ができた（現時点の規則の正本は `day11_rule.py`）。ユーザーの目視判定待ち。** 比較ページ `/Users/uniuyuni/Prototype/highlight-daily-20261202/day11.html`（列：復元なし／方式3／12回目／13d／13e）、全体を切り替えて見るページ `day11_view.html`（1〜4 キーで 復元なし／方式3／12回目／13e、左右キーで写真、上下キーで a_sky の露出、等倍 PNG へのリンク。画像は `day11/full/`、1.3GB）。実装は Sonnet。
+**12/03 13e ができた（現時点の規則の正本は `day11_rule.py`）。ユーザーの目視判定待ち。** 比較ページ `~/Prototype/highlight-daily-20261202/day11.html`（列：復元なし／方式3／12回目／13d／13e）、全体を切り替えて見るページ `day11_view.html`（1〜4 キーで 復元なし／方式3／12回目／13e、左右キーで写真、上下キーで a_sky の露出、等倍 PNG へのリンク。画像は `day11/full/`、1.3GB）。実装は Sonnet。
 
 - 13d からの変更：色のうすい所では ρ を延ばさない。源の彩度 sat = 1 − min/max（σ2 でならした実測）から u = smoothstep((sat − 0.25)/0.20) を作り、M' = M × (1 + c × u × (ρ − 1))、Ωs の外の保護も p' = max(p, w_T × u)。sat の実測：青空 0.61、白壁 0.27、白い反射の周り 0.12〜0.15、曇り空 0.30、カーテン 0.06。
 - 結果：X-T5 Room の白壁は12回目と 0 画素差（最大 0.0075）。赤い花 R1・カーテン・太陽・葉も12回目と一致。花びらは11回目と 3 画素差。屋根の空は青のまま（Ωs の外で復元なしと違うのは 450 画素）。a_sky の空の帯の所は 13d と同じ。_DSF6101 の曇り空は12回目に近づいたが最大 0.03 の差が残る（u が 0.1〜0.2）。
@@ -93,7 +93,7 @@
 - **比較ページの表示は、色域外を成分ごとに切らない方式へ変えるべき（次のページから）。製品側の出力変換が同じ切り方をしているかは未確認。**
 
 
-**12/03 花火（_DSF5630、X-T5・X-Trans）の光の周りの青紫：デモザイクでも復元でもなく、RAW の時点で青い。** 診断は `/Users/uniuyuni/Prototype/highlight-daily-20261202/day10_*.py`、数値は `day10/summary.json`・`day10/lines.txt`、図は `day10/*_x14.png`（実装は Sonnet、図1組を議長が確認）。
+**12/03 花火（_DSF5630、X-T5・X-Trans）の光の周りの青紫：デモザイクでも復元でもなく、RAW の時点で青い。** 診断は `~/Prototype/highlight-daily-20261202/day10_*.py`、数値は `day10/summary.json`・`day10/lines.txt`、図は `day10/*_x14.png`（実装は Sonnet、図1組を議長が確認）。
 - 青紫の塊5か所は、飽和域の縁から 2〜10px の帯。飽和していない B サイトの実測が、近くの G サイトの 2.2〜4.5 倍（背景は 0.5〜0.6 倍）。
 - デモザイク後の B/G は RAW の 0.97〜1.16 倍で、補間が青を作ってはいない。塊の画素のうち 3×3 に飽和サイトがあるのは 0〜7%。
 - 飽和の頭打ちの色（R:G:B = 1.86:1:1.82、マゼンタ寄り）とは一致しない。方式3・12回目・13d は塊の B/G を 1% 以内しか変えない。
@@ -109,14 +109,14 @@
 - **新しい指摘：花火（_DSF5630）は、飽和部分ではなく周りの青い部分がおかしい。デモザイクのせいか？** 青は復元なしにも出ている。RAW のモザイク値で原因を切り分け中（`day10_*.py`、Sonnet）。
 
 
-**12/03 14回目（赤だけ飽和した所の R を作り直す）の結果：前提が違っていた。採用は保留。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day9.html`（列：復元なし／方式3／12回目／13d／14／14s、赤い花の切り出し4は -3.5 EV の行と Lightroom の参照つき）、規則は `day9_rule.py`、診断は `day9/diag.json`。実装は Sonnet。
+**12/03 14回目（赤だけ飽和した所の R を作り直す）の結果：前提が違っていた。採用は保留。** ページは `~/Prototype/highlight-daily-20261202/day9.html`（列：復元なし／方式3／12回目／13d／14／14s、赤い花の切り出し4は -3.5 EV の行と Lightroom の参照つき）、規則は `day9_rule.py`、診断は `day9/diag.json`。実装は Sonnet。
 
 - **議長の誤り：** 切り出し4の中央の赤いべったりした所を「R だけ飽和」とユーザーに説明したが、RAW で R が飽和しているのは窓の 3.5%（左下のピンクの筋）だけだった。中央は RAW では飽和しておらず、-2 EV の表示で頭打ちになっていただけ。-3.5 EV で表示すると、復元なしでも中央の細部は Lightroom と同じように見える。**以後、飽和かどうかは表示ではなくマスクで確かめてから言う。**
 - 14回目の規則（周りの実測で R ≈ αG + βB を局所に当てはめ、R を上限より上へ作る）は、左下の筋の中に明暗を足すが、対象の縁で R の段差が 13d の約 3.4 倍になる。全体の当てはめの残差は相対 0.52 と大きい。b_flower で変わるのは 8,234 画素、他の5枚は 8〜1,719 画素。13d で良かった所は壊していない。
 - Lightroom との残る違いは、明るい筋が黄〜オレンジ寄りかピンク寄りかという色で、ユーザーが「気にしなくてよい」とした WB・階調の違いと重なる。
 
 
-**12/03 13回目の案（4版目の 13d）ができた。ユーザーの目視判定待ち。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day8.html`（列：復元なし／方式3／11回目／12回目／13c／13d）、規則は `day8_rule.py`、数値は `day8_manifest.json`。途中の版は day5（13）・day6（13b）・day7（13c）。実装は Sonnet、目視は議長。
+**12/03 13回目の案（4版目の 13d）ができた。ユーザーの目視判定待ち。** ページは `~/Prototype/highlight-daily-20261202/day8.html`（列：復元なし／方式3／11回目／12回目／13c／13d）、規則は `day8_rule.py`、数値は `day8_manifest.json`。途中の版は day5（13）・day6（13b）・day7（13c）。実装は Sonnet、目視は議長。
 
 13d の規則（12回目からの変更）：
 - 飽和していないなめらかな実測は書き換えない。なめらかさは g = |∇ ln(σ3 でぼかした明るさ)|、w_T = 1 − smoothstep((g − 0.003)/0.006) を σ2 でぼかす。保護 p' = max(p, w_T)。
@@ -131,7 +131,7 @@
 - **12回目から変わった所：** X-T5 Room の白壁が白からクリーム色になる（最大差 0.147。影の部分の実測の色を飽和部へ延ばした結果）。赤い花の R1 の白い反射もわずかにクリーム寄り（最大 0.074）。_DSF6101 の曇り空は復元なしに近い青みが残る。room_A は 696 画素、最大 0.041。ユーザーは12回目のこれらを良いとしていたので判定が要る。
 - c4 の処理時間が 99 秒（目安 90 秒）。
 
-**赤だけ飽和した所の細部（14回目の課題、ユーザー指摘 12/03）：** 赤い花の切り出し4（全画面 y=1900, x=2360）の中央は R だけ飽和で、11・12回目は復元なしのまま。Lightroom は細部を戻している。参照画像は `/Users/uniuyuni/Prototype/highlight-daily-20261202/reference/b_flower_c4_lightroom_ev-3.5.png`（露出 -3.5、位置はおおよそ）。赤い花の他の所は12回目で OK（黄色味と飛び方の違いは WB と階調の違いなので気にしない）。14回目の設計：飽和していない周りの画素で R ≈ αG + βB を局所の重み付き最小二乗で当てはめ、R だけ飽和した画素の G・B から R を上限より上へ作る。
+**赤だけ飽和した所の細部（14回目の課題、ユーザー指摘 12/03）：** 赤い花の切り出し4（全画面 y=1900, x=2360）の中央は R だけ飽和で、11・12回目は復元なしのまま。Lightroom は細部を戻している。参照画像は `~/Prototype/highlight-daily-20261202/reference/b_flower_c4_lightroom_ev-3.5.png`（露出 -3.5、位置はおおよそ）。赤い花の他の所は12回目で OK（黄色味と飛び方の違いは WB と階調の違いなので気にしない）。14回目の設計：飽和していない周りの画素で R ≈ αG + βB を局所の重み付き最小二乗で当てはめ、R だけ飽和した画素の G・B から R を上限より上へ作る。
 
 
 **12/03 12回目へのユーザーの判定と、13回目の設計（実装を Sonnet に依頼中）。**
@@ -147,7 +147,7 @@
 - 飽和した領域の中で G が実測を下回らないようにする。
 
 
-**12/03 12回目の案の検証（ユーザーの目視判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day4.html`、数値は `day4_manifest.json`、規則は `day4_rule.py`（冒頭の docstring が正本。遅い参照実装は `day4_ref.py`）、全画面は `day4_page.py`、5例は `day4_small.py`。実装は Sonnet、目視は議長。
+**12/03 12回目の案の検証（ユーザーの目視判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day4.html`、数値は `day4_manifest.json`、規則は `day4_rule.py`（冒頭の docstring が正本。遅い参照実装は `day4_ref.py`）、全画面は `day4_page.py`、5例は `day4_small.py`。実装は Sonnet、目視は議長。
 
 規則の要点：色ではなく G の余裕で守る。G が上限の 97% 以上は飽和扱い（Ωs）、85% 以下は実測として残し、85〜95% はなだらかに切り替える。紫陽花型の色のある領域の切り替え（5回目の規則）は残し、成分は Ωs で数える。彩度・マゼンタ寄りによる保護は廃止。
 
@@ -160,7 +160,7 @@
 - 残りの全画面4枚も議長が切り出し5か所ずつ確認した。X-T5 Room の白壁は11回目のピンクのむらが消えて方式3と同じ白、窓の枝越しの空も方式3と同じ。_DSF6101 の曇り空は11回目の藤色のまだらが消えて方式3と同じ。_DSF5630（花火・街灯）は4列ともほぼ同じ。_DSF6748 の枝越しの空は方式3と同じだが、切り出し5の葉の中に白い点が2つ残る（11回目にもあり、方式3には無い。色のある領域と判定された小さな成分と思われる。未調査）。
 
 
-**12/02 全画面の検証：11回目の案は全画面で2か所破綻した（ユーザーへ報告済み、次の設計待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day3.html`、数値は `day3_manifest.json`、全画面で動く規則は `day3_rule.py`（5例＋カーテンAで `day2l_page.py` とビット一致）、全画面データは `day3_fullframe.py`（before・M は replay と誤差 0）。実装は Sonnet。
+**12/02 全画面の検証：11回目の案は全画面で2か所破綻した（ユーザーへ報告済み、次の設計待ち）。** ページは `~/Prototype/highlight-daily-20261202/day3.html`、数値は `day3_manifest.json`、全画面で動く規則は `day3_rule.py`（5例＋カーテンAで `day2l_page.py` とビット一致）、全画面データは `day3_fullframe.py`（before・M は replay と誤差 0）。実装は Sonnet。
 
 11回目へのユーザーの判定：もう11回目で良さそう。ただし屋根の藤色が他の条件でどう出るか、空の全体、赤だけ広く飽和した赤い花が未確認。
 
@@ -175,13 +175,13 @@
 
 **注意：** これまで「方式3（均しなし）」として見せていた M は、純粋な方式3ではなく、頭上余裕の重み（`headroom_weight`）で部分適用した方式3＋G の下限（`evaluate_highlight_masked_rgb.masked_recovery`）。製品へ入れる時はこの重みも含めて移す必要がある。
 
-**12/02 目視11回目のページ（判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2l.html`、スクリプトは `day2l_page.py`（実装は Sonnet）。**現時点の規則の正本はこのスクリプト**（`switch`・`build`・`extra_average`）。
+**12/02 目視11回目のページ（判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day2l.html`、スクリプトは `day2l_page.py`（実装は Sonnet）。**現時点の規則の正本はこのスクリプト**（`switch`・`build`・`extra_average`）。
 
 10回目へのユーザーの判定：太陽は10回目（均し＋2回）で確定。葉は同じ。屋根の境界のうすい藤色は「空との境界だからとも見られる」で許容。カーテンは違いが分からない。花びらは「同じなのか」と疑問。
 
 花びらは実際に違っていた（議長の確認漏れ。領域の中しか数えていなかった）。領域の外の、G が飽和していないうすい藤色の明るい所 312 画素が、方式3に灰色へ書き換えられていた（最大差 0.12）。11回目は、領域の外でも (min(R,B)-G)/max が 0.05→0.12 を超える画素は書き換えない（彩度の規則との大きい方）。結果：5回目との差は領域内 2・領域外 4 画素（最大 0.013）。屋根・葉は10回目と全画素一致、カーテンは外 9 画素、太陽は一致。**以後、比べる時は切り出し全体（領域の内と外）で数える。**
 
-**12/02 目視10回目のページ（判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2k.html`、スクリプトは `day2k_page.py`（実装は Sonnet）。
+**12/02 目視10回目のページ（判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day2k.html`、スクリプトは `day2k_page.py`（実装は Sonnet）。
 
 9回目へのユーザーの判定（ほぼ確定）：太陽は均し＋2回。花びらは5回目。葉・屋根は均しなし。カーテンはどちらでも可。9回目は屋根の上側の空との境界にエッジが足されている。
 
@@ -189,7 +189,7 @@
 
 数値：花びらが5回目と違う画素は 2/5192。太陽は9回目の＋2回と全画素一致。方式3（均しなし）と違う画素（領域内）は屋根 831/18884、葉 446/11265、カーテン 28/9256。議長の目視（4倍）：屋根の上の白い縁取りの段差は消え、なだらかになった。代わりにごくうすい藤色が境界に沿って残る。
 
-**12/02 目視9回目のページ（判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2j.html`、スクリプトは `day2j_page.py`（規則は冒頭の docstring、数値は `day2j_manifest.json`）。実装は Sonnet、設計と目視の確認は議長（ユーザー指示：考えるのは Fable、実装その他は下位モデル）。
+**12/02 目視9回目のページ（判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day2j.html`、スクリプトは `day2j_page.py`（規則は冒頭の docstring、数値は `day2j_manifest.json`）。実装は Sonnet、設計と目視の確認は議長（ユーザー指示：考えるのは Fable、実装その他は下位モデル）。
 
 8回目へのユーザーの判定：太陽は均しをもう一段強く。花びらは5回目。葉は同じ。屋根は方式3。カーテンは同じ。切り取る場所を変えた方がよい。
 
@@ -200,7 +200,7 @@
 
 数値の確認：花びらは領域 5192 画素のうち5回目と違うのは 5 画素。屋根・葉・カーテンで方式3（均しなし）と違う画素は領域の 0.1〜3%。太陽の均し0回は均しありと全画素一致。議長の目視（2倍）でも、花びらは5回目と同じ、屋根の瓦は方式3と同じで空は青のまま、カーテンの別の場所は方式3と見分けがつかない。
 
-**12/02 目視8回目のページ（判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2i.html`、スクリプトは `day2i_page.py`（規則と変更理由は冒頭の docstring）。
+**12/02 目視8回目のページ（判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day2i.html`、スクリプトは `day2i_page.py`（規則と変更理由は冒頭の docstring）。
 
 7回目へのユーザーの判定：太陽は均しあり（7回目は輪郭の彩度がわずかに下がる）。花びらは5回目（7回目は不自然に明るい所がある）。葉は同じに見える。屋根は空の色を含めて7回目が良いが、ほんのりマゼンタが乗る所がある。カーテンは同じに見えるが、3段暗い画像も見たい。
 
@@ -212,7 +212,7 @@
 
 議長の目視：太陽は均しありと同じ。花びらの主な反射は5回目と同じだが、上の小さな反射（周りがうすい藤色で彩度が低い成分、s の平均 0.31）はまだクリーム色寄りで5回目と違う。周りの彩度だけでは、葉（中央値 0.18）とうすい花びら（0.23）を分けきれない。屋根の藤色はほぼ消え、瓦の頭1か所にわずかに残る。葉・カーテンは均しなしとほぼ同じ。
 
-**12/02 目視7回目のページ（判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2h.html`、スクリプトは `day2h_page.py`。
+**12/02 目視7回目のページ（判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day2h.html`、スクリプトは `day2h_page.py`。
 
 6回目（＋均しなしの列）へのユーザーの判定：太陽は均しありを内側にもう少し均せば良さそう。花びらは5回目を採用。葉・屋根・カーテンは方式3（均しなし）が今のところ最良。6回目（デモザイク前に G を埋める案）は選ばれなかった。
 
@@ -225,9 +225,9 @@
 
 議長の目視（2倍）：太陽は均しありより縁が柔らかく、リングは残る。花びらは5回目に近いが、上の小さな反射が少しクリーム色（方式3が4割ほど混ざる）。葉・カーテンは均しなしとほぼ同じ。屋根は均しなしと同じ灰色で、空は復元なしの青のまま（方式3は空を青緑に変える）。
 
-**「方式3相当」の列を、白の均しなしに差し替えた（12/02、ユーザー指示）。** 11/11 の記録に「大体のシーンで、現行モデルから白の均しを外したものが良い。最重要の比較基準」というユーザーの観察がある（[設計](../docs/highlight-recovery/highlight-recovery-simple-design.md)、[外部調査](../docs/highlight-recovery/highlight-recovery-research-2026-11-11.md)）。ところが 11/17 に replay の `base` を「white averaging ON＋G の下限」へ揃えたため、12/02 の1〜5回目のページの「方式3相当」は均しありだった。均しなしは、全画面で計算済みの `highlight-green-fullframe/<写真>/source-linear.npy`（白均しなし復元＋G の下限）と、太陽は `original-sun-comparison/linear.npz` の `off` から切り出す（`/Users/uniuyuni/Prototype/highlight-daily-20261202/method3_off.py`。飽和から遠い画素で復元なしと一致することを確認）。`day2g.html` に「方式3（均しなし）」の列を足した。**以後、比較の基準は均しなし。** これまでの「方式3相当が最良」という判定（屋根など）は均しありの列に対するものなので、均しなしで見直してもらう。
+**「方式3相当」の列を、白の均しなしに差し替えた（12/02、ユーザー指示）。** 11/11 の記録に「大体のシーンで、現行モデルから白の均しを外したものが良い。最重要の比較基準」というユーザーの観察がある（[設計](../docs/highlight-recovery/highlight-recovery-simple-design.md)、[外部調査](../docs/highlight-recovery/highlight-recovery-research-2026-11-11.md)）。ところが 11/17 に replay の `base` を「white averaging ON＋G の下限」へ揃えたため、12/02 の1〜5回目のページの「方式3相当」は均しありだった。均しなしは、全画面で計算済みの `highlight-green-fullframe/<写真>/source-linear.npy`（白均しなし復元＋G の下限）と、太陽は `original-sun-comparison/linear.npz` の `off` から切り出す（`~/Prototype/highlight-daily-20261202/method3_off.py`。飽和から遠い画素で復元なしと一致することを確認）。`day2g.html` に「方式3（均しなし）」の列を足した。**以後、比較の基準は均しなし。** これまでの「方式3相当が最良」という判定（屋根など）は均しありの列に対するものなので、均しなしで見直してもらう。
 
-**12/02 目視6回目のページ（判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2g.html`、スクリプトは同じフォルダの `day2g_page.py`・`day2g_lib.py`。
+**12/02 目視6回目のページ（判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day2g.html`、スクリプトは同じフォルダの `day2g_page.py`・`day2g_lib.py`。
 
 5回目へのユーザーの判定：全般に方式3相当がかなり優秀。花びらは5回目が良い。葉は拡大するとどれもダメで、復元なしの良い所を捨てている。なお「方式3相当」は方式3の出力そのもの（白飛び部分の平均＝ぼかし入り）に G の下限を足したもので、ぼかしを取ったものではない（`raw-council-20261121/freeze_inputs.py` で確認、ユーザーに回答済み）。
 
@@ -240,7 +240,7 @@
 
 議長の目視（2倍）：葉は格子が消えて模様が残り、色は無彩色。花びらと太陽は5回目とほぼ同じ。屋根は模様が残り、実測の R/B のとおり少し暖色寄り（方式3相当は灰緑）。カーテンは模様が残り、うすい藤色が少し残る。
 
-**12/02 目視5回目のページ（判定待ち）。** 場面ごとの切り替えをやめ、1つの規則を5例すべてに当てた。ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2e.html`、スクリプトは同じフォルダの `day2e_page.py`（試行1は `day2e_page_v1.py`）。作業は新しいスレッドが引き継いだ。
+**12/02 目視5回目のページ（判定待ち）。** 場面ごとの切り替えをやめ、1つの規則を5例すべてに当てた。ページは `~/Prototype/highlight-daily-20261202/day2e.html`、スクリプトは同じフォルダの `day2e_page.py`（試行1は `day2e_page_v1.py`）。作業は新しいスレッドが引き継いだ。
 
 規則（対象は G が飽和した画素。飽和していない画素は一切変えない）：
 - 白へ寄せる強さ k：R か B も飽和していれば 1。G だけ飽和なら min(R,B)/G が 1.0→1.1 で 0→1。G だけ上限に届いた青空や瓦の溝は触らない。
@@ -275,7 +275,7 @@
 
 **変えた前提：** 格子を周期平均で消す方法は不採用（模様ごと消える）。格子は当面残す。外側が無彩色の領域（屋根・カーテン・葉）は方式3相当か無彩色の補完、色のある領域（花びら）は色相グラデーション、という自動の切り替えが、写真ごとの最良と合いそうに見える。次は、この切り替えを1つの案にまとめる。あわせて、花びらの縁のエッジ（縁で外側の中央値の色へ急に切り替わる）を、縁の外の実際の色から始めるように直す。
 
-**12/02 目視3回目の結果。** 案：縁は周りの色相、中心へ滑らかに白。ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2c.html`、スクリプトは同じフォルダの `day2c_page.py`。この系統の試行は3回目。
+**12/02 目視3回目の結果。** 案：縁は周りの色相、中心へ滑らかに白。ページは `~/Prototype/highlight-daily-20261202/day2c.html`、スクリプトは同じフォルダの `day2c_page.py`。この系統の試行は3回目。
 
 ユーザーの判定：
 - 議長の所見どおり。花びらは良いが、右の縁に藤色の輪。太陽は下の縁に段。屋根の上の空に灰白色のまだら。
@@ -283,7 +283,7 @@
 
 **次の発想：** 格子は、飽和した CFA サイトが上限で止まり、有効なサイトとの差が CFA の周期（X-Trans 6px、Bayer 2px）で残るためと見る。G が飽和した領域の中だけ、明るさを CFA の1周期で平均して周期成分を消す。周期より大きい模様は残す。
 
-**12/02 目視2回目の結果。** 案：G だけ飽和した画素の G を、外側の色で無彩色か色相保持に切り替える。ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2b.html`。
+**12/02 目視2回目の結果。** 案：G だけ飽和した画素の G を、外側の色で無彩色か色相保持に切り替える。ページは `~/Prototype/highlight-daily-20261202/day2b.html`。
 
 ユーザーの判定：
 - 花びら・葉・太陽：二択ではない。方式3相当の滑らかなグラデーションと、色相保持の「周りの色を残す」を両方取りたい。
@@ -293,7 +293,7 @@
 
 **変えた前提：** 目標は「縁では周りの色相、中心へ向かって滑らかに白」へ移るグラデーション。無彩色か色相かの二択の切り替えではない。画素ごとの G 推定はやめ、成分ごとの滑らかな場にする（緑の斑の対策）。屋根で色相を拾ったのは、外側の輪に空の青が入ったためと見る。次の試行では、外側の色を輪の中の明るい側（同じ物の側）だけから取る。
 
-**最小介入を自分の目視で反証（12/02）。** 試した案：帯は復元なしのまま残し、完全飽和の中心だけを白に置き換える。中心を無彩色にする N と、帯の色相から無彩色へ移す H の2通りを作った。自然に飽和した実写5例で、復元なし・方式3相当・現行研究案・③と並べた（`/Users/uniuyuni/Prototype/highlight-daily-20261202/day2.html`）。議長の目視で不合格と判断したので、ユーザーには見せていない。
+**最小介入を自分の目視で反証（12/02）。** 試した案：帯は復元なしのまま残し、完全飽和の中心だけを白に置き換える。中心を無彩色にする N と、帯の色相から無彩色へ移す H の2通りを作った。自然に飽和した実写5例で、復元なし・方式3相当・現行研究案・③と並べた（`~/Prototype/highlight-daily-20261202/day2.html`）。議長の目視で不合格と判断したので、ユーザーには見せていない。
 
 不合格の理由は、全色飽和の中心マスクが、見えている破綻よりずっと狭いこと。
 - 太陽：中心と橙色の帯の間に、マゼンタの輪が残る。
@@ -309,7 +309,7 @@
 
 次はこの切り替えに使える観測を探す。候補は、G だけ飽和した領域の周りで、G が有効な画素の色が無彩色に近いか、色を持っているか。今あるマスクと保存出力から集計し、3日目のページで見てもらう。
 
-**H-a・H-b の集計（12/02）。** 集計は `/Users/uniuyuni/Prototype/highlight-geometry-20261202/summary.md`。生 RAW で飽和を判定し、閾値は集計の前に固定した。
+**H-a・H-b の集計（12/02）。** 集計は `~/Prototype/highlight-geometry-20261202/summary.md`。生 RAW で飽和を判定し、閾値は集計の前に固定した。
 
 - **自然の部分飽和帯は細い。** 完全飽和コアを持つ成分170個で、帯の幅は中央値 2.8px、90%点 4.6px。③は 5.0px で、4–8px 帯の 88% は全色が有効。
 - **3426 の97%留保は逆に太い。** 幅は 15〜27px で、2色が同時に飽和する画素が多い。**人工留保は自然の太陽の縁を代表していない（H-a は方向が逆の形で成立）。**
@@ -320,7 +320,7 @@
 - 評価は自然飽和の実写を中心にする。自然の帯は数 px しかないので、見た目を決めるのは帯の復元よりも、中心の色と縁の輪・色味だと考える。
 - 2日目は最小介入（帯は復元なし、中心だけを帯につながる白へ）と、方式3・③を、自然飽和の実写で比べる。対象は③、5366、0609 の光芒、6748 の空、マゼンタ、赤い花、屋根。
 
-**1日目の目視（12/02）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/index.html`。並べたのは、方式3相当・RAW補完・③型・分割構成を太陽③、97%留保、合成に当てたもの。
+**1日目の目視（12/02）。** ページは `~/Prototype/highlight-daily-20261202/index.html`。並べたのは、方式3相当・RAW補完・③型・分割構成を太陽③、97%留保、合成に当てたもの。
 
 ユーザーの判定：
 - Q1：97%留保の帯は、どの案も不可。
@@ -516,7 +516,7 @@
 **次の評議会の開催条件。** ユーザー指示により、ケース別に自動で使える単独復元条件が出揃った時点で短い評議会を開く。各ケースの適用条件・効いた比較・反例を持ち寄り、共通する観測条件、方式を変える必要がある相違点、複数条件が重なった場合の優先順と反証を検討する。要点と次の検証がまとまった時点で終了。広い空の描写目標は引き続き保留。現在は単独候補が揃う前の段階。
 
 - 先に[直近の評議会記録](../docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-24_実写の飽和差分とCPU照合.md)を読む。黒引き後のRAW DNを直接渡す太陽の対照で、通常CPUと固定範囲のRGBが完全一致した。旧bridgeによるDN往復には局所的な差があり、新しい試作の通常経路の基準にはDN直結を使う。屋根の通常CPUと保存版は一致。太陽・屋根のマスクは両方とも全画面統計から再現した。
-- [ケース別の描写目標と暫定案](../docs/highlight-recovery/RAWハイライト復元_ケース別最善案と相互影響.md)と[画像比較一覧](/Users/uniuyuni/Prototype/raw-council-completion-20261123/review-20261123/index.html)を確認してから候補を採点する。太陽③の正本は `tests/results/local-highlight-fill-v2/linear.npz` の `colour-y`。ファイルSHA-256は `f0eb010bd462001f9b6d669ed4c94aa74782b66a89c452f26d211b40df98387a`。PhotoLabは明るい空の全景（`IMGP1858.TIF`）のみ補正なし、`IMGP1858-1.TIF` と `_DSF4164.TIF` は−4 EV。屋根は現融合、カーテンは旧方式を暫定比較に使う。広い空の目標は保留。
+- [ケース別の描写目標と暫定案](../docs/highlight-recovery/RAWハイライト復元_ケース別最善案と相互影響.md)と[画像比較一覧](~/Prototype/raw-council-completion-20261123/review-20261123/index.html)を確認してから候補を採点する。太陽③の正本は `tests/results/local-highlight-fill-v2/linear.npz` の `colour-y`。ファイルSHA-256は `f0eb010bd462001f9b6d669ed4c94aa74782b66a89c452f26d211b40df98387a`。PhotoLabは明るい空の全景（`IMGP1858.TIF`）のみ補正なし、`IMGP1858-1.TIF` と `_DSF4164.TIF` は−4 EV。屋根は現融合、カーテンは旧方式を暫定比較に使う。広い空の目標は保留。
 - [11/28の実測留保と段階比較](../docs/highlight-recovery/RAWハイライト復元_実測留保と段階比較2026-11-28.md)。太陽③への誤差が0.00847の調和補完でも、人工飽和させた太陽の既知域ではRGB誤差が0.15776（復元なし0.03420）。マゼンタも色と細部で異なる傾向。屋根の人工飽和で後段補正が悪化し、白均しOFFで解消せず。4原点RAW前段は屋根の人工飽和2条件で小さく改善した。
 - [11/28の評議会と補完境界の反証](../docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-28_補完境界の反証.md)。全色の実測が2px以内にない箇所への限定では太陽③への改善がほぼ消えた。1色以上が不足する箇所だけ変更すると、太陽人工飽和の支持側RGBは変わらないが、境界をまたぐ隣接組のY段差誤差が0.00619→0.13274。距離による切り替えは採用しない。
 - [滑らかな接続と到達限界](../docs/highlight-recovery/RAWハイライト復元_境界接続と到達限界2026-11-28.md)。滑らかな混合は太陽留保の段差誤差0.13274→0.00619だが、元の太陽③へのRGB MAEは0.06355。CFA残差を増やさない固定混合では0.05654。太陽③を採点にだけ使った画素別の最適化でも、同じ混合方向とCFA制約の下では最小0.03546。自由なRGB方向の楽観的な下限は0.00927。製品未採用。
@@ -577,9 +577,9 @@
 - **カラー用デモザイクは変更しない。** 前段RAW修正／後段の線形RGB処理を検討する。色と明るさの推定を分け、補助モデルを重ね過ぎない。
 - 紫陽花の描写目標は、花びらが比較画像の上段中央「前の試作」（同じRAWのプロジェクト内自動補正、`0-1.png`）、葉の反射が下段左「Lightroom」（`1-0.png`）。花びらはピンクを残す方向を基準とし、少し濃く見えるとの指摘から穏やかな候補も比較する。最終的な色の強さは未確定。[紫陽花の描写目標](../docs/highlight-recovery/highlight-recovery-hydrangea-analysis.md#現在の描写目標)
 - Roomのカーテンは、残存する織り目・折り目などの細部をできる限り保持し、紫が周囲へ広がる出力は不合格。RAW復元とフリンジ補正は別段として評価する。復元前に見える色縁、復元段で生じた色の変化、フリンジ段だけで生じた変化を点検し、最後に統合出力も確認する。
-- 画像レビューの追加判断。カーテンの暫定基準はユーザー作成の旧方式。方式3としての出力は過去ギャラリーと照合済み。広い空は保留。強いマゼンタは `_DSF4164.RAF` に対応するLightroomカタログの長辺1,024pxのプレビューを取得し、比較位置を照合した。比較用途であり、描写目標の承認は未実施。[比較一覧](/Users/uniuyuni/Prototype/raw-council-completion-20261123/review-20261123/index.html#magenta)
-- 11/23の画像レビューで、屋根は現融合、花火は保存済み局所補完をその比較での暫定最良とした。広い空は全景、カーテンは布地で最大の飽和箇所で評価する。強いマゼンタの表示200×200には保存RAWの飽和5,542点があり、復元前は色と細部の比較元。真値は未確認。太陽と花びらを同じ補完で満たす条件は未確立。[更新した画像一覧](/Users/uniuyuni/Prototype/raw-council-completion-20261123/review-20261123/index.html)
-- PhotoLabの `_DSF4164.TIF`、`IMGP1858.TIF`、`IMGP1858-1.TIF` を比較一覧に追加。ユーザー評価では屋根のPhotoLab出力の方が悪いため、屋根の目標にPhotoLabを採択しない。現融合を暫定最良として維持する。広い空と屋根を別の行で比較し、強いマゼンタのPhotoLab出力は見本候補として掲載した。[PhotoLab比較](/Users/uniuyuni/Prototype/raw-council-completion-20261123/review-20261123/photolab-comparison.png)
+- 画像レビューの追加判断。カーテンの暫定基準はユーザー作成の旧方式。方式3としての出力は過去ギャラリーと照合済み。広い空は保留。強いマゼンタは `_DSF4164.RAF` に対応するLightroomカタログの長辺1,024pxのプレビューを取得し、比較位置を照合した。比較用途であり、描写目標の承認は未実施。[比較一覧](~/Prototype/raw-council-completion-20261123/review-20261123/index.html#magenta)
+- 11/23の画像レビューで、屋根は現融合、花火は保存済み局所補完をその比較での暫定最良とした。広い空は全景、カーテンは布地で最大の飽和箇所で評価する。強いマゼンタの表示200×200には保存RAWの飽和5,542点があり、復元前は色と細部の比較元。真値は未確認。太陽と花びらを同じ補完で満たす条件は未確立。[更新した画像一覧](~/Prototype/raw-council-completion-20261123/review-20261123/index.html)
+- PhotoLabの `_DSF4164.TIF`、`IMGP1858.TIF`、`IMGP1858-1.TIF` を比較一覧に追加。ユーザー評価では屋根のPhotoLab出力の方が悪いため、屋根の目標にPhotoLabを採択しない。現融合を暫定最良として維持する。広い空と屋根を別の行で比較し、強いマゼンタのPhotoLab出力は見本候補として掲載した。[PhotoLab比較](~/Prototype/raw-council-completion-20261123/review-20261123/photolab-comparison.png)
 - ユーザーは目視できない約0.23%のY逆転を許容範囲としてよいとした。数値の厳密な単調性だけで棄却しない。色比・一次式とも候補を保持。
 - 直近のユーザー確認：3426の中心保持③は400%でも好評で、ユーザーはPhotoshopより良いと評価した。一方、他画像の本物マゼンタ・葉/屋根の滲み・カーテン紫は要修正。良かった太陽の補完は候補として保持し、数値順位だけで棄却/採用しない。
 - 作業優先：フレア調査より定型総当たりを優先する指示に従い54候補まで完了。次は実写検証と適用条件の根拠。Lunaに採点や採用判断を委ねず、Terra実装・root/Astraレビュー。
@@ -633,10 +633,10 @@
 
 ## 入力・基準・出力の正本
 
-作業データ共通ルート：`/Users/uniuyuni/Documents/Codex/2026-11-14/raw/`。
+作業データ共通ルート：`~/Documents/Codex/2026-11-14/raw/`。
 
 - **入力は `inputs/raw-testset.json` のローカルpathを使う。** 従来RAW11枚＋追加RAW12枚／JPEG7枚。Desktop素材は移動済み、元Desktopパスは存在しない。外付け原本は変更せずコピー済み。`inputs/transfer-manifest.json` にSHA-256照合記録。
-- 従来③：`/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/`。各画像の `green-linear.npy`、`source.json`、`weight.npy` 等。
+- 従来③：`~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/`。各画像の `green-linear.npy`、`source.json`、`weight.npy` 等。
 - DSF3426固定入力：`outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz`。太陽中心を通るnative box `(2590,1200,192,3600)`、flip5。
 - Y推定と支持：`outputs/raw-luminance-affine/real-center/_DSF3426/linear.npz`。
 - 細部を残す適用：`outputs/raw-luminance-detail/comparison/overview-gain/_DSF3426/linear.npz`。
@@ -654,15 +654,15 @@
 
 - **最新の段階比較：`tests/results/sun-neutralisation-ablation/index.html`（`http://127.0.0.1:9840/`）。** 今回は作業フォルダ内へ保存。線形NPZ・結果JSON・診断bridge・PNG48枚。再起動は `pixi run python -m http.server 9840 --bind 127.0.0.1 --directory tests/results/sun-neutralisation-ablation`。
 
-- **最新・色とY：`outputs/sun-colour-gain-comparison/index.html`（`http://127.0.0.1:9839/`）。** 現在は正本のDocuments内から配信中。再起動は `pixi run python -m http.server 9839 --bind 127.0.0.1 --directory '/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison'`。既存サーバーがあれば重複起動しない。
+- **最新・色とY：`outputs/sun-colour-gain-comparison/index.html`（`http://127.0.0.1:9839/`）。** 現在は正本のDocuments内から配信中。再起動は `pixi run python -m http.server 9839 --bind 127.0.0.1 --directory "$HOME/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison"`。既存サーバーがあれば重複起動しない。
 - 太陽：`outputs/sun-halo-trials/comparison/index.html`（旧URL `http://127.0.0.1:9838/`）。
 - 5枚10地点：`outputs/raw-luminance-detail/comparison/index.html`（旧URL `http://127.0.0.1:9837/`）。
-- 再起動例：`pixi run python -m http.server 9838 --bind 127.0.0.1 --directory '/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/comparison'`。既存サーバーがあれば重複起動しない。
+- 再起動例：`pixi run python -m http.server 9838 --bind 127.0.0.1 --directory "$HOME/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/comparison"`。既存サーバーがあれば重複起動しない。
 
 ## 検証・再現上の注意
 
 - 今回は輝度関連33件＋core接続6件＋色場2件＋gate4件＋新規1件、計46件成功。SolがTerraのコードをレビューし、保存配列の完全再現とRGB側の保持・色比・HDRを独立検証した。
-- 検証コマンド（移管後、libraw_enhanced で実行）：`OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 pixi run -e highlight pytest tests/highlight_recovery -m "not slow" -q`。ShadeWave の `cores` や `tests/results` を使うテストは `SHADEWAVE_ROOT=/Users/uniuyuni/PythonProjects/ShadeWave` を付けた時だけ動き、無ければ skip。輝度関連だけなら `-k luminance`、`test_saturated_core_gain.py`・`test_sun_colour_gain_comparison.py` はファイル指定で実行できる。
+- 検証コマンド（移管後、libraw_enhanced で実行）：`OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 pixi run -e highlight pytest tests/highlight_recovery -m "not slow" -q`。ShadeWave の `cores` や `tests/results` を使うテストは `SHADEWAVE_ROOT=~/PythonProjects/ShadeWave` を付けた時だけ動き、無ければ skip。輝度関連だけなら `-k luminance`、`test_saturated_core_gain.py`・`test_sun_colour_gain_comparison.py` はファイル指定で実行できる。
 - （移管前の ShadeWave での検証コマンド）`pixi run python -m unittest discover -s tests -p '*luminance*.py' -q` と `pixi run python -m unittest discover -s tests -p 'test_saturated_core_gain.py' -v`。
 - （移管前の新規検証）`pixi run python -m unittest discover -s tests -p 'test_sun_colour_gain_comparison.py' -v`。新基準・空間変化する目標からの再計算、色比、中心・入力保持を検証する。
 - 数値処理は必要に応じ `OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1`。**Metal許可は得ていない。共有PV1設定のGPU既定値はTrueなので、初期デコードもCPUを明示すること。** 今回の中断試行ではこの設定を見落とし、Metalを使わなかったとは断言できない。完成品は専用`prepare_cpu()`でPV1のGPUをFalseに指定し、native CPU bridgeで生成し直した。既存`prepare()`をCPU限定と誤認しない。
@@ -680,7 +680,7 @@
 
 ## 再開確認
 
-- 再開名：`RAWハイライト復元`。作業場所は `/Users/uniuyuni/PythonProjects/ShadeWave/external/libraw_enhanced`（独立 Git）。ステータスはこのファイル（`status/RAWハイライト復元.md`）。ShadeWave 本体のコードやデータが要る作業では `SHADEWAVE_ROOT=/Users/uniuyuni/PythonProjects/ShadeWave` を付ける。移管前の作業場所は `/Users/uniuyuni/PythonProjects/ShadeWave`。
+- 再開名：`RAWハイライト復元`。作業場所はこのリポジトリのルート（独立 Git）。ステータスはこのファイル（`status/RAWハイライト復元.md`）。ShadeWave 本体のコードやデータが要る作業では `SHADEWAVE_ROOT=~/PythonProjects/ShadeWave` を付ける。移管前の作業場所は `~/PythonProjects/ShadeWave`。
 - 規約はこの repo の `AGENTS.md`（`CLAUDE.md` は同じファイルへの symlink）。CPU のみ、Metal は許可制、カラーデモザイクは変更しない。
 - 共通規約とこのファイルの最上段・「次にやること」を確認し、関連する調査・実装・検証をまとまった単位で進める。チェック項目ごとに停止/報告しない。区切りで結果・課題・入力/出力を更新する。
 - 現在の第一便は54候補を実行済み、その後評議会で保存5例の固定近傍支持監査まで完了。古い探索相談の「未起動」「相談だけで終了」は当時の状態。Luna自体は使用していない。評議会は今回終了済みで自動再招集しない。
@@ -859,7 +859,7 @@
   - コード：hl_core.py（stage2_w4g に ls_gain、info に glow_r と branch='warm'、_stage3_scaled は glow_r を読む）、sunopt/hl_sunopt.py（adopt(..., sun_glow=False, sun_strength_ev=3.0, exif, sun_loc)、off は段 2・3 を呼ばない）、sunopt/sun_exif.py（SunExif、read_exif、r_sun_px、ev100）、hl_io.py に kind 'tungsten'。
   - 検証：off は 35 枚すべて段 1 と一致し、3204・3426・5366 以外の 21 枚は GUDX6 と一致。on（3.0）は 24 枚とも GUDX6A と一致。NaN／Inf なし。
   - 電球色 5 枚：3 枚（0077、0080、0081）で暖色の枝が開く（ユーザーの Q7 で許容）。追加の Bayer は 1439、1654、1984 が開く。目視は未実施。
-  - EXIF：25 枚は 35 mm 換算で r_sun が出る（付録 A と一致）。10 枚は元の RAW が見つからない（_DSF4124、5630、5366、6748、6101、6694、6701、IMGP1858、X-T5 Room、X-T5 Sankeien。/Users/uniuyuni/ProjectData/ が無くなった）。ユーザーが元を消してしまったので、集め直してもらっている（一覧ページ https://claude.ai/artifact/Ejk8zGK42rjyTP97qRtE8H 、置き場所は inputs/ の下）。
+  - EXIF：25 枚は 35 mm 換算で r_sun が出る（付録 A と一致）。10 枚は元の RAW が見つからない（_DSF4124、5630、5366、6748、6101、6694、6701、IMGP1858、X-T5 Room、X-T5 Sankeien。~/ProjectData/ が無くなった）。ユーザーが元を消してしまったので、集め直してもらっている（一覧ページ https://claude.ai/artifact/Ejk8zGK42rjyTP97qRtE8H 、置き場所は inputs/ の下）。
   - ディスク：新しい出力が 3 GB の上限を超えた（sunopt/cache_tungsten 7.9 GB、sunopt/s1 0.6 GB、rho/sun/cache17 の増分は不明）。どれも作り直せるキャッシュ。ユーザーの方針は「節約してほしいが開発の邪魔にならない程度に」。段階 1 で使う間は残し、使い終わったらゴミ箱へ。
 - 次：段階 1（白い太陽の位置推定。6101 も見送らない扱い）。前提は、元の RAW の場所の確認とディスクの整理。
 - 12/11 元の RAW 10 枚を inputs/raw_restore/ に集め直してもらった。8 枚は COPY_MANIFEST のサイズと SHA-1 が一致。X-T5 Room＝DSCF0807.RAF（2024-12-20、向き normal＝flip 0）、X-T5 Sankeien＝_DSF7662.RAF（2025-07-26、Rotate 270 CW＝flip 5）。どちらもユーザーの指定で、向きとカメラは記録と一致する。source.json の fingerprint はファイルのハッシュではない（書き出しのコードのハッシュ）ので、ファイル単位では照合できない。COPY_MANIFEST に記録した。
@@ -918,7 +918,7 @@
 - 提案（ユーザーの判断待ち）：① UDL4 は採用せず GUDZ6S のまま、② 段 1 への分岐の追加を止める、③ 1855 を直すなら確信が半端な所の彩度を下げる方向（未検証）、④ 作り直すなら連続な 1 本の規則（報告 6 節、仕様の変更なので EGM の流れと承認が要る、未試作）、⑤ Room・1855・1233・4124 の Lightroom／PhotoLab の −3・−4 EV 書き出しの追加。
 - 参照の現在地：旧 `~/Desktop/_DSF3204*.tif` は `~/ResearchData/libraw_enhanced/highlight-recovery/desktop-exports/` にある。
 - ディスク：rootcause/ に新規 1.3 GB（refs/ 1.0 GB は作り直せる）。何も消していない。
-- 12/12 立ち戻り調査の報告書は /Users/uniuyuni/Prototype/highlight-daily-20261202/adopted/rootcause/report.md に保存済み。要約ページ https://claude.ai/artifact/WbhvRDn6QjsdUbjkw8ah3m 。ユーザーの判断待ち（UDL4 を採用しない・分岐の追加を止める・1855 は薄める方向で 1 回試すか許容か・作り直すか・参照の追加）。
+- 12/12 立ち戻り調査の報告書は ~/Prototype/highlight-daily-20261202/adopted/rootcause/report.md に保存済み。要約ページ https://claude.ai/artifact/WbhvRDn6QjsdUbjkw8ah3m 。ユーザーの判断待ち（UDL4 を採用しない・分岐の追加を止める・1855 は薄める方向で 1 回試すか許容か・作り直すか・参照の追加）。
 - 12/12 ユーザーの決定：4124 を見る限り元の版（GUDZ6S）が良い → UDL4 は不採用、今の版は GUDZ6S のまま。1855 の淡いマゼンタは「薄める方向」で 1 回だけ試す（色の確信が半端な所の彩度を下げる）。段 1 への分岐の追加は控える方針。作り直し（1 本の連続な規則）は未決。
 - 12/12 「薄める方向」を 1 回試した（UDZ6D＝UDZ6＋UDD：色度を (1−4·cu·(1−cu)) 倍で無彩色へ。rho/report.md の追補 27）。IMGP1855 で不合格（悪化：空が灰と青のまだら、網の模様が浮く、0 EV でも見える。むらの指標 0.098→0.150）。手順 2 で停止、ガードと 24 枚は未実行。今の版は GUDZ6S のまま、列 5 は未変更。UDD は off でビット一致のまま残置。測定で分かったこと：「薄いマゼンタ」は色相の回りではなく、周りより淡い青灰のむら（色相 214° 対 216°）。c だけの小さな規則では「色を足す」以外に消せない。次の判断（ユーザー）：1855 を許容するか、作り直し（rootcause/report.md 提案 4）で扱うか。
 - 12/12 提案 4 の試作（段 1 の置き換え、adopted/hl_field.py 82 行、報告 adopted/field/report.md）。F1 は 1855・1858 が青紫で不合格。調整 1 回で F2（飽和チャンネルを他 2 チャンネルの平均まで上げる反復）を選択（F3 は不採用）。F2 は 1855 のむらと 1858 の黄灰を消し、Room・5630・3204 は同等、段 1 は 1 枚数秒（現行は約 320 s）。不合格点：1792 の松葉に 1 px のピンク線（飽和マップ外の飽和画素、修正案「飽和値に達したチャンネルは飽和扱い」は未検証）、4124 の細線 12（GUDZ6S 8）、1858 の部分飽和の彩度比 1.11（PhotoLab 0.58）。見え方の変化：3 色飽和の空が無彩色（1233・1792）、4124 の桃色の塊が灰。24 枚は未実行、今の版は GUDZ6S のまま。次：ユーザーの判断（もう 1 か所直して続けるか、GUDZ6S で止めるか）。
@@ -954,20 +954,20 @@
 - 12/13 ユーザー回答：Q1 良い（約束は RAW サイトの値、[τ,飽和値) は飽和扱い）。Q2 は WB の質問→回答：デモザイク前にサイトごとに WB を掛けて比を取る（無彩色＝WB 後 R=G=B）、試作は demos 前に WB を外す。Q3 は V1 を見て決めるが「閾値より根拠のある取り方があるはず」→ κ₀ 固定の代わりに、源の色のばらつきと距離から確からしさを見積もって重みづける版も V1 で並べる。Q4 良い。Q5 切り替えは 24 枚合格後。→ E0 から開始。
 - 12/13 ユーザーの質問：ベイヤーだけの緑補正（core/libraw_wrapper.cpp:498 apply_green_matching）とは → G1/G2 の感度差を平らな所で G2 に m1/m2 を掛けて揃える処理（≥0.95 max は触らない）。気になる点（未検証）：RAW の G2 を書き換える（Q1 と厳密には矛盾）、補正後を maximum で頭打ちにするので偽の飽和を作りうる（site_sat の山に影響？）、G2 位置を (1,0) 決め打ち（RGGB 前提）、LibRaw では既定 off なのに無条件で実行。→ E0/V0 の報告後に、K-70 の写真で緑補正の前後に飽和の山が変わるかを確認する。
 - 12/13 ユーザーの決定：緑補正は影響を測ったうえで LibRaw に従い既定 off にする。このリポジトリにはスイッチ自体が無く（libraw_wrapper.cpp:1537 で無条件呼び出し）、rawpy 互換の green_matching パラメータ（既定 False）を追加する予定。
-- 12/13 LibRaw 移植の監査（Fable）：/Users/uniuyuni/LibraryProjects/libraw_enhanced/docs/libraw_port_audit_2026-12-13.md（誤り 23・意図的 12）。上位：色行列が無彩色を保たない（全出力が青〜マゼンタ寄り、xyz_rgb が単位行列）、既定 Clip で RAW 段クリップなし（G 飽和がピンク）、傾き付きガンマ破損、ファイル内色行列不使用、回転なし、user_wb 未伝達、Rec2020 未初期化、Phase One 破損、パラメータ残留、緑補正常時、adjust_maximum が WB 後。ユーザーに進め方を確認中（推奨：見た目を変えない修正＋緑補正 off＋adjust_maximum を先に、色行列・Clip・ガンマは意図確認後）。
+- 12/13 LibRaw 移植の監査（Fable）：docs/libraw_port_audit_2026-12-13.md（誤り 23・意図的 12）。上位：色行列が無彩色を保たない（全出力が青〜マゼンタ寄り、xyz_rgb が単位行列）、既定 Clip で RAW 段クリップなし（G 飽和がピンク）、傾き付きガンマ破損、ファイル内色行列不使用、回転なし、user_wb 未伝達、Rec2020 未初期化、Phase One 破損、パラメータ残留、緑補正常時、adjust_maximum が WB 後。ユーザーに進め方を確認中（推奨：見た目を変えない修正＋緑補正 off＋adjust_maximum を先に、色行列・Clip・ガンマは意図確認後）。
 - 12/13 デモザイク前の最初の実験（Fable、adopted/site/report.md）：E0 は通過扱い（自色サイトの差 1〜2 ulp、before を demos(埋めないモザイク) に統一。Bayer の prod との差は緑補正とみられる）。**V0 の門で不合格**：3 色飽和は平らな無彩色、斑・雪の水色は出ないが、**暗い物の縁に桃色〜マゼンタの帯が 2〜5 px 残る**（1792 の軒、6748 の枝と葉、Room の窓枠、雪と岩の境。自分でも 1792 x2200・6748 x5258 を確認）。V1（κ₀ 0/1/不確かさ版）はさらに桃色が増え、1855 の空は藤色のまま。h は効かず削除。
   - 原因：参照の内挿が飽和サイトを捨てて暗い近傍を平均（予測が飽和値に届かない）、同色の項が常に低い、A の重みが積で 1 チャンネル測れると消える、場の源が飽和近くでマゼンタに偏る。診断版：飽和した近傍を「値 A 以上の観測」として使うと 1792・6748 の帯はほぼ消えるが 1855 の空が青緑に。
   - 製品の s_c＝maximum×wb は実際の飽和値と一致しない（C++ でもデータから取る必要）。段 1 は 2〜8 秒（旧 320 秒）。
   - 次：式の作り直し（設計変更）。今の版は GUDZ6S のまま。
 - 12/13 **Fable の利用上限に到達（12/18 4:00 JST に回復）**。止まった作業：(1) V2 の式の作り直し（site/ の Fable、着手直後に停止。依頼内容：飽和した近傍を「飽和値以上」の打ち切り観測として使う、同色の項が飽和値を下回らない、無彩色の重みを連続に、部分飽和は同じ場所の測れたチャンネルから同じ面の比で埋める。成果は site/report.md 追記と site/design_amendment_v2.md）、(2) 色行列・Clip・ガンマの最善の検証（docs/libraw_port_best_choices_2026-12-13.md、未着手または途中）。再開時は両エージェントに続きを依頼するか、Opus で引き継ぐ。
 - 12/13 ユーザー：Fable に頼りすぎ。実装は Sonnet（無理なら Opus）、Fable は設計・判断のみ。さらに LibRaw と現実装の差の報告と修正を待ってから V2 に進む → V2（修正設計書を含む）は保留、エージェント停止。色行列・Clip・ガンマの測定は Sonnet で実行中（scratchpad/audit2/）。
-- 12/13 移植の差の最善の検証（/Users/uniuyuni/LibraryProjects/libraw_enhanced/docs/libraw_port_best_choices_2026-12-13.md）：
+- 12/13 移植の差の最善の検証（docs/libraw_port_best_choices_2026-12-13.md）：
   - 色行列：LibRaw 方式（rgb_cam＋out_rgb）が最善（現行 O はカメラ JPEG に対し ΔE2000 中央値 6〜10、L は 1.4〜5.7、灰が b* −13）。**研究の表示行列 R（hl_io の info['transform']＝camera_to_srgb(color_matrix_prophoto)）は灰を保っていて L とほぼ同じ（ΔE 0.4〜0.9）→ 過去の目視判定はほぼ影響なし。** 修正で ShadeWave の見た目は大きく変わる（色温度の段の確認が要る）。比較ページ https://claude.ai/artifact/Y7XiJ232M7tkSLXChoUiSf
   - Clip：モード 0 は LibRaw と同じく WB 後・デモザイク前に 1.0 で切る、今の「切らない」はモード 1 へ。研究の before は highlight_mode=0 で復号しているので同時に 1 へ。adjust_maximum の修正が前提。
   - 傾きガンマ：LibRaw の gamma_curve に置き換え、CPU と Metal をそろえる（Metal は全域直線になっている）。
   - その他：回転は user_flip を実装し既定は回さない、half_size 変更、既定 WB 上書きは不具合として修正、adjust_maximum は WB 前の整数で、green matching 既定 off。
   - ユーザー判断待ち：行列を L に、Clip のモード割り当て、回転の既定、half_size。
-- 12/13 LibRaw 移植の修正（/Users/uniuyuni/LibraryProjects/libraw_enhanced、ブランチ claude/project-thread-nagw83、9 コミット、push なし、0.11.13→0.12.0）：色行列を rgb_cam＋out_rgb に、adjust_maximum を WB 前の整数で、Clip（モード 0 は WB 後・デモザイク前に maximum で切る、旧挙動はモード 1、Blend は例外）、green_matching 既定 off（G2 位置を LibRaw 方式で探索）、傾きガンマを LibRaw gamma_curve に（CPU・Metal、Metal は実行未確認）、user_flip（既定回さない）、half_size（Bayer 2×2 直接、X-Trans はデモザイク後 2×2 平均）、user_wb 伝達・既定 WB 上書き修正・パラメータ残留・bright/exp_shift・Phase One。テスト：pixi run test で 49 passed / 1 failed（既存の defringe 性能テスト、変更前から）/ 4 skipped、新規 tests/test_libraw_port.py 20 件。ponytail-review：必須の修正なし。
+- 12/13 LibRaw 移植の修正（このリポジトリ、ブランチ claude/project-thread-nagw83、9 コミット、push なし、0.11.13→0.12.0）：色行列を rgb_cam＋out_rgb に、adjust_maximum を WB 前の整数で、Clip（モード 0 は WB 後・デモザイク前に maximum で切る、旧挙動はモード 1、Blend は例外）、green_matching 既定 off（G2 位置を LibRaw 方式で探索）、傾きガンマを LibRaw gamma_curve に（CPU・Metal、Metal は実行未確認）、user_flip（既定回さない）、half_size（Bayer 2×2 直接、X-Trans はデモザイク後 2×2 平均）、user_wb 伝達・既定 WB 上書き修正・パラメータ残留・bright/exp_shift・Phase One。テスト：pixi run test で 49 passed / 1 failed（既存の defringe 性能テスト、変更前から）/ 4 skipped、新規 tests/test_libraw_port.py 20 件。ponytail-review：必須の修正なし。
   - 注意：ShadeWave は自前の external/libraw_enhanced コピーを使っているので、この修正はまだ ShadeWave に入っていない。研究の before（day3_fullframe.py の highlight_mode=0）や ShadeWave のプローブ（highlight_mode=0）は、取り込む際に 1 へ。ShadeWave の色温度段が旧行列の青寄りを前提にしていないかは未確認。
   - 次：V2（デモザイク前の式の作り直し）を再開。
 - 12/13 V2 修正設計書（Fable）：adopted/site/design_amendment_v2.md。飽和した近傍を打ち切りデータとして使う（べき平均 M_k、測れた度合い φ_k）、1 本の式（同色の項は φ_c·ln m で飽和値を下回らない、無彩色の重み λ(1−φ_k)）、同じ面の色は F8 型の場を実測チャンネルがある所だけで使い、照合をピラミッドで渡す。変種 V2・V2f。新規定数 λ・Q は根拠弱い。下書きを 1855 で 1 回走らせた結果は不合格（空が青緑と点）→ 式に反映済み。自色サイトの差は 2 ulp 以内を不変とみなす（Opus 判断、モザイク上の実測はビット一致）。lattice_a の門は維持。Sonnet が 6 枚で実装・実行中。

@@ -1,12 +1,12 @@
 {
   "source_sha256": {
-    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/original-sun-comparison/linear.npz": "d0ebe33c2f0a04c58a73ca182c8e8a2914da582228587b6c9c35029ac1f2f509",
-    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/original-sun-comparison/results.json": "840ab23c209a6679c571b2593ba4ddfbf3d222b2a1ecc4ca595f8db4426d1f62",
-    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/sun-no-rb-comparison/linear.npz": "3ff2f7c433a26c7273df939b08810e800178109f66de908d6e6bee37fea0a64c",
-    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz": "d9776622c4e468eece7b4dd416ffc8c68894bc5bed076b1cf3600949997c8177",
-    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/evaluate_local_highlight_fill_boundary.py": "b9950e543243cf6d14dad106d54f06cb7073a3cdb734d738896f2983de57d8b7",
-    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/local_highlight_fill.py": "8888467fb4f61534dcea950f504d9b55224331b0219bd9392394e281026ab606",
-    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/evaluate_sun_no_rb.py": "4b44b9298d4780abf068fca057ae154e3803e98752c06f421bac4f737793c0d0"
+    "~/PythonProjects/ShadeWave/tests/results/original-sun-comparison/linear.npz": "d0ebe33c2f0a04c58a73ca182c8e8a2914da582228587b6c9c35029ac1f2f509",
+    "~/PythonProjects/ShadeWave/tests/results/original-sun-comparison/results.json": "840ab23c209a6679c571b2593ba4ddfbf3d222b2a1ecc4ca595f8db4426d1f62",
+    "~/PythonProjects/ShadeWave/tests/results/sun-no-rb-comparison/linear.npz": "3ff2f7c433a26c7273df939b08810e800178109f66de908d6e6bee37fea0a64c",
+    "~/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz": "d9776622c4e468eece7b4dd416ffc8c68894bc5bed076b1cf3600949997c8177",
+    "~/PythonProjects/ShadeWave/scripts/evaluate_local_highlight_fill_boundary.py": "b9950e543243cf6d14dad106d54f06cb7073a3cdb734d738896f2983de57d8b7",
+    "~/PythonProjects/ShadeWave/scripts/local_highlight_fill.py": "8888467fb4f61534dcea950f504d9b55224331b0219bd9392394e281026ab606",
+    "~/PythonProjects/ShadeWave/scripts/evaluate_sun_no_rb.py": "4b44b9298d4780abf068fca057ae154e3803e98752c06f421bac4f737793c0d0"
   },
   "sources_unchanged": true,
   "full_frame_replay_verified": true,

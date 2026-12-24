@@ -21,6 +21,6 @@ ratioの「適用しない」最大連結領域は9,225画素で、crop座標 y4
 
 ## 成果物
 
-- [9行中央値の断面](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/analysis/sun-profile.png)、[数値CSV](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/analysis/sun-horizontal-profile.csv)
-- [マスク重ね図](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/analysis/sun-mask-overlay.png)、[全統計JSON](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/analysis/metrics.json)
+- [9行中央値の断面](~/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/analysis/sun-profile.png)、[数値CSV](~/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/analysis/sun-horizontal-profile.csv)
+- [マスク重ね図](~/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/analysis/sun-mask-overlay.png)、[全統計JSON](~/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/analysis/metrics.json)
 - [再現用スクリプト](../../tools/highlight_recovery/analyze_sun_recovery_halo.py)。pixiで実行し、既存referenceと入力CFA・マスクの一致を確認した。

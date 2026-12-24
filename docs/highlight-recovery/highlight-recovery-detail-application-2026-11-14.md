@@ -70,7 +70,7 @@
 - 一様ゲインで細部を維持、対象外・欠損の基準保持、NaNが周囲へ伝播しない、ゲインの局所性、既知EV差、入力不変を確認。
 - 各候補・表示条件のPNGを読み込み、有限の適用Yと対象外不変を検証。
 - ブラウザでカーテンの−4EV・400%、適用方法の切替、3列の画像読込を確認。
-- 素材と③を保持し、新規成果物は [raw-luminance-detail](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-detail) へ保存。`probes/` に入力・照合履歴、`comparison/` に直接置換と適用比較、`validation.json` に照合結果。
+- 素材と③を保持し、新規成果物は [raw-luminance-detail](~/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-detail) へ保存。`probes/` に入力・照合履歴、`comparison/` に直接置換と適用比較、`validation.json` に照合結果。
 
 主な試作：`prepare_luminance_detail_probes.py`、`evaluate_luminance_detail.py`、`luminance_detail_metrics.py`、`luminance_gain_application.py`、`evaluate_luminance_gain_detail.py`、`add_luminance_overview_cases.py`。
 

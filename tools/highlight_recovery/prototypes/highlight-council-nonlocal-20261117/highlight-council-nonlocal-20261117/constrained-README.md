@@ -1,6 +1,6 @@
 # Fixed lower-bound variant
 
-Actual artifact directory: /Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/highlight-council-nonlocal-20261117
+Actual artifact directory: ~/Prototype/highlight-council-nonlocal-20261117/highlight-council-nonlocal-20261117
 
 Mean tile MAE constrained 0.155002, unconstrained 0.324164, clipped 0.224430, plane 0.381094. Worst tile MAE respectively 0.341263, 0.577472, 0.373630, 0.604497. Constrained wins 13/16, 12/16 and 16/16 against those comparators. Three predictions are strictly below 1 only by floating rounding; zero below 1−1e−12. This fixed, artificial-clipping pilot supports further investigation, not production adoption or a general success claim.
 

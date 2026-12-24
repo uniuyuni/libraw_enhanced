@@ -69,7 +69,7 @@ qの推定支持（アンカーと距離）と、Yの測定支持（利用測定
 - Yの局所回帰は全点で支持を持つが、色アンカーからの最大距離は約536px。これは遠い色関係の外挿に頼ることを示す。
 - ③の急増が弱いY曲線になった。正解はなく、残存色の比が内側でも成立するかは未確認。カラーへの合成はしていない。
 
-[実写Y断面](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-pilot/IMGP1858-real-strip.png)
+[実写Y断面](~/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-pilot/IMGP1858-real-strip.png)
 
 ## 実行・検証
 
@@ -81,7 +81,7 @@ qの推定支持（アンカーと距離）と、Yの測定支持（利用測定
 
 コード：`scripts/highlight_raw_luminance.py`、`scripts/highlight_luminance_colour.py`、`scripts/evaluate_raw_luminance_pilot.py`。
 
-成果物：[raw-luminance-pilot](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-pilot) のCSV、NPZ、2枚の合成結果図、実写断面、manifest、支持検証。
+成果物：[raw-luminance-pilot](~/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-pilot) のCSV、NPZ、2枚の合成結果図、実写断面、manifest、支持検証。
 
 ## 次に必要なこと
 

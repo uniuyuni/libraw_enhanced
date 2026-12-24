@@ -8,12 +8,12 @@
 
 ## 実写の比較
 
-- **赤い花**。固定128角の黄方向の画素は、LibRaw 34→311、ShadeWave旧方式 45→185、4原点R補完 45→45。上流方式3はこの範囲でRを変えず、主にGを変えた。LibRawでも花に黄白色の筋が見えた。既存R補完では前回試験でも最終出力の黄方向35→35。自然飽和前の色の真値は不明。[画像](/Users/uniuyuni/.codex/visualizations/2026/11/15/01a1de78-efa6-7521-a2b6-d7e26889f5d0/raw-libraw-compare-1129/1299.png)
-- **屋根**。自然飽和では、LibRawとShadeWaveの旧方式がいずれも屋根上端の強い紫を抑えた。上流版では上端に黄味が見える。4原点R補完は自然飽和で変更0だった。これは新たにRを飽和させた前回の屋根90%人工飽和とは別。ユーザーが選んだ既存融合の暫定採用は維持する。[画像](/Users/uniuyuni/.codex/visualizations/2026/11/15/01a1de78-efa6-7521-a2b6-d7e26889f5d0/raw-libraw-compare-1129/roof.png)
+- **赤い花**。固定128角の黄方向の画素は、LibRaw 34→311、ShadeWave旧方式 45→185、4原点R補完 45→45。上流方式3はこの範囲でRを変えず、主にGを変えた。LibRawでも花に黄白色の筋が見えた。既存R補完では前回試験でも最終出力の黄方向35→35。自然飽和前の色の真値は不明。[画像](~/.codex/visualizations/2026/11/15/01a1de78-efa6-7521-a2b6-d7e26889f5d0/raw-libraw-compare-1129/1299.png)
+- **屋根**。自然飽和では、LibRawとShadeWaveの旧方式がいずれも屋根上端の強い紫を抑えた。上流版では上端に黄味が見える。4原点R補完は自然飽和で変更0だった。これは新たにRを飽和させた前回の屋根90%人工飽和とは別。ユーザーが選んだ既存融合の暫定採用は維持する。[画像](~/.codex/visualizations/2026/11/15/01a1de78-efa6-7521-a2b6-d7e26889f5d0/raw-libraw-compare-1129/roof.png)
 
-- **強いマゼンタ**。ShadeWave旧方式は花びらの広い範囲が灰白色になった。LibRawはカメラRGBのGだけを変更し、範囲は狭いが黄白色の斑が出た。線形カメラRGBの最大成分差が0.001を超えたのはShadeWave旧方式16,721画素、LibRaw 5,885画素。残存Bによる補完では花びらのマゼンタが残るが、明部に細い輪郭が見える。[画像](/Users/uniuyuni/.codex/visualizations/2026/11/15/01a1de78-efa6-7521-a2b6-d7e26889f5d0/raw-libraw-compare-1129/magenta.png)
+- **強いマゼンタ**。ShadeWave旧方式は花びらの広い範囲が灰白色になった。LibRawはカメラRGBのGだけを変更し、範囲は狭いが黄白色の斑が出た。線形カメラRGBの最大成分差が0.001を超えたのはShadeWave旧方式16,721画素、LibRaw 5,885画素。残存Bによる補完では花びらのマゼンタが残るが、明部に細い輪郭が見える。[画像](~/.codex/visualizations/2026/11/15/01a1de78-efa6-7521-a2b6-d7e26889f5d0/raw-libraw-compare-1129/magenta.png)
 
-この3例では、上流LibRaw方式3を共通の置き換え候補にはしない。屋根ではデモザイク後の復元が有効な対照になり、赤い花とマゼンタでは実色を変えることが確認できた。[赤い花の数値](/Users/uniuyuni/.codex/visualizations/2026/11/15/01a1de78-efa6-7521-a2b6-d7e26889f5d0/raw-libraw-compare-1129/1299.json) · [屋根の数値](/Users/uniuyuni/.codex/visualizations/2026/11/15/01a1de78-efa6-7521-a2b6-d7e26889f5d0/raw-libraw-compare-1129/roof.json) · [マゼンタの数値](/Users/uniuyuni/.codex/visualizations/2026/11/15/01a1de78-efa6-7521-a2b6-d7e26889f5d0/raw-libraw-compare-1129/magenta.json)
+この3例では、上流LibRaw方式3を共通の置き換え候補にはしない。屋根ではデモザイク後の復元が有効な対照になり、赤い花とマゼンタでは実色を変えることが確認できた。[赤い花の数値](~/.codex/visualizations/2026/11/15/01a1de78-efa6-7521-a2b6-d7e26889f5d0/raw-libraw-compare-1129/1299.json) · [屋根の数値](~/.codex/visualizations/2026/11/15/01a1de78-efa6-7521-a2b6-d7e26889f5d0/raw-libraw-compare-1129/roof.json) · [マゼンタの数値](~/.codex/visualizations/2026/11/15/01a1de78-efa6-7521-a2b6-d7e26889f5d0/raw-libraw-compare-1129/magenta.json)
 
 ## 再開時の策定計画
 

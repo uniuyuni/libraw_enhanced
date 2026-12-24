@@ -3,7 +3,7 @@
   "limitations": "Saved ROI plus halo; not full-frame equivalence. Sun reference is appearance target, not physical truth.",
   "cases": {
     "warm_to_neutral": {
-      "input": "/Users/uniuyuni/Prototype/raw-council-20261121/warm_to_neutral-colour-pair-inputs.npz",
+      "input": "~/Prototype/raw-council-20261121/warm_to_neutral-colour-pair-inputs.npz",
       "input_sha256": "c576b1b1049a8943f98bc14102b757b730fe34bad3b5ce48a086f1893ef03ce7",
       "eligible": 4006,
       "common": 2885,
@@ -127,7 +127,7 @@
       }
     },
     "true_magenta": {
-      "input": "/Users/uniuyuni/Prototype/raw-council-20261121/true_magenta-colour-pair-inputs.npz",
+      "input": "~/Prototype/raw-council-20261121/true_magenta-colour-pair-inputs.npz",
       "input_sha256": "b9b0d381771650d3411399fb5dadde4f3af942f58789fb54f57e0a12d85a8cac",
       "eligible": 5220,
       "common": 4582,
@@ -251,7 +251,7 @@
       }
     },
     "sun": {
-      "input": "/Users/uniuyuni/Prototype/raw-council-20261121/replay/sun/inputs.npz",
+      "input": "~/Prototype/raw-council-20261121/replay/sun/inputs.npz",
       "input_sha256": "e8f3d73a62e13ae076d34757a6caa15edef380024c42a52df3d641732d792f63",
       "eligible": 3751,
       "common": 2073,
@@ -375,7 +375,7 @@
       }
     },
     "flower_leaf": {
-      "input": "/Users/uniuyuni/Prototype/raw-council-20261121/replay/flower_leaf/inputs.npz",
+      "input": "~/Prototype/raw-council-20261121/replay/flower_leaf/inputs.npz",
       "input_sha256": "59e7f864242e1056018a983876e1f5dd4face8510a8297cef8d6728d18144d3b",
       "eligible": 14825,
       "common": 4736,

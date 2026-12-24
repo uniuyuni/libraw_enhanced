@@ -2,7 +2,7 @@
 
 2026-11-13。ユーザーから、カメラ内現像より上空が濃く移行範囲が狭く見えるとの指摘と、ハイライトを下げた画像の生成依頼を受けた。
 
-[全画面・任意位置の拡大比較](/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/IMGP1858-highlight-display/index.html) · [一覧](/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/IMGP1858-highlight-display/comparison.jpg)
+[全画面・任意位置の拡大比較](~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/IMGP1858-highlight-display/index.html) · [一覧](~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/IMGP1858-highlight-display/comparison.jpg)
 
 ③のgreen-linear.npyを変更せず、表示だけを変更。変更なし、ハイライト弱、ハイライト強、全体露出-1 EVを原寸6020×4016 PNGで保存した。上側だけを空間的に補正するマスク等は入れていない。
 

@@ -41,7 +41,7 @@
 - 前の太陽画像は再計算と既存PNGが全要素一致。色基準・表示の変更による改善に見せていない。
 - 既存輝度関連33件＋新規coreの6件、計39件のテスト成功。scalar調和延長、全無効のno-op、対象外除外、HDR、入力不変などを検証。
 - 新規PNG100枚の読込、ブラウザのカラー／輝度切替、400%の実寸拡大を確認。
-- 成果物：[sun-halo-trials/comparison](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/comparison)。線形NPZ・統計・保持検証を同梱。既存の試作や原本は上書きしていない。
+- 成果物：[sun-halo-trials/comparison](~/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/comparison)。線形NPZ・統計・保持検証を同梱。既存の試作や原本は上書きしていない。
 
 主なコード：`saturated_core_gain.py`、`evaluate_sun_core_connection.py`。汎用の場の延長はscalar K=1にも正しく対応するよう0.2.1へ修正した。
 

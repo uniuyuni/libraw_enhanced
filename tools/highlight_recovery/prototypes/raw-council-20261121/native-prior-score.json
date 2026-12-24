@@ -255,20 +255,20 @@
     }
   },
   "input_sha256": {
-    "/Users/uniuyuni/Prototype/raw-council-20261121/sun-colour-pair-inputs.npz": "ce1aca75dc7bcc1b6c9971bde45e27d42ea11f45d2419dfb08882159515324d5",
-    "/Users/uniuyuni/Prototype/raw-council-20261121/flower_petals-colour-pair-inputs.npz": "8581be2aeee8b00ecec1f7761c593ce614242b93779bbf62b0209396c313a775",
-    "/Users/uniuyuni/Prototype/raw-council-20261121/warm_to_neutral-colour-pair-inputs.npz": "c576b1b1049a8943f98bc14102b757b730fe34bad3b5ce48a086f1893ef03ce7",
-    "/Users/uniuyuni/Prototype/raw-council-20261121/true_magenta-colour-pair-inputs.npz": "b9b0d381771650d3411399fb5dadde4f3af942f58789fb54f57e0a12d85a8cac",
-    "/Users/uniuyuni/Prototype/raw-council-20261121/colour_boundary-colour-pair-inputs.npz": "1bccece49d188bcf2d201681e9497221777166053bd840e6ca945f2eb4e3282a",
-    "/Users/uniuyuni/Prototype/raw-council-20261121/no_op-colour-pair-inputs.npz": "2fea7e7df249fa0b17be04f755a1afe813592de5493cc8f1e493fe0ac91c34a8"
+    "~/Prototype/raw-council-20261121/sun-colour-pair-inputs.npz": "ce1aca75dc7bcc1b6c9971bde45e27d42ea11f45d2419dfb08882159515324d5",
+    "~/Prototype/raw-council-20261121/flower_petals-colour-pair-inputs.npz": "8581be2aeee8b00ecec1f7761c593ce614242b93779bbf62b0209396c313a775",
+    "~/Prototype/raw-council-20261121/warm_to_neutral-colour-pair-inputs.npz": "c576b1b1049a8943f98bc14102b757b730fe34bad3b5ce48a086f1893ef03ce7",
+    "~/Prototype/raw-council-20261121/true_magenta-colour-pair-inputs.npz": "b9b0d381771650d3411399fb5dadde4f3af942f58789fb54f57e0a12d85a8cac",
+    "~/Prototype/raw-council-20261121/colour_boundary-colour-pair-inputs.npz": "1bccece49d188bcf2d201681e9497221777166053bd840e6ca945f2eb4e3282a",
+    "~/Prototype/raw-council-20261121/no_op-colour-pair-inputs.npz": "2fea7e7df249fa0b17be04f755a1afe813592de5493cc8f1e493fe0ac91c34a8"
   },
   "output_sha256": {
-    "/Users/uniuyuni/Prototype/raw-council-20261121/sun-native-prior.npz": "703e3d5d865063416b0531a074d8bc3b47e1ef97e81ebf96a348e9c6085a0a91",
-    "/Users/uniuyuni/Prototype/raw-council-20261121/flower_petals-native-prior.npz": "0757d0f48d42f0ba42959ff8f4f6a253e0d30a3412e1f34ec8a4e29d1c5a2997",
-    "/Users/uniuyuni/Prototype/raw-council-20261121/warm_to_neutral-native-prior.npz": "60ab545180b57b471caa759b5f8e8cafab454addd86ce9ba769320c9a73a15ef",
-    "/Users/uniuyuni/Prototype/raw-council-20261121/true_magenta-native-prior.npz": "36fb2a9fc1ebb972044f2e862bc7ca4c5e449e9454969cc15a28d402a96c4d2c",
-    "/Users/uniuyuni/Prototype/raw-council-20261121/colour_boundary-native-prior.npz": "274c62c3a0512b88d75a31eb5256017ea31935ddb6785a215d26bd8302e63e7b",
-    "/Users/uniuyuni/Prototype/raw-council-20261121/no_op-native-prior.npz": "1531cd95752ae34982be432cd645d550933ca4a563608fdc6e280ba78fd92a31"
+    "~/Prototype/raw-council-20261121/sun-native-prior.npz": "703e3d5d865063416b0531a074d8bc3b47e1ef97e81ebf96a348e9c6085a0a91",
+    "~/Prototype/raw-council-20261121/flower_petals-native-prior.npz": "0757d0f48d42f0ba42959ff8f4f6a253e0d30a3412e1f34ec8a4e29d1c5a2997",
+    "~/Prototype/raw-council-20261121/warm_to_neutral-native-prior.npz": "60ab545180b57b471caa759b5f8e8cafab454addd86ce9ba769320c9a73a15ef",
+    "~/Prototype/raw-council-20261121/true_magenta-native-prior.npz": "36fb2a9fc1ebb972044f2e862bc7ca4c5e449e9454969cc15a28d402a96c4d2c",
+    "~/Prototype/raw-council-20261121/colour_boundary-native-prior.npz": "274c62c3a0512b88d75a31eb5256017ea31935ddb6785a215d26bd8302e63e7b",
+    "~/Prototype/raw-council-20261121/no_op-native-prior.npz": "1531cd95752ae34982be432cd645d550933ca4a563608fdc6e280ba78fd92a31"
   },
   "limitations": "Appearance outer anchors only: native before RGB is a model, not full measured RGB; core retains base. Prior colour only changes, old pre-floor Y and mixture weights fixed. Same known cases, no full-frame equivalence or physical truth for sun. Synthetic truth loaded for scoring only after outputs formed.",
   "source_hashes": {

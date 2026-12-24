@@ -1,6 +1,6 @@
 {
   "case": "roof",
-  "source": "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws/IMGP1858/IMGP1858.PEF",
+  "source": "~/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws/IMGP1858/IMGP1858.PEF",
   "source_sha256_before": "df8f0226b8abac6b02d9145f424c97a39d100d6210948bc7b1b275f9fb23e5e2",
   "script_sha256": "858e2492453dd116de093991a92b129f0ac1eeb1677719f1724ce9eb03f537a6",
   "denominator": 16383.0,

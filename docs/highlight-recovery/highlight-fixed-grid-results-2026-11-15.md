@@ -30,7 +30,7 @@
 
 この集合には本来LoCAが必要な光学的偽色の真陽性が不足する。暖色はLoCA未作動で全候補同じ、真マゼンタは旧LoCAの誤適用を回避する試験でもある。強度0の好成績を一般的なLoCA不要論へ広げない。rootは3合成の固定境界を−2EV・400%で目視した。
 
-[トレードオフ図](/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight-grid-v1/root-tradeoff.png)、[400%比較](/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight-grid-v1/root-image-review.png)、全候補は `tests/results/highlight-grid-v1/candidates.csv`。
+[トレードオフ図](~/PythonProjects/ShadeWave/tests/results/highlight-grid-v1/root-tradeoff.png)、[400%比較](~/PythonProjects/ShadeWave/tests/results/highlight-grid-v1/root-image-review.png)、全候補は `tests/results/highlight-grid-v1/candidates.csv`。
 
 ## 後段補完45候補
 
