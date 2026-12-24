@@ -1715,10 +1715,10 @@ private:
         return static_cast<float>(raw_buffer_.image[row * width_ + col][f]) / maximum_value_;
     }
 
+    // own colour of every pixel / maximum, built once by run_3pass
+    std::unique_ptr<float[]> norm_;
     inline float raw_buffer_hex(int row, int col, short hex) const {
-        int pos = row * width_ + col + hex;
-        int f = fcol_xtrans_(pos / width_, pos % width_);
-        return static_cast<float>(raw_buffer_.image[pos][f]) / maximum_value_;
+        return norm_[row * width_ + col + hex];
     }
     
     void cielab2(const float (*rgb)[3], float* l, float* a, float* b, 
@@ -1896,6 +1896,13 @@ public:
 
     // With `only` (flags over the tile loop below, row-major) just those tiles are computed.
     void run_3pass(const uint8_t* only = nullptr) {
+        norm_.reset(new float[size_t(width_) * height_]);
+#ifdef _OPENMP
+        #pragma omp parallel for
+#endif
+        for (int row = 0; row < (int)height_; row++)
+            for (int col = 0; col < (int)width_; col++)
+                norm_[size_t(row) * width_ + col] = raw_buffer(row, col);
         constexpr int ts = 114;
         
         constexpr short orth[12] = { 1, 0, 0, 1, -1, 0, 0, -1, 1, 0, 0, 1 };
