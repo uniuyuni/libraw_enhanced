@@ -151,6 +151,9 @@ public:
                           // image-global max(G); <= 0: use max(G).
                           float reference_level = 0.f);
 
+    // Also the last step of the Metal AMaZE path (accelerator.cpp).
+    void border_interpolate(const ImageBufferFloat& raw_buffer, uint32_t filters, size_t border);
+
 private: 
     bool initialized_ = false;
     std::string device_name_ = "Apple Silicon CPU";
@@ -171,7 +174,6 @@ private:
     float apply_pure_power_gamma_encode(float linear_value, float power) const;
     float apply_gamma_curve_encode(float v, float p, float s, const GammaCurve& curve) const;
     
-    void border_interpolate(const ImageBufferFloat& raw_buffer, uint32_t filters, size_t border);
 };
 
 } // namespace libraw_enhanced

@@ -142,7 +142,7 @@ set(CORE_SOURCES
 )
 
 if(APPLE_PLATFORM)
-    list(APPEND CORE_SOURCES core/accelerator.cpp core/cpu_accelerator.cpp core/gpu_accelerator.mm core/highlight_v10l_metal.mm)
+    list(APPEND CORE_SOURCES core/accelerator.cpp core/cpu_accelerator.cpp core/gpu_accelerator.mm core/highlight_v10l_metal.mm core/amaze_metal.mm)
     
     # Objective-C++ファイルのコンパイルフラグ
     set_source_files_properties(
@@ -155,9 +155,9 @@ endif()
 # V10L 段 A：Python 参照とのビット一致のため FMA 融合・fast-math を切る
 set_source_files_properties(core/highlight_v10l.cpp core/highlight_v10l_ops.cpp core/highlight_v10l_stage1.cpp core/highlight_v10l_pipeline.cpp core/highlight_v10l_bindings.cpp PROPERTIES COMPILE_FLAGS "-fno-fast-math -ffp-contract=off")
 
-# V10L の Metal 版も同じ（CPU 版とビット一致。Objective-C++ なので ARC も）
+# V10L と AMaZE の Metal 版も同じ（CPU 版とビット一致。Objective-C++ なので ARC も）
 if(APPLE_PLATFORM)
-    set_source_files_properties(core/highlight_v10l_metal.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc -fno-fast-math -ffp-contract=off")
+    set_source_files_properties(core/highlight_v10l_metal.mm core/amaze_metal.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc -fno-fast-math -ffp-contract=off")
 endif()
 
 # メインライブラリターゲット

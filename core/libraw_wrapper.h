@@ -190,6 +190,11 @@ public:
                          float epsilon  = 1e-4f,
                          float strength = 0.3f,
                          float reference_level = 0.f);
+
+  // AMaZE demosaic of a (H,W,3) float32 CFA image, through the same CPU/GPU selection as the decode.
+  py::array_t<float>
+  amaze_demosaic_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image,
+                       uint32_t filters, const std::array<float, 4> &cam_mul, float maximum_value);
 #endif
 
 private:

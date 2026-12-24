@@ -6,9 +6,12 @@
 #include "accelerator.h"
 #include "cpu_accelerator.h"
 #include "gpu_accelerator.h"
+#include "amaze_metal.h"
 #include "metal/constants.h"
 #include <iostream>
 #include <memory>
+#include <cstdlib>
+#include <cstring>
 
 namespace libraw_enhanced {
 
@@ -184,14 +187,16 @@ bool Accelerator::demosaic_bayer_amaze(const ImageBufferFloat& raw_buffer,
                                           uint32_t filters,
                                           const float (&cam_mul)[4],
                                           float maximum_value) {
-    //if (should_use_gpu()) {
-    if (false) {
-        std::cout << "🎯 Trying GPU AMaZE demosaic..." << std::endl;
-        if (pimpl_->gpu_accelerator->demosaic_bayer_amaze(raw_buffer, rgb_buffer, filters, cam_mul, maximum_value)) {
+    // Opt-in while it is being evaluated. Bit-identical to the CPU version (amaze_metal.mm).
+    const char* env = std::getenv("LIBRAW_ENHANCED_GPU_DEMOSAIC");
+    if (should_use_gpu() && env && std::strcmp(env, "1") == 0) {
+        std::string err;
+        if (amaze_metal_demosaic(raw_buffer, rgb_buffer, filters, cam_mul, maximum_value, err)) {
+            pimpl_->cpu_accelerator->border_interpolate(rgb_buffer, filters, 4);  // as after the CPU tiles
             std::cout << "✅ GPU AMaZE demosaic completed successfully" << std::endl;
             return true;
         }
-        std::cout << "⚠️ GPU AMaZE demosaic failed, falling back to CPU" << std::endl;
+        std::cout << "⚠️ GPU AMaZE demosaic failed (" << err << "), falling back to CPU" << std::endl;
     }
     
     std::cout << "🔧 Using CPU AMaZE demosaic" << std::endl;

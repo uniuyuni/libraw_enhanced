@@ -554,6 +554,11 @@ PYBIND11_MODULE(_core, m) {
            "  edge_reference: fixed Sobel-edge reference (on the sqrt(G/reference_level)\n"
            "    guide signal) replacing the image-global max edge. <= 0 (default): derive\n"
            "Returns a new float32 array.")
+      .def("amaze_demosaic", &LibRawWrapper::amaze_demosaic_numpy, py::arg("image"),
+           py::arg("filters"), py::arg("cam_mul"), py::arg("maximum_value"),
+           "AMaZE demosaic of a (H,W,3) float32 CFA image (the CFA channel of each "
+           "pixel holds the value). Same CPU/GPU selection as the decode. Returns a "
+           "new float32 array.")
       .def("ca_axial_cleanup",
            &LibRawWrapper::ca_axial_cleanup_numpy, py::arg("image"),
            py::arg("radius") = 6,
