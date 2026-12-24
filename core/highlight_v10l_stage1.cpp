@@ -210,6 +210,7 @@ Pyr pyramid(const std::vector<const float*>& in, int H, int W, const std::vector
   }
 #endif
   const float a0f = float(A0);
+  const bool half = stage1_half();   // 段 0 はぼかさず 1/2 へ縮小し、1/2 でぼかした S[0]（≒厳密版の段 1 の入力）を混合してから元の大きさへ戻す
   std::vector<int> hs(N_LEVELS), ws(N_LEVELS);
   std::vector<std::vector<Plane>> S(N_LEVELS);
   {
@@ -225,6 +226,18 @@ Pyr pyramid(const std::vector<const float*>& in, int H, int W, const std::vector
     for (int l = 0; l < N_LEVELS; l++) {
       hs[l] = h; ws[l] = w;
       S[l].resize(nch + 1);
+      if (half && l == 0) {
+        const int dh = (h + 1) / 2, dw = (w + 1) / 2;
+        for (int i = 0; i <= nch; i++) {
+          Plane r(size_t(dh) * dw);
+          resize_area(P[i].data(), h, w, r.data(), dh, dw);
+          S[0][i].resize(r.size());
+          blur_s1(r.data(), dh, dw, S[0][i].data());
+          P[i] = S[0][i];
+        }
+        h = dh; w = dw;
+        continue;
+      }
       for (int i = 0; i <= nch; i++) S[l][i] = blur(P[i], h, w);
       if (l + 1 < N_LEVELS) {
         const int dh = (h + 1) / 2, dw = (w + 1) / 2;
@@ -239,7 +252,8 @@ Pyr pyramid(const std::vector<const float*>& in, int H, int W, const std::vector
   }
   std::vector<Plane> Q;  // nch 本の chan と 1 本の「1」（確信度）
   for (int l = N_LEVELS - 1; l >= 0; l--) {
-    const int h = hs[l], w = ws[l];
+    const int lr = (half && l == 0) ? 1 : l;   // half の段 0 は S[0]・Q とも段 1 の大きさ
+    const int h = hs[lr], w = ws[lr];
     const size_t n = size_t(h) * w;
     const Plane& Al = S[l][0];
     Plane c(n), den(n);
@@ -253,6 +267,7 @@ Pyr pyramid(const std::vector<const float*>& in, int H, int W, const std::vector
     if (l != N_LEVELS - 1) {
       up.resize(nch + 1);
       for (int i = 0; i <= nch; i++) {
+        if (lr != l) { up[i] = std::move(Q[i]); continue; }   // 同じ大きさ
         up[i].resize(n);
         resize_linear(Q[i].data(), hs[l + 1], ws[l + 1], up[i].data(), h, w);
       }
@@ -267,6 +282,12 @@ Pyr pyramid(const std::vector<const float*>& in, int H, int W, const std::vector
     Q = std::move(Qn);
     S[l].clear(); S[l].shrink_to_fit();
   }
+  if (half)
+    for (int i = 0; i <= nch; i++) {
+      Plane f(size_t(H) * W);
+      resize_linear(Q[i].data(), hs[1], ws[1], f.data(), H, W);
+      Q[i] = std::move(f);
+    }
   Pyr out;
   out.q.assign(nch, std::vector<double>(idx.size()));
   out.C.resize(idx.size());

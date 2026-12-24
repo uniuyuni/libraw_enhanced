@@ -25,6 +25,10 @@ struct MetalScope {
 void sep_e(const float* src, int H, int W, float* dst);
 // blur：cv2.GaussianBlur(a, (0,0), 2.0, BORDER_REFLECT)（核 17）。
 void blur_s2(const float* src, int H, int W, float* dst);
+// blur_s2 と同じで σ だけ 1.0（核は 17 のまま）。段 1 の近似（stage1_half）の 1/2 解像度の段で使う。
+void blur_s1(const float* src, int H, int W, float* dst);
+// 試作の近似：環境変数 LIBRAW_ENHANCED_V10L_STAGE1_HALF=1 で、段 1 のピラミッド（F・M・K）の最も細かい段を 1/2 解像度で計算して戻す。未設定は厳密（今の出力）。
+bool stage1_half();
 // cv2.GaussianBlur(a, (0,0), sigma)（f32、BORDER_REFLECT_101、核長 round(sigma*8+1)|1）。
 void gaussian_blur_r101(const float* src, int H, int W, double sigma, float* dst, const uint8_t* cell = nullptr);   // cell（H×W）非 null：1 の画素を含む列タイルのその行だけ出力（他の dst は触らない）
 // 5.13d：CFA の周期 P（Bayer＝2×2 の繰り返しなら 2、それ以外は 6）。

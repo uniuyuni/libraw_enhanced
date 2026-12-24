@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #ifdef __APPLE__
 #include "highlight_v10l_metal.h"
 #endif
@@ -171,6 +172,15 @@ void blur_s2(const float* src, int H, int W, float* dst) {
   // cv2.GaussianBlur は 1 行／1 列の画像ではその方向の核を長さ 1（恒等）にする（実測）
   static const std::vector<float> id(1, 1.0f);
   sep_sym(src, H, W, dst, W == 1 ? id : g, H == 1 ? id : g, 1);
+}
+void blur_s1(const float* src, int H, int W, float* dst) {
+  static const std::vector<float> g = gaussian_kernel_f32(17, 1.0);
+  static const std::vector<float> id(1, 1.0f);
+  sep_sym(src, H, W, dst, W == 1 ? id : g, H == 1 ? id : g, 1);
+}
+bool stage1_half() {
+  const char* e = std::getenv("LIBRAW_ENHANCED_V10L_STAGE1_HALF");
+  return e && e[0] == '1';
 }
 void gaussian_blur_r101(const float* src, int H, int W, double sigma, float* dst, const uint8_t* cell) {
   // cv2.GaussianBlur(a, (0,0), sigma)：核長 round(sigma*8+1)|1（f32）、境界 REFLECT_101

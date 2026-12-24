@@ -576,48 +576,69 @@ PyrTab make_pyr_tab(Ctx& g, int H, int W) {
   return t;
 }
 
-// ピラミッドを e に積む。A＝入力 np 面（壊れる）、B・T＝np 面ぶんの作業面、S＝t.soff[N_LEVELS] 要素。戻り＝Q の np 面が入っているバッファ（A か B）
+// ピラミッドを e に積む。A＝入力 np 面（壊れる）、B・T＝np 面ぶんの作業面、S＝t.soff[N_LEVELS] 要素。戻り＝Q の np 面が入っているバッファ（A か B、half では T）
+// half（stage1_half）：段 0 はぼかさず 1/2 へ縮小し、1/2 で σ1 のぼかし → S の段 0 の場所に置いて段 1 の入力にする。混合は 1/2 のまま行い、最後に元の大きさへ戻す。
 id<MTLBuffer> enc_pyramid(id<MTLComputeCommandEncoder> e, Ctx& g, const PyrTab& t, int H, int W, int np, id<MTLBuffer> A, id<MTLBuffer> B, id<MTLBuffer> T, id<MTLBuffer> S) {
   auto disp = [&](int x, int y, int z) { [e dispatchThreads:MTLSizeMake(x, y, z) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)]; };
-  static const std::vector<float> ker = gaussian_kernel_f32(17, 2.0);
+  static const std::vector<float> ker = gaussian_kernel_f32(17, 2.0), ker1 = gaussian_kernel_f32(17, 1.0);
+  const bool half = stage1_half();
   { P8 d{W, H, np, 0, 0, 0, 0, 0}; [e setComputePipelineState:g.pso[K_PREMUL]]; [e setBuffer:A offset:0 atIndex:0]; [e setBytes:&d length:sizeof d atIndex:1]; disp(W, H, 1); }
   id<MTLBuffer> cur = A, oth = B;
-  for (int l = 0; l < N_LEVELS; l++) {
-    const int h = t.hs[l], w = t.ws[l]; const size_t so = t.soff[l] * size_t(np) * 4;
+  auto blur = [&](id<MTLBuffer> src, size_t src_off, int w, int h, size_t so, const std::vector<float>& k) {
     P8 d{w, h, np, 0, 0, 0, 0, 0};
-    [e setComputePipelineState:g.pso[K_BLUR_ROW]]; [e setBuffer:cur offset:0 atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
-    [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:ker.data() length:17 * 4 atIndex:3]; disp(w, h, np);
+    [e setComputePipelineState:g.pso[K_BLUR_ROW]]; [e setBuffer:src offset:src_off atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
+    [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:k.data() length:17 * 4 atIndex:3]; disp(w, h, np);
     [e setComputePipelineState:g.pso[K_BLUR_COL]]; [e setBuffer:T offset:0 atIndex:0]; [e setBuffer:S offset:so atIndex:1];
-    [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:ker.data() length:17 * 4 atIndex:3]; disp(w, h, np);
-    if (l + 1 < N_LEVELS) {
-      const PyrLv& v = t.tb[l];
-      if (v.is_int) {
-        [e setComputePipelineState:g.pso[K_AREA_INT]]; [e setBuffer:S offset:so atIndex:0]; [e setBuffer:oth offset:0 atIndex:1];
-        [e setBytes:&v.pa length:sizeof(P8) atIndex:2];
-      } else {
-        [e setComputePipelineState:g.pso[K_AREA_GEN]]; [e setBuffer:S offset:so atIndex:0]; [e setBuffer:oth offset:0 atIndex:1];
-        [e setBytes:&v.pa length:sizeof(P8) atIndex:2];
-        [e setBuffer:v.xoff offset:0 atIndex:3]; [e setBuffer:v.xsi offset:0 atIndex:4]; [e setBuffer:v.xal offset:0 atIndex:5];
-        [e setBuffer:v.yoff offset:0 atIndex:6]; [e setBuffer:v.ysi offset:0 atIndex:7]; [e setBuffer:v.yal offset:0 atIndex:8];
-      }
-      disp(v.pa.c, v.pa.d, np);
-      std::swap(cur, oth);
+    [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:k.data() length:17 * 4 atIndex:3]; disp(w, h, np);
+  };
+  auto down = [&](int l, id<MTLBuffer> src, size_t src_off, id<MTLBuffer> dst) {   // 段 l の大きさの面を INTER_AREA で段 l+1 へ
+    const PyrLv& v = t.tb[l];
+    if (v.is_int) {
+      [e setComputePipelineState:g.pso[K_AREA_INT]]; [e setBuffer:src offset:src_off atIndex:0]; [e setBuffer:dst offset:0 atIndex:1];
+      [e setBytes:&v.pa length:sizeof(P8) atIndex:2];
+    } else {
+      [e setComputePipelineState:g.pso[K_AREA_GEN]]; [e setBuffer:src offset:src_off atIndex:0]; [e setBuffer:dst offset:0 atIndex:1];
+      [e setBytes:&v.pa length:sizeof(P8) atIndex:2];
+      [e setBuffer:v.xoff offset:0 atIndex:3]; [e setBuffer:v.xsi offset:0 atIndex:4]; [e setBuffer:v.xal offset:0 atIndex:5];
+      [e setBuffer:v.yoff offset:0 atIndex:6]; [e setBuffer:v.ysi offset:0 atIndex:7]; [e setBuffer:v.yal offset:0 atIndex:8];
     }
+    disp(v.pa.c, v.pa.d, np);
+  };
+  auto up = [&](int l, id<MTLBuffer> src, id<MTLBuffer> dst) {   // 段 l+1 の大きさの面を INTER_LINEAR で段 l へ
+    const PyrLv& v = t.tb[l];
+    [e setComputePipelineState:g.pso[K_LIN_UP]]; [e setBuffer:src offset:0 atIndex:0]; [e setBuffer:dst offset:0 atIndex:1];
+    [e setBytes:&v.pl length:sizeof(P8) atIndex:2]; [e setBuffer:v.lx offset:0 atIndex:3]; [e setBuffer:v.ly offset:0 atIndex:4];
+    disp(t.ws[l], t.hs[l], np);
+  };
+  auto combine = [&](int l, size_t so, bool top, id<MTLBuffer> upb, id<MTLBuffer> dst) {
+    P8 d{t.ws[l], t.hs[l], np, top ? 1 : 0, 0, 0, 0, 0};
+    [e setComputePipelineState:g.pso[K_COMBINE]]; [e setBuffer:S offset:so atIndex:0]; [e setBuffer:upb offset:0 atIndex:1];
+    [e setBuffer:dst offset:0 atIndex:2]; [e setBytes:&d length:sizeof d atIndex:3]; disp(t.ws[l], t.hs[l], 1);
+  };
+  const size_t pb = size_t(np) * 4;   // S の段 l の先頭＝t.soff[l] * pb バイト
+  int first = 0;
+  if (half) {
+    down(0, cur, 0, oth); std::swap(cur, oth);
+    blur(cur, 0, t.ws[1], t.hs[1], 0, ker1);
+    first = 1;
+  }
+  for (int l = first; l < N_LEVELS; l++) {
+    const size_t so = t.soff[l] * pb;
+    blur((half && l == 1) ? S : cur, 0, t.ws[l], t.hs[l], so, ker);
+    if (l + 1 < N_LEVELS) { down(l, S, so, oth); std::swap(cur, oth); }
   }
   id<MTLBuffer> Qc = cur, Qo = (cur == A) ? B : A;
-  for (int l = N_LEVELS - 1; l >= 0; l--) {
-    const int h = t.hs[l], w = t.ws[l]; const size_t so = t.soff[l] * size_t(np) * 4;
-    if (l != N_LEVELS - 1) {
-      const PyrLv& v = t.tb[l];
-      [e setComputePipelineState:g.pso[K_LIN_UP]]; [e setBuffer:Qc offset:0 atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
-      [e setBytes:&v.pl length:sizeof(P8) atIndex:2]; [e setBuffer:v.lx offset:0 atIndex:3]; [e setBuffer:v.ly offset:0 atIndex:4];
-      disp(w, h, np);
-    }
-    P8 d{w, h, np, l == N_LEVELS - 1 ? 1 : 0, 0, 0, 0, 0};
-    id<MTLBuffer> dst = (l == N_LEVELS - 1) ? Qc : Qo;
-    [e setComputePipelineState:g.pso[K_COMBINE]]; [e setBuffer:S offset:so atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
-    [e setBuffer:dst offset:0 atIndex:2]; [e setBytes:&d length:sizeof d atIndex:3]; disp(w, h, 1);
-    if (l != N_LEVELS - 1) std::swap(Qc, Qo);
+  for (int l = N_LEVELS - 1; l >= first; l--) {
+    const size_t so = t.soff[l] * pb;
+    if (l == N_LEVELS - 1) { combine(l, so, true, T, Qc); continue; }
+    up(l, Qc, T);
+    combine(l, so, false, T, Qo);
+    std::swap(Qc, Qo);
+  }
+  if (half) {   // 段 0（S の先頭、1/2 の大きさ）を混合して元の大きさへ
+    combine(1, 0, false, Qc, Qo);
+    up(0, Qo, T);
+    return T;
   }
   return Qc;
 }

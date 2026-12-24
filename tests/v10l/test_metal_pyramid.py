@@ -40,6 +40,24 @@ def test_metal_pyramid_bit_identical(shape, nplanes):
     assert np.array_equal(qc.view(np.uint64), qm.view(np.uint64))
 
 
+@pytest.mark.parametrize('shape', [(64, 96), (37, 53), (1, 200), (3, 2)])
+def test_stage1_half_only_when_requested(shape, monkeypatch):
+    """LIBRAW_ENHANCED_V10L_STAGE1_HALF=1（最も細かい段を 1/2 解像度で）は指定した時だけ使い、その時も Metal 版は CPU 版とビット一致。"""
+    H, W = shape
+    planes = _planes(H, W, 3, seed=7)
+    idx = np.arange(H * W, dtype=np.int64)
+    monkeypatch.delenv('LIBRAW_ENHANCED_V10L_STAGE1_HALF', raising=False)
+    exact, _ = _run(planes, idx, False)
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_STAGE1_HALF', '1')
+    qc, _ = _run(planes, idx, False)
+    assert np.isfinite(qc).all()
+    if H > 2 and W > 2: assert not np.array_equal(qc, exact)
+    qm, used_m = _run(planes, idx, True)
+    if not used_m:
+        pytest.skip('Metal is not available')
+    assert np.array_equal(qc.view(np.uint64), qm.view(np.uint64))
+
+
 def test_metal_disabled_flag_uses_cpu():
     planes = _planes(16, 16, 2, 1)
     _, used = _run(planes, np.arange(256, dtype=np.int64), False)
