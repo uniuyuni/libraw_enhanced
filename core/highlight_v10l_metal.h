@@ -26,7 +26,7 @@ bool pyramid_metal(const std::vector<const float*>& in, int H, int W, const std:
 // ジョブごとに Af の値（idx2 の順、n2 個）と w0（w_vals＝idx2 の順の値、または w_bytes＝[H*W] を f32 にしたもの）。H,W≥P。
 struct PsyncMetalJob { const float* a_vals; const float* w_vals; const uint8_t* w_bytes; float* res; };
 bool psync_sync_metal(int H, int W, int P, bool bycol, const uint8_t* label, const uint8_t* need, const std::vector<int64_t>& idx2,
-                      const std::vector<int64_t>& sites, std::vector<PsyncMetalJob>& jobs, std::string& why);
+                      const std::vector<int64_t>& sites, std::vector<PsyncMetalJob>& jobs, std::string& why, int ds = 1);
 // 計測用：psync_sync_metal の GPU 時間（MTLCommandBuffer の GPUStartTime/GPUEndTime）・壁時計（関数全体）・回数。reset で 0 に戻す。
 void psync_metal_stats(double& gpu_sec, double& wall_sec, int& calls, bool reset);
 

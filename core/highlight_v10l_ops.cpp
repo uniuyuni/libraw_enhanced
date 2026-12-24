@@ -189,7 +189,32 @@ int phase_period(const uint8_t* label, int H, int W) {
   return 2;
 }
 
-void psync(const float* h, const float* w0, const uint8_t* label, int H, int W, int P, bool bycol, float* out, const uint8_t* need) {
+void psync_cells(const uint8_t* need, int W, int P, int hs, int ws, int ds, std::vector<uint8_t>& cm, std::vector<uint8_t>& rn) {
+  cm.assign(size_t(hs) * ws, 0); rn.assign(hs, 0);
+#pragma omp parallel for schedule(static)
+  for (int y = 0; y < hs; y++)
+    for (int yy = y * P; yy < y * P + P; yy++) {
+      const uint8_t* q = need + size_t(yy) * W;
+      for (int x = 0; x < ws * P; x++) if (q[x]) { cm[size_t(y) * ws + x / P] = 1; rn[y] = 1; }
+    }
+  if (ds == 1) return;
+  // 近似：解く格子は 1/ds。双一次が隣を読むので 1 画素広げる
+  const int wl = (ws + ds - 1) / ds, hl = (hs + ds - 1) / ds;
+  std::vector<uint8_t> lm(size_t(hl) * wl, 0), lr(hl, 0);
+  for (int y = 0; y < hs; y++) {
+    if (!rn[y]) continue;
+    for (int x = 0; x < ws; x++) {
+      if (!cm[size_t(y) * ws + x]) continue;
+      for (int j = std::max(y / ds - 1, 0); j <= std::min(y / ds + 1, hl - 1); j++) {
+        lr[j] = 1;
+        for (int i = std::max(x / ds - 1, 0); i <= std::min(x / ds + 1, wl - 1); i++) lm[size_t(j) * wl + i] = 1;
+      }
+    }
+  }
+  cm.swap(lm); rn.swap(lr);
+}
+
+void psync(const float* h, const float* w0, const uint8_t* label, int H, int W, int P, bool bycol, float* out, const uint8_t* need, int ds) {
   const size_t N = size_t(H) * W;
   if (H < P || W < P) { std::fill(out, out + N, 0.f); return; }
   std::vector<float> w(N);
@@ -202,36 +227,48 @@ void psync(const float* h, const float* w0, const uint8_t* label, int H, int W, 
     for (int64_t i = 0; i < int64_t(N); i++) w[i] = w0[i] / std::max(b[i], 1e-12f);
   }
   const int Hc = H / P * P, Wc = W / P * P, hs = Hc / P, ws = Wc / P, nph = P * P;
-  const size_t ns = size_t(hs) * ws;
-  const double sg = 64.0 / P;   // SIG_REF / P
+  // ds＞1（近似）：位相の格子を ds×ds の箱の平均で縮めて σ/ds でぼかし、平均と引き算まで縮めた格子で行い、結果を双一次で戻す
+  const int wl = (ws + ds - 1) / ds, hl = (hs + ds - 1) / ds;
+  const size_t ns = size_t(hl) * wl;
+  const double sg = 64.0 / P / ds;   // SIG_REF / P
   std::fill(out, out + N, 0.f);
   // need 非 null：out を読む画素（full 解像度）。位相の格子の画素 (y,x)（full の P×P の箱）に 1 つでもあれば、その周りだけ計算する
   std::vector<uint8_t> cm, rn;
-  if (need) {
-    cm.assign(size_t(hs) * ws, 0); rn.assign(hs, 0);
-#pragma omp parallel for schedule(static)
-    for (int y = 0; y < hs; y++)
-      for (int yy = y * P; yy < y * P + P; yy++) {
-        const uint8_t* q = need + size_t(yy) * W;
-        for (int x = 0; x < Wc; x++) if (q[x]) { cm[size_t(y) * ws + x / P] = 1; rn[y] = 1; }
-      }
-  }
+  if (need) psync_cells(need, W, P, hs, ws, ds, cm, rn);
   const uint8_t* cmp_ = need ? cm.data() : nullptr;
   const uint8_t* rnp = need ? rn.data() : nullptr;
   std::vector<std::vector<float>> num(nph), den(nph), d0(nph);
   std::vector<float> a(ns), b(ns), c(ns);
   for (int ph = 0; ph < nph; ph++) {   // 位相は直列、ぼかしの中の行・タイルを並列
     const int py = ph / P, px = ph % P;
+    if (ds == 1) {
 #pragma omp parallel for schedule(static)
-    for (int y = 0; y < hs; y++)
-      for (int x = 0; x < ws; x++) {
-        const size_t s = size_t(py + y * P) * W + (px + x * P), t = size_t(y) * ws + x;
-        a[t] = h[s] * w[s]; b[t] = w[s]; c[t] = w0[s];
+      for (int y = 0; y < hs; y++)
+        for (int x = 0; x < ws; x++) {
+          const size_t s = size_t(py + y * P) * W + (px + x * P), t = size_t(y) * ws + x;
+          a[t] = h[s] * w[s]; b[t] = w[s]; c[t] = w0[s];
+        }
+    } else {
+#pragma omp parallel for schedule(static)
+    for (int y = 0; y < hl; y++)
+      for (int x = 0; x < wl; x++) {
+        float sa = 0.f, sb = 0.f, sc = 0.f;
+        const int ye = std::min(hs, (y + 1) * ds), xe = std::min(ws, (x + 1) * ds);
+        for (int yy = y * ds; yy < ye; yy++)
+          for (int xx = x * ds; xx < xe; xx++) {
+            const size_t s = size_t(py + yy * P) * W + (px + xx * P);
+            const float hw = h[s] * w[s];
+            sa += hw; sb += w[s]; sc += w0[s];
+          }
+        const float n = float((ye - y * ds) * (xe - x * ds));
+        const size_t t = size_t(y) * wl + x;
+        a[t] = sa / n; b[t] = sb / n; c[t] = sc / n;
       }
+    }
     num[ph].resize(ns); den[ph].resize(ns); d0[ph].resize(ns);
-    gaussian_blur_r101(a.data(), hs, ws, sg, num[ph].data(), cmp_);
-    gaussian_blur_r101(b.data(), hs, ws, sg, den[ph].data(), cmp_);
-    gaussian_blur_r101(c.data(), hs, ws, sg, d0[ph].data(), cmp_);
+    gaussian_blur_r101(a.data(), hl, wl, sg, num[ph].data(), cmp_);
+    gaussian_blur_r101(b.data(), hl, wl, sg, den[ph].data(), cmp_);
+    gaussian_blur_r101(c.data(), hl, wl, sg, d0[ph].data(), cmp_);
   }
   // 全位相の平均（None）と同じ色の位相だけの平均。位相の順（py→px）に f32 で足す（ref の sum と同じ）
   std::vector<float> mean[4];   // 0..2＝色、3＝全位相
@@ -242,31 +279,52 @@ void psync(const float* h, const float* w0, const uint8_t* label, int H, int W, 
       if (sel < 3 && label[size_t(ph / P) * W + (ph % P)] != sel) continue;
       if (first) { tn = num[ph]; td = den[ph]; first = false; continue; }
 #pragma omp parallel for schedule(static)
-      for (int y = 0; y < hs; y++) {
+      for (int y = 0; y < hl; y++) {
         if (rnp && !rnp[y]) continue;
-        for (size_t i = size_t(y) * ws; i < size_t(y + 1) * ws; i++) { tn[i] = tn[i] + num[ph][i]; td[i] = td[i] + den[ph][i]; }
+        for (size_t i = size_t(y) * wl; i < size_t(y + 1) * wl; i++) { tn[i] = tn[i] + num[ph][i]; td[i] = td[i] + den[ph][i]; }
       }
     }
     m_.resize(ns);
 #pragma omp parallel for schedule(static)
-    for (int y = 0; y < hs; y++) {
+    for (int y = 0; y < hl; y++) {
       if (rnp && !rnp[y]) continue;
-      for (size_t i = size_t(y) * ws; i < size_t(y + 1) * ws; i++) m_[i] = first ? 0.f : tn[i] / std::max(td[i], 1e-20f);
+      for (size_t i = size_t(y) * wl; i < size_t(y + 1) * wl; i++) m_[i] = first ? 0.f : tn[i] / std::max(td[i], 1e-20f);
     }
   };
   if (bycol) for (int c = 0; c < 3; c++) accum(c, mean[c]);
   else accum(3, mean[3]);
+  std::vector<float> low(ds > 1 ? ns : 0);
   for (int ph = 0; ph < nph; ph++) {
     const int py = ph / P, px = ph % P;
     const std::vector<float>& mn = bycol ? mean[std::min<int>(label[size_t(py) * W + px], 2)] : mean[3];
+    auto value = [&](size_t t) {
+      const float cf = std::min(std::max(d0[ph][t] / 0.05f, 0.f), 1.f);
+      const float v = (den[ph][t] > 1e-20f) ? num[ph][t] / std::max(den[ph][t], 1e-20f) - mn[t] : 0.f;
+      return cf * v;
+    };
+    if (ds == 1) {
+#pragma omp parallel for schedule(static)
+      for (int y = 0; y < hs; y++) {
+        if (rnp && !rnp[y]) continue;
+        for (int x = 0; x < ws; x++) out[size_t(py + y * P) * W + (px + x * P)] = value(size_t(y) * ws + x);
+      }
+      continue;
+    }
+#pragma omp parallel for schedule(static)
+    for (int64_t t = 0; t < int64_t(ns); t++) low[t] = value(size_t(t));
+    const float inv = 1.f / float(ds), xmax = float(wl - 1), ymax = float(hl - 1);
 #pragma omp parallel for schedule(static)
     for (int y = 0; y < hs; y++) {
-      if (rnp && !rnp[y]) continue;
+      const float v = std::min(std::max((float(y) + 0.5f) * inv - 0.5f, 0.f), ymax);
+      const int y0 = int(v), y1 = std::min(y0 + 1, hl - 1);
+      const float fy = v - float(y0);
+      const float *r0 = low.data() + size_t(y0) * wl, *r1 = low.data() + size_t(y1) * wl;
       for (int x = 0; x < ws; x++) {
-        const size_t t = size_t(y) * ws + x;
-        const float cf = std::min(std::max(d0[ph][t] / 0.05f, 0.f), 1.f);
-        const float v = (den[ph][t] > 1e-20f) ? num[ph][t] / std::max(den[ph][t], 1e-20f) - mn[t] : 0.f;
-        out[size_t(py + y * P) * W + (px + x * P)] = cf * v;
+        const float u = std::min(std::max((float(x) + 0.5f) * inv - 0.5f, 0.f), xmax);
+        const int x0 = int(u), x1 = std::min(x0 + 1, wl - 1);
+        const float fx = u - float(x0);
+        const float top = r0[x0] + (r0[x1] - r0[x0]) * fx, bot = r1[x0] + (r1[x1] - r1[x0]) * fx;
+        out[size_t(py + y * P) * W + (px + x * P)] = top + (bot - top) * fy;
       }
     }
   }

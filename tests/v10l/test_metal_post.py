@@ -83,3 +83,20 @@ def test_pd_fill_sparse_sepe_matches_cpu(kind, shape, monkeypatch):
         for i in (0, 1):
             a, b = np.ascontiguousarray(c[i]), np.ascontiguousarray(g[i])
             assert np.array_equal(a.view(np.uint8), b.view(np.uint8)), f'{env}: pd_fill output {i} differs'
+
+
+@pytest.mark.parametrize('kind,shape,density', [('bayer', (130, 203), 0.05), ('xtrans', (133, 251), 0.5), ('bayer', (301, 499), 0.002)])
+def test_psync_fast_switch(kind, shape, density, monkeypatch):
+    """LIBRAW_ENHANCED_V10L_PSYNC_FAST=1 の時だけ post の同期除去が近似になる（0・未設定は同じ出力）。近似でも CPU と Metal はビット一致。"""
+    H, W = shape
+    m, label, s, sat, bn, r, V6s = _inputs(kind, H, W, density, H * 1000 + W)
+    args = (V6s, m, label, s, sat, r['idx'], r['idx2'], r['l'], r['delta'])
+    run = lambda metal: [np.ascontiguousarray(a).view(np.uint32) for a in core.v10l_post(*args, bn=bn, use_metal=metal)[:2]]
+    monkeypatch.delenv('LIBRAW_ENHANCED_V10L_PSYNC_FAST', raising=False)
+    exact = run(False)
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_PSYNC_FAST', '0')
+    assert all(np.array_equal(a, b) for a, b in zip(exact, run(False)))
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_PSYNC_FAST', '1')
+    fast = run(False)
+    assert not all(np.array_equal(a, b) for a, b in zip(exact, fast))
+    assert all(np.array_equal(a, b) for a, b in zip(fast, run(True)))

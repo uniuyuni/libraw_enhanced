@@ -130,7 +130,7 @@ void bind_v10l(py::module_& m) {
   // テスト・計測用：psync_sync_batch（use_metal で Metal を試す）。jobs＝[(a_vals, w_vals か None, w_bytes か None)]。戻り＝([res...], Metal で作ったか)
   m.def("v10l_psync_sync", [](py::array_t<uint8_t, py::array::c_style | py::array::forcecast> label, bool bycol,
                               py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, py::array_t<int64_t, py::array::c_style | py::array::forcecast> sites,
-                              py::object need, std::vector<py::tuple> jobs, bool use_metal) {
+                              py::object need, std::vector<py::tuple> jobs, bool use_metal, int ds) {
     auto lb = label.request(); check2d(lb, "label");
     const int H = int(lb.shape[0]), W = int(lb.shape[1]);
     std::vector<int64_t> i2(idx2.data(), idx2.data() + idx2.size()), st(sites.data(), sites.data() + sites.size());
@@ -149,12 +149,12 @@ void bind_v10l(py::module_& m) {
       js.push_back({av[k].data(), wvp, wbp, outs.back().mutable_data()});
     }
     bool used;
-    { py::gil_scoped_release rel; used = psync_sync_batch(label.data(), H, W, bycol, i2, st, np_, js, nullptr, use_metal); }
+    { py::gil_scoped_release rel; used = psync_sync_batch(label.data(), H, W, bycol, i2, st, np_, js, nullptr, use_metal, ds); }
 #ifdef __APPLE__
     metal_release_buffers();   // テスト用なので残さない
 #endif
     py::list o; for (auto& a : outs) o.append(a);
-    return py::make_tuple(o, used); });
+    return py::make_tuple(o, used); }, py::arg("label"), py::arg("bycol"), py::arg("idx2"), py::arg("sites"), py::arg("need"), py::arg("jobs"), py::arg("use_metal"), py::arg("ds") = 1);
 #ifdef __APPLE__
   m.def("v10l_metal_psync_stats", [](bool reset) { double g, w; int c; psync_metal_stats(g, w, c, reset); return py::make_tuple(g, w, c); }, py::arg("reset") = true);
 #else
