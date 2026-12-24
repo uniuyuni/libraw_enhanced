@@ -4,7 +4,7 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
 from scipy.sparse.csgraph import connected_components
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');sys.path.insert(0,str(R/'scripts'))
+R=Path.home() / 'PythonProjects/ShadeWave';sys.path.insert(0,str(R/'scripts'))
 from highlight_raw_luminance import local_plane
 from hull import enclosed
 import cv2

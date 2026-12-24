@@ -6,4 +6,4 @@
 
 `comparison.png` は中央48×48の理想・sensor・before・legacy final・both finalを各4倍、固定−2EVで並べる。理想とsensorはclip前でHDRを含み、before以降はクリップされたRAWから生成するため、画像の差をLoCAだけに帰属しない。LoCAの追加効果はphase2→phase3差で見る。finalは各政策に共通headroom/G保持/24px色場を適用。負値/HDR no-opはbridgeのみの検査。fixtureは共通PSF無彩色のRGB一致とCFA sample/clipの手計算を含む。
 
-再現：ShadeWaveをcwdに `pixi run python /Users/uniuyuni/Prototype/highlight-loca-forward-20261117/run.py`。出力は上書きされる。固定した4例以外の探索、ノイズ、実写正解、物理PSF校正、製品採用を含まない。
+再現：ShadeWaveをcwdに `pixi run python ~/Prototype/highlight-loca-forward-20261117/run.py`。出力は上書きされる。固定した4例以外の探索、ノイズ、実写正解、物理PSF校正、製品採用を含まない。

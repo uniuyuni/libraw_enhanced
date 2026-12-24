@@ -12,7 +12,7 @@ from evaluate_highlight_masked_rgb import masked_recovery
 from evaluate_highlight_recovery import display_linear
 from export_highlight_recovery_gallery import inventory
 
-ROOT = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs')
+ROOT = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs'
 SRC = ROOT / 'highlight-green-fullframe/IMGP1858'
 OUT = ROOT / 'IMGP1858-sky-analysis'
 YCOEF = np.array([.2126, .7152, .0722], np.float32)

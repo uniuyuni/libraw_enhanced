@@ -7,8 +7,8 @@ import numpy as np
 import libraw_enhanced
 from cores.sensor_evidence import collect_path,cfa_crop_pattern,resolve_sensor_calibration
 OUT=(_paths.SHADEWAVE / 'tests/results/sensor-evidence')
-PATHS={'xtrans':Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF'),'bayer':Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws/IMGP1858/IMGP1858.PEF')}
-PROBE=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')
+PATHS={'xtrans':Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF','bayer':Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/existing-test-raws/IMGP1858/IMGP1858.PEF'}
+PROBE=Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz'
 def sha(p):
  h=hashlib.sha256()
  with p.open('rb') as f:

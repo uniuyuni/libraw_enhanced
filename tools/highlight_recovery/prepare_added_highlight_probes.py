@@ -17,7 +17,7 @@ from export_highlight_recovery_gallery import orient
 old_helpers()
 import _decode_baseline_helper as H
 
-ROOT = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw')
+ROOT = Path.home() / 'Documents/Codex/2026-11-14/raw'
 OUT = ROOT / 'outputs/raw-luminance-affine/real-inputs'
 BOXES = {
     '_DSF3426': (2490, 1200, 192, 3600),

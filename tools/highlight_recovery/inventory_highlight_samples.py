@@ -7,7 +7,7 @@ import libraw_enhanced as lre
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageOps
 
-BASE=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw')
+BASE=Path.home() / 'Documents/Codex/2026-11-14/raw'
 OUT=BASE/'outputs/added-samples-inventory'
 FIELDS=['FileName','Model','DateTimeOriginal','ImageSize','RawImageSize','CFARepeatPatternDim','CFAPattern','ExposureTime','FNumber','ISO','ExposureCompensation','WhiteBalance','WhiteBalanceFineTune','ColorTemperature','Orientation']
 

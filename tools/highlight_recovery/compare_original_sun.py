@@ -11,8 +11,8 @@ from cores.sensor_evidence import cfa_crop_pattern
 import highlight_trial_native as native
 from evaluate_luminance_detail import encode
 
-RAW=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF')
-PROBE=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')
+RAW=Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF'
+PROBE=Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz'
 ABL=ROOT/'tests/results/sun-neutralisation-ablation'
 SUN=ROOT/'tests/results/sun-no-rb-comparison/linear.npz'
 META=ROOT/'tests/results/sensor-evidence/xtrans-metadata.json'

@@ -1,6 +1,6 @@
 # 追加サンプル12枚の選定
 
-RAWに埋め込まれたプレビューを一覧化し、撮影情報と CFA の生値を確認した。元画像は変更していない。[コンタクトシート](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/added-samples-inventory/contact-sheet.jpg)、[メタデータ CSV](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/added-samples-inventory/metadata.csv)、[詳細 JSON](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/added-samples-inventory/metadata.json)。プレビューはカメラ現像済み画像であり、プレビューや同梱JPEGの白をRAW飽和の根拠にはしない。実写の正解画像もない。
+RAWに埋め込まれたプレビューを一覧化し、撮影情報と CFA の生値を確認した。元画像は変更していない。[コンタクトシート](~/Documents/Codex/2026-11-14/raw/outputs/added-samples-inventory/contact-sheet.jpg)、[メタデータ CSV](~/Documents/Codex/2026-11-14/raw/outputs/added-samples-inventory/metadata.csv)、[詳細 JSON](~/Documents/Codex/2026-11-14/raw/outputs/added-samples-inventory/metadata.json)。プレビューはカメラ現像済み画像であり、プレビューや同梱JPEGの白をRAW飽和の根拠にはしない。実写の正解画像もない。
 
 ## 最初の2枚
 

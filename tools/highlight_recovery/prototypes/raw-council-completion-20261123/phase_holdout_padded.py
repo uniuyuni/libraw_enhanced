@@ -2,7 +2,7 @@ import sys,json,subprocess,hashlib
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import label,binary_dilation
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');O=Path(sys.argv[1]);O.mkdir(parents=True,exist_ok=True);sys.path[:0]=[str(R/'scripts'),str(P)]
+R=Path.home() / 'PythonProjects/ShadeWave';P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';O=Path(sys.argv[1]);O.mkdir(parents=True,exist_ok=True);sys.path[:0]=[str(R/'scripts'),str(P)]
 import highlight_trial_native as native
 from evaluate_loca_ratio_control import load
 from evaluate_sun_no_rb import apply
@@ -10,7 +10,7 @@ from evaluate_highlight_masked_rgb import headroom_weight,masked_recovery
 from highlight_gate_trials import retain_green
 from local_highlight_fill import derive_preserve_mask
 from ratio_fusion import propagate
-root=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws');paths={'bayer':root/'IMGP1858/IMGP1858.PEF','xtrans':root/'_DSF4124/_DSF4124.RAF'};exe=P/'raw-reprojection-v1/real/cfa_color';lib=load(R/'tests/results/rb-blend-support-v1/bridge/no-rb.dylib');coeff=np.array([.2126,.7152,.0722]);wb=np.ones(3);report={};H=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123/holdout')
+root=Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/existing-test-raws';paths={'bayer':root/'IMGP1858/IMGP1858.PEF','xtrans':root/'_DSF4124/_DSF4124.RAF'};exe=P/'raw-reprojection-v1/real/cfa_color';lib=load(R/'tests/results/rb-blend-support-v1/bridge/no-rb.dylib');coeff=np.array([.2126,.7152,.0722]);wb=np.ones(3);report={};H=Path.home() / 'Prototype/raw-council-completion-20261123/holdout'
 for sensor,path in paths.items():
  pattern=np.array([[int(v) for v in row.split()] for row in subprocess.check_output([str(exe),str(path)],text=True).splitlines()],np.uint8)
  for phase in (0,1):

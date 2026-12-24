@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation, gaussian_filter
 
-p=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+p=Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0,str(p))
 import shadewave_green_fullframe_confined as stage
 from cores import decode_profile as dp

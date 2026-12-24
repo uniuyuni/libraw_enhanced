@@ -460,7 +460,7 @@ OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 pixi run python scripts/evaluate
   飽和のない画像は早期終了する。全体の速度はデコード・表示書き出しを別に含む。
 - これは保持・数値安定性の検査であり、全46枚の色や細部が正解に戻ったという評価ではない。
 
-出力は `/Users/uniuyuni/Documents/Codex/2026-11-09/raw/outputs/highlight-recovery-all/`。
+出力は `~/Documents/Codex/2026-11-09/raw/outputs/highlight-recovery-all/`。
 `index.html`、`comparison.md`、全体一覧、`validation.json`、画像ごとの`result.json`を含む。
 花と空には既存のLightroom書き出しも参考として収録した（露出・トーン・レンズ補正は別条件）。
 

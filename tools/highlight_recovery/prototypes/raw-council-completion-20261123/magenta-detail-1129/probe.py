@@ -13,7 +13,7 @@ import sys
 import numpy as np
 from scipy.ndimage import binary_dilation
 
-SOURCE = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123/magenta-anchor-1129/probe.py')
+SOURCE = Path.home() / 'Prototype/raw-council-completion-20261123/magenta-anchor-1129/probe.py'
 spec = importlib.util.spec_from_file_location('anchor', SOURCE)
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)

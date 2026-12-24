@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy import ndimage as ndi
 
-ROOT = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs')
+ROOT = Path.home() / 'Documents/Codex/2026-11-14/raw/outputs'
 OUT = ROOT / 'sun-halo-trials/analysis'
 DIRECT = ROOT / 'raw-luminance-affine/real-center/_DSF3426/linear.npz'
 GAIN = ROOT / 'raw-luminance-detail/comparison/overview-gain/_DSF3426/linear.npz'

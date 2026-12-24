@@ -58,7 +58,7 @@
 - 懸念：c4__DSF6101 の曇り空（K が画像の 7%、画像端に接する）で 15 が中央に明るいふくらみ（1.6 倍）を作る。大きな面・画像端に接する成分の扱いが未解決。橙の縁取りと弧の輪は 15 では未対応。
 - ページ `day14_view.html`（http で動作確認済み）。ユーザーの目視判定待ち。
 
-**12/03 13e を調整に使っていない 12 枚へそのまま当てた（規則・定数は不変）。破綻は見つかっていない。ユーザーの目視待ち。** ページ `/Users/uniuyuni/Prototype/highlight-daily-20261202/day12_view.html`（1〜4 キーで 復元なし／方式3／12回目／13e、左右で写真、上下で露出、等倍リンク、下に自動で選んだ窓）、数値 `day12_manifest.json`、スクリプト `day12_run.py`。実装は Sonnet。
+**12/03 13e を調整に使っていない 12 枚へそのまま当てた（規則・定数は不変）。破綻は見つかっていない。ユーザーの目視待ち。** ページ `~/Prototype/highlight-daily-20261202/day12_view.html`（1〜4 キーで 復元なし／方式3／12回目／13e、左右で写真、上下で露出、等倍リンク、下に自動で選んだ窓）、数値 `day12_manifest.json`、スクリプト `day12_run.py`。実装は Sonnet。
 - **留保 4 枚（開いていない。最終判定の1回だけ開く）：`_DSF0609`、`_DSF0893`、`_DSF3224`、`_DSF3402`**（残りの写真名の SHA-256 の小さい順）。
 - 12 枚とも処理成功、NaN/inf なし。**12 枚は全部 X-Trans で、未使用の Bayer は 1 枚も無い。** Bayer の確認は IMGP1858・IMGP1299 の 2 枚だけ。
 - 13e が12回目と違うのは `_DSF3204`（夕日と船、53,532 画素、最大 0.083）だけ。他の 11 枚は12回目とほぼ同一。色を延ばす作用が働いたのは `_DSF3204` と X-T5 Sankeien だけ。5 枚は飽和がほぼ無い。
@@ -78,7 +78,7 @@
 **12/03 ユーザーの判定：空は 13e が今までで一番良い。** これで全例（太陽・花びら・葉・屋根・カーテン・赤い花・白壁・空）で 13e が最良かそれと同じ。13e（`day11_rule.py`）を採用候補とする。残り：花火の紫の所がなめらかでない原因の調査（依頼中）、a_sky の R5 付近の未解決、留保画像での確認、製品（C++、Bayer 先行）への移し方。
 
 
-**12/03 13e ができた（現時点の規則の正本は `day11_rule.py`）。ユーザーの目視判定待ち。** 比較ページ `/Users/uniuyuni/Prototype/highlight-daily-20261202/day11.html`（列：復元なし／方式3／12回目／13d／13e）、全体を切り替えて見るページ `day11_view.html`（1〜4 キーで 復元なし／方式3／12回目／13e、左右キーで写真、上下キーで a_sky の露出、等倍 PNG へのリンク。画像は `day11/full/`、1.3GB）。実装は Sonnet。
+**12/03 13e ができた（現時点の規則の正本は `day11_rule.py`）。ユーザーの目視判定待ち。** 比較ページ `~/Prototype/highlight-daily-20261202/day11.html`（列：復元なし／方式3／12回目／13d／13e）、全体を切り替えて見るページ `day11_view.html`（1〜4 キーで 復元なし／方式3／12回目／13e、左右キーで写真、上下キーで a_sky の露出、等倍 PNG へのリンク。画像は `day11/full/`、1.3GB）。実装は Sonnet。
 
 - 13d からの変更：色のうすい所では ρ を延ばさない。源の彩度 sat = 1 − min/max（σ2 でならした実測）から u = smoothstep((sat − 0.25)/0.20) を作り、M' = M × (1 + c × u × (ρ − 1))、Ωs の外の保護も p' = max(p, w_T × u)。sat の実測：青空 0.61、白壁 0.27、白い反射の周り 0.12〜0.15、曇り空 0.30、カーテン 0.06。
 - 結果：X-T5 Room の白壁は12回目と 0 画素差（最大 0.0075）。赤い花 R1・カーテン・太陽・葉も12回目と一致。花びらは11回目と 3 画素差。屋根の空は青のまま（Ωs の外で復元なしと違うのは 450 画素）。a_sky の空の帯の所は 13d と同じ。_DSF6101 の曇り空は12回目に近づいたが最大 0.03 の差が残る（u が 0.1〜0.2）。
@@ -93,7 +93,7 @@
 - **比較ページの表示は、色域外を成分ごとに切らない方式へ変えるべき（次のページから）。製品側の出力変換が同じ切り方をしているかは未確認。**
 
 
-**12/03 花火（_DSF5630、X-T5・X-Trans）の光の周りの青紫：デモザイクでも復元でもなく、RAW の時点で青い。** 診断は `/Users/uniuyuni/Prototype/highlight-daily-20261202/day10_*.py`、数値は `day10/summary.json`・`day10/lines.txt`、図は `day10/*_x14.png`（実装は Sonnet、図1組を議長が確認）。
+**12/03 花火（_DSF5630、X-T5・X-Trans）の光の周りの青紫：デモザイクでも復元でもなく、RAW の時点で青い。** 診断は `~/Prototype/highlight-daily-20261202/day10_*.py`、数値は `day10/summary.json`・`day10/lines.txt`、図は `day10/*_x14.png`（実装は Sonnet、図1組を議長が確認）。
 - 青紫の塊5か所は、飽和域の縁から 2〜10px の帯。飽和していない B サイトの実測が、近くの G サイトの 2.2〜4.5 倍（背景は 0.5〜0.6 倍）。
 - デモザイク後の B/G は RAW の 0.97〜1.16 倍で、補間が青を作ってはいない。塊の画素のうち 3×3 に飽和サイトがあるのは 0〜7%。
 - 飽和の頭打ちの色（R:G:B = 1.86:1:1.82、マゼンタ寄り）とは一致しない。方式3・12回目・13d は塊の B/G を 1% 以内しか変えない。
@@ -109,14 +109,14 @@
 - **新しい指摘：花火（_DSF5630）は、飽和部分ではなく周りの青い部分がおかしい。デモザイクのせいか？** 青は復元なしにも出ている。RAW のモザイク値で原因を切り分け中（`day10_*.py`、Sonnet）。
 
 
-**12/03 14回目（赤だけ飽和した所の R を作り直す）の結果：前提が違っていた。採用は保留。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day9.html`（列：復元なし／方式3／12回目／13d／14／14s、赤い花の切り出し4は -3.5 EV の行と Lightroom の参照つき）、規則は `day9_rule.py`、診断は `day9/diag.json`。実装は Sonnet。
+**12/03 14回目（赤だけ飽和した所の R を作り直す）の結果：前提が違っていた。採用は保留。** ページは `~/Prototype/highlight-daily-20261202/day9.html`（列：復元なし／方式3／12回目／13d／14／14s、赤い花の切り出し4は -3.5 EV の行と Lightroom の参照つき）、規則は `day9_rule.py`、診断は `day9/diag.json`。実装は Sonnet。
 
 - **議長の誤り：** 切り出し4の中央の赤いべったりした所を「R だけ飽和」とユーザーに説明したが、RAW で R が飽和しているのは窓の 3.5%（左下のピンクの筋）だけだった。中央は RAW では飽和しておらず、-2 EV の表示で頭打ちになっていただけ。-3.5 EV で表示すると、復元なしでも中央の細部は Lightroom と同じように見える。**以後、飽和かどうかは表示ではなくマスクで確かめてから言う。**
 - 14回目の規則（周りの実測で R ≈ αG + βB を局所に当てはめ、R を上限より上へ作る）は、左下の筋の中に明暗を足すが、対象の縁で R の段差が 13d の約 3.4 倍になる。全体の当てはめの残差は相対 0.52 と大きい。b_flower で変わるのは 8,234 画素、他の5枚は 8〜1,719 画素。13d で良かった所は壊していない。
 - Lightroom との残る違いは、明るい筋が黄〜オレンジ寄りかピンク寄りかという色で、ユーザーが「気にしなくてよい」とした WB・階調の違いと重なる。
 
 
-**12/03 13回目の案（4版目の 13d）ができた。ユーザーの目視判定待ち。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day8.html`（列：復元なし／方式3／11回目／12回目／13c／13d）、規則は `day8_rule.py`、数値は `day8_manifest.json`。途中の版は day5（13）・day6（13b）・day7（13c）。実装は Sonnet、目視は議長。
+**12/03 13回目の案（4版目の 13d）ができた。ユーザーの目視判定待ち。** ページは `~/Prototype/highlight-daily-20261202/day8.html`（列：復元なし／方式3／11回目／12回目／13c／13d）、規則は `day8_rule.py`、数値は `day8_manifest.json`。途中の版は day5（13）・day6（13b）・day7（13c）。実装は Sonnet、目視は議長。
 
 13d の規則（12回目からの変更）：
 - 飽和していないなめらかな実測は書き換えない。なめらかさは g = |∇ ln(σ3 でぼかした明るさ)|、w_T = 1 − smoothstep((g − 0.003)/0.006) を σ2 でぼかす。保護 p' = max(p, w_T)。
@@ -131,7 +131,7 @@
 - **12回目から変わった所：** X-T5 Room の白壁が白からクリーム色になる（最大差 0.147。影の部分の実測の色を飽和部へ延ばした結果）。赤い花の R1 の白い反射もわずかにクリーム寄り（最大 0.074）。_DSF6101 の曇り空は復元なしに近い青みが残る。room_A は 696 画素、最大 0.041。ユーザーは12回目のこれらを良いとしていたので判定が要る。
 - c4 の処理時間が 99 秒（目安 90 秒）。
 
-**赤だけ飽和した所の細部（14回目の課題、ユーザー指摘 12/03）：** 赤い花の切り出し4（全画面 y=1900, x=2360）の中央は R だけ飽和で、11・12回目は復元なしのまま。Lightroom は細部を戻している。参照画像は `/Users/uniuyuni/Prototype/highlight-daily-20261202/reference/b_flower_c4_lightroom_ev-3.5.png`（露出 -3.5、位置はおおよそ）。赤い花の他の所は12回目で OK（黄色味と飛び方の違いは WB と階調の違いなので気にしない）。14回目の設計：飽和していない周りの画素で R ≈ αG + βB を局所の重み付き最小二乗で当てはめ、R だけ飽和した画素の G・B から R を上限より上へ作る。
+**赤だけ飽和した所の細部（14回目の課題、ユーザー指摘 12/03）：** 赤い花の切り出し4（全画面 y=1900, x=2360）の中央は R だけ飽和で、11・12回目は復元なしのまま。Lightroom は細部を戻している。参照画像は `~/Prototype/highlight-daily-20261202/reference/b_flower_c4_lightroom_ev-3.5.png`（露出 -3.5、位置はおおよそ）。赤い花の他の所は12回目で OK（黄色味と飛び方の違いは WB と階調の違いなので気にしない）。14回目の設計：飽和していない周りの画素で R ≈ αG + βB を局所の重み付き最小二乗で当てはめ、R だけ飽和した画素の G・B から R を上限より上へ作る。
 
 
 **12/03 12回目へのユーザーの判定と、13回目の設計（実装を Sonnet に依頼中）。**
@@ -147,7 +147,7 @@
 - 飽和した領域の中で G が実測を下回らないようにする。
 
 
-**12/03 12回目の案の検証（ユーザーの目視判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day4.html`、数値は `day4_manifest.json`、規則は `day4_rule.py`（冒頭の docstring が正本。遅い参照実装は `day4_ref.py`）、全画面は `day4_page.py`、5例は `day4_small.py`。実装は Sonnet、目視は議長。
+**12/03 12回目の案の検証（ユーザーの目視判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day4.html`、数値は `day4_manifest.json`、規則は `day4_rule.py`（冒頭の docstring が正本。遅い参照実装は `day4_ref.py`）、全画面は `day4_page.py`、5例は `day4_small.py`。実装は Sonnet、目視は議長。
 
 規則の要点：色ではなく G の余裕で守る。G が上限の 97% 以上は飽和扱い（Ωs）、85% 以下は実測として残し、85〜95% はなだらかに切り替える。紫陽花型の色のある領域の切り替え（5回目の規則）は残し、成分は Ωs で数える。彩度・マゼンタ寄りによる保護は廃止。
 
@@ -160,7 +160,7 @@
 - 残りの全画面4枚も議長が切り出し5か所ずつ確認した。X-T5 Room の白壁は11回目のピンクのむらが消えて方式3と同じ白、窓の枝越しの空も方式3と同じ。_DSF6101 の曇り空は11回目の藤色のまだらが消えて方式3と同じ。_DSF5630（花火・街灯）は4列ともほぼ同じ。_DSF6748 の枝越しの空は方式3と同じだが、切り出し5の葉の中に白い点が2つ残る（11回目にもあり、方式3には無い。色のある領域と判定された小さな成分と思われる。未調査）。
 
 
-**12/02 全画面の検証：11回目の案は全画面で2か所破綻した（ユーザーへ報告済み、次の設計待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day3.html`、数値は `day3_manifest.json`、全画面で動く規則は `day3_rule.py`（5例＋カーテンAで `day2l_page.py` とビット一致）、全画面データは `day3_fullframe.py`（before・M は replay と誤差 0）。実装は Sonnet。
+**12/02 全画面の検証：11回目の案は全画面で2か所破綻した（ユーザーへ報告済み、次の設計待ち）。** ページは `~/Prototype/highlight-daily-20261202/day3.html`、数値は `day3_manifest.json`、全画面で動く規則は `day3_rule.py`（5例＋カーテンAで `day2l_page.py` とビット一致）、全画面データは `day3_fullframe.py`（before・M は replay と誤差 0）。実装は Sonnet。
 
 11回目へのユーザーの判定：もう11回目で良さそう。ただし屋根の藤色が他の条件でどう出るか、空の全体、赤だけ広く飽和した赤い花が未確認。
 
@@ -175,13 +175,13 @@
 
 **注意：** これまで「方式3（均しなし）」として見せていた M は、純粋な方式3ではなく、頭上余裕の重み（`headroom_weight`）で部分適用した方式3＋G の下限（`evaluate_highlight_masked_rgb.masked_recovery`）。製品へ入れる時はこの重みも含めて移す必要がある。
 
-**12/02 目視11回目のページ（判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2l.html`、スクリプトは `day2l_page.py`（実装は Sonnet）。**現時点の規則の正本はこのスクリプト**（`switch`・`build`・`extra_average`）。
+**12/02 目視11回目のページ（判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day2l.html`、スクリプトは `day2l_page.py`（実装は Sonnet）。**現時点の規則の正本はこのスクリプト**（`switch`・`build`・`extra_average`）。
 
 10回目へのユーザーの判定：太陽は10回目（均し＋2回）で確定。葉は同じ。屋根の境界のうすい藤色は「空との境界だからとも見られる」で許容。カーテンは違いが分からない。花びらは「同じなのか」と疑問。
 
 花びらは実際に違っていた（議長の確認漏れ。領域の中しか数えていなかった）。領域の外の、G が飽和していないうすい藤色の明るい所 312 画素が、方式3に灰色へ書き換えられていた（最大差 0.12）。11回目は、領域の外でも (min(R,B)-G)/max が 0.05→0.12 を超える画素は書き換えない（彩度の規則との大きい方）。結果：5回目との差は領域内 2・領域外 4 画素（最大 0.013）。屋根・葉は10回目と全画素一致、カーテンは外 9 画素、太陽は一致。**以後、比べる時は切り出し全体（領域の内と外）で数える。**
 
-**12/02 目視10回目のページ（判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2k.html`、スクリプトは `day2k_page.py`（実装は Sonnet）。
+**12/02 目視10回目のページ（判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day2k.html`、スクリプトは `day2k_page.py`（実装は Sonnet）。
 
 9回目へのユーザーの判定（ほぼ確定）：太陽は均し＋2回。花びらは5回目。葉・屋根は均しなし。カーテンはどちらでも可。9回目は屋根の上側の空との境界にエッジが足されている。
 
@@ -189,7 +189,7 @@
 
 数値：花びらが5回目と違う画素は 2/5192。太陽は9回目の＋2回と全画素一致。方式3（均しなし）と違う画素（領域内）は屋根 831/18884、葉 446/11265、カーテン 28/9256。議長の目視（4倍）：屋根の上の白い縁取りの段差は消え、なだらかになった。代わりにごくうすい藤色が境界に沿って残る。
 
-**12/02 目視9回目のページ（判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2j.html`、スクリプトは `day2j_page.py`（規則は冒頭の docstring、数値は `day2j_manifest.json`）。実装は Sonnet、設計と目視の確認は議長（ユーザー指示：考えるのは Fable、実装その他は下位モデル）。
+**12/02 目視9回目のページ（判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day2j.html`、スクリプトは `day2j_page.py`（規則は冒頭の docstring、数値は `day2j_manifest.json`）。実装は Sonnet、設計と目視の確認は議長（ユーザー指示：考えるのは Fable、実装その他は下位モデル）。
 
 8回目へのユーザーの判定：太陽は均しをもう一段強く。花びらは5回目。葉は同じ。屋根は方式3。カーテンは同じ。切り取る場所を変えた方がよい。
 
@@ -200,7 +200,7 @@
 
 数値の確認：花びらは領域 5192 画素のうち5回目と違うのは 5 画素。屋根・葉・カーテンで方式3（均しなし）と違う画素は領域の 0.1〜3%。太陽の均し0回は均しありと全画素一致。議長の目視（2倍）でも、花びらは5回目と同じ、屋根の瓦は方式3と同じで空は青のまま、カーテンの別の場所は方式3と見分けがつかない。
 
-**12/02 目視8回目のページ（判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2i.html`、スクリプトは `day2i_page.py`（規則と変更理由は冒頭の docstring）。
+**12/02 目視8回目のページ（判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day2i.html`、スクリプトは `day2i_page.py`（規則と変更理由は冒頭の docstring）。
 
 7回目へのユーザーの判定：太陽は均しあり（7回目は輪郭の彩度がわずかに下がる）。花びらは5回目（7回目は不自然に明るい所がある）。葉は同じに見える。屋根は空の色を含めて7回目が良いが、ほんのりマゼンタが乗る所がある。カーテンは同じに見えるが、3段暗い画像も見たい。
 
@@ -212,7 +212,7 @@
 
 議長の目視：太陽は均しありと同じ。花びらの主な反射は5回目と同じだが、上の小さな反射（周りがうすい藤色で彩度が低い成分、s の平均 0.31）はまだクリーム色寄りで5回目と違う。周りの彩度だけでは、葉（中央値 0.18）とうすい花びら（0.23）を分けきれない。屋根の藤色はほぼ消え、瓦の頭1か所にわずかに残る。葉・カーテンは均しなしとほぼ同じ。
 
-**12/02 目視7回目のページ（判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2h.html`、スクリプトは `day2h_page.py`。
+**12/02 目視7回目のページ（判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day2h.html`、スクリプトは `day2h_page.py`。
 
 6回目（＋均しなしの列）へのユーザーの判定：太陽は均しありを内側にもう少し均せば良さそう。花びらは5回目を採用。葉・屋根・カーテンは方式3（均しなし）が今のところ最良。6回目（デモザイク前に G を埋める案）は選ばれなかった。
 
@@ -225,9 +225,9 @@
 
 議長の目視（2倍）：太陽は均しありより縁が柔らかく、リングは残る。花びらは5回目に近いが、上の小さな反射が少しクリーム色（方式3が4割ほど混ざる）。葉・カーテンは均しなしとほぼ同じ。屋根は均しなしと同じ灰色で、空は復元なしの青のまま（方式3は空を青緑に変える）。
 
-**「方式3相当」の列を、白の均しなしに差し替えた（12/02、ユーザー指示）。** 11/11 の記録に「大体のシーンで、現行モデルから白の均しを外したものが良い。最重要の比較基準」というユーザーの観察がある（[設計](../docs/highlight-recovery/highlight-recovery-simple-design.md)、[外部調査](../docs/highlight-recovery/highlight-recovery-research-2026-11-11.md)）。ところが 11/17 に replay の `base` を「white averaging ON＋G の下限」へ揃えたため、12/02 の1〜5回目のページの「方式3相当」は均しありだった。均しなしは、全画面で計算済みの `highlight-green-fullframe/<写真>/source-linear.npy`（白均しなし復元＋G の下限）と、太陽は `original-sun-comparison/linear.npz` の `off` から切り出す（`/Users/uniuyuni/Prototype/highlight-daily-20261202/method3_off.py`。飽和から遠い画素で復元なしと一致することを確認）。`day2g.html` に「方式3（均しなし）」の列を足した。**以後、比較の基準は均しなし。** これまでの「方式3相当が最良」という判定（屋根など）は均しありの列に対するものなので、均しなしで見直してもらう。
+**「方式3相当」の列を、白の均しなしに差し替えた（12/02、ユーザー指示）。** 11/11 の記録に「大体のシーンで、現行モデルから白の均しを外したものが良い。最重要の比較基準」というユーザーの観察がある（[設計](../docs/highlight-recovery/highlight-recovery-simple-design.md)、[外部調査](../docs/highlight-recovery/highlight-recovery-research-2026-11-11.md)）。ところが 11/17 に replay の `base` を「white averaging ON＋G の下限」へ揃えたため、12/02 の1〜5回目のページの「方式3相当」は均しありだった。均しなしは、全画面で計算済みの `highlight-green-fullframe/<写真>/source-linear.npy`（白均しなし復元＋G の下限）と、太陽は `original-sun-comparison/linear.npz` の `off` から切り出す（`~/Prototype/highlight-daily-20261202/method3_off.py`。飽和から遠い画素で復元なしと一致することを確認）。`day2g.html` に「方式3（均しなし）」の列を足した。**以後、比較の基準は均しなし。** これまでの「方式3相当が最良」という判定（屋根など）は均しありの列に対するものなので、均しなしで見直してもらう。
 
-**12/02 目視6回目のページ（判定待ち）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2g.html`、スクリプトは同じフォルダの `day2g_page.py`・`day2g_lib.py`。
+**12/02 目視6回目のページ（判定待ち）。** ページは `~/Prototype/highlight-daily-20261202/day2g.html`、スクリプトは同じフォルダの `day2g_page.py`・`day2g_lib.py`。
 
 5回目へのユーザーの判定：全般に方式3相当がかなり優秀。花びらは5回目が良い。葉は拡大するとどれもダメで、復元なしの良い所を捨てている。なお「方式3相当」は方式3の出力そのもの（白飛び部分の平均＝ぼかし入り）に G の下限を足したもので、ぼかしを取ったものではない（`raw-council-20261121/freeze_inputs.py` で確認、ユーザーに回答済み）。
 
@@ -240,7 +240,7 @@
 
 議長の目視（2倍）：葉は格子が消えて模様が残り、色は無彩色。花びらと太陽は5回目とほぼ同じ。屋根は模様が残り、実測の R/B のとおり少し暖色寄り（方式3相当は灰緑）。カーテンは模様が残り、うすい藤色が少し残る。
 
-**12/02 目視5回目のページ（判定待ち）。** 場面ごとの切り替えをやめ、1つの規則を5例すべてに当てた。ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2e.html`、スクリプトは同じフォルダの `day2e_page.py`（試行1は `day2e_page_v1.py`）。作業は新しいスレッドが引き継いだ。
+**12/02 目視5回目のページ（判定待ち）。** 場面ごとの切り替えをやめ、1つの規則を5例すべてに当てた。ページは `~/Prototype/highlight-daily-20261202/day2e.html`、スクリプトは同じフォルダの `day2e_page.py`（試行1は `day2e_page_v1.py`）。作業は新しいスレッドが引き継いだ。
 
 規則（対象は G が飽和した画素。飽和していない画素は一切変えない）：
 - 白へ寄せる強さ k：R か B も飽和していれば 1。G だけ飽和なら min(R,B)/G が 1.0→1.1 で 0→1。G だけ上限に届いた青空や瓦の溝は触らない。
@@ -275,7 +275,7 @@
 
 **変えた前提：** 格子を周期平均で消す方法は不採用（模様ごと消える）。格子は当面残す。外側が無彩色の領域（屋根・カーテン・葉）は方式3相当か無彩色の補完、色のある領域（花びら）は色相グラデーション、という自動の切り替えが、写真ごとの最良と合いそうに見える。次は、この切り替えを1つの案にまとめる。あわせて、花びらの縁のエッジ（縁で外側の中央値の色へ急に切り替わる）を、縁の外の実際の色から始めるように直す。
 
-**12/02 目視3回目の結果。** 案：縁は周りの色相、中心へ滑らかに白。ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2c.html`、スクリプトは同じフォルダの `day2c_page.py`。この系統の試行は3回目。
+**12/02 目視3回目の結果。** 案：縁は周りの色相、中心へ滑らかに白。ページは `~/Prototype/highlight-daily-20261202/day2c.html`、スクリプトは同じフォルダの `day2c_page.py`。この系統の試行は3回目。
 
 ユーザーの判定：
 - 議長の所見どおり。花びらは良いが、右の縁に藤色の輪。太陽は下の縁に段。屋根の上の空に灰白色のまだら。
@@ -283,7 +283,7 @@
 
 **次の発想：** 格子は、飽和した CFA サイトが上限で止まり、有効なサイトとの差が CFA の周期（X-Trans 6px、Bayer 2px）で残るためと見る。G が飽和した領域の中だけ、明るさを CFA の1周期で平均して周期成分を消す。周期より大きい模様は残す。
 
-**12/02 目視2回目の結果。** 案：G だけ飽和した画素の G を、外側の色で無彩色か色相保持に切り替える。ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/day2b.html`。
+**12/02 目視2回目の結果。** 案：G だけ飽和した画素の G を、外側の色で無彩色か色相保持に切り替える。ページは `~/Prototype/highlight-daily-20261202/day2b.html`。
 
 ユーザーの判定：
 - 花びら・葉・太陽：二択ではない。方式3相当の滑らかなグラデーションと、色相保持の「周りの色を残す」を両方取りたい。
@@ -293,7 +293,7 @@
 
 **変えた前提：** 目標は「縁では周りの色相、中心へ向かって滑らかに白」へ移るグラデーション。無彩色か色相かの二択の切り替えではない。画素ごとの G 推定はやめ、成分ごとの滑らかな場にする（緑の斑の対策）。屋根で色相を拾ったのは、外側の輪に空の青が入ったためと見る。次の試行では、外側の色を輪の中の明るい側（同じ物の側）だけから取る。
 
-**最小介入を自分の目視で反証（12/02）。** 試した案：帯は復元なしのまま残し、完全飽和の中心だけを白に置き換える。中心を無彩色にする N と、帯の色相から無彩色へ移す H の2通りを作った。自然に飽和した実写5例で、復元なし・方式3相当・現行研究案・③と並べた（`/Users/uniuyuni/Prototype/highlight-daily-20261202/day2.html`）。議長の目視で不合格と判断したので、ユーザーには見せていない。
+**最小介入を自分の目視で反証（12/02）。** 試した案：帯は復元なしのまま残し、完全飽和の中心だけを白に置き換える。中心を無彩色にする N と、帯の色相から無彩色へ移す H の2通りを作った。自然に飽和した実写5例で、復元なし・方式3相当・現行研究案・③と並べた（`~/Prototype/highlight-daily-20261202/day2.html`）。議長の目視で不合格と判断したので、ユーザーには見せていない。
 
 不合格の理由は、全色飽和の中心マスクが、見えている破綻よりずっと狭いこと。
 - 太陽：中心と橙色の帯の間に、マゼンタの輪が残る。
@@ -309,7 +309,7 @@
 
 次はこの切り替えに使える観測を探す。候補は、G だけ飽和した領域の周りで、G が有効な画素の色が無彩色に近いか、色を持っているか。今あるマスクと保存出力から集計し、3日目のページで見てもらう。
 
-**H-a・H-b の集計（12/02）。** 集計は `/Users/uniuyuni/Prototype/highlight-geometry-20261202/summary.md`。生 RAW で飽和を判定し、閾値は集計の前に固定した。
+**H-a・H-b の集計（12/02）。** 集計は `~/Prototype/highlight-geometry-20261202/summary.md`。生 RAW で飽和を判定し、閾値は集計の前に固定した。
 
 - **自然の部分飽和帯は細い。** 完全飽和コアを持つ成分170個で、帯の幅は中央値 2.8px、90%点 4.6px。③は 5.0px で、4–8px 帯の 88% は全色が有効。
 - **3426 の97%留保は逆に太い。** 幅は 15〜27px で、2色が同時に飽和する画素が多い。**人工留保は自然の太陽の縁を代表していない（H-a は方向が逆の形で成立）。**
@@ -320,7 +320,7 @@
 - 評価は自然飽和の実写を中心にする。自然の帯は数 px しかないので、見た目を決めるのは帯の復元よりも、中心の色と縁の輪・色味だと考える。
 - 2日目は最小介入（帯は復元なし、中心だけを帯につながる白へ）と、方式3・③を、自然飽和の実写で比べる。対象は③、5366、0609 の光芒、6748 の空、マゼンタ、赤い花、屋根。
 
-**1日目の目視（12/02）。** ページは `/Users/uniuyuni/Prototype/highlight-daily-20261202/index.html`。並べたのは、方式3相当・RAW補完・③型・分割構成を太陽③、97%留保、合成に当てたもの。
+**1日目の目視（12/02）。** ページは `~/Prototype/highlight-daily-20261202/index.html`。並べたのは、方式3相当・RAW補完・③型・分割構成を太陽③、97%留保、合成に当てたもの。
 
 ユーザーの判定：
 - Q1：97%留保の帯は、どの案も不可。
@@ -516,7 +516,7 @@
 **次の評議会の開催条件。** ユーザー指示により、ケース別に自動で使える単独復元条件が出揃った時点で短い評議会を開く。各ケースの適用条件・効いた比較・反例を持ち寄り、共通する観測条件、方式を変える必要がある相違点、複数条件が重なった場合の優先順と反証を検討する。要点と次の検証がまとまった時点で終了。広い空の描写目標は引き続き保留。現在は単独候補が揃う前の段階。
 
 - 先に[直近の評議会記録](../docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-24_実写の飽和差分とCPU照合.md)を読む。黒引き後のRAW DNを直接渡す太陽の対照で、通常CPUと固定範囲のRGBが完全一致した。旧bridgeによるDN往復には局所的な差があり、新しい試作の通常経路の基準にはDN直結を使う。屋根の通常CPUと保存版は一致。太陽・屋根のマスクは両方とも全画面統計から再現した。
-- [ケース別の描写目標と暫定案](../docs/highlight-recovery/RAWハイライト復元_ケース別最善案と相互影響.md)と[画像比較一覧](/Users/uniuyuni/Prototype/raw-council-completion-20261123/review-20261123/index.html)を確認してから候補を採点する。太陽③の正本は `tests/results/local-highlight-fill-v2/linear.npz` の `colour-y`。ファイルSHA-256は `f0eb010bd462001f9b6d669ed4c94aa74782b66a89c452f26d211b40df98387a`。PhotoLabは明るい空の全景（`IMGP1858.TIF`）のみ補正なし、`IMGP1858-1.TIF` と `_DSF4164.TIF` は−4 EV。屋根は現融合、カーテンは旧方式を暫定比較に使う。広い空の目標は保留。
+- [ケース別の描写目標と暫定案](../docs/highlight-recovery/RAWハイライト復元_ケース別最善案と相互影響.md)と[画像比較一覧](~/Prototype/raw-council-completion-20261123/review-20261123/index.html)を確認してから候補を採点する。太陽③の正本は `tests/results/local-highlight-fill-v2/linear.npz` の `colour-y`。ファイルSHA-256は `f0eb010bd462001f9b6d669ed4c94aa74782b66a89c452f26d211b40df98387a`。PhotoLabは明るい空の全景（`IMGP1858.TIF`）のみ補正なし、`IMGP1858-1.TIF` と `_DSF4164.TIF` は−4 EV。屋根は現融合、カーテンは旧方式を暫定比較に使う。広い空の目標は保留。
 - [11/28の実測留保と段階比較](../docs/highlight-recovery/RAWハイライト復元_実測留保と段階比較2026-11-28.md)。太陽③への誤差が0.00847の調和補完でも、人工飽和させた太陽の既知域ではRGB誤差が0.15776（復元なし0.03420）。マゼンタも色と細部で異なる傾向。屋根の人工飽和で後段補正が悪化し、白均しOFFで解消せず。4原点RAW前段は屋根の人工飽和2条件で小さく改善した。
 - [11/28の評議会と補完境界の反証](../docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-28_補完境界の反証.md)。全色の実測が2px以内にない箇所への限定では太陽③への改善がほぼ消えた。1色以上が不足する箇所だけ変更すると、太陽人工飽和の支持側RGBは変わらないが、境界をまたぐ隣接組のY段差誤差が0.00619→0.13274。距離による切り替えは採用しない。
 - [滑らかな接続と到達限界](../docs/highlight-recovery/RAWハイライト復元_境界接続と到達限界2026-11-28.md)。滑らかな混合は太陽留保の段差誤差0.13274→0.00619だが、元の太陽③へのRGB MAEは0.06355。CFA残差を増やさない固定混合では0.05654。太陽③を採点にだけ使った画素別の最適化でも、同じ混合方向とCFA制約の下では最小0.03546。自由なRGB方向の楽観的な下限は0.00927。製品未採用。
@@ -577,9 +577,9 @@
 - **カラー用デモザイクは変更しない。** 前段RAW修正／後段の線形RGB処理を検討する。色と明るさの推定を分け、補助モデルを重ね過ぎない。
 - 紫陽花の描写目標は、花びらが比較画像の上段中央「前の試作」（同じRAWのプロジェクト内自動補正、`0-1.png`）、葉の反射が下段左「Lightroom」（`1-0.png`）。花びらはピンクを残す方向を基準とし、少し濃く見えるとの指摘から穏やかな候補も比較する。最終的な色の強さは未確定。[紫陽花の描写目標](../docs/highlight-recovery/highlight-recovery-hydrangea-analysis.md#現在の描写目標)
 - Roomのカーテンは、残存する織り目・折り目などの細部をできる限り保持し、紫が周囲へ広がる出力は不合格。RAW復元とフリンジ補正は別段として評価する。復元前に見える色縁、復元段で生じた色の変化、フリンジ段だけで生じた変化を点検し、最後に統合出力も確認する。
-- 画像レビューの追加判断。カーテンの暫定基準はユーザー作成の旧方式。方式3としての出力は過去ギャラリーと照合済み。広い空は保留。強いマゼンタは `_DSF4164.RAF` に対応するLightroomカタログの長辺1,024pxのプレビューを取得し、比較位置を照合した。比較用途であり、描写目標の承認は未実施。[比較一覧](/Users/uniuyuni/Prototype/raw-council-completion-20261123/review-20261123/index.html#magenta)
-- 11/23の画像レビューで、屋根は現融合、花火は保存済み局所補完をその比較での暫定最良とした。広い空は全景、カーテンは布地で最大の飽和箇所で評価する。強いマゼンタの表示200×200には保存RAWの飽和5,542点があり、復元前は色と細部の比較元。真値は未確認。太陽と花びらを同じ補完で満たす条件は未確立。[更新した画像一覧](/Users/uniuyuni/Prototype/raw-council-completion-20261123/review-20261123/index.html)
-- PhotoLabの `_DSF4164.TIF`、`IMGP1858.TIF`、`IMGP1858-1.TIF` を比較一覧に追加。ユーザー評価では屋根のPhotoLab出力の方が悪いため、屋根の目標にPhotoLabを採択しない。現融合を暫定最良として維持する。広い空と屋根を別の行で比較し、強いマゼンタのPhotoLab出力は見本候補として掲載した。[PhotoLab比較](/Users/uniuyuni/Prototype/raw-council-completion-20261123/review-20261123/photolab-comparison.png)
+- 画像レビューの追加判断。カーテンの暫定基準はユーザー作成の旧方式。方式3としての出力は過去ギャラリーと照合済み。広い空は保留。強いマゼンタは `_DSF4164.RAF` に対応するLightroomカタログの長辺1,024pxのプレビューを取得し、比較位置を照合した。比較用途であり、描写目標の承認は未実施。[比較一覧](~/Prototype/raw-council-completion-20261123/review-20261123/index.html#magenta)
+- 11/23の画像レビューで、屋根は現融合、花火は保存済み局所補完をその比較での暫定最良とした。広い空は全景、カーテンは布地で最大の飽和箇所で評価する。強いマゼンタの表示200×200には保存RAWの飽和5,542点があり、復元前は色と細部の比較元。真値は未確認。太陽と花びらを同じ補完で満たす条件は未確立。[更新した画像一覧](~/Prototype/raw-council-completion-20261123/review-20261123/index.html)
+- PhotoLabの `_DSF4164.TIF`、`IMGP1858.TIF`、`IMGP1858-1.TIF` を比較一覧に追加。ユーザー評価では屋根のPhotoLab出力の方が悪いため、屋根の目標にPhotoLabを採択しない。現融合を暫定最良として維持する。広い空と屋根を別の行で比較し、強いマゼンタのPhotoLab出力は見本候補として掲載した。[PhotoLab比較](~/Prototype/raw-council-completion-20261123/review-20261123/photolab-comparison.png)
 - ユーザーは目視できない約0.23%のY逆転を許容範囲としてよいとした。数値の厳密な単調性だけで棄却しない。色比・一次式とも候補を保持。
 - 直近のユーザー確認：3426の中心保持③は400%でも好評で、ユーザーはPhotoshopより良いと評価した。一方、他画像の本物マゼンタ・葉/屋根の滲み・カーテン紫は要修正。良かった太陽の補完は候補として保持し、数値順位だけで棄却/採用しない。
 - 作業優先：フレア調査より定型総当たりを優先する指示に従い54候補まで完了。次は実写検証と適用条件の根拠。Lunaに採点や採用判断を委ねず、Terra実装・root/Astraレビュー。
@@ -633,10 +633,10 @@
 
 ## 入力・基準・出力の正本
 
-作業データ共通ルート：`/Users/uniuyuni/Documents/Codex/2026-11-14/raw/`。
+作業データ共通ルート：`~/Documents/Codex/2026-11-14/raw/`。
 
 - **入力は `inputs/raw-testset.json` のローカルpathを使う。** 従来RAW11枚＋追加RAW12枚／JPEG7枚。Desktop素材は移動済み、元Desktopパスは存在しない。外付け原本は変更せずコピー済み。`inputs/transfer-manifest.json` にSHA-256照合記録。
-- 従来③：`/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/`。各画像の `green-linear.npy`、`source.json`、`weight.npy` 等。
+- 従来③：`~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/`。各画像の `green-linear.npy`、`source.json`、`weight.npy` 等。
 - DSF3426固定入力：`outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz`。太陽中心を通るnative box `(2590,1200,192,3600)`、flip5。
 - Y推定と支持：`outputs/raw-luminance-affine/real-center/_DSF3426/linear.npz`。
 - 細部を残す適用：`outputs/raw-luminance-detail/comparison/overview-gain/_DSF3426/linear.npz`。
@@ -654,15 +654,15 @@
 
 - **最新の段階比較：`tests/results/sun-neutralisation-ablation/index.html`（`http://127.0.0.1:9840/`）。** 今回は作業フォルダ内へ保存。線形NPZ・結果JSON・診断bridge・PNG48枚。再起動は `pixi run python -m http.server 9840 --bind 127.0.0.1 --directory tests/results/sun-neutralisation-ablation`。
 
-- **最新・色とY：`outputs/sun-colour-gain-comparison/index.html`（`http://127.0.0.1:9839/`）。** 現在は正本のDocuments内から配信中。再起動は `pixi run python -m http.server 9839 --bind 127.0.0.1 --directory '/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison'`。既存サーバーがあれば重複起動しない。
+- **最新・色とY：`outputs/sun-colour-gain-comparison/index.html`（`http://127.0.0.1:9839/`）。** 現在は正本のDocuments内から配信中。再起動は `pixi run python -m http.server 9839 --bind 127.0.0.1 --directory "$HOME/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison"`。既存サーバーがあれば重複起動しない。
 - 太陽：`outputs/sun-halo-trials/comparison/index.html`（旧URL `http://127.0.0.1:9838/`）。
 - 5枚10地点：`outputs/raw-luminance-detail/comparison/index.html`（旧URL `http://127.0.0.1:9837/`）。
-- 再起動例：`pixi run python -m http.server 9838 --bind 127.0.0.1 --directory '/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/comparison'`。既存サーバーがあれば重複起動しない。
+- 再起動例：`pixi run python -m http.server 9838 --bind 127.0.0.1 --directory "$HOME/Documents/Codex/2026-11-14/raw/outputs/sun-halo-trials/comparison"`。既存サーバーがあれば重複起動しない。
 
 ## 検証・再現上の注意
 
 - 今回は輝度関連33件＋core接続6件＋色場2件＋gate4件＋新規1件、計46件成功。SolがTerraのコードをレビューし、保存配列の完全再現とRGB側の保持・色比・HDRを独立検証した。
-- 検証コマンド（移管後、libraw_enhanced で実行）：`OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 pixi run -e highlight pytest tests/highlight_recovery -m "not slow" -q`。ShadeWave の `cores` や `tests/results` を使うテストは `SHADEWAVE_ROOT=/Users/uniuyuni/PythonProjects/ShadeWave` を付けた時だけ動き、無ければ skip。輝度関連だけなら `-k luminance`、`test_saturated_core_gain.py`・`test_sun_colour_gain_comparison.py` はファイル指定で実行できる。
+- 検証コマンド（移管後、libraw_enhanced で実行）：`OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 pixi run -e highlight pytest tests/highlight_recovery -m "not slow" -q`。ShadeWave の `cores` や `tests/results` を使うテストは `SHADEWAVE_ROOT=~/PythonProjects/ShadeWave` を付けた時だけ動き、無ければ skip。輝度関連だけなら `-k luminance`、`test_saturated_core_gain.py`・`test_sun_colour_gain_comparison.py` はファイル指定で実行できる。
 - （移管前の ShadeWave での検証コマンド）`pixi run python -m unittest discover -s tests -p '*luminance*.py' -q` と `pixi run python -m unittest discover -s tests -p 'test_saturated_core_gain.py' -v`。
 - （移管前の新規検証）`pixi run python -m unittest discover -s tests -p 'test_sun_colour_gain_comparison.py' -v`。新基準・空間変化する目標からの再計算、色比、中心・入力保持を検証する。
 - 数値処理は必要に応じ `OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1`。**Metal許可は得ていない。共有PV1設定のGPU既定値はTrueなので、初期デコードもCPUを明示すること。** 今回の中断試行ではこの設定を見落とし、Metalを使わなかったとは断言できない。完成品は専用`prepare_cpu()`でPV1のGPUをFalseに指定し、native CPU bridgeで生成し直した。既存`prepare()`をCPU限定と誤認しない。
@@ -680,7 +680,7 @@
 
 ## 再開確認
 
-- 再開名：`RAWハイライト復元`。作業場所は `/Users/uniuyuni/PythonProjects/ShadeWave/external/libraw_enhanced`（独立 Git）。ステータスはこのファイル（`status/RAWハイライト復元.md`）。ShadeWave 本体のコードやデータが要る作業では `SHADEWAVE_ROOT=/Users/uniuyuni/PythonProjects/ShadeWave` を付ける。移管前の作業場所は `/Users/uniuyuni/PythonProjects/ShadeWave`。
+- 再開名：`RAWハイライト復元`。作業場所はこのリポジトリのルート（独立 Git）。ステータスはこのファイル（`status/RAWハイライト復元.md`）。ShadeWave 本体のコードやデータが要る作業では `SHADEWAVE_ROOT=~/PythonProjects/ShadeWave` を付ける。移管前の作業場所は `~/PythonProjects/ShadeWave`。
 - 規約はこの repo の `AGENTS.md`（`CLAUDE.md` は同じファイルへの symlink）。CPU のみ、Metal は許可制、カラーデモザイクは変更しない。
 - 共通規約とこのファイルの最上段・「次にやること」を確認し、関連する調査・実装・検証をまとまった単位で進める。チェック項目ごとに停止/報告しない。区切りで結果・課題・入力/出力を更新する。
 - 現在の第一便は54候補を実行済み、その後評議会で保存5例の固定近傍支持監査まで完了。古い探索相談の「未起動」「相談だけで終了」は当時の状態。Luna自体は使用していない。評議会は今回終了済みで自動再招集しない。
@@ -859,7 +859,7 @@
   - コード：hl_core.py（stage2_w4g に ls_gain、info に glow_r と branch='warm'、_stage3_scaled は glow_r を読む）、sunopt/hl_sunopt.py（adopt(..., sun_glow=False, sun_strength_ev=3.0, exif, sun_loc)、off は段 2・3 を呼ばない）、sunopt/sun_exif.py（SunExif、read_exif、r_sun_px、ev100）、hl_io.py に kind 'tungsten'。
   - 検証：off は 35 枚すべて段 1 と一致し、3204・3426・5366 以外の 21 枚は GUDX6 と一致。on（3.0）は 24 枚とも GUDX6A と一致。NaN／Inf なし。
   - 電球色 5 枚：3 枚（0077、0080、0081）で暖色の枝が開く（ユーザーの Q7 で許容）。追加の Bayer は 1439、1654、1984 が開く。目視は未実施。
-  - EXIF：25 枚は 35 mm 換算で r_sun が出る（付録 A と一致）。10 枚は元の RAW が見つからない（_DSF4124、5630、5366、6748、6101、6694、6701、IMGP1858、X-T5 Room、X-T5 Sankeien。/Users/uniuyuni/ProjectData/ が無くなった）。ユーザーが元を消してしまったので、集め直してもらっている（一覧ページ https://claude.ai/artifact/Ejk8zGK42rjyTP97qRtE8H 、置き場所は inputs/ の下）。
+  - EXIF：25 枚は 35 mm 換算で r_sun が出る（付録 A と一致）。10 枚は元の RAW が見つからない（_DSF4124、5630、5366、6748、6101、6694、6701、IMGP1858、X-T5 Room、X-T5 Sankeien。~/ProjectData/ が無くなった）。ユーザーが元を消してしまったので、集め直してもらっている（一覧ページ https://claude.ai/artifact/Ejk8zGK42rjyTP97qRtE8H 、置き場所は inputs/ の下）。
   - ディスク：新しい出力が 3 GB の上限を超えた（sunopt/cache_tungsten 7.9 GB、sunopt/s1 0.6 GB、rho/sun/cache17 の増分は不明）。どれも作り直せるキャッシュ。ユーザーの方針は「節約してほしいが開発の邪魔にならない程度に」。段階 1 で使う間は残し、使い終わったらゴミ箱へ。
 - 次：段階 1（白い太陽の位置推定。6101 も見送らない扱い）。前提は、元の RAW の場所の確認とディスクの整理。
 - 12/11 元の RAW 10 枚を inputs/raw_restore/ に集め直してもらった。8 枚は COPY_MANIFEST のサイズと SHA-1 が一致。X-T5 Room＝DSCF0807.RAF（2024-12-20、向き normal＝flip 0）、X-T5 Sankeien＝_DSF7662.RAF（2025-07-26、Rotate 270 CW＝flip 5）。どちらもユーザーの指定で、向きとカメラは記録と一致する。source.json の fingerprint はファイルのハッシュではない（書き出しのコードのハッシュ）ので、ファイル単位では照合できない。COPY_MANIFEST に記録した。
@@ -918,7 +918,7 @@
 - 提案（ユーザーの判断待ち）：① UDL4 は採用せず GUDZ6S のまま、② 段 1 への分岐の追加を止める、③ 1855 を直すなら確信が半端な所の彩度を下げる方向（未検証）、④ 作り直すなら連続な 1 本の規則（報告 6 節、仕様の変更なので EGM の流れと承認が要る、未試作）、⑤ Room・1855・1233・4124 の Lightroom／PhotoLab の −3・−4 EV 書き出しの追加。
 - 参照の現在地：旧 `~/Desktop/_DSF3204*.tif` は `~/ResearchData/libraw_enhanced/highlight-recovery/desktop-exports/` にある。
 - ディスク：rootcause/ に新規 1.3 GB（refs/ 1.0 GB は作り直せる）。何も消していない。
-- 12/12 立ち戻り調査の報告書は /Users/uniuyuni/Prototype/highlight-daily-20261202/adopted/rootcause/report.md に保存済み。要約ページ https://claude.ai/artifact/WbhvRDn6QjsdUbjkw8ah3m 。ユーザーの判断待ち（UDL4 を採用しない・分岐の追加を止める・1855 は薄める方向で 1 回試すか許容か・作り直すか・参照の追加）。
+- 12/12 立ち戻り調査の報告書は ~/Prototype/highlight-daily-20261202/adopted/rootcause/report.md に保存済み。要約ページ https://claude.ai/artifact/WbhvRDn6QjsdUbjkw8ah3m 。ユーザーの判断待ち（UDL4 を採用しない・分岐の追加を止める・1855 は薄める方向で 1 回試すか許容か・作り直すか・参照の追加）。
 - 12/12 ユーザーの決定：4124 を見る限り元の版（GUDZ6S）が良い → UDL4 は不採用、今の版は GUDZ6S のまま。1855 の淡いマゼンタは「薄める方向」で 1 回だけ試す（色の確信が半端な所の彩度を下げる）。段 1 への分岐の追加は控える方針。作り直し（1 本の連続な規則）は未決。
 - 12/12 「薄める方向」を 1 回試した（UDZ6D＝UDZ6＋UDD：色度を (1−4·cu·(1−cu)) 倍で無彩色へ。rho/report.md の追補 27）。IMGP1855 で不合格（悪化：空が灰と青のまだら、網の模様が浮く、0 EV でも見える。むらの指標 0.098→0.150）。手順 2 で停止、ガードと 24 枚は未実行。今の版は GUDZ6S のまま、列 5 は未変更。UDD は off でビット一致のまま残置。測定で分かったこと：「薄いマゼンタ」は色相の回りではなく、周りより淡い青灰のむら（色相 214° 対 216°）。c だけの小さな規則では「色を足す」以外に消せない。次の判断（ユーザー）：1855 を許容するか、作り直し（rootcause/report.md 提案 4）で扱うか。
 - 12/12 提案 4 の試作（段 1 の置き換え、adopted/hl_field.py 82 行、報告 adopted/field/report.md）。F1 は 1855・1858 が青紫で不合格。調整 1 回で F2（飽和チャンネルを他 2 チャンネルの平均まで上げる反復）を選択（F3 は不採用）。F2 は 1855 のむらと 1858 の黄灰を消し、Room・5630・3204 は同等、段 1 は 1 枚数秒（現行は約 320 s）。不合格点：1792 の松葉に 1 px のピンク線（飽和マップ外の飽和画素、修正案「飽和値に達したチャンネルは飽和扱い」は未検証）、4124 の細線 12（GUDZ6S 8）、1858 の部分飽和の彩度比 1.11（PhotoLab 0.58）。見え方の変化：3 色飽和の空が無彩色（1233・1792）、4124 の桃色の塊が灰。24 枚は未実行、今の版は GUDZ6S のまま。次：ユーザーの判断（もう 1 か所直して続けるか、GUDZ6S で止めるか）。
@@ -954,20 +954,20 @@
 - 12/13 ユーザー回答：Q1 良い（約束は RAW サイトの値、[τ,飽和値) は飽和扱い）。Q2 は WB の質問→回答：デモザイク前にサイトごとに WB を掛けて比を取る（無彩色＝WB 後 R=G=B）、試作は demos 前に WB を外す。Q3 は V1 を見て決めるが「閾値より根拠のある取り方があるはず」→ κ₀ 固定の代わりに、源の色のばらつきと距離から確からしさを見積もって重みづける版も V1 で並べる。Q4 良い。Q5 切り替えは 24 枚合格後。→ E0 から開始。
 - 12/13 ユーザーの質問：ベイヤーだけの緑補正（core/libraw_wrapper.cpp:498 apply_green_matching）とは → G1/G2 の感度差を平らな所で G2 に m1/m2 を掛けて揃える処理（≥0.95 max は触らない）。気になる点（未検証）：RAW の G2 を書き換える（Q1 と厳密には矛盾）、補正後を maximum で頭打ちにするので偽の飽和を作りうる（site_sat の山に影響？）、G2 位置を (1,0) 決め打ち（RGGB 前提）、LibRaw では既定 off なのに無条件で実行。→ E0/V0 の報告後に、K-70 の写真で緑補正の前後に飽和の山が変わるかを確認する。
 - 12/13 ユーザーの決定：緑補正は影響を測ったうえで LibRaw に従い既定 off にする。このリポジトリにはスイッチ自体が無く（libraw_wrapper.cpp:1537 で無条件呼び出し）、rawpy 互換の green_matching パラメータ（既定 False）を追加する予定。
-- 12/13 LibRaw 移植の監査（Fable）：/Users/uniuyuni/LibraryProjects/libraw_enhanced/docs/libraw_port_audit_2026-12-13.md（誤り 23・意図的 12）。上位：色行列が無彩色を保たない（全出力が青〜マゼンタ寄り、xyz_rgb が単位行列）、既定 Clip で RAW 段クリップなし（G 飽和がピンク）、傾き付きガンマ破損、ファイル内色行列不使用、回転なし、user_wb 未伝達、Rec2020 未初期化、Phase One 破損、パラメータ残留、緑補正常時、adjust_maximum が WB 後。ユーザーに進め方を確認中（推奨：見た目を変えない修正＋緑補正 off＋adjust_maximum を先に、色行列・Clip・ガンマは意図確認後）。
+- 12/13 LibRaw 移植の監査（Fable）：docs/libraw_port_audit_2026-12-13.md（誤り 23・意図的 12）。上位：色行列が無彩色を保たない（全出力が青〜マゼンタ寄り、xyz_rgb が単位行列）、既定 Clip で RAW 段クリップなし（G 飽和がピンク）、傾き付きガンマ破損、ファイル内色行列不使用、回転なし、user_wb 未伝達、Rec2020 未初期化、Phase One 破損、パラメータ残留、緑補正常時、adjust_maximum が WB 後。ユーザーに進め方を確認中（推奨：見た目を変えない修正＋緑補正 off＋adjust_maximum を先に、色行列・Clip・ガンマは意図確認後）。
 - 12/13 デモザイク前の最初の実験（Fable、adopted/site/report.md）：E0 は通過扱い（自色サイトの差 1〜2 ulp、before を demos(埋めないモザイク) に統一。Bayer の prod との差は緑補正とみられる）。**V0 の門で不合格**：3 色飽和は平らな無彩色、斑・雪の水色は出ないが、**暗い物の縁に桃色〜マゼンタの帯が 2〜5 px 残る**（1792 の軒、6748 の枝と葉、Room の窓枠、雪と岩の境。自分でも 1792 x2200・6748 x5258 を確認）。V1（κ₀ 0/1/不確かさ版）はさらに桃色が増え、1855 の空は藤色のまま。h は効かず削除。
   - 原因：参照の内挿が飽和サイトを捨てて暗い近傍を平均（予測が飽和値に届かない）、同色の項が常に低い、A の重みが積で 1 チャンネル測れると消える、場の源が飽和近くでマゼンタに偏る。診断版：飽和した近傍を「値 A 以上の観測」として使うと 1792・6748 の帯はほぼ消えるが 1855 の空が青緑に。
   - 製品の s_c＝maximum×wb は実際の飽和値と一致しない（C++ でもデータから取る必要）。段 1 は 2〜8 秒（旧 320 秒）。
   - 次：式の作り直し（設計変更）。今の版は GUDZ6S のまま。
 - 12/13 **Fable の利用上限に到達（12/18 4:00 JST に回復）**。止まった作業：(1) V2 の式の作り直し（site/ の Fable、着手直後に停止。依頼内容：飽和した近傍を「飽和値以上」の打ち切り観測として使う、同色の項が飽和値を下回らない、無彩色の重みを連続に、部分飽和は同じ場所の測れたチャンネルから同じ面の比で埋める。成果は site/report.md 追記と site/design_amendment_v2.md）、(2) 色行列・Clip・ガンマの最善の検証（docs/libraw_port_best_choices_2026-12-13.md、未着手または途中）。再開時は両エージェントに続きを依頼するか、Opus で引き継ぐ。
 - 12/13 ユーザー：Fable に頼りすぎ。実装は Sonnet（無理なら Opus）、Fable は設計・判断のみ。さらに LibRaw と現実装の差の報告と修正を待ってから V2 に進む → V2（修正設計書を含む）は保留、エージェント停止。色行列・Clip・ガンマの測定は Sonnet で実行中（scratchpad/audit2/）。
-- 12/13 移植の差の最善の検証（/Users/uniuyuni/LibraryProjects/libraw_enhanced/docs/libraw_port_best_choices_2026-12-13.md）：
+- 12/13 移植の差の最善の検証（docs/libraw_port_best_choices_2026-12-13.md）：
   - 色行列：LibRaw 方式（rgb_cam＋out_rgb）が最善（現行 O はカメラ JPEG に対し ΔE2000 中央値 6〜10、L は 1.4〜5.7、灰が b* −13）。**研究の表示行列 R（hl_io の info['transform']＝camera_to_srgb(color_matrix_prophoto)）は灰を保っていて L とほぼ同じ（ΔE 0.4〜0.9）→ 過去の目視判定はほぼ影響なし。** 修正で ShadeWave の見た目は大きく変わる（色温度の段の確認が要る）。比較ページ https://claude.ai/artifact/Y7XiJ232M7tkSLXChoUiSf
   - Clip：モード 0 は LibRaw と同じく WB 後・デモザイク前に 1.0 で切る、今の「切らない」はモード 1 へ。研究の before は highlight_mode=0 で復号しているので同時に 1 へ。adjust_maximum の修正が前提。
   - 傾きガンマ：LibRaw の gamma_curve に置き換え、CPU と Metal をそろえる（Metal は全域直線になっている）。
   - その他：回転は user_flip を実装し既定は回さない、half_size 変更、既定 WB 上書きは不具合として修正、adjust_maximum は WB 前の整数で、green matching 既定 off。
   - ユーザー判断待ち：行列を L に、Clip のモード割り当て、回転の既定、half_size。
-- 12/13 LibRaw 移植の修正（/Users/uniuyuni/LibraryProjects/libraw_enhanced、ブランチ claude/project-thread-nagw83、9 コミット、push なし、0.11.13→0.12.0）：色行列を rgb_cam＋out_rgb に、adjust_maximum を WB 前の整数で、Clip（モード 0 は WB 後・デモザイク前に maximum で切る、旧挙動はモード 1、Blend は例外）、green_matching 既定 off（G2 位置を LibRaw 方式で探索）、傾きガンマを LibRaw gamma_curve に（CPU・Metal、Metal は実行未確認）、user_flip（既定回さない）、half_size（Bayer 2×2 直接、X-Trans はデモザイク後 2×2 平均）、user_wb 伝達・既定 WB 上書き修正・パラメータ残留・bright/exp_shift・Phase One。テスト：pixi run test で 49 passed / 1 failed（既存の defringe 性能テスト、変更前から）/ 4 skipped、新規 tests/test_libraw_port.py 20 件。ponytail-review：必須の修正なし。
+- 12/13 LibRaw 移植の修正（このリポジトリ、ブランチ claude/project-thread-nagw83、9 コミット、push なし、0.11.13→0.12.0）：色行列を rgb_cam＋out_rgb に、adjust_maximum を WB 前の整数で、Clip（モード 0 は WB 後・デモザイク前に maximum で切る、旧挙動はモード 1、Blend は例外）、green_matching 既定 off（G2 位置を LibRaw 方式で探索）、傾きガンマを LibRaw gamma_curve に（CPU・Metal、Metal は実行未確認）、user_flip（既定回さない）、half_size（Bayer 2×2 直接、X-Trans はデモザイク後 2×2 平均）、user_wb 伝達・既定 WB 上書き修正・パラメータ残留・bright/exp_shift・Phase One。テスト：pixi run test で 49 passed / 1 failed（既存の defringe 性能テスト、変更前から）/ 4 skipped、新規 tests/test_libraw_port.py 20 件。ponytail-review：必須の修正なし。
   - 注意：ShadeWave は自前の external/libraw_enhanced コピーを使っているので、この修正はまだ ShadeWave に入っていない。研究の before（day3_fullframe.py の highlight_mode=0）や ShadeWave のプローブ（highlight_mode=0）は、取り込む際に 1 へ。ShadeWave の色温度段が旧行列の青寄りを前提にしていないかは未確認。
   - 次：V2（デモザイク前の式の作り直し）を再開。
 - 12/13 V2 修正設計書（Fable）：adopted/site/design_amendment_v2.md。飽和した近傍を打ち切りデータとして使う（べき平均 M_k、測れた度合い φ_k）、1 本の式（同色の項は φ_c·ln m で飽和値を下回らない、無彩色の重み λ(1−φ_k)）、同じ面の色は F8 型の場を実測チャンネルがある所だけで使い、照合をピラミッドで渡す。変種 V2・V2f。新規定数 λ・Q は根拠弱い。下書きを 1855 で 1 回走らせた結果は不合格（空が青緑と点）→ 式に反映済み。自色サイトの差は 2 ulp 以内を不変とみなす（Opus 判断、モザイク上の実測はビット一致）。lattice_a の門は維持。Sonnet が 6 枚で実装・実行中。
@@ -1075,10 +1075,262 @@
   - 時間：C++ 1 スレッドで段 1 17〜43 s、post 4〜10 s（Python 段 1 10〜27 s より遅い。全画面の blur・ピラミッドが大半）。並列化は未。可否判断は手順 5。
   - 注意：本体の `-Ofast -flto` で総和ループが勝手にベクトル化されて和の順序が変わる。`#pragma clang loop vectorize(disable)` と bindings も `-fno-fast-math` で対処。段 A の np_sum は未適用。
 
+- 12/18 ユーザー回答：B2 の解釈 → (a) 24 枚の回帰・目視を先。退避：「山が見つからない写真は従来の復元に戻す安全策を入れる」「大きい塗り（20 サイト程度）から」。基準は設計書 10 節（commit 7ed99fa）：山の無いチャンネル k で、値 ≥ white − 0.05·(white−black) かつ 5×5 に他色の clipped があるサイトが 20 以上 → 復元の段だけ従来。写真全体の data_maximum 判定（仮実装）は孤立画素で Sankeien・3249・4161 を誤って退避させるので不採用。Kodak・Foveon の個別の行は置かない。測定 `~/Prototype/highlight-daily-20261202/adopted/site/v18_fallback/report.md`。
+- 12/18 24 枚の回帰（Sonnet、Opus が画像 3 枚を確認）：飽和のある 20 枚で C++ と Python（同入力、own_floor あり）の集合の入れ替わり 0、相対誤差 >1e-5 は 0（最大 4.3e-7）、不変条件 1〜5 成立、門 6 項目合格（6694 線 0.10219／上限 0.1023 ぎりぎり）。保存値との差は own_floor 分と、X-Trans の 1 回目デモザイク bn が研究ブリッジと違う分（式の差ではない、6694・3204 で切り分け）。緑補正 ON（Pentax 6 枚）：飽和サイトは補正されず s_k・sat・τ・near-clip は ON/OFF 同一、見た目の差なし → 退避の行を外した。見え方：空・雲・太陽周りは従来より元の色に近い、3204 の太陽の赤桃の輪が消える。気になる点：1299 背景の V10L mode5 −3/−4 EV に周期 2 の薄い格子の点（mode3 では目立たない、mode5 の微小コントラストが拡大していると推測）、6748 空の mode5 −2 EV に薄い弧状の段。時間 mode5 全体 off 7〜22 s／on 20〜43 s（V10L 段 12〜24 s）。記録 `~/Prototype/highlight-daily-20261202/adopted/site/v17_regress/report.md`、確認ページ https://claude.ai/artifact/J15NQJF1WQ9gGAL2Eyp7kf （ユーザーの目視待ち）。
+- 12/18 退避基準の C++ 実装（Sonnet、Opus がコード確認、commit 88da6c6）：`missed_plateau_counts`（highlight_v10l.cpp）、Pipeline::prepare で判定、`saturation_indicated` 削除、Foveon・Kodak・green_matching の行を削除、`_core.v10l_missed_plateau_counts`・`v10l_last_missed()`、テスト `tests/v10l/test_missed_plateau.py`（7 件）。山の無い 7 枚の数は v18 案 C（5%）と一致（3258 R5・B2、3279 B10、ほか 0）→ 24 枚で退避なし。Sankeien・3249・4161・0770 は V10L を通り sat0 空でゲート off とビット一致。test-fast 235 passed（Opus も実行）、test-full 290 passed（2 分 49 秒）。
+- 12/18 ユーザー指摘「V1 own_floor ってなんやねん。m5 と m3 のどの段がおかしくさせてるのか判らん」→ (1) 確認ページの語を平易に（V1→復元直後、own_floor→下支え、V10L→新しい復元、冒頭に用語欄。make_page.py＋relabel_images.py、元画像は page/img_orig/）、同じ URL を更新。(2) 段の切り分け（Sonnet、Opus が画像 2 枚を確認）`~/Prototype/highlight-daily-20261202/adopted/site/v19_stages/report.md`、ページ https://claude.ai/artifact/KpMjesNwHtTNoCKQCj5jcx 。結果：3 つとも原因は新しい復元の出力そのもの。1299 の周期 2 の格子は復元直後に相対 0.0016（従来 0.0002）、微小コントラストで 2.1 倍、トーンマップだけでは 1.0 倍、mode5 で 3.3 倍、色収差などは無関係。6748 空の弧は復元直後に −1.5% の滑らかな勾配（従来 −0.1%）、トーンマップ（max(R,G,B) 基準の共通ゲイン）が B の低下でゲインを上げ +1.4% に反転（推測、コードと実測に整合）。3204 太陽の色の改善は復元の段だけの効果（従来は復元直後に既に無彩色→輪→橙の段）。ハイマスクは復元前から作られ V10L と従来で一致。一時デバッグ env はビルドから外して commit 済み状態に再ビルド済み（git diff -- core 空）。V10L 内部のどの処理が格子・勾配を作るかは未分解。
+- 12/18 ユーザー「mode3 を既定にしてもいいが 1299 の格子は直さないとダメ。原因調査」→ 分解（Sonnet、Opus が地図画像と表を確認）`~/Prototype/highlight-daily-20261202/adopted/site/v20_lattice/report.md`、ページ https://claude.ai/artifact/Ed1usMNrvqaWvn7njg49GR 。Python 参照で本番 crop と最大差 6e-7 で再現。原因（実測）：post_p の B のモデルが飽和水準より約 4% 低く、自色（B）sat サイトだけ max(o,m) の下限で戻され、R・G の位置の B は低いまま → B の周期 2 格子。post_luma の own_floor が同じ下限の二重掛け。段ごとの縦：bn 0.00003、demosaic(x) 0.00031、V6s 0.00027、P 0.00154、V1 0.00170。下限を両方外すと 横0.00027／縦0.00044／市松0.00027（約 8 割減）、片方だけでは効かない。near_clip・N1L・nat・db・G1/G2 差は無関係。直し案 E（非自色にも近傍 m の局所平均を下限、pi で連続）・E2（下限が効く割合で弱める）は 1299 で 6〜9 割減るが 6748 で 101 万／68 万画素動き不採用。次の案（未試行、Opus 推奨）：下限で戻した倍率を同色の周りのサイトへ滑らかに広げる。6748 の空の傾きは埋め（demosaic(x)）で既に −1.56%、下限・案 E で不変＝格子とは別原因、段 1 内訳は未分解。mode3 既定は格子を消さない（縦 0.0016）。
+- 12/18 v21（Sonnet 2 本、Opus が画像確認）ページ https://claude.ai/artifact/3s2PGnMRPV6JdcVNF7kDzu 。(1) 承認時保存値 V10L_s1＝own_floor=False の V1 とビット一致、格子は 3 版同じ（0.00154/0.00170/0.00125）→ 下支え追加前から格子あり、own_floor は無関係（同じ下限の二重掛け）。(2) 案 G（`site/v21_fix/lib21.py` post_p_G：自色 sat で r_k=ln max(m,o_k)−ln o_k、自色 sat マスク重みの正規化 _sepE σ1 でぼかし、idx2 の k 成分に exp(R_k)、密度閾値 c=0.25、pi=1 は触らない）：1299 横0.00008/縦0.00007/市松0.00047。idx2 外は 7 枚とも 0 画素差。動く画素 1299 3.1万・6748 60万・1792 43万・1855 15万・1858 8万・1233 11万・1503 15万、Y 平均 −0.01〜−0.58%。Opus 目視：6748・1792 の最大変化の切り出しで差は見分けられない、1299 の格子は消える（上縁に弱い点線）。σ2 は縁に点線、共通倍率は 25% 減のみで不採用。推奨 G σ1 own_floor 残し。未：σ1.5・c 調整、C++、24 枚回帰、残り 4 枚の目視。(3) 6748 空の傾き（`site/v21_sky/report.md`）：線上は 3 色ほぼ全飽和・Ph≈0、ln x は lb で決まる。lbb2（周りの実測の色比）は平ら、lM2（埋めサイトの色比）が R/G −0.056→+0.002 と動き wF2≈0.49 で混ざる。wF2=1 で +0.11%、wF2=0 で −3.30%、他の重み・N_LEVELS で ±2〜7% 動く敏感な構造。直し案 fixpsi：wF2'=wF2+(1−wF2)(1−psi2) で −1.56%→+0.05%、ただし 6748 の sat サイト 38 万が平均 +4%（水準の正否は未検証）、1299 は格子不変。post_p・N1L の ctx l2 も合わせる必要。V1 まで・他写真は未確認。
+### 12/18 夜：案 G σ1 を本体に入れて回帰（v22・v23、未 commit）
+- 作業ツリーに未 commit：ref.py（post_p/v10l_stage1 に lattice_fix、既定 True、LATTICE_SIGMA=1, LATTICE_CONF=0.25）、core/highlight_v10l_stage1.{cpp,h}・bindings・pipeline（常に on）、tests/v10l/test_lattice_fix.py、設計書 5.13 追記。test-fast 238・test-full 293 通過。C++=ref（20 枚、相対誤差 ≤4.3e-7、idx2 外ビット一致）。記録 ~/Prototype/highlight-daily-20261202/adopted/site/v22_cpp_fix/。
+- 1299 格子（Y 横/縦/市松）：V1 0.00154/0.00170/0.00125→0.00008/0.00007/0.00047、mode3 0.00131/0.00159/0.00100→0.00014/0.00013/0.00049、mode5 0.00501/0.00564/0.00185→0.00164/0.00194/0.00195。6748 空の傾き不変。
+- 門 2 つ超え：1792 線 0.0972→0.1088（≤0.105）、6694 線 0.1022→0.1384（≤0.1023）。目視（1792・6694・1503・6748）で差は見えない。動いた near 画素の 78% は自色 sat サイト、漏れではない（v23_gate/report.md）。
+- 変種（v23_gate）：E5（r_k を 5×5 自色 sat 最小値に）門は全部通るが V1 格子 0.00042/0.00058 で点々が目に見えて残る→不採用案。E4 は格子 0.00015/0.00030、6694 0.1030・1792 0.1045。
+- mode5 の残りは別原因：bn・V6s 時点の R・G 周期 2 残差（0.0003〜0.0005）を micro contrast（強さ 8、平坦部で最大 9 倍）が増幅。V1 の周期 2 を [1 2 1] で消すと mode5 は 0.00002/0.00006/0.00001（上限見積もり）。未試作。
+- 判断ページ https://claude.ai/artifact/Xm4qH4aNGgzKYRvoWMm59L 。おすすめ：A=案 G のまま門 2 つを見直して commit、B=commit 後に R・G 市松の除去を試作。
+
+### 12/18 深夜：Fable 検証（v24_fable）と新しい直しの試作回帰（v25_l1reg）
+- ユーザー決定（12/18 22:24）：A=案 G、B=mode5 も直す、解析は Fable に検証させる。
+- Fable 判定：A 部分的に正しい（門を動かすのは自色 sat サイトの他 2 色。案 G に (1−π_k) の重みが抜けている）。B 部分的に正しい（増幅は micro contrast で約 6 倍。発生源は bn・V6s ではなく post_luma：π_R=1 でも R 位置以外の R を t 倍して ln t の格子）。格子指標の雑音床（1299 窓 95% 点 ≈0.0006〜0.001）あり、0.001 未満の比較は無意味。V1 後のノッチ・micro contrast 側の変更は勧めない。
+- 新しい組 GL = 案 G×(1−π_k) ＋ post_luma L1（q_k=1−π_k で輝度差を連続配分、site/v24_fable/f4_variants.py）。20 枚の試作回帰：不変条件全成立・idx2 外 0。mode5 1299 窓 0.00502/0.00564/0.00185→GL 0.00010/0.00053/0.00045（G は 0.00165/0.00194/0.00195）。動いた画素 idx2 の 20〜64%、Y 平均 −0.6〜0%。門：1792 0.1102、6694 0.1276、1299 粗さ 0.0620、6748 不変。目視（自分）：1299 点々消え薄い輪郭のみ、1233 mode5 で G の赤点が GL で減る、1503・1855・6748 差なし。
+- 判断ページ https://claude.ai/artifact/B5QPvHD53tUexWdzVSYqCA 。L1 は post_luma の仕様変更なのでユーザー承認待ち。承認後：ref/C++ に (1−π) と L1、テスト、24 枚回帰（C++=試作）、門の上限を 1792 ≤0.116・6694 ≤0.134 に置き直し、1299 窓 V1・mode5 のナイキスト 3 点 ≤0.0010 の格子門を追加、目視、ローカル commit。
+- 未処理：v24_fable の大きい中間 .npy 3 つ（約 677MB）をゴミ箱へ移すかユーザーに確認中。
+
+### 12/19 朝 GL を本体に（ユーザー承認 12/19 6:12）
+- 実装（Sonnet）：post_p の格子の直しに (1−π) の重み、post_luma を L1（q=1−π、own_floor は u2 で解き直し）。ref.py・C++・テスト（q∈{0,1} で従来式に戻る、C++=ref）・設計書 5.13／5.14。レビュー（Opus）で重大なし、軽微 3 点を私が直した（ref のぼかしを _sepE に統一し LATTICE_SIGMA と _lattice_blur を削除、重複代入、C++ の不要な max）。
+- 回帰 24 枚（~/Prototype/highlight-daily-20261202/adopted/site/v26_gl_cpp/report.md・tables.md・collate26.py）：C++=試作 最大相対 2.6e-7、不変条件 20 枚成立、idx2 外ビット一致。1299 格子 V1 0.00024/0.00028/0.00022、mode5 0.00010/0.00053/0.00045。新ゲート（1792 線 ≤0.116：0.1102、6694 線 ≤0.134：0.1276、1299 格子 V1・mode5 ≤0.0010）含め全合格。線は直し前（0.0972/0.1022）より悪い。
+- 目視（私）：1299 点々消失、1858 空と瓦の点々が消えるが瓦右端 1 か所で薄い紫のにじみ、1233 赤点消失、1792・1503 差小。
+- commit 7c9588a（ローカルのみ、push なし）。直し後 test-fast 246 通過（35 s）、test-full 301 通過（227 s）、キャッシュなし。
+- 確認ページ（新ビューアー）：https://claude.ai/artifact/5wVS936oL1cb1XKhhcQxXu （全画面 webp は v26_gl_cpp/page/img）。
+- 注意：ビューアーの「前回の直し」は Python 再現（v25 で旧 C++ と 2e-7 一致）。mode5 は emulation（版どうしの相対比較用）。
+
+### 12/19 朝 1858 の紫・細線の色ずれの調査（ユーザー依頼 12/19 8:11、本体未変更）
+- 記録：~/Prototype/highlight-daily-20261202/adopted/site/v27_purple/（Sonnet：report.md・a*/b*.py、Fable：fable/fx.py ほか、描画と測定：v27b/report.md・metrics.json、ページ：page/）。
+- 原因（Sonnet 測定、Fable が npz で独立に確認）：
+  - 1858 の紫（V1 y2609–2633, x4599–4617、G 97%・B 71% 飽和、R 実測）：post_p の持ち上げ exp((1−π_k)c R_k) が B だけ +10%（G は下限 1.0<推定 1.3 で R_G=0）→ B/G 上昇。L1 がその上に B を少し足す（塊では u>0）。V1 段で既に出て、mode5 後段は作らない。直し前の点々は模型の B（1.51）が飽和下限（1.69）を割っていたため。R/G 過多 +0.06 は V6s（段 1）から既にあり後処理では消せない。
+  - 線（1792・6694）：p 段 +0.007／+0.021、L1 段 +0.0085／+0.015。悪化は線に接する（距離 1）自色飽和 G サイトに集中（π_G≈0、他 2 色 π<1）。L1 の q の不均一で G だけ多く動く（予測と実測の相関 1.0）。L0 に戻すと mode5 の 1299 格子が戻る（0.0024〜0.0039）ので L1 は外せない。
+  - Sonnet の「u<0 で G が下がる」機構は閾値越えの散らばった画素の話で、見えるにじみの主因ではない（Fable の指摘、私も図で確認）。
+- 直し案 X0（Fable、fx.py variant('L1',0)）：模型 → L1（own_floor なし）→ 不足分だけ持ち上げ → 自色飽和で下限。新定数なし。4 枚（Python 参照、C++ 未照合）：1858 紫 mode5 最大 0.043→0.020、0.02 超 249→0。線 1792 0.1102→0.1034、6694 0.1276→0.1189（直し前 0.0972/0.1022 には戻らない）。1299 格子 V1 ≤0.00028、mode5 0.00017/0.00010/0.00020、mesh 0.0629。不変条件 3・5 OK。代償：Y(V1)=Y(V6s)（5.14）が崩れ、5% 超明るくなる画素 0.001〜0.13%、最大 +10%（4 倍の目視で明るい点は見えず）。不採用：X0 の L0 版（mode5 格子が戻る）、共通持ち上げ X1（1858 が黄緑の輪、6694 悪化）。
+- 目視（私）：1858 は GL のラベンダーの輪が X0 でほぼ白、ごく薄い桃は段 1 由来で残る。1299・1792 の Y 上位の場所に明るい点なし。6694 線は全画面の大きさで差なし。
+- 確認ページ：https://claude.ai/artifact/9qKp3jDZu57XeSy2H3q2XD （直し前／今の直し／直し案、1・2・3 キー）。ユーザー判断待ち：X0 を本体に入れるか（設計書 5.13・5.14・5.15(5) の変更）。
+- 中間ファイル（ゴミ箱候補、ユーザー確認前）：v27_purple/tmp/*.npz（約 70MB）、v27_purple/fable/tmp_fx_*.npz・blob.npy（約 15MB）、v27b/tmp/ybr_*.npz（12MB）、v28_jag/tmp（27MB）、v28a/tmp（36MB）、fable2/tmp_*.npz と空ログ 3 つ。v24_fable の大きい .npy 3 つ（約 677MB）も前回から確認待ちのまま。
+
+### 12/19 昼 X0 のギザギザ（ユーザー指摘 12/19 9:33、本体未変更）
+- 指摘：1792 (3921,1026)・1299 (2000,2369) の明るさが上がる所にギザギザ。前回の「4 倍で見分けられない」は私の誤り（8 倍以上で X0 の縦の点列・縁の階段を確認）。→ **X0 は本体に入れない。**
+- 原因（Fable 独立検証、fable2/p7.py）：L1 を「持ち上げ前の模型」（R が V6s より 0.2〜0.4 低い）に当てるため、G 実測サイトは R を V6s に戻し、隣の B 実測・R 飽和サイトは R −0.12・G +0.06 に分ける。その後の滑らかな持ち上げで G 実測サイトは R +0.06〜0.08 行き過ぎ、他は G +0.06 残り → 1 画素おきの櫛。mode5 が G の交互を約 3 倍に。c の急変・(1−π)・下限・持ち上げ後の Y 再合わせは主因でない（外す・合わせ直す試算 S1/S2/SY0 で直らず）。Sonnet v28 の推測（(a)〜(d)）は主因に当たらない。
+- 直し案2＝案A（fable2/fz4.py）：X0 の L1 後の不足 r0・r1 から自色飽和サイトごとに L=r0²/(r0−r1)（上限 rM、r1≥r0 なら rM）を模型に足して L1 をやり直し、最後は X0 と同じ。新定数なし。L1 3 回、V1 段は X0 の 3〜4 倍の時間。
+- 全画面 4 枚（v28a/report.md・metrics.json、Sonnet）：新しい櫛 >0.03（X0→A）1299 277→5、1792 83→0、1858 184→11、6694 15→0。指定箇所 J：1792 0EV GL 0.1053/X0 0.1222/A 0.1036、1299 −2EV 0.1763/0.2102/0.1805。**代償：1858 紫 mode5 最大 0.028（0.02 超 104 画素、0.04 超 0）**、X0 は 0.020・0 画素、GL 0.043・249。線 V1 1792 0.1069、6694 0.1195。1299 格子 V1 ≤0.00026、mode5 0.00016/0.00006/0.00016。不変条件 違反 0。枝サイトの孤立色点は GL より悪化なし。A の残りギザギザ上位は v28a/report.md（1858 (2819,5509) は A でも少し残る）。
+- 目視（私、webp 8 倍）：1792 指定箇所は X0 の点列が A で消える。1299 は X0 の角ばった縁が A で GL 並み。1858 紫は 4 倍で 3 版の差を見分けられず。
+- 紫を X0 並みにしつつ櫛を出さない案はこの枠組みでは見つからず（両方とも「持ち上げ後に L1 が動かす量」で決まる。J1〜J3・Ginf・反復 I1〜I3 は不採用、fable2/fz2・fz3）。次の一手は L1 の配分則（q の重み）の見直しで範囲が広がる。
+- 確認ページ（同じ URL を更新、4 版・1〜4 キー、ギザギザへのボタン付き）：https://claude.ai/artifact/9qKp3jDZu57XeSy2H3q2XD
+
+### 12/19 午後 直し案2（案A）を本体に・24 枚回帰（ユーザー 12:16「しょうがない部分あるよね」で採用、未 commit）
+- 実装（Sonnet、Opus がコード確認）：ref.py `post_a`（`v10l_stage1(case_a=True)` 既定、False で GL）、C++ `post_case_a`・`l1_luma`（highlight_v10l_stage1.cpp）、bindings `v10l_post(case_a=True)`、pipeline で既定。テスト tests/v10l/test_case_a.py（4 件）、test_lattice_fix は case_a=False に。設計書 5.13/5.14/5.15(5) 追記。ref＝fz4 V1['A']、C++＝ref ともに 4 枚でビット一致。test-fast 250（19 s）、test-full 305（308 s）通過。記録 ~/Prototype/highlight-daily-20261202/adopted/site/v29_caseA_cpp/。
+- 時間（C++ 1 スレッド、静かな時）：V10L 段 29〜42 s（stage1 18〜28、post 8〜12）。案A の増分は post +1〜4 s。L1 自体は 0.1 s 以下、時間は全画面 sepe（飽和外も）とピラミッド 4 種（約 12 s）。
+- 24 枚回帰（Sonnet、v30_regress24/report.md・tables.md・gates.json）：不変条件 20 枚 OK、1858 紫 0.028・0.04 超 0、線 1792 0.1069・6694 0.1194、1299 格子 OK、6748 J・p は GL と同じ。**櫛 >0.03 ≤20 の門を 4 枚が超える：6748 298、1503 176、5630 127、Room 94**（ただし GL 比で減った櫛も多い：6748 12065 減）。私が −2EV・8 倍で 1 番目の場所を見た限り点列は明瞭でない（見落とし前歴ありなのでユーザー目視待ち）。0890・3258 は案A＝GL。5630 右端 (197,7739) の Y 上昇 ln 2.64 は GL と同じ（案A 由来でない）。回帰は Python 門計算込みで 1 枚 1〜16 分、計 2.5 時間（見積もり 20〜30 分は誤り）。
+- 比較ページ https://claude.ai/artifact/Lz32Nk7reg1NpapX4C6dU1 （1 今の直し／2 直し案2、20 枚、×新しい櫛・差・紫のボタン）。256 MiB 上限のため「復元なし」版は外した（画像は v30_regress24/page/img に残る、index.with_off.html が 3 版の元）。
+
+### 12/19 夕 Room のカーテン・ライトの細部（ユーザー指摘 12/19 17:57、本体未変更）
+- 指摘：24 枚ページ（Lz32…）で Room のカーテン・ライトの細部が消えて見える、少し前の版ではすごく出ていた。
+- 結論（実測、Fable が独立に確認）：**復元は細部を失っていない。潰しているのは mode5 の detail_preserving_tonemap**（libraw_wrapper.cpp:1315）。今の V1・mode3 出力・承認時 V10L 保存値はカーテン・ライトでほぼ同じ（Y 最大 1.98／2.2、高域 std 0.164〜0.174）。mode5 は復元あり／なしとも Y 最大 0.93〜0.96 に縮み、細部の残りはカーテン 61%・ライト 44%（明暗の幅 1.2 段→0.6 段）。原因：guided filter の eps=0.0025 が小さく a≈0.94、base≈画素そのもの → ACES の倍率が画素ごとに掛かる。格子・下支え・直し案2・X-Trans の 1 回目デモザイクは無関係（復元なし mode5 も同じ見え方）。「前の版」は研究ページがトーンマップなしの値を表示していたため。v30 以降のページは mode5 の出力を表示で暗くしていた。
+- mode5 では V10L の効果も明るさ方向は潰れる（Yp99.9 on 0.93／off 0.91）、残るのは色（off のライトのピンク斑が on で消える）。ShadeWave の既定 PV1 は mode5 なので、デコード後に露出を下げても細部は戻らない（数式上。ShadeWave 本体では未確認）。
+- 試作（Python 写し tm31.py は C++ と中央値 0 差）：eps 0.1 細部 82%・最大 1.38・1.0 超 0.6%／eps 1 97%・2.00・1.7%・暗いハロー（倍率最小 0.84）／log 領域 eps 0.5 96%・1.82・1.9%・0.96。1.2 段を 1.0 以下に押し込む以上、圧縮・1.0 超・ハローのどれかは避けられない。他の写真は未測定。
+- 記録：~/Prototype/highlight-daily-20261202/adopted/site/v31_room/（dec31.py・crops31.py・tm31.py・tmvar.py・imgs31.py・stats.json・切り出し png、Fable の fable/）。ビューアー https://claude.ai/artifact/Kp7WVyQotQ5Hiiiiy1cSvs （1 mode5／2 復元なし mode5／3 mode3／4 研究版承認時／5 log 試作、見どころボタン付き、ローカル http で動作確認済み）。
+- ユーザー判断待ち：A 比較ページを mode3 表示に戻す（おすすめ、本体不変、mode5 は別列）／B mode5 トーンマップを直す（PV1 の全写真が変わる仕様変更、設計承認と 24 枚回帰が要る）／C トーンマップをデコードに焼き込まない（PV2 型）。1.0 超を残してよいか。
+- 追記（ユーザー 12/19 18:51「以前は中央カーテンの真ん中がはっきり見えていた」、基準は 2TSn… の V10・V10L 3 枚ページの −3EV 等倍 GUDZ6S／V10L）：そのページの元 JPEG は v10/full/X-T5_Room_{GUDZ6S,V10L_prod}.jpg（v10/cache の npy をトーンマップなし・−3EV で描画、JPEG との差は 8bit 平均 1.3）。中央カーテンの日の当たる所（y2000–3000, x3850–4250、白超え 18,202 画素）で：最大 V10L 2.26／GUDZ6S 1.90／今の mode3 2.26／mode5 0.97、明暗の幅 1.01／0.91／1.00／0.24 段、細部（log 高域 std）0.203／0.203／0.204／0.152。今の mode3 と過去 V10L の差は中央値 1.1%・p99 5.5%（下支え・格子の直し・bn の差）。**記憶は正しく、差は mode5 のトーンマップだけ。** past31.py・num31.py・past/cmp_*.png。ビューアーに版 5（過去 GUDZ6S）と −3 EV、見どころ「中央カーテンの日の当たる所」(2380,3960) を追加（同じ URL）。
+- 追記（ユーザー「V8 の方も少しエッジがはっきりしていいかも」）：V8 の元データ v10_prod/cache/X-T5_Room_V8_prod.npy をビューアー版 6 に追加。縁のはっきりさ（log 最大チャンネルの σ2 高域 std、白超え±2px）中央：V8 0.1726／V10L 0.1641／今の mode3 0.1658／GUDZ6S 0.1686／mode5 0.1350、右窓：0.1152／0.1102／0.1122／0.1077／0.0712。V8→V10L の切り分け（研究コード run_v10.py で 1 つずつ足した s1、v31_room/v10var/、attr31.py。V8 の再実行は保存値とビット一致）中央：V8 0.1719 → +N1L（縁から 3px を均す）0.1688、+P7Yown（明るさ合わせ）0.1686、+近飽和 k3 0.1718（効果なし）、V10L 0.1640、今の復元直後 0.1673。**V8 と V10L の差（約 5%）は N1L と P7Yown がほぼ半分ずつ。今の本体は格子の直し・直し案2 で V10L より少し V8 寄り。mode5 の差（約 20%）の方がずっと大きい。** 4 倍目視でも V8 の織り目がわずかに締まって見え、V10L・今の mode3 はほぼ同じ。N1L・P7Yown は 6748 の枝のギザギザ・1299 の粗さ対策で入れたもの（12/15〜16）。
+- 中間ファイル（12/19 夜に移動。ユーザー本人 12/19 19:24「中間ファイルは使わないなら消していいよ」で確認済み）：v31_room/tmp/m3_on.npy（459MB、mode3 で 24 枚ページを作り直す用）だけ残し、他の tmp/*.npy 8 個と v31_room/v10var を ~/.Trash/v31_room_20261219/ へ移した（Finder の権限なし、「戻す」は効かない）。v31_room/fable/（約 6MB）は残置。以下は移動前の記録：v31_room/v10var（約 60MB、V8 切り分けの npz）、v31_room/tmp/*.npy 約 3.2GB（3GB の目安を超えた、事前確認なし）、v31_room/fable/ 約 6MB。
+
+### 12/19 夜 V8 寄りの試作・既定の mode3 化・トーンマップ（ユーザー 12/19 20:02「比較は mode3 で見るし、デフォルトも mode3 にしたいけど、トーンマップも改善したいな。2.比べたい」、本体未変更）
+- 決定：**比較ページは今後 mode3 の絵で作る。**
+- V8 寄りの試作（~/Prototype/highlight-daily-20261202/adopted/site/v32_v8like/tr32.py、Python 参照 ref.py＋研究 bn、mode3＝PV2 の横 CA→軸上 CA・デフリンジ）：α＝N1L の強さ（x'=x+α(N1L−x)）、β＝明るさ合わせの強さ（V1=P+β(V1_A−P)、P は post_p 格子の直し・下限込み）。6 版の結果（Room 細部〔白超え±2px、全画面〕／6748 J 窓1・窓2〔小さいほど滑らか、飽和なし 0.246・復元なし 0.331・V8 0.341〕／1299 ざらつき mesh〔V8 0.092〕／1299 格子 max）：
+  - 今 a1b1 0.2023／0.284・0.281／0.0622／0.00026
+  - 均す 0.5 a05b1 0.2039／0.296・0.301／0.0625／0.00025
+  - 均す 0 a0b1 0.2055／0.313・0.318／0.0626／0.00030
+  - 合わせ 0.5 a1b05 0.2035／0.295・0.306／0.0683／0.00044
+  - 合わせ 0 a1b0 0.2049／0.311・0.336／0.0793／0.00061
+  - V8 相当 a0b0 0.2071／0.337・0.369／0.0799／0.00065
+  - 読み：Room は最大 +2.4%、6748 の枝は V8 水準まで悪化、1299 のざらつきは β だけで決まる。4 倍目視で Room・6748 の差は小さい。ページ https://claude.ai/artifact/PoSinBhZvRft1Rx7uxHoe1 （3 枚×6 版×5 EV、6748・1299 は切り出し）。ユーザー判定待ち。
+- 既定の mode3 化の調査（コードを読んだだけ、ShadeWave は未変更・作業ツリーきれい）：ShadeWave の既定 DEFAULT_PROCESS=PV1（cores/decode_profile.py:24、config.py:29 の decode_process "pv1"）。PV2 は mode3 でデコードするが、同じハイライト段（詳細保持トーンマップ＋マイクロコントラスト）を imageset.py:426 で露出の前に掛ける → PV2 にしても焼き込みは残る。
+- Fable の設計メモ（読んだだけ・未検証）：後段に出力段の肩 cores/highlight_shoulder.py（白 0.18×2^4.09≈3.07、プレビュー main.py:1898・書き出し export.py:399、EXR は素通し）がすでにあり、mode5 は二重圧縮。おすすめ案1＝新しい処理 id（pv3）で mode3 のままトーンマップを焼き込まず出力段の肩に任せる（pv1/pv2 は残す。触るのは decode_profile.py・config.py・テスト、libraw_enhanced は触らない。色収差段の基準 _HIGHLIGHT_STAGE_MODE を合わせ直す、§5.2 のテストは別基準）。案2＝デコード時のまま対数土台（焼き込みで戻せない・二重圧縮が残る・C++ と Metal も直す）。第 2 段階で必要なら出力段に局所トーンマップ。ユーザーが決めること：既存写真のハイライトが明るくなるのを許すか（画像ごとの処理 id 保存がまだ無い）、マイクロコントラストを残すか、局所トーンマップを今回入れるか（入れるなら EGM）。次：Room 以外の数枚で mode3 の最大値と肩を通した見え方を試作で測る。
+
+### 12/19 夜 トーンマップ・細部強調を外せるか（ユーザー 12/19 20:49：トーンマップは「16bit 以下の出力のため」と「現像の初期値をなるべく 1.0 に揃えたい」、マイクロコントラストは「Room のカーテンの細部を強調しないと Lightroom と同等にならなかった」ため。用をなさないなら外すべき）
+- 試作 ~/Prototype/highlight-daily-20261202/adopted/site/v33_tm/sw33.py（PV1 の引数で mode を変えてデコード → ShadeWave の自動露出 imageset.py:470（normalize＝min-max、0.75×log2(0.5/平均)）→ 出力段の肩 cores/highlight_shoulder.py の式（numba なしで同じ式を読み込み）→ sRGB）。Room：mode5 最大 1.11・自動露出 +1.68・肩の白 3.07 超 0.0003%／mode3 最大 2.91・+2.48・2.20%／mode3 露出を mode5 に揃え 1.07%／mode3 で自動露出の割る値を 1.0 に +2.39・2.06%。mode4（細部強調だけ）は mode3 とほぼ同じ（自動露出 2.4805 vs 2.4806）→ 細部強調はトーンマップで縮んだ所にしか実質効かない。
+- 結論：16bit 以下の出力の役目は出力段の肩で足りる（プレビュー・JPEG/TIFF/PNG 書き出しは肩を通る、EXR は素通し）。初期値 1.0 揃えの役目は足りない：自動露出が最大値で割るため mode3 で +0.8 段明るくなる、1.0 で割っても +0.7 段（トーンマップが 0.55 より上を暗くしていた分、平均が上がる）。
+- Lightroom の全画面書き出し（Room）は見つからず。11 月の比較画像 ShadeWave/tests/results/highlight_impact/X-T5_Room_vs_lightroom.png の Lightroom 列（作成スクリプト ~/Prototype/ShadeWave/highlight/vs_lightroom.py、元の 16bit PNG は所在不明）を参考に載せた。カタログのプレビューは 1024px のみ。
+- ページ https://claude.ai/artifact/QLdQyPn7db74ZG5eanxEPk 。
+- 明るさ合わせ 0.3（a1b03、ユーザー依頼「4 と 5 の間」）：Room 0.2040／6748 J 0.301・0.318／1299 ざらつき 0.0726・格子 0.00051。V8 寄りページの 5 番に追加（番号を 5 合わせ 0.3・6 合わせ 0・7 V8 相当に付け直し）。
+- ユーザー判断待ち：(1) 強さの版 (2) 既定の案：PV2 の作り（mode3 で読み込み＋ShadeWave 側でトーンマップ・細部強調）からトーンマップと細部強調を外し、自動露出の割る値を直して既定にする（新しい pv3 を足すか PV2 を置き換えるか）。ShadeWave は試作で見せてから変更。
+
+### 12/19 深夜 明るさ合わせ 0.3 を本体に・ShadeWave 新しい初期表示の試作・PhotoLab（ユーザー 12/19 21:45：1「5」、2 トーンマップは libraw_enhanced 単体の整数出力の互換のため、3 Lightroom 契約切れ→PhotoLab）
+- 決定：明るさ合わせ β=0.3（縁を均す処理は 1 のまま）。libraw_enhanced の mode5（トーンマップ・細部強調）は単体の互換のため残す。ShadeWave 側で使わない方向（PV2 からトーンマップ・細部強調を外し、自動露出を直し、既定を PV2 に、PV1 は残す）。ShadeWave の変更は試作を見せてから。
+- 実装（Sonnet、未 commit）：ref.py `LUMA_MATCH=0.3`、`v10l_stage1(luma_match=)`、V1=P0+β(V1_A−P0)（P0＝post_p 格子の直し・下限込み）。C++ `post(..., luma_match=LUMA_MATCH)`（apply_lattice に切り出し、blend_luma は contract(off)）、bindings `v10l_post(luma_match=)`。テスト test_case_a に端点・既定・下限・C++ 一致の 1 件、既存の C++=ref 比較は luma_match=1.0 に。設計書 5.13c・5.14 追記。ref＝試作ビット一致（1299）、C++＝ref 4 枚ビット一致。test-fast 251 passed（43 s）、test-full 306 passed（588 s、並行負荷あり）。記録 site/v34_beta03/。
+- 24 枚回帰（mode3 実出力、site/v36_regress_b03/reg36.py・run_all.sh・make_page36.py、完了）：新しい復元が働く 20 枚とも不変条件 OK（実測不変・下限・非有限 0・範囲外不変）、4 枚（Sankeien・0770・3249・4161）は復元なしとビット一致。pipeline の V1＝post(既定) ビット一致。門：1299 格子 V1 0.00051・mode3 0.00061（≤0.0010）、ざらつき 0.0726（案A 0.0622）、1792 線 0.0853（案A 0.1069）、6694 線 0.1149（0.1194）、6748 J 0.301／0.319（案A 0.284／0.282）。新しい櫛 >0.03（案A 比）：6748 10829、1503 2004、1792 1934、1233 1729、5630 1634、Room 1508、他は 0〜251（4 倍の目視では差はわずか、6748 の a1b03 と a1b1 で確認）。復元の段 19〜118 s（並行負荷あり）。ページ https://claude.ai/artifact/JYoyJd2zKVyZzhdb9k6vRv （画像は webp q70 に圧縮し直し、page/img70）。
+- ShadeWave 初期表示の試作（site/v33_tm/sw33.py、6 枚）：自動露出の決め方。今の式（min-max 正規化の平均）は mode3 で +0.7〜+1.6 段明るくなる（太陽・花火で大）。1.0 で割る・1.0 で頭打ちは写真によって −0.5〜+1.9 段ずれる。**案＝今のトーンマップの曲線（ACES、0.55〜0.90 で効き始め）を画素ごとに掛けた写しで今の式を計算（画像には掛けない）→ 6 枚とも今と −0.21〜+0.10 段。** 0 EV で肩の白（3.07）を超える画素 0.15〜1.93%（今は 0〜0.004%）、露出を下げれば戻る。ページ https://claude.ai/artifact/UogicvGHKmmoUo7iWynvhv （6 枚×3 版＋PhotoLab）。
+- PhotoLab：~/Prototype/highlight-daily-20261202/inputs/raw_restore/DSCF0807.tif（ユーザー書き出し、16bit ROMM、歪曲・周辺減光補正、読むだけ）。site/v35_photolab/pl35.py で SIFT の局所アフィン（ずれ 0.7〜1.0 px）、中間の明るさで倍率合わせ（0.56〜0.67）。PhotoLab も日の当たるカーテンはほぼ白で、暗くしても筋は戻らない。ライトは PhotoLab の方が白く、こちらは黄みが残る。
+
+### 12/20 朝 1233 の点（ユーザー 12/20 5:16「1233 の変わったところ 1 だけ見たけど、ダメだね」、本体未変更）
+- 症状（私の目視、mode3・−2EV・6 倍）：1233 (1068,1149) ガラス越しの手すりの白い所に緑と赤紫の 1 画素おきの点。β=0.3・0.5・0 で強く、β=1・GL はかすか、β=0.7 は β=1 に近い。研究版 V10L も β=1 並みにあり、GUDZ6S はほぼなし。1792 の柱にも β=0.3 だけ縦の点列。
+- 原因（Fable が ref の _post_model を分解して確認）：自色が実測のサイト（ψ=1）は G が模型値に全部置き換わり +1.0〜1.3%（うち格子の直しの広がりは 15〜25%）、隣の飽和サイトは ψ が小さく V6s のまま → 1 画素おきに G が上下。L1（β=1）はこれを Y(V6s) に戻して消していた。β=0.3 では 7 割残る。
+- 代案（Fable）：V1 = A·exp((1−β)·B3(ln(P0/A)))、B3＝[1 2 1]/4 縦横、β=0.3、最後に自色 sat で max(V1,m)。新案 L＝ln(Y_P0/Y_A) だけ（色は A）、新案 C＝色ごと。新定数なし。
+- 20 枚（v37_1233/cr38.py・metrics38・run_all38.sh、mode3 は emulation、Python 試作）合計：明るさの点（A 比 >0.03 増）b03 20209／b07 1985／C 431／**L 143**、色の点 38643／8169／9805／**2844**。Room 細部 A 0.2025・b03 0.2042・L 0.2041。6748 J b03 0.301/0.319・L 0.285/0.290（A 0.284/0.282）。1299 ざらつき b03 0.0726・L 0.0629（A 0.0622）、格子 V1 L 0.0003。**代償：線は合わせ 1 並みに戻る**（1792 b03 0.0853・C 0.0991・L 0.1090・A 0.1069、6694 0.1149・0.1182・0.1194・0.1194）。自色 sat の下限割れ 全版 0。目視：1792 の縦点列・1233 の点が L で消える、Room カーテンは b03 と L で見分けられない。
+- ページ https://claude.ai/artifact/5RPuTLZ1NUQe3twfRoTSXy （見どころ 108 か所の 320×320 切り出し、11 版、全体/等倍/4倍/8倍、+2/0/−2/−4 EV、キー 1〜0）。page/make_page38.py で作り直せる。
+- 注意：cr38 の mode3 は to_mode3 の emulation（本体の実出力とビット一致しない、v36 でも同じ）。版の相対比較用。
+- 追記（ユーザー 12/20 5:17「ギザギザが許容できないレベル」、私の報告前の発言）：1233 見どころ 1 の縁（ln Y 勾配の上位 20% の画素）の 1 画素おきの K4：平均 OFF 0.0133・GUDZ6S 0.0140・A 0.0150・L 0.0151・C 0.0151・β0.7 0.0162・b03 0.0180・V10L/直し前 0.0159。8 倍目視：b03 は手すり子の縁が点線状の階段、L は A 並みに戻るが A にも点線は少し残り、GUDZ6S・OFF は滑らか（v37_1233/jag1233.png）。A 並みで足りるかユーザー判断待ち。足りなければ V10 系（段 1 以前）と GUDZ6S の差を調べる別の作業。
+- ユーザー判断待ち：新案 L を本体に入れるか（線の良さを失ってよいか）、C（線を一部残し色の点が多い）か、β=0.7 か。
+
+### 12/20 昼 ギザギザの元と「すれすれの実測を持ち上げる」案（ユーザー 9:49「1233 は合わせ 1 でもダメ、新案 L も Room で少し甘くなって不可」、9:51「GUDZ6S がなぜ滑らかか調べ、欠点を V10L で補う」、本体未変更）
+- 新案 L・C・β0.7 は不採用（ユーザー）。
+- 原因（Fable、v39_struct/、V1 段の縁の段差 1233）：bn 0.0124 → 段 1 の埋め＋デモザイク 0.0163 → N1L 0.0157 → post の模型 P0 0.0200、案A 0.0158、GUDZ6S 0.0148。手すり子の筋の芯で G サイトが「飽和」と「すれすれの実測 0.96〜0.99」が混在し、飽和側は 1.3〜2.0 に埋まり実測側は残る → 2 画素おきの暗い点。Room の β0.3 の「はっきり」の増分も主にこの孤立点。
+- GUDZ6S が滑らかな理由：飽和値の 0.8〜0.995 倍の実測 G を中央値 +17〜25% 持ち上げていた（測った値を書き換え）。
+- 新案（Fable の「案 G」。旧 案G＝格子の直しとは別物）：同色の飽和サイト密度で w_c=clip(den/dk/LATTICE_CONF,0,1)、実測サイト x=m·exp(w_c·max(pr−ln m,0))（pr＝_fill3 を実測でも評価）。上げるだけ、新定数なし、N1L 不要。GA＝これ＋今の post β=1、Gb03＝β0.3。案 S（原則を守り飽和側を下げる）は紫の筋が出て不採用。
+- 7 枚回帰（Sonnet、v40_G/reg40.py・reg40x.py・metrics40・crops40）：1233 縁の段差 OFF 0.0132・A 0.0150・b03 0.0179・GA 0.0133・Gb03 0.0145。1792 線 A 0.1069・b03 0.0853・GA 0.0630・Gb03 0.0517。6694 線 0.1195・0.1149・0.1107・0.1011。6748 J 0.284/0.281・0.301/0.318・0.266/0.277・0.274/0.291。1299 ざらつき 0.0622・0.0726・0.0595・0.0703、格子 mode3 0.00035・0.00061・0.00026・0.00035。下限割れ GA・Gb03 0。持ち上げ：復元域の 3〜29%、5% 超 0.4〜16.8 万サイト、p95 1.15〜1.36、最大 7.70（Room の小さな電球、見た目は A のラベンダーより白い）。6748 は A 比で 1 画素の差が増える（34728）が、場所（G櫛）を 8 倍で見ると復元なしに近づく方向で崩れなし。1858 紫の指標は GA 0.044（A 0.025、b03 0.040）だが G紫の場所を 8 倍で見ると GA は A より赤紫が弱い。
+- 目視（私、8 倍）：1233 手すりは GA・Gb03 で点が消え GUDZ6S 並み。Room 中央カーテンは A・b03 の暗紫の点が GA で消え、織り目は残る（GUDZ6S 寄りの滑らかさ）。
+- ページ https://claude.ai/artifact/PjFzENA2GhzXsQi1ZMSvdK （v40_G/page、make_page40.py）。
+- ユーザー判断待ち：(1) 原則「測れた値は書き換えない」を「同色の飽和サイトに囲まれたすれすれの実測だけ、上げる方向のみ」に緩めてよいか（仕様変更→EGM）。(2) GA か Gb03 か。
+- 未確認：他の 13 枚、1855 のむら・ラベンダー、太陽（段 2・3）、C++ 化、時間。
+- ディスク：v39_struct/cache 3.3GB（Fable の中間物、再生成可）。3GB の目安超え。ゴミ箱へ移すかユーザー確認待ち。
+
+### 12/20 午後 横の手すり（笠木）の点列と案 H（ユーザー 12:24「カーテンは新案＋0.3 でいい。1233 の手すりは +1.0 でも不可。手すり子は改善、横の笠木・横桟は改善していない」、本体未変更）
+- 私は縦の手すり子しか測っていなかった（見る場所の取り違え）。8 倍：笠木の空側の上縁に 2 画素おきの暗い・紫の点列、A・b03・GA・Gb03 とも。OFF・GUDZ6S は滑らか。
+- 原因（Fable、v39_struct/pr2.py・jm.py）：空は G・B 飽和・R 実測。縁の行で飽和 G サイト間の R サイトの G 補間を、デモザイクが左右（1.0）と上下＋R の傾き（0.72）で選び違え → 上下を選んだ画素が暗い。bn は G 面が平らで必ず左右。GUDZ6S は飽和のままデモザイク後に倍率。案 G（持ち上げ）は実測サイトの食い違い用で効かない。post の模型が上乗せ。下地は R と G の縁が色収差で約 1px ずれ。
+- 案 H（v39_struct/v41.py）：F＝自色でない成分かつ V6g<bn → V6h=bn。post は V6h に、最後に F の成分 max(V1,bn)。新定数なし、自色は触らない。H03＝案 G＋案 H＋β0.3（ユーザー基準）、HA＝β1。
+- 20 枚回帰（Sonnet、v41_H/reg41.py・metrics41、crops40 に H03/HA 追記、1233 に見どころ「横の手すり」(1029,1239)）：1233 縁の揺れ（jm、上縁/下縁/縦）OFF 0.092/0.206/0.352、GUDZ6S 0.099/0.229/0.402、A 0.176/0.184/0.508、b03 0.228/0.287/0.542、Gb03 0.216/0.184/0.395、H03 0.106/0.184/0.365、HA 0.105/0.175/0.357。門 H03：1792 線 0.057、6694 0.1132、6748 J 0.267/0.281、1299 mesh 0.0665・格子 mode3 0.00015、下限割れ 0。1858 紫の数値 H03 0.048（A 0.025・Gb03 0.047）だが 8 倍で見ると A より赤紫が弱い。F で bn に戻す画素は広い（復元域の画素数の 4〜9 割相当、5% 超は 0.01〜46 万）。
+- 目視（私、8 倍）：1233 笠木上縁・斜めの笠木とも H03・HA で点列が消え OFF/GUDZ6S 並み。1855 空は A と同じ青（GUDZ6S のむらなし）。6748 枝は崩れなし。1792 柱（変わった所1）は H03 にかすかな縦の点列が残り HA では消える。
+- ページ（同じ URL を更新）https://claude.ai/artifact/PjFzENA2GhzXsQi1ZMSvdK （20 枚・126 か所・9 版、最初は 1233「横の手すり」8 倍。v40_G/page41・make_page41.py）。
+- ユーザー判断待ち：案 G＋案 H を入れるか（原則の緩和は案 G の分だけ）、β は 0.3 か 1 か。承認なら EGM→ref/C++→24 枚回帰（実出力）→高速化→commit。
+- ゴミ箱：v39_struct/cache の全画面中間物 3.2GB を ~/.Trash/v39_struct_cache_20261220/ へ（ユーザー 12/19「使わないなら消していいよ」、戻せる）。
+
+### 12/20 夕 6748 の縦横の縞と J03（ユーザー 17:33「6748 変わった所2 の −2EV 以下で縦横の縞。解消しているのは直し案2（A）と V10L だけ」、本体未変更）
+- 目視（私、σ3 高域を拡大）：右上の平らな空に格子。GUDZ6S・b03・Ga・GA・Gb03・H03・HA に出て、A・V10L は滑らか、OFF はほぼ無し。
+- 原因（Fable、v42_stripe/d42.py・an42.py）：X-Trans に同期した Y の格子（周期 3・6、ln Y 0.1〜0.2%）。G・B 全飽和・R 実測の空。① P0 は R サイトでは実測 R、他では補間 R から G・B を作る → 格子、β<1 で残る（A・V10L は Y を V6s に全量合わせるので消える）。② 案 G の試作（v39/v41/reg40）が N1L 前の x から作っていた（N1L が格子を抑えていた）。持ち上げサイトはこの空で 0、案 H は寄与ほぼ無し。
+- 指標 L6（v42_stripe/lat42.py）：平らな所で ln Y 高域を 6×6 位相に畳んだ rms−雑音。6748 変わった所2（×1e-3）：OFF 0.59・A 1.05・V10L 1.09・GUDZ6S 1.27・b03 1.83・H03 2.09・J03 1.04。走査で 3204 櫛1・5366 変わった所1・0890 にも弱く同種（b03 が A の 1.5〜2 倍）。
+- J03（v42_stripe/reg42q.py）：直し 1＝β を細かさで分ける T_k=blur(b_k/VA_k−1)/blur(q_k)、V1_k=VA_k(1+q_k T_k)（σ=SIG0=2）、最後に自色 sat は max(V1,m)。直し 2＝案 G を N1L の後に載せる（持ち上げサイトだけ xg に戻す）。新定数なし、書き換えは案 G 分のみ。6 枚（6748・1233・Room・1299・1792・1858）：1233 横の手すり段差 0.0104（OFF 0.0115・H03 0.0108）、6748 J 0.253/0.252、1299 mesh 0.0583・lat mode3 0.00026、1792 線 0.0659（H03 0.0567）、下限割れ 0。
+- 目視（私、8 倍）：6748 の格子は J03 で A 並みに消える。1233 笠木は J03 も滑らか。**Room 中央カーテンは J03 で織り目が Gb03・H03 より少し弱い**（細部が A 寄り）。
+- ページ（同じ URL、版 1＝J03）https://claude.ai/artifact/PjFzENA2GhzXsQi1ZMSvdK 、v40_G/page42・make_page42.py。crops40 に J03・N03 を追記（6 枚）。
+- ユーザー判断待ち：J03 の Room の甘さが許容か。不可なら、Room の細部と 6748 の格子の両立を再検討（格子は X-Trans 位相に同期、カーテンの織り目は同期しない、で分けられる見込み。未試作）。
+
+### 12/20 夜 PA：位相の偏りを源流で除く（ユーザー 18:45「J03 のカーテンは許容できない。調整バランスか、全解決は無理か」、本体未変更）
+- J03 が甘い理由（Fable、v42_stripe/gain42.py・weave.py）：Room 中央カーテンの実測 R・B 高域に対する ln Y 高域の傾き GUDZ6S 0.99・Gb03 0.96・H03 0.94・A 0.72・J03 0.63。β=1 と（案 G 上の）N1L が織り目を平らにする。織り目の周期 縦 4.4・横 3.4・斜め 6.2 px、CFA 位相と非同期（J03−Gb03 の差の同期成分は分散の 16%）。
+- 縞の本当の源（ph_full.py）：X-T5 の実測値に 6×6 位相ごとの系統的偏り（6748 平らな所 R 0.15%・G 0.23%・B 0.14% rms）。G 全飽和の所では Y を R・B から作るので格子として出る。
+- PA（reg43.py）：psync＝高域を同じ位相 (y mod P, x mod P) で逆分散重み付き平均し全位相平均を引く（ガウス窓 σ=SIG_REF、P=6/2、標本の少ない所は clip(密度/A0)）。模型の λ の材料から色ごとの同期成分を引く＋埋めは N1L の代わりに飽和サイトの同期成分を引く（x≥m 保持）。β0.3、案 G・案 H あり。新定数なし。PB（同期成分だけ VA へ）は 6748 で A に届かず不採用。
+- 7 枚（metrics43、crops42→crops40 に PA・PB 追記）：Room 傾き 0.93、1233 横の手すり 0.0109、6748 全面 L6 平均/95%/最大 0.22/0.93/1.23（A 0.36/0.99/1.39、b03 0.55/1.66/1.90、H03 0.66/1.96/2.24）、変わった所2 0.63（A 1.05）、1233 縦 0.0128、1792 柱 0.0053（A 0.0040、H03 0.0052）、6748 J 0.267/0.281、1299 mesh 0.0669、1792 線 0.0594、下限割れ 0。Bayer の弱い格子は減らない（1858 全面 PA 0.31/1.15、A 0.16/0.69）。
+- 目視（私、8 倍）：Room カーテンは Gb03 並みの織り目、6748 の空は A 並み、1233 笠木は点列なし、1792 柱は H03 と同程度のかすかな縦点列。
+- ページ（同じ URL、版 1＝PA）https://claude.ai/artifact/PjFzENA2GhzXsQi1ZMSvdK 、v40_G/page43・make_page43.py。
+- ユーザー判定待ち：PA で 4 条件を満たすか（特に Room と 1792 柱）。可なら残り 13 枚で PA 回帰（3204・5366・0890 の縞）→ 承認後 EGM→本体。Bayer の格子は別課題。
+
+### 12/20 夜遅く 縞の取り違えと PD（ユーザー 19:46「縞はどの辺が改善したのかわからない」、20:10「変わった所2 にいっぱい散らばっている」、本体未変更）
+- 私の取り違え：L6（平らな空の 6×6 格子）は、ユーザーの縞ではなかった。ユーザーの縞＝淡く細い小枝の周りの短い縦横の線（迷路／はしご状）。A・V10L で滑らか、PA・b03・H03・OFF・GUDZ6S に出る。PA はむしろ増えた（「PA で改善」は誤り、訂正済み）。
+- 認識合わせページ https://claude.ai/artifact/DxmtNbnqWavf5WhGq8AWvF （v45_mark/mark.py：明るい空で縦横の 2 階微分の局所 rms が A より 0.05 以上強い所を赤枠、6748 変わった所2、4 倍 −2EV）：枠の数 b03 88・PA 103・PD 69・OFF 53・V10L 1・A 0。ユーザーの確認待ち（同じ縞か）。
+- 原因（Fable、an_maze.py）：迷路は埋める前のデモザイク bn で生まれ（G 飽和で R だけで補間）、埋め値に写る。N1L が消す（A・V10L は N1L 後の V6s に Y を合わせる）。PA は N1L を外したので悪化。N1L ありで β0.3 だと Room 織り目 0.93→0.85。
+- PD（reg43.py）：担い手の数 c=clip(Σφ_k−1,0,1)。埋め x=x_N1L+c(x_同期除去−x_N1L)、β_loc=1−(1−β)c、模型は PA と同じ。7 枚：Room 織り目 0.93、1233 横の手すり 0.0109、迷路 Q 全面 0.58（A 0.56、PA 0.67）、6748 J 0.259/0.264、1858 Bayer 格子 A 並み、1792 線 0.0669、6694 線 0.1059。6694 の迷路 Q は A より高い（未確認）。
+- 目視（私、8 倍）：6748 指定の場所の小枝は PD で 1 本の線、はしご状は消える（ただし淡い小枝が少し薄くなる）。Room は PD＝PA。
+- ページ（同じ URL、版 1＝PD）https://claude.ai/artifact/PjFzENA2GhzXsQi1ZMSvdK 、v40_G/page44。
+- 次：ユーザーの縞の認識確認 → PD で足りるか。足りなければ赤枠の残り（PD 69）の原因を切り分け。6694 の迷路を目視。
+
+### 12/22 PD を 20 枚に（ユーザー 12/21「中央カーテンは PD でも OK」「PD で縞はだいぶ改善」、12/22「続けて」、本体未変更）
+- PD を残り 13 枚で作成（v42_stripe/reg43.py VERS=PD、logs/reg43e_*、crops42→crops40 に追記）。全 20 枚に PD。
+- 目視（私）：6694 雪山（4 倍 −2EV）は PD 特有の模様なし（短い横線は A・V10L にもある岩肌）。1233 縦の手すり子は PD で点列なし（A・b03 にはある）。1792 柱は PD にかすかな縦点列（PA 同程度、HA では無し）→ 12/22 訂正：強調なし 8 倍で PD は暗点 1〜2 個程度、4 倍では見えない（今の 0.3 では中央の柱に 1 画素おきの点列が明瞭）。PD で問題なしとユーザーに報告。3204 櫛1・5366 変わった所1 は PD でも崩れなし。
+- ページ（同じ URL、版 1＝PD、20 枚）https://claude.ai/artifact/PjFzENA2GhzXsQi1ZMSvdK 、v40_G/page45。
+- 次：ユーザーの承認を得たら PD を本体へ（EGM で設計書→ref.py→C++→テスト→24 枚を実出力で回帰→高速化→ローカル commit）。設計で決めること：案 G（持ち上げ、原則の緩和）、案 H（補間値の下限）、位相の偏りの除去（psync、X-Trans P=6・Bayer P=2）、担い手 c による N1L・β の場所切り替え。β=0.3 の本体既定（未 commit）は PD に置き換える。
+
+### 12/22 朝 PD 承認・本体へ（ユーザー 7:29 カード「PD で進める（点列は許容）」）
+- 新 13 枚の全見どころを −2EV・強調なしで目視（v42_stripe/grid.py、grid_<tag>.png）：PD に新しい崩れなし、A・b03 と同等。1858・1233 の Bayer の弱い格子は見どころでは強調なしで見えない（数値のみ、原因は未調査のまま）。
+- 第 1 段（Sonnet）：設計書 5.13d、ref.py に PD（phase_period・psync・lift_measured・carrier・fill_sync・pd_fill・pd_post、v10l_stage1(pd=True) 既定、pd=False で旧）。tests/v10l/test_pd.py 新規、test_case_a.py に pd=False。試作 reg43 PD と 1233・6748・Room で V1 ビット一致（v47_impl/cmp47.py）。test-fast 254 passed（22 秒）、test-full 309 passed（150 秒）。ref は 1 枚 70〜115 秒。
+- 第 2 段（Sonnet、実行中）：C++（stage1・bindings・pipeline）に PD、C++=ref 一致テスト。
+- この後：24 枚を mode3 実出力で回帰（見込み時間を先に報告）→ 比較ビューアー → ローカル commit → 高速化（1 枚 1 秒未満、出力が変わるなら見え方を見せて承認）。
+
+### 12/22 昼 PD を本体に入れて commit 127cb93（ローカル、push なし）
+- C++（Sonnet）：pd_fill・post(pd_bn)・psync・PipelineConfig.pd、LIBRAW_ENHANCED_V10L_PD=0 で案A＋β。C++＝ref：6748・Room ビット一致、1233 最大相対 3e-7。
+- レビュー（code-reviewer）：重大なし。中＝pipeline 配線テスト無し→test_pipeline_gate に slow テスト追加。低＝psync の P>H 範囲外→早期 return、luma_match の ref/C++ 不一致→ref が渡す。test-full 325 passed（3.5 分）。
+- 24 枚回帰（mode3 実出力、site/v48_regress_pd/reg48.py・lane0/1.sh・make_page48.py）：20 枚で不変条件 OK（自色 sat≥m、非有限 0、idx2 外は案 H の下限以外不変、実測は下げない）、4 枚は飽和なし。門（PD／0.3）：1792 線 0.0669/0.0853、6694 0.1059/0.1149、6748 J 0.258・0.264/0.301・0.319、1299 格子 0.00037/0.00051・ざらつき 0.065/0.073。各写真の「0.3 から最も変わった所」を目視、崩れなし。ページ https://claude.ai/artifact/JYoyJd2zKVyZzhdb9k6vRv （v36 のページを更新、PD・0.3・復元なし）。
+- 1858・1233 の Bayer の弱い格子：PD 実出力の、平らで格子の最も強い所でも 8 倍 −2EV 強調なしで見えない（chk_grid.png）。
+- 時間（2 本並行時の laps、秒）：1233 stage1 6.0・pd_fill 3.3・demosaic2 0.8・post 9.0（うち psync 模型 5.6）。Room stage1 14.1・pd_fill 4.2・demosaic2 1.7・post 9.4（psync 4.4）。単独なら概ね 2/3。
+- 次：高速化の方針をユーザーに確認中（出力不変の手段／出力が変わる手段／Metal）。
+
+### 12/22 午後 出力不変の高速化 commit（ローカル、push なし）
+- Sonnet：share_planes・sepE の共有、PD では stage1 の N1L xp を作らない、sep_sym を 64 幅タイル＋必要行だけ、psync を位相直列・内側並列＋need マスク、画素ループの OpenMP。5 枚の mode3 出力 sha が HEAD 127cb93 と一致（site/v49_speed/baseline.json・after.json、bench49.py）。test-full 329 passed（201 秒）。
+- postprocess（秒、背景負荷 load 7〜11 で ±10〜30%）：1233 24.4→15.1、1299 23.1→13.7、Room 33.2→25.4、6748 33.8→23.2、0773 18.2→11.4。
+- 残る大きな段：psync の 3 面ぼかし（1.2〜2.4 秒＋fill_sync 0.5〜0.9）、stage1 のピラミッド 3 つ（1.6〜3.4）、own_place・share・variance、V10L の外の postprocess（5〜7 秒）。
+- −4EV の格子：圧縮なしの実出力（site/v50_rawgrid/g.py、1233・1858 各 4 か所、8 倍）でも見えない。webp と同じ。
+- 次：近似・Metal はユーザー回答待ち（コーディネーターがカードで質問中）。
+
+### 12/22 夕 GPU 化の調査と pyramid の試作（ユーザー 10:39 カード「GPU 化まで進める」）
+- 実測（site/v51_gpu）：現像 1233 13.8 秒・Room 25.4 秒。V10L 7.3／13.3、defringe 3.9／7.0、軸上色収差 0.9／1.6、デモザイク 1 回目 0.5／1.2。GPU フラグで軸上色収差・defringe だけ Metal（出力は CPU と不一致、最大 0.27）。AMaZE・X-Trans 3 パスの Metal 版は if(false)。
+- 試作（site/v52_metal_pyr）：pyramid F/K/M を Metal、CPU とビット一致、1233 1.58→0.43 秒、Room 2.99→0.64 秒。dump/（2.0 GB の入力 npy）と bcopy/（41 MB）は追試用に残置。
+- 設計書草案 docs/highlight-recovery/v10l_gpu_design.md（未 commit）。
+- 見込み：全面 GPU 化でも 1233 約 4〜5 秒・Room 約 7〜9 秒、1 秒未満は届かない。ユーザーに方針を確認中（目標の見直し、デモザイクの GPU 化の可否、defringe 等の Metal 版の扱い）。
+
+### 12/22 午後遅く pyramid の Metal 版を本体へ（commit 248a179）・defringe 等の CPU/GPU 差
+- 248a179：core/highlight_v10l_metal.{h,mm}（シェーダー埋め込み、fastMath なし）、use_gpu_acceleration に従い LIBRAW_ENHANCED_V10L_METAL=0 で強制 CPU、失敗時 CPU に戻る。合成 28 件・実 RAW 2 枚で V1 ビット一致、GPU なしの mode3 sha は 5 枚とも不変。test-full 360 passed。設計書草案も同 commit。
+- defringe・軸上色収差（site/v53_gpu_diff）：24 枚で GPU は最大 0.68（6748）、1e-2 超 0〜0.26%。原因：①defringe.metal の緑の分岐に CPU の green_peak_mask と (1−natural_green_highlight) が無い（自然な緑のハイライトを削る）、②solo の continue が無い、③軸上色収差の MPSImageBox が端を 0 埋め（CPU は切り詰め、端 18 画素）。fast-math の影響はほぼ無し。CPU が正しい。試験修正（shaders_a）で 1233・Room の defringe の 1e-2 超が 0。ビューアー（差の大きい 5 枚）https://claude.ai/artifact/F7WRL1YKgQ28sdRmmf9gwY 。本体未修正。
+- v52_metal_pyr/dump（2.0 GB）・bcopy（41 MB）はゴミ箱へ移す承認待ち。
+
 ## 次にやること（ここから再開）
-設計書 15 節の手順 5 の後半から（段 A・B1・B2 は 12/18 済、V10L は `LIBRAW_ENHANCED_V10L=1` のときだけ有効）：
-1. ユーザーの回答を待つ：B2 の解釈 (1)〜(3)、次に速度（並列化・外接矩形）と 24 枚の回帰・目視（own_floor と mode 4〜6 の 1.0 超を含む）のどちらを先にするか。Opus の推奨は回帰・目視が先（見え方が変わる直しが入ったため）。
-2. 24 枚の回帰（test-full 側、基準は V10L の保存値。own_floor の差は別に集計）と、ビューア（本番と同じ色収差補正）でユーザーの目視。
-3. 速度：結果を変えない並列化（行単位、決まった順序の和）と外接矩形。目安 1 枚 5 秒。
-4. 退避条件の残り、他社 RAW、留保 8 枚、ShadeWave 取り込み（ゲートを外す）はユーザー判断。
+0. （12/22 夜）ユーザー決定：GPU 化まで進め（10:39）、その後に近似も試す（12:13、目標 1233 で 4〜5 秒・Room 7〜9 秒）。dump はゴミ箱へ移動済み（~/.Trash/v52_metal_pyr_20261222）。
+   - defringe・軸上色収差の Metal 版を CPU に合わせた（7795c4c）。24 枚で 0.01 超は孤立画素のみ（最大 6748 で 71 画素）、GPU オフ sha 一致、test-full 362 passed。検証は site/v54_gpu_fix/。solo は decode 内 CPU（入出力同一バッファ）に合わせたので、numpy API の defringe(strength>1.25) は CPU と GPU で読み元が違う。
+   - 既存の問題（未対応、ユーザーに相談予定）：decode 内の軸上色収差の epsilon が 0 で渡る（ログ eps=0.0）。CPU 出力が変わるので触っていない。
+   - sep_sym を 1 回ずつ Metal に投げる版は、ビット一致したが速くならず不採用（往復と待ちで相殺。site/v55_gpu_blur/、差分は sep_sym_metal.patch）。
+   - psync と前段の nblur を 1 コマンドバッファで Metal に（e02b96c）。ビット一致、psync_model 1.30→0.73 秒（1233）、2.23→0.88 秒（Room）、V10L 全体で約 12% 減。処理後は GPU の面を手放す。test-full 408 passed。検証は site/v56_gpu_psync/。
+   - 段の内訳（CPU）：own_place・share・variance・source はぼかしが 3〜4 割で、残りは要素ごとの演算（log/exp・重み）。ぼかしだけの GPU 化は効かない → ぼかしと要素ごとをまとめて 1 コマンドバッファにする。
+   - 段 1 の own_place・share・variance を Metal に（2278cb4）。ビット一致。Metal の log/exp/pow は libm と一致しない（網羅比較、v57_gpu_stage1/tx*.log）ので CPU に残し、GPU と往復。4 段の合計 min 1233 4.10→3.20 秒、Room 7.15→5.75 秒（load 15〜37）。source は CPU のまま。test-full 444 passed。
+   - post の直列ループを OpenMP、variance の詰め込み・ヒストグラムを並列化、post の sepE 3 色を 1 コマンドバッファの Metal に（beb62ba）。ビット一致、GPU オフ sha 一致、test-full 476 passed。post（min）1233 4.25→2.9〜3.4 秒、Room 5.50→4.11 秒。検証 site/v58_post/（out の npy 7.4GB は 3GB 規則違反、コーディネーター承認で ~/.Trash/v58_post_out_20261222 へ）。設計書 2 節・4 節・7 節を許容差の方針に更新（0466393）。
+   - 方針（12/22 夜、コーディネーター経由）：GPU 版はビット一致不要。CPU 版（GPU オフ）の出力は不変。GPU で log/exp/pow を使ってよい。合格は 24 枚の最終出力で差 1/65535 程度、超える画素はごく少数の孤立点で 4・8 倍、−2/−4EV で見えない。閾値の判定（飽和・門・分岐）は CPU と同じ判定。超えるものは近似と同じ扱い（ビューアーで承認）。3GB 超の書き込みは事前確認。
+   - **12/23 未明 ユーザー判断待ち：段 1 を GPU に置いたまま流す試作（v59、未 commit、作業ツリーにあり。差分は site/v59_gpu_resident/v59_resident.patch）。** own_place〜ピラミッド F/K/M を GPU で続けて流し、log/exp/pow も GPU。CPU の待ち 9→4 回。idx・idx2・φ・共有の面は 24 枚ビット一致。段 1（min）1233 2.18→1.25 秒、Room 3.55→1.67 秒、V10L 全体 8.43→7.17 / 12.86→10.99 秒（load 11〜22）。GPU オフ sha 一致、test-full 476 passed（テスト 2 本はビット一致→許容差に変更）。**基準超え：** 24 枚で 1/65535 超 計 45.7 万画素（塊が多い）、1e-3 超 2194、1e-2 超 116、最大 0.207（1233）。x の差は最大 2e-4 だが、2 回目のデモザイク（CPU）の判断が割れ、defringe（GPU）がさらに増幅。最大差の所を 8 倍・0/−2/−4EV で私が見た限り違いは見えない（site/v59_gpu_resident/look/）。比較ビューアー（13 枚）https://claude.ai/artifact/893zSWYzjiF93rPdGozBoK （生成 v59_gpu_resident/view/）。可なら commit して残りの段へ（同じ種類の差が段ごとに増える）、不可なら patch を外し log/exp/pow は CPU のままの GPU 化に戻る。
+   - 12/23 ユーザー「どっちが良いとかなく場所で優劣が入れ替わる」「GPU の丸め誤差は同じにできない？」→ v59 は commit せず、GPU の log/exp/pow を CPU（libm）とビット一致させる作業へ（site/v62_cr/、Sonnet 作業中）。libm を全 float で正しい丸めと比べた不一致：logf 875、expf 204 万、powf(x,4) 675 万（crtest*.c）。表はこの Mac 固定にしない（libm の版で変わる）。v59 のレビュー要旨は v59_gpu_resident/review59.md（Must なし、Should 1〜5 は v62 で直す）。
+   - 12/23 飽和から離れた画素（site/v61_unsat・v63_far）：これまでの「OFF＝復元なし」は誤りで、実は旧 recover_highlights（V10L ゲート無しの既定経路）。本当の復元なしは highlight_mode=1。遠方差の原因 3 種：①旧版の判定 libraw_wrapper.cpp:1094（WB 後の R・B≥1.0 で G を書換え 1140、X-T5 は R/B の飽和が ~1.99/1.96 なので飽和していないピンクを白くする。4124 で 2.2 万画素、RAW は飽和水準の 0.83 倍）→ V10L が RAW に忠実。②LCA 推定入力の違い（旧版は書換え後、V10L は bn）。③Pentax AMaZE の到達 ~100px。直し案 A（V10L 既定化）・B（旧版の判定を色ごとの飽和に）・F（変更サイトから 96px 以上は bn に戻す）をユーザーに提示、回答待ち。ビューアー https://claude.ai/artifact/Ag6GW9xLFWwseGsjkRwUL3 。コーディネーター：A は ShadeWave 組み込み時（今は変えない）、B はユーザーにカードで質問中（回答まで本体に入れない）、F は見送り。過去ページの「復元なし」（v36・v40・v45・v48 の OFF）はすべて旧版の復元だった → JYoy…・PjFz…・Dxmt… の表示名を「旧版の復元（V10L なし）」に訂正済み。基準値（横の手すり 0.0115 等）は「今の既定より悪くしない」の意味。本当の復元なし（RAW1、highlight_mode=1）で測り直し済み（site/v64_true_off/）：横の手すり RAW1 0.0100・旧版 0.0115・PD 0.0109、縦の手すり子 0.0119/0.0132/0.0127、1792 柱 0.0039/0.0041/0.0053、6748 縞 0.40/0.58/1.02（×1e-3）。RAW1 は飽和部が平らなマゼンタなので小さいだけ。目視：5630 の青紫と 6694 の岩・1792 の筋は写っているもの、1792 の赤紫の点と旧版 6694 のピンクの点は復元由来。新ページ PD・旧版・RAW1 https://claude.ai/artifact/EGuiQkVj3bvoqdRgcvwDA1 （JYoy は 256MB 上限で足せず。JYoy の版 2・3 が img70 を見に行き表示されていなかった不具合を修正）。
+   - 12/23 段 1 GPU のビット一致版（site/v62_cr/、未 commit）：float-float の log/exp/pow を GPU に自作し、丸めの中点から 1/32 ulp 以内を bad として CPU の libm で直す。表なし・実行ごとの自己点検（約 17ms）、合わなければ CPU へ。全数検証で不一致 0、24 枚で最終出力・V1・x 等すべて差 0、GPU オフ sha 一致、test-full 483 passed。段 1 min 1233 1.93→1.32 秒、Room 2.57→1.63 秒（v59 の許容差版より 0.1〜0.2 秒遅い）。defringe・軸上色収差の残差は defringe が主因（fast-math と組み込み log/exp、CPU は -Ofast）、ビット一致化は大工事なので未着手。レビュー（S1 負の log の境目の ulp 半分の条件、S2 途中 CPU 復帰を見逃すテスト、S3 autoreleasepool、S4 deleter の待ち）を直して **commit c0dc9ba**（ローカル、push なし）。直し後の全数検証 4 関数とも不一致 0、5 枚 n_diff 0、test-full 483 passed。v59 の許容差版（v59_resident.patch）は不採用。
+   - 旧版に回る条件（12/23 ユーザー質問に回答）：libraw_wrapper.cpp:1668 ゲート、1679〜1695 v10l_ineligible_reason（3 色 CFA でない・no_auto_scale・SuperCCD・raw_image なし・黒レベル未補正・X-Trans Linear・Bayer 非 AMaZE・Bayer half_size・G1≠G2・iwidth≠width）、pipeline.cpp:57/62/77（ラベル・位相・山の見落とし≥20）。飽和なしは V10L 素通り。**V10L の finish 失敗（2073）は旧版に回らず現像全体が失敗する** → コーディネーター指示（以前のユーザー決定「使えない時は復元だけ旧方式」）で、finish 失敗時は旧 recover_highlights へ戻し 1 行ログ、LCA 推定もやり直す変更を libraw_wrapper.cpp に入れた（**commit 7176a32**、テスト tests/v10l/test_finish_fallback.py、失敗時は旧経路とビット一致・通常出力不変、別コピーで test-full 447 passed（コピーでは fixtures 不在で skip 69、test_signal_metadata は ShadeWave の helper を相対参照するため除外））。in-tree .so は 7176a32 のビルドに置き換え済み（rpath 追加・codesign、IMGP1233 sha 一致）。finish は最後の失敗点の後で bn を書くので書き換え残りはない。ShadeWave は編集可能インストールで external/libraw_enhanced の in-tree .so を直接読む（開発中のビルドがそのまま ShadeWave に出る）。7795c4c は入っている。11/09〜12/22 の ShadeWave 表示は Metal defringe の差（最大 0.68）の影響を受けていた。ShadeWave：本現像（decode_profile.py:170）は AMaZE・half_size False・mode 5/3 で対象外の条件に当たらない。サムネイル（viewer.py:1231）は Linear・half_size・highlight_mode 既定 Clip で復元なし。
+   - 12/23 旧版に回す条件の仕分け（site/v68_eligibility/、試作は wt_g と diff/、env LIBRAW_ENHANCED_V10L_RELAX=demosaic,g1g2,fuji,noscale）：SuperCCD＝構造的（raw_image が 45° ずらし前の並び）、G1≠G2＝一部（単一水準前提 4 か所、試作 SPLIT で人工データ G1/G2 差 1.4%→1.7e-5、実機未確認）、Bayer 非 AMaZE＝Linear/AAHD は通る・DCB は内部で 1.0 に切り壊れる・VNG/PPG/AHD は実は AMaZE、X-Trans Linear＝通るが 6748 J が旧版より悪い（0.39/0.35）、Bayer half＝構造的（全寸→2×2 の設計が要る）、no_auto_scale＝理由なし、iwidth≠width＝この経路では起きない、黒未補正＝保留。S5Pro は S 面のみ・空白 52%・G だけ飽和・B の山見落としでも退避、試作で不変条件クリア（1 枚だけ）。既定経路は 5 枚 CPU/GPU でビット一致。コーディネーター指示で no_auto_scale・iwidth 削除・実アルゴリズム判定（DCB のみ退避）・Bayer Linear/AAHD・G1≠G2（SPLIT、実カメラ未確認、tests/v10l/test_g1g2_split.py）を **commit a2830fc**、設計書の課題追記 commit あり。保留：X-Trans Linear・DCB・Bayer half・SuperCCD（試作は v68_eligibility/superccd/）・黒レベル、G1≠G2 で finish 失敗時に頭打ちが残る件。既定経路 5 枚 CPU/GPU ビット一致、別コピーで test 450 passed（cmake 1 件は環境依存の失敗）。tmp/ 501MB は不要なら一覧を見せて削除。
+   - 12/23 旧版の飽和値の表（site/v69_oldthr/）：WB 後の R/B 飽和値＝WB 係数（プラトー実測と 0.5% 以内、IMGP1792 のみ 0.8%、実測が小さい側）。X-T5 は R 1.78〜2.72・B 1.28〜1.97 と写真ごと、Pentax は R 2.11〜2.13・B 1.66〜1.71、S5Pro 1.58/1.32。thr は 23/24 枚で 1.0（_DSF0770 のみ 1.356）、Pentax でも誤判定。全色 0.97×飽和値未満で選ばれた画素：4124 62,864・6748 38,547・1792 20,445・1233 17,849・1503 12,914、G の書換は最大 0.9〜1.06。
+   - 12/23 旧版の判定の直し（site/v70_oldfix/、ユーザー 12/23 13:07 カードで「入れる」→ **commit 486baa5**（ローカル、push なし）。ShadeWave の in-tree .so を wt_rel のビルドに置き換え済み（前の 7176a32 版は v70_oldfix/release_so/prev_7176a32_*.so、ShadeWave 環境で 4124 の出力が wt_rel と一致）。wt_rel で test-full 490 passed・1 failed（cmake の環境依存）、V10L 5 枚 CPU/GPU sha 一致、旧経路の GPU on/off 差は直す前と同程度（4124 最大 6.8e-4・158 画素、1299 4.7e-3・171 画素、defringe 由来）：色ごとの飽和値 sat_c＝min(white−black_c, maximum)×wb_c/maximum×0.99（compute_saturation_levels）。選別は「R・B≥sat_G かつ G≥0.95·sat_G」、G が 0.95〜1.0·sat_G の間は smoothstep の重みで (R+B)/2 へ寄せる（ramp）。白画素の隣接平均・LoCA の G 補正も同じ重み。不採用：①R/B を各自の飽和値で判定（G だけ飛んだ所が残り 4124 マゼンタ 1.5 万→15.5 万）②G≥sat_G の硬い切り（1299 の茎の縁・1792 の手すりに桃・灰の点。私が目視）。ramp kLo 0.90 も試した（0.95 の方が未飽和書換が少ない）。数値（未飽和書換／飽和域マゼンタ、直す前→直した後）：4124 51,501→1,034／15,180→30,313、6748 162→114／431,167→458,005、1299 44,274→45,387／18,701→19,614、1792 8,228→9,237／222,029→235,247（V10L 117,126）。1299・1792 は未飽和書換がわずかに増える。目視（私、crops_ramp/）：ramp で点は消え、1792 は直す前と見分けがつかない。V10L 既定経路 5 枚 CPU sha 一致（GPU は ramp 前のビルドで一致、ramp 後は未確認）。tests/test_old_highlight_sat_levels.py 新規、baseline_gr_dng_b1.json の mode3〜6 sha 更新、test-full は ramp 後未実行。比較ページ https://claude.ai/artifact/MHDFWP2gfr1UM34aQUo15S （4124・6748・1299・1792、mode5/mode3、1 直す前・2 直した後・3 V10L）。旧版はこれ以上追わない。
+   - 12/23 post・pd_fill の疎な sepE（site/v65_post_gpu/、**commit 77df76d**、ローカル）：post の sepE は GPU 0.2 秒でも CPU 側の面作成・毎回 1GB 確保・全面読み出しで壁時計 1〜2 秒だった → 位置と値だけ渡し GPU で 0 埋め・scatter・ぼかし・gather、バッファ使い回し、失敗は CPU へ（LIBRAW_ENHANCED_V10L_POST_FAIL=1）。log/exp は足していない（double の log/exp は Metal に double が無く libm と一致させられないので CPU のまま、n2 点の OpenMP で費用は小さい）。24 枚 n_diff 0、5 枚 sha が 486baa5 と一致（GPU 0/1）、tests/v10l 274 passed（wt_c）、test-full 456 passed（wt_head、b958f8c 基点）。Room post 4.65→3.93・pd_fill 1.96→1.15 秒、1233 はばらつき内。ShadeWave の .so は 486baa5 のまま（ゲート off なので出力は同じ）。注意：作業エージェントが最初に in-tree で install-libraw-enhanced を 1 回実行していた（その後の .so は 486baa5 の release 版と一致を確認）。
+   - 12/23 準備段の OpenMP 化とログ書式（site/v72_exact_speed/、**commit bce60b3**、ローカル）：plateau・sat_levels（64 区間に分けて元の順で連結）・missed_plateau_counts・site_sat・near_clip・prepare の画素ループを並列化、整数の数え上げは reduction。中央値・find_peaks・ソート・当てはめは不変。5 枚 sha が 77df76d と一致（GPU 0/1）、24 枚相違 0、tests/v10l 274 passed、test-full 455 passed（作業木、fixtures 不在で skip 74、cmake・signal_metadata 除外）、test-fast 431 passed。prepare 合計（min、load 13〜52）1233 1.30→0.36 秒、Room 1.77→0.57 秒。同 commit で [T] 時間ログの後に std::defaultfloat・精度 6 へ戻す（軸上色収差のログが eps=0.0 と出ていた件、実値 1e-4。直した後のログで eps=0.0001 を確認）。**2 回目デモザイクの範囲限定は不採用**：差の届く距離は 1233 で 77px、X-Trans で 14px（余白 128px で外側の差 0）だが、AMaZE・X-Trans 3-pass のスレッドごとの作業バッファの使い回しで、端の部分タイルの出力が処理順に依存するとみられ（直接は未確認）、切り出し版は 1299・Room・6748 の下端・左下端で不一致（最大 0.20）。試作は v72_exact_speed/proto_demosaic2_crop_not_bitexact.patch。ShadeWave の .so は 486baa5 のまま。注意：bld.sh に相対パスを渡すとログの書き出しに失敗してビルドされない（絶対パスで渡す）。
+   - 12/23 近似 1：post を GPU で（site/v73_approx_post/、未 commit、patch は approx_post.patch・bce60b3 基点、作業木 wt）。`LIBRAW_ENHANCED_V10L_APPROX_POST=1` の時だけ。素の float では r0>0 の分岐が割れた（CPU で r0≈1.5e-7 が float で 0）ので、モデル・L1・不足・Aitken は float-float、ぼかし・下限・混合は float。移した：delta_bar・post_model・lattice・a_*・a_blend・pd_floor。psync_model は既存の Metal のまま（残りの最大項目）。env 未設定で 5 枚 sha 一致（GPU 0/1）、tests/v10l 275 passed。post（最小、load 15〜22）1233 2.73→1.19 秒、Room 2.49→1.54 秒。24 枚：V10L 出力の差は最大 2.4e-7（1233・6748 で確認）だが、後段（CA・defringe 推定）で増幅して最終出力 1233 最大 0.059（1e-2 超 3 画素）、6748 0.021（1 画素）、他は 3e-4 以下、14 枚は差 0。最大の所を 8 倍・0/−2EV で私が見た限り違いは見えない。比較ビューアー（1233・6748）https://claude.ai/artifact/2seGw6Qv36JBisnpK5GbqQ （page2、10 枚版は view/page）。ユーザー判断待ち。未実施：test-full、ponytail-review、GPU オフ＋env=1 の sha、GPU メモリ（Room で約 460MB 追加の見積もり）。
+   - 12/23 デモザイク端の調査（site/v74_demosaic_edge/、修正なし）：通常の全画面現像は毎回同じ（3 枚×GPU0/1×V10L0/1×OMP 1/2/4/8/既定×2 回、計 120 で sha 一致）。ただし既存の不具合で未計算の値を読む：X-Trans は `homo`（cpu_accelerator.cpp:1936 確保、:2482–2489 端タイルの範囲拡張）が下端・右端の H/W−11〜−9 で前タイルの残り値、上端・左端 8–10 で未計算の 0 を読む。`rgb` の末尾 float がコピーされない（:2058、:2120）。AMaZE は `cfa` の四隅未設定（:1311）、vcd/hcd 系の範囲外参照（:1327・:1361・:1386 付近）、右端タイルの鏡映書き込みのはみ出し疑い（:1299、未確認）。0 埋めとの差（最終出力）1299 2.0e-4、Room 0.058、6748 0.21（下端・右端の 3 行／列）。8 倍の比較（png/）で私が見た限り見える異常なし。GPU オンでもデモザイクは CPU（accelerator.cpp:188・239）。直すと端の出力が変わり「カラーデモザイクは変えない」に触れるので報告のみ。out/tmp 約 1.5GB は後でゴミ箱候補。
+   - 12/23 post のビット一致の速度改善（コーディネーター指示「差を許さずビット一致」で近似版は不採用、**commit 641256b**、ローカル）：遅さの主因は演算でなく直列の push_back・大配列の 0 埋め・全面コピーだったので、sepE 入力を idx2 全サイトに並列で置く（対象外 0）、読む前に全書きの配列は RawVec（0 埋めなし）、案 H 下限・コピー・Metal 転送を並列。double の計算は CPU のまま（float-float では桁落ちする log(m)−log(o) で libm と一致の上限を示せない。近似版は 1 ulp 違いが最終出力 0.059 に増幅した）。24 枚の中間配列・最終出力が bce60b3 と一致（GPU 0/1）、5 枚 sha 一致（GPU 0/1 × POST_METAL 未設定/0）、test-full 455 passed・1 failed（cmake の環境依存）、tests/v10l 274 passed。私が読んで RawVec の配列がすべて読む前に全要素書かれていることを確認。post 中央値（load 17〜26）1233 4.79→2.56 秒、Room 4.20→3.71 秒。GPU メモリのピーク（全体）1233 4061MB、Room 7467MB で前後同じ。psync_model（1233 約 0.8 秒・Room 1.0 秒）の残りは CPU 側の準備と転送。近似版の作業木 v73_approx_post/wt・view などはゴミ箱候補（一覧はエージェント報告）。
+   - 12/23 AMaZE 右端のはみ出し（v74_demosaic_edge/wt_asan、ASan、修正なし）：確保バッファ（processing_buffer）の外には出ない（元の配置で ASan 報告 0、毒領域版で cfa・rgbgreen 末尾直後への書き込みを検出、先は nyquist（使う前に memset）・delhvsqsum（後で上書き）で影響なし）。実害は同じ配列の次の行の左端の上書き：右端の鏡映 cpu_accelerator.cpp:1306–1307（幅 mod 128 が 1〜15）、下端 :1280–1281（高さ mod 128 が 1〜15）。K-70（6020×4016）は右端で列 5872–5875 の全行。最終出力の差（はみ出し無し版比）1299 0.0011、1233 0.0004、1332 6e-5、1536 0.0050（1e-3 超 21 画素）、帯の外にも小さく波及。X-Trans は通らない。修正案は鏡映を cc<min(16,TS−ccmax) に制限（出力が変わる、承認待ち）。
+   - 12/23 静かな時の現像全体（v75_quiet/、641256b と同一の wt_exact、GPU オン、1 枚 1 プロセス、3 巡、load 6〜15）：1233 V10L あり 最小 8.37・中央 10.19 秒／なし 3.86・4.04 秒。Room あり 13.37・15.32／なし 6.63・6.83。V10L 内訳（最小）1233：stage1 1.36、pd_fill 0.71、demosaic2 0.88、post 1.86（psync_model 0.75）；Room：1.88、0.80、2.12、2.02（0.96）。メモリ：Metal の確保量のピーク 1233 4061MB（なし 3230）、Room 6637MB（なし 5259）。プロセス最大 RSS 1233 3.7〜5.2GB（なし 2.0〜2.5）、Room 3.9〜4.8（なし 2.3〜3.3）。Mac は MacBookAir10,1（M1）16GB、計測直後の swap 使用 2.7GB。
+   - **次（12/23 夕、ユーザー判断待ち）**：①出力不変のメモリ削減（post の全面 P コピーを debug 時だけにする −0.29/−0.48GB、V1 を bn へ直接書く 同量。ピークが下がるかは未測定）を進めるか。②デモザイク端の不具合（X-Trans homo・rgb コピー、AMaZE cfa 四隅・範囲外参照・右端/下端鏡映のはみ出し）を直すか（端の出力が変わる、比較を先に見せる）。直せば demosaic2 の切り出しがビット一致にでき 1233 −0.6・Room −1.5 秒見込み。他の出力不変の候補は各 0.3 秒前後以下で追わない（コーディネーター指示）。ShadeWave の .so は 486baa5 のまま。ゴミ箱候補：v73_approx_post の wt・view・metrics 等、v74_demosaic_edge/out/tmp（1.5GB）・out/store*・wt_asan・wt・wt_m、v65/v70 の旧作業木（一覧を見せて承認後）。
+   - 12/23 夜 GPU デモザイク調査（ユーザー 19:26「GPU のデモザイクを高速化できるならやった方が」、コーディネーター：CPU 版とビット一致が目標、「デモザイクは変更しない」はこの範囲で解除、画質の変わる変更は比較を見せて承認後。site/v78_gpu_demosaic/、本体不変）：if(false) は repo 最初の commit 84b0add から、理由の記録なし。Metal 版は 1 タイル（AMaZE 160²、X-Trans 114²）を 1 スレッドが直列処理（threadgroup 16 スレッドが同じ仕事を重複）で並列度＝タイル数。時間（load 17〜47、参考）CPU 1233 1.02 秒・Room 2.08 秒、GPU 1233 1.5〜3.1・Room 12〜18 秒、初回コンパイル 0.4〜2.7 秒。AMaZE Metal は壊れている（clip_pt が uint、nyqutest が uchar、Dgrb2 のはみ出しで実行ごとに結果が変わる、端のカーネルが 48×32 画素だけ）、直すと差 max 0.005、両側 strict＋CPU 0 埋めで 15 画素 max 2e-4。X-Trans は差 max 0.4・>1e-2 4.2 万、両側 strict＋0 埋めでも >1e-2 1,353 画素（原因未特定、homo の <=8*min 判定割れの仮説）、端は GPU clamp・CPU 飛ばし。ビット一致の最大の障害は CPU が -Ofast -flto（FMA 融合）。X-Trans の border_interpolate が omp parallel 内で全スレッド重複実行（出力不変で削れる見込み）。X-Trans GPU のタイルバッファ 8093MB（maxBufferLength 8192MB の 99%）。
+   - 12/23 夜 GPU デモザイク設計（Fable）：①今の -Ofast -flto の CPU 出力とのビット一致は非現実的（FMA 融合・和の組み替え・逆数化・ベクトル/端数ループ差、写すと保守不能）。②基準を strict CPU 版（-fno-fast-math -ffp-contract=off、別翻訳単位、作業バッファ 0 埋め、端の修正 v77）に置き直す。CPU 出力が変わり、CPU だけの経路が遅くなる（v78 ログ、ばらつき大：AMaZE 1.05→約 1.3 秒、X-Trans 2.1→3.8〜5 秒、-O3 で再測定要）→ユーザー承認事項。Metal の ÷ は fastMath=NO・contract off で正しく丸めの見込み（二次情報、段 1 の実績あり）、適合テストで保証。③AMaZE に走査順依存の in-place 段が 3 つ（cpu_accelerator.cpp 1362 hcd/vcd、1444 hvwt、1519 pmwt）→全面画素並列では一致しない。CPU と同じタイル構造のままタイル内を画素並列、連鎖段だけ行/列ごと直列。128 タイルの束で流し追加メモリ 200〜260MB。見込み AMaZE 1.0→0.3〜0.5、X-Trans 2.1→0.6〜1.0 秒（根拠弱い）、1 現像で 1〜3 秒短縮。X-Trans の 1,353 画素は ulp 差が drv<=tr・hm>=maxval の判定で増幅の仮説、段ごと照合で特定。④別案：タイルは独立なので、2 回目のデモザイクは入力の変わらないタイルの 1 回目の出力を再利用すれば完全一致（v77 で測定中の切り出しと同じ考え）。進め方：手順 0（CPU のみ、strict 基準候補と今の版の差・速度）→ユーザー承認→手順 1 AMaZE の 3 段の GPU 最小試作（memcmp 完全一致、CPU の 2 倍以上、追加 300MB 以下が合格）。注：Fable の「残り値はスレッド数依存」は v74 で否定済み（OMP 1/2/4/8/既定で sha 一致）。
+   - 12/23 夜 デモザイク端の修正試作（site/v77_demosaic_fix/、本体未変更、demosaic_fix.patch・crop.patch は 641256b 基点）：AMaZE 下端/右端の鏡映を区画内に限定、cfa 四隅を鏡映、vcd/hcd 系は計算範囲外 2 行 2 列に同位相の最寄り値を複製、X-Trans rgb を全長コピー、homo を端の値で外側へ複製。0/0.5/NaN 埋め・OMP 1/4/既定で一致、ASan 0。今の版との差（最終、GPU・V10L オン）：1536 0.005、1233 0.207（1e-2 超 16）、1299 0.0011、1332 0.049、Room 0.062（41）、6748 0.237（1,467）、0773 0.023、6101 0.100（415）。X-Trans はデモザイク直後の差は端 16px 内だけ、Bayer は内側も最大 0.006（タイル境界の vcd/hcd 範囲外読み）。全面に広がる経路：CA 推定の係数がわずかに変わり（coef_r 0.339820→0.339799）全面の再標本化がずれる＋軸上 CA（MPSImageBox の丸め伝播と推測）。大きい差（0.2 級）は defringe が入力差 6e-6〜1e-4 で 1 画素の判定を反転させる既存の性質。差の最大 5 か所を 8 倍で私が見た限り違いは見えない。**2 回目デモザイクの切り出しは直した版の全面実行と 26 枚でビット一致**（21 枚で実際に切り出し）、demosaic2 中央値 1233 −1.4 秒・Room −2.5 秒（load 29〜55、全体時間は揺れで不明）。ビューアー v77/view/page（未公開、v79 の 3 版比較で置き換え予定）。
+   - 12/23 夜 メモリ削減（site/v76_mem/、**commit 88c67be**、ローカル）：V10L で増えた Metal 確保量の正体は stage1 の共有面 R0〜R2（各 H×W×12B）の漏れ（contents で ARC が autorelease、Python のスレッドにプールが無く現像ごとに残る）→ @autoreleasepool で解放、現像後の確保量 1233 925→95MB・Room 1431→53MB。post は P をデバッグ時だけ、V1 を bn に直接、PD 下限を V6s の面上で、使い終わった面を早く解放。中央値（load 28〜41、swap 4〜7GB）phys_footprint ピーク 1233 6610→5213MB・Room 8192→6872MB、Metal ピーク 4061→3231・6637→5259MB（V10L なしと同じ、全体のピークは defringe）、最大 RSS 3687→2725・4288→3933MB。時間の差は負荷で判断できず。24 枚（デバッグあり 612 項目・なし最終出力）・5 枚 sha 一致（GPU 0/1）、test-full 455 passed（1 failed は cmake）。私が差分を読み、PD の最後の下限を pd_bn→V6s にした所は下回った成分で両者同値、pd_bn は v1_out 書き込み前にしか読まないことを確認。未実施：同一プロセスで複数回現像した時の推移、ponytail-review。
+   - 12/23 夜 V10L 以外の Metal 処理の漏れ調査（site/v80_leak/、88c67be、変更なし）：1 プロセスで 13 回連続現像（K-70・X-T5 混在＋1233 の 3 回繰り返し）、PV1・PV2・V10L あり/なし・サムネイル・AI 経路の別呼び出し＋tone_mapping のすべてで Metal 確保量・phys_footprint は増え続けない（現像後 50〜100MB で一定、サムネイルは 200 回で 33〜37MB 頭打ち）。解放されない newBuffer は 0。プール無しの autorelease は MTLDevice（バッファ解放時に Apple の dealloc が出す）で 13 回 172〜424 件、メモリ増加は観測されず、直していない。**別件（既存、ShadeWave 側）**：imageset.py:424（AI デモザイク経路、commit 5daed95 2026-03-09 で追加）が raw.recover_highlights を呼ぶが、libraw_enhanced の RawImage（high_level_api.py）にこのメソッドは過去にも無い（git log -S で追加・削除の履歴なし）。作業木で同じ呼び方で AttributeError。C++ の _wrapper.recover_highlights はある。ShadeWave 画面での確認はしていない。
+   - 12/23 深夜 デモザイクの新しい基準（strict）の CPU 版と 3 版比較（site/v79_strict_ref/、本体未変更・未 commit、strict_ref.patch は 641256b 基点で v77 の端の修正を含む、88c67be にも git apply --check 可）：**訂正：今の CPU は fast-math ではない**（コンパイル行 `-Ofast … -O3` の後ろの -O3 が打ち消す。私も `clang -###` で確認、cc1 には -ffp-contract=on のみ）。違いは FMA 融合だけ（AMaZE 79・X-Trans 66 命令、逆数近似なし）。上の設計の「-Ofast（和の組み替え・逆数化）」は誤り。採用構成：cpu_accelerator.cpp のデモザイク 2 クラスを `#pragma STDC FP_CONTRACT OFF`…DEFAULT で囲む、1-pass の vmlaq_f32 2 行を vaddq+vmulq に、タイルごとに作業バッファ 0 埋め。otool でデモザイクの融合命令 0、他の関数は不変。費用：命令数（プロセス全体）+2.7〜2.8%、時間は負荷で版差が分離できず数 % 程度（デモザイク 1 回 min 1233 0.47→0.47、Room 0.98→1.06 秒）。翻訳単位全体の contract off（c1、CA・defringe も変わる）と -O2 strict（c3、命令 +10%）は不採用。再現性：6 枚で OMP 1/4/既定・作業バッファ 0/0.5/NaN 埋めすべて sha 一致（GPU オン）。タイル原点をずらすと一致しない（AMaZE は格子が揃っても端影響で 1 万画素級）→ GPU 版は同じタイル格子が必須。差（最終出力、最大 / 1e-2 超画素）：①今→②端の修正 6748 0.237/1,467、Room 0.062/41、1233 0.207/16。②→③ FMA 融合なし＋0 埋め：**X-Trans で大きい** 6748 0.403/130,470、Room 0.273/26,585、0773 0.193/251、Bayer は 1233 0.072/15・1299 0.035/5・1536 0.038/3（X-Trans は drv・homo の閾値判定が割れると推定、未確認）。最大差の場所を私が 3 倍で並べて見た限り違いは見えない（webp 品質 80）。ビューアー https://claude.ai/artifact/GH5ownFbf6hLDHYyVe1z5u （6 枚・3 版・EV 4 段、ローカルで動作確認）。tests/v10l 274 passed。未実施：test-full、ponytail-review、静かな時の時間、GPU オフでの 3 版比較、88c67be 上でのビルド。消してよい候補（未削除）：V/wt_c1・wt_c2・wt_c3・wt_fill（git worktree remove）、確認後 wt_base・wt_fix、scratchpad の v79_V1〜V3.npy（約 1.4GB）ほか。ユーザー判断待ち：基準を③に変えてよいか、CPU のみの時の数 % の遅れを許容するか。
+   - **12/24 4:55 ユーザー承認（カード「新しい基準に変える」、CPU のみの数 % の遅れも説明済み）**。コーディネーターの進め方：(1) 端の修正＋新しい基準を本体へ（全テスト・ponytail-review・GPU オフ確認・テストの基準値の取り直し・24 枚の門と不変条件）→ローカル commit (2) 2 回目デモザイクの切り出しを本体へ（全面とビット一致）(3) 静かな時に現像全体を測り直す（V10L あり/なし、1233・Room）(4) ShadeWave の .so は (1)〜(3) の報告の後、表示が変わる内容を添えて (5) GPU デモザイク最初の試作（AMaZE の一部、完全一致・2 倍以上・追加 300MB 以下）。(1)(2) の準備は site/v81_new_ref/ で Sonnet が作業中（new_ref.patch・crop_on_new_ref.patch を出し、commit は私）。
+   - 12/24 朝 新しい基準と切り出しを本体へ（site/v81_new_ref/、**commit d919093**「デモザイクの端の不具合を直し、計算の手順を固定して GPU 版の基準にする」・**d5955b1**「V10L の 2 回目のデモザイクを入力の変わった区画だけ計算し直す」、ローカル、push なし。本体のファイルは検証した作業木 wt_crop と cmp で一致）。検証：全テスト（wt_crop、pyvips なし 2 件と ShadeWave helper の 1 件を除外）495 passed・1 failed（cmake、今の版でも同じ）。tests/v10l/baseline_gr_dng_b1.json の sha・mean を取り直し（GR IIIx、最大差 0.010〜0.011、1e-3 超 349〜437 画素、1e-2 超 1〜2）。GPU オフ 6 枚：OMP 1/4/既定で sha 一致、今の版との差 Room 0.273・6748 0.403・0773 0.193、Bayer ≤0.035。24 枚回帰（reg48 の門、CPU、v48 と比較）：不変条件 20 枚すべて 0、門の悪化なし（1792 線 0.066915、6694 0.1051、6748 J 0.2584/0.2633、1299 mesh・格子不変）。lnY の裾が _DSF3258 で p99 0.096→0.125 など（門でない）→私が最終出力で確認：今の版との差 max 0.072・1e-2 超 17 画素、差の大きい 4 か所を EV0/−2 の 4 倍で並べて違いは見えない。切り出し：26 枚で GPU 0/1 とも全面とビット一致、21 枚で実際に切り出し。切り出しのログ行（[v10l] demosaic2 on …）は test_gate_on_mode5… がログの完全一致を見るので削除、削除後に再ビルドして全テストと 5 枚 sha（GPU 0/1）一致。レビュー（私）：tiled の判定は X-Trans Linear（1-pass、格子が違う）と Bayer Linear/AAHD/DCB を除く、他の Bayer は AMaZE に落ちるので正しい。格子の定数は cpu_accelerator.cpp と二重持ち（コメントあり、GPU 版も同じ格子が必須）。新しい sha 基準：v81_new_ref/sha/sha24_gpu{0,1}.json・sha5_gpu{0,1}.json（d919093 の出力。d5955b1 も同じ）。未確認：half_size・他のデモザイク方式での切り出し、ProcessingTimes is already registered の警告（v79 でも出ている）。ShadeWave .so（コーディネーター指示 12/24 7:42、ユーザーの新しい基準の承認に基づく）：486baa5→d5955b1 に置き換え済み（wt_crop のビルド、絶対 rpath 追加・codesign）。旧 .so は ~/Prototype/highlight-daily-20261202/adopted/so_backup/20261224_486baa5/ に保管（戻すときは今の .so を退避→旧を cp→codesign）。ShadeWave 環境から import OK、5 枚 sha（GPU 0/1、V10L オン）が v81 基準と一致、ShadeWave 環境と作業木で 1233 の既定現像の sha 一致。次：**12/24 8:41 ユーザー「AMaZE も最後まで作る」**（カード、見込み 0.3 秒・遅くなる段の可能性を説明済み）。コーディネーターの読み：AMaZE を完成させ X-Trans 3-pass も。条件：CPU とビット一致、切り替え可能・Metal 不可なら CPU、遅い直列段は CPU 残しも可、1 回目と V10L の切り出しの両方、24 枚＋半端なサイズで一致、テスト・レビュー後ローカル commit、既定にするかは静かな時の実測（デモザイク単体・現像全体、V10L あり/なし）を報告してから、ShadeWave .so は報告後、AMaZE 完了時点で短く実測を報告。AMaZE は site/v84_gpu_amaze_full/ で作成。
+   - 12/24 朝 **commit 4ffd954**「AMaZE デモザイクの Metal 版を足す（CPU 版とビット一致、既定はオフ）」（ローカル、push なし、本体ファイルは v84/wt と cmp 一致）：core/amaze_metal.mm/.h（全段 Metal、64 タイルの束、stage 3 は行/列の連鎖、hvwt・pmwt は行を順に行内並列、外周 4px の border_interpolate とタイル一覧だけ CPU）。LIBRAW_ENHANCED_GPU_DEMOSAIC=1 かつ GPU 使用の時だけ。Metal 不可・失敗・スケール後 |x|<1e-8 の非 0 入力（非正規化数の恐れ、閾値は余裕値で証明なし、写真では発動 0）で CPU に戻す。照合：24 枚＋K-70 9 枚の AMaZE 109 呼び出し（V10L 切り出し含む）・合成 204 件（2x2〜、128 の倍数±1〜17、4 配列、下限・非正規化数）で memcmp 一致、現像の最終 sha 24 枚が sha24_gpu1/gpu0 と一致、OMP 1/3 一致。全テスト 478 passed（新規 test_amaze_gpu.py 23 件、1 failed は cmake）。デモザイク単体（参考、load 5〜7）1233 CPU 455/492 ms → GPU 292/296 ms（min/中央値）、初回コンパイル 0.63 秒（キャッシュ時 0.1〜0.14）。追加メモリ 92.6MB。_core に照合用 amaze_demosaic を追加、cpu_accelerator.h の border_interpolate を public に。旧 Metal AMaZE（gpu_accelerator.mm・metal/demosaic_bayer_amaze.metal）は呼び出し元なし、未削除。tests/test_gpu_cpu_parity.py 単体実行の二重登録 ImportError は既存。私のレビュー：統合部分（accelerator.cpp・bindings・setup・CMake）と .mm のプール・一度だけの初期化・失敗時の戻りを確認、シェーダー本体は照合結果で担保（行ごとの精読はしていない）。現像全体の静かな時の実測（site/v82_quiet/q84.jsonl、環境変数なし/ありを交互、3 回、min/中央値）：1 回目のデモザイク 1233 0.43/0.46→0.30/0.31 秒、2 回目（切り出し）0.24/0.31→0.24/0.24、全体 1233 V10L あり 5.67/5.99→5.54/5.59・なし 2.33/2.39→2.24/2.26、1299 あり 4.79/4.84→4.61/4.69・なし 2.09/2.14→2.00/2.00。Metal ピーク不変。報告済み。済：X-Trans 3-pass の GPU 版（site/v85_gpu_xtrans/、Sonnet 実行中、4ffd954 基点）→実測→既定にするかユーザーに相談。
+   - 12/24 昼 X-Trans 3-pass の Metal 版（site/v85_gpu_xtrans/gpu_xtrans.patch、4ffd954 基点、未 commit）：CPU とビット一致（私がログで確認：XCMP 661 行すべて diff=0＝24 枚中 X-Trans 18 枚 109 呼び出し＋他の RAF 93 枚 552 呼び出し、合成 246 件×2 seed＋NaN 埋めで不一致 0、verify_final の sha on/omp1/omp3/others 0）。全テスト 513 passed／1 cmake。ただし速くならない：デモザイク単体 Room CPU 849/881 ms → GPU 1242/1258（swap 7〜8GB・load 高で参考値）、再測定 1252/1375 → 1293/1340。原因推定は段ごとの作業配列の主記憶往復。追加メモリ定常 +150MB。環境変数が AMaZE と共通なので、このまま入れると X-T5 が遅くなる。勧め：入れない。次：ユーザーに (1) X-Trans GPU 版を入れないこと、(2) AMaZE の GPU 版を既定にするか、を相談→決定後に ShadeWave の .so を更新。
+   - 12/24 朝 GPU AMaZE 最初の試作（site/v83_gpu_amaze/、gpu_amaze_proto.patch・proto.py、本体未変更）：入口〜stage 3（hcd/vcd の連鎖、行/列×偶奇を直列）〜cddiffsq・端の延長を Metal に、CPU と同じタイル格子・128 タイルの束。**一致：3 枚の全 1536 タイル・11 配列で memcmp 不一致 0**（ログで私も確認）、乱数 24 件・V10L の切り出しも 0、scale を 1ulp ずらす対照で 2.4 億不一致。丸め適合：正規化数の ÷・sqrt・×・+ 各 419 万組で不一致 0、非正規化数は GPU がゼロに落とす（写真では影響なし、後段は未確認）。**速さ：同じ段の CPU 8 スレッドの 1.8〜1.96 倍で 2 倍の基準に届かず**（CPU 0.21〜0.23 秒→GPU 0.11〜0.12 秒、load 5〜6）。メモリ追加 144MB（合格）。移した範囲は AMaZE の 46〜48%、残りも同率なら AMaZE 1 回 0.45→約 0.25 秒、2 回目（切り出し後 0.29 秒）と合わせ 1233 で約 0.3 秒短縮の見込み（推測）。hvwt・pmwt は行順の依存で dispatch が増え遅くなる恐れ。X-Trans（Room で 1 回目 0.88＋2 回目 0.84 秒）は未着手、同率なら約 0.8 秒の見込み（根拠弱い）。私の判断：AMaZE は「0.3 秒未満は追わない」の境目で、移植と CPU/GPU の二重保守に見合わない。X-Trans の方が効果は大きいが、homo の閾値判定・8GB のタイルバッファなど課題が多い。
+   - 12/24 朝 現像全体の時間（site/v82_quiet/、q82.jsonl、旧 88c67be と新 d5955b1 を交互、各回 load<4 を待つ、GPU オン、3 回、min / 中央値）：V10L オン 1233 旧 6.59/6.94 → 新 6.17/6.59 秒、Room 9.68/12.32 → 9.72/10.24 秒（demosaic2 min 0.56→0.29、1.27→0.84）。V10L オフ 1233 2.34/2.75 → 2.38/2.59、Room 3.90/4.57 → 4.13/4.87。1 回目のデモザイク min 0.407→0.448（+10%）、0.829→0.879（+6%）＝新しい基準の費用。Metal ピーク不変（3230/5258MB）。目標（1233 4〜5 秒・Room 7〜9 秒）には未達。v75 より全体に速いのは v75 の時に負荷が残っていたためと推測。
+   - 12/23 現像全体の時間（site/v71_fulltime/full71.json、77df76d、PV1 の本現像の引数、V10L on、3 回交互の min。開始時 load 3.9、測定中は自分の実行込みで 6〜14）：1233 CPU のみ 20.2 秒・GPU 9.9 秒、Room CPU 40.2・GPU 15.3 秒。GPU オンの内訳（1233/Room）：V10L 5.6/7.5（post 2.5/2.5〔psync_model 0.7/1.3〕、demosaic2 1.0/2.2、stage1 1.3/1.8、prepare 0.7/1.4、pd_fill 0.7/0.7）、1 回目のデモザイク 0.7/1.7、LCA 推定＋適用 0.5/1.2、軸上 0.4/0.6、defringe 0.7/1.1、トーンマップ＋マイクロコントラスト 0.5/0.7、読み込み 0.4/0.6、その他（Python 側）約 0.6/1.0。prepare は GPU 化せず CPU の OpenMP 化（ビット一致、見込み −0.5/−1.2 秒、prepare の double の割り算・floor は Metal に載らない）。
+   - 12/23 軸上色収差の eps＝0 の件：誤り。ログの「eps=0.0」は表示だけで、[T] の時間表示（libraw_wrapper.cpp:1946、84b0add 2026-06-15）が std::cout に fixed・精度 1 を残すため 0.0001 が 0.0 と出る（mean_edge_weight=0.0 も同じ）。実際は 1e-4 が CPU・GPU とも渡っている：GR IIIx で eps 1e-4 と 0 の出力は最大 0.0064・約 200 万画素違う（1e-2 とは 0.134）。24 枚の測定は不要。直すならログの書式を戻すだけ（出力不変）。
+   - 次（site/v65_post_gpu/）：prepare（plateau 0.38/0.73 秒・site_sat_near_clip 0.58/0.85 秒、1233/Room）の GPU 化。残る大物は psync_model（0.8/1.25 秒、GPU 主体）・stage1・demosaic2（触らない）。不要な worktree：v65 の wt・wt2・wt_base・Hroot（c0dc9ba 基点の途中版）、v70 の wt・wt2・wt3、v68 の tmp/ 501MB → 一覧を見せて承認後にゴミ箱。
+   - v59 の未解決：MTLBuffer が手放しても実体が残る（purgeable で中身だけ返して回避。コマンドバッファが autoreleasepool 外で作られて解放されないのが原因と推測、未確認）。v0 のバケット移動は推測のまま。post の a_spread・a_lift・lattice の log/exp は未着手。
+   - 負荷：別作業の bench（python -m bench.holdout）と exiftool で load 12〜37。時間の比較は A B 交互の min と中央値で見る。
+   - 次（v59 の判断の後）：残りの段（psync_model、a_coef、PD の埋め、post、prepare の plateau・site_sat_near_clip）を時間順に。段ごとに照合・テスト・ローカル commit、push しない。デモザイクは触らない。
+   - GPU 化の後：1233・Room の現像全体を単独で実測して報告 → 近似の試作（既定にしない、比較ビューアーで承認を得る）。
+0. （12/20 夜遅く）6748 の縞の認識確認待ち（赤枠ページ DxmtNb…）。PD（場所で N1L＋β を切り替え）の判定待ち。PA は小枝の縞で不可。
+0. （12/20 夜）PA（位相の偏りを源流で除く）のユーザー判定待ち。可なら残り 13 枚で PA 回帰→承認後 EGM で設計→本体。1792 柱のかすかな点列と Bayer の弱い格子は残課題。
+0. （12/20 夕）J03（6748 の縞を消す版）のユーザー判定待ち。Room が甘いと言われたら、X-Trans/Bayer の位相に同期した成分だけを合わせ 1 にする案を試作。可なら残り 14 枚で J03 回帰（3204・5366・0890 の縞）→ 承認後 EGM→本体。
+0. （12/20 午後）案 G（すれすれの実測を持ち上げる）＋案 H（補間値を bn より下げない）のユーザー判断待ち。β はユーザーが 0.3 を基準に指定（カーテン）。承認なら EGM で設計→ref/C++→24 枚回帰（実出力、1855・1858・1792 柱を目視）→高速化→commit。
+0. （12/20 昼）「すれすれの実測を持ち上げる」新案のユーザー判断待ち（原則の緩和・GA/Gb03）。承認なら EGM で設計→ref/C++→24 枚回帰（1855 を必ず）→高速化→commit。新案 L・C・β0.7 は不採用。β=0.3 の本体変更（未 commit）は新案の結果次第で戻すか決める。
+0. （12/20 朝）1233 の点は β=0.3 が原因。代案 新案 L／C／β0.7 のユーザー判断待ち（上の節、ページ 5RPuTL…）。採用なら ref.py・C++（post の blend_luma を A·exp((1−β)B3(·)) に）・テスト・設計書 5.13c・24 枚回帰（実出力）→ 高速化 → commit。
+0. （12/20）β=0.3 は本体に実装済み・未 commit、24 枚回帰（v36）完了・ページあり→ユーザー目視待ち→OK なら高速化→commit。ShadeWave 初期表示の案（mode3・トーンマップなし・自動露出は今の曲線で見積もり）のユーザー判断待ち、OK なら ShadeWave の PV2 を変更（設計メモ→実装→テスト）。（以下旧）V8 寄りの試作（7 版）のユーザー判定待ち。トーンマップ・細部強調を外す件：外せる見込み（出力は肩で足りる、細部強調はトーンマップなしでは効かない）、残る課題は自動露出（+0.8 段）。案と順序のユーザー判断待ち。比較ページは mode3 で作る。
+0. （12/19 夕）Room の細部は mode5 のトーンマップが原因（上の節）。A/B/C のユーザー判断待ち。A なら 24 枚ページを mode3 表示で作り直してから直し案2 の目視判定に戻る。
+0. （12/19 午後）直し案2 は本体に実装済み・未 commit。24 枚ページのユーザー目視待ち（特に櫛の門を超えた 6748・1503・5630・Room）。OK なら高速化（下の 2.）→ 出力同一を確認 → ローカル commit。（以下は経緯）0. （12/19 昼 更新）X0 はギザギザで不採用。直し案2（案A、fable2/fz4.py）を入れるかユーザー判断待ち（1858 紫 0.028 を許せるか）。承認なら：ref/C++ を案A に、門は Fable 案（櫛 >0.03 各 20 以下・指定 2 か所 J が GL+0.005 以内・1858 紫 ≤0.030 で 0.04 超 0・線 1792 ≤0.108/6694 ≤0.120・格子 ≤0.0010・Y の上がり記録・rM 張り付き率・処理時間）に読み替え、以下 X0 用の手順に従う。（旧）承認なら：ref/C++ を X0 に、テスト、24 枚回帰（門：1299 格子 V1・mode5 ≤0.0010、線 1792 ≤0.1034 前後・6694 ≤0.119 前後で GL より悪化しない、1858 紫 mode5 最大 ≤0.025、新設 Y 門＝ln(Y(V1)/Y(V6s)) の p99・最大・5% 超割合と上位の拡大目視（太陽写真を含む）、6748 p_gate・jag 不変、不変条件、C++=ref）、設計書 5.13/5.14/5.15(5) 更新、ローカル commit。
+設計書 15 節の手順 5 の後半から（段 A・B1・B2・回帰・退避基準は 12/18 済、V10L は `LIBRAW_ENHANCED_V10L=1` のときだけ有効）：
+1. 確認ページの残り（1858 以外の未目視の写真）と空の傾き fixpsi の仕上げ通し比較（試作）。ページは下の比較ページ仕様で作る。mode3 既定化は独立に選択可。
+2. 速度：**目標は 1 枚 1 秒未満（12/19 ユーザー指定、5 秒でも遅い）**。いま V10L 段 12〜24 s（C++ 1 スレッド）。並列化（行単位、決まった順序の和）・外接矩形だけでは 3〜8 s 見込みで届かない。SIMD（Accelerate/NEON）・ぼかしとピラミッドの計算共有・Metal（既存の仕組みあり）・計算法の見直しまで含めて計画する。出力を 1 ビットも変えない手段と、わずかに変わる手段（Metal 等）を分け、見込み時間と画質への影響を示す。変わる手段はユーザー承認後に入れる。Metal の実行も事前に許可を取る。順番：直し案2の本体組み込み → 24 枚比較 → ユーザー目視 → 高速化 → ローカル commit。Stage A の np_sum の vectorize 無効化も残り。
+3. 残り：他社 RAW（Canon・Nikon・Sony・圧縮・DNG）、CMake ビルド、留保 8 枚、bn での LCA 推定の隅、緑補正の暗所・高 ISO、ShadeWave 取り込み（ゲートを外す、ユーザー判断）。
+比較ページの仕様（12/19 ユーザー指定、次の確認ページから適用）：①画像全体をマウスでドラッグしてスクロール（並べた画像は連動）②縮小率をクリックで「全体・等倍・4倍」③明るさを +2・0・−2・−4 EV に切り替え。
+確認ページ：24 枚 https://claude.ai/artifact/J15NQJF1WQ9gGAL2Eyp7kf 、段の切り分け https://claude.ai/artifact/KpMjesNwHtTNoCKQCj5jcx 。
 役割：Fable は設計・判断のみ、実装と実行は Sonnet、Opus がレビューと判定。研究の表示は本番と同じ色収差補正で見せる。
+注意：作業ツリーに他の作業の未 commit 変更（docs/highlight-recovery の旧データパス書き換え、tools/highlight_recovery、status ファイルの 1 行、未追跡 2 ファイル）がある。触らず、commit に混ぜない。status ファイルは他作業の 1 行を含むので未 commit のまま。
+   - 12/24 午後（コーディネーター経由の決定）**commit 35ae769**「AMaZE デモザイクは既定で Metal 版を使う（LIBRAW_ENHANCED_GPU_DEMOSAIC=0 で CPU）」：core/accelerator.cpp・tests/test_amaze_gpu.py（既定オン／0 でオフのテスト）。site/v86_default/wt で 24 枚 sha が sha24_gpu1/gpu0 と一致（環境変数なし、K-70 で GPU AMaZE 12 回使用をログで確認）、全テスト 479 passed／1 cmake。ShadeWave の .so を 35ae769 相当（v86 wt ビルド）に置き換え、旧 d5955b1 版は so_backup/20261224_d5955b1/。import OK、5 枚 sha（sha5.py、intree86_gpu{0,1}）の sha256 が基準と一致（時間の項目だけ違う）。X-Trans GPU は本体に入れない。見直し中：site/v87_xtrans_profile/ で静かな時に段別計測（Sonnet 実行中）→ Room で 0.3 秒以上縮む見込みがあればもう 1 回試作、なければ数字で止める。メモリは増やさない。
+   - 12/24 夕 X-Trans GPU の見直し結果（site/v87_xtrans_profile/、静かにならず参考値、load 中央値 7・計測中 Swapouts 増加 0）：Metal 版 1208/1243 ms のうち GPU 実行 1169/1199（97%）、同期待ち約 40、CPU 準備 <0.3、NoCopy 成立。段別 GPU（中央値 ms）init 67 minmax 35 green 69 copy 95 recalc 109 solitary 152 redblue 214 block 190 drv 114 homo 39 replicate 22（空）vsum 26 hsum 25 out 59。推定トラフィック 62.7GB（行単位）、実効 52GB/s ≒ copy 段 55GB/s → 帯域律速の仮説（カウンタ未確認）。M1 MacBookAir10,1。Fable 見積り：Metal 単独は無理なく削れて 200〜250ms、現実 750〜900ms・理想 550ms で CPU（border 修正後 770〜800ms）に届かず、threadgroup 小タイル化は 1 画素 151B で不可。CPU+GPU のタイル分担は 0.22〜0.3 秒で五分以下、GPU 束 125MB 分メモリが増える。→ 指示どおり試作せず停止。副産物：CPU 版 run_3pass の xtrans_border_interpolate(8)（cpu_accelerator.cpp 2721 行）が omp parallel の内側で全スレッドが全画素を回す（約 79ms/スレッド）。直すかはユーザー判断待ち（出力が変わらないかは要確認）。
+   - 12/24 夕（コーディネーター経由）X-Trans GPU は停止で確定。**commit 63df244**「X-Trans 3-pass の端の補間を、全スレッドで繰り返さず 1 回だけ行う」（core/cpu_accelerator.cpp、並列領域の外へ移動）。site/v88_xborder/wt で 24 枚 sha（GPU 1/0）・OMP 1/3（6 枚）・RAF 94 枚（35ae769 版と比較）すべて一致、全テスト 479 passed／1 cmake。ShadeWave の .so を置き換え（旧 35ae769 版は so_backup/20261224_35ae769/）、import OK、5 枚 sha 一致。時間の短縮（見込み約 0.08 秒/回）は未測定。近似の候補は site/v88_xborder/approx_candidates.md に整理済み（試作なし）。次：ユーザーのカードの回答待ち（次の方針）。
+   - 12/24 夕（コーディネーター経由）候補 6 に着手：pd_fill の fill_sync（「同期成分を引く」段。当初スレッド同期待ちと書いたのは読み違いで訂正済み）をビット一致のまま速くする。site/v89_pdfill/（Sonnet 実行中、63df244 基点）。照合基準：sha24_gpu1/gpu0、v88_xborder/sha/raf_fix.json。近似（1〜5、7）はユーザーの回答待ち。
+   - 12/24 夜 **commit ddfc47f**「V10L の pd_fill を出力を変えずに速くする」（stage1.cpp/.h、pipeline.cpp、metal.mm。site/v89_pdfill/pdfill.patch と cmp 一致）：lift・N1L の縁・fill_sync の log/exp・mix を OpenMP 化（要素ごとに独立、縮約なし）、全面複製 4 つ削除（x は move で受けて上で書く）、sat サイト一覧を idx2（in2＝sat||Pf<1 で sat を含む・昇順）から絞る、psync の変換・コピーを並列版に。照合：24 枚 GPU1/0 全キー、OMP1/3 各 6 枚、RAF 94 枚（デバッグなし経路）すべて一致、全テスト 479／1 cmake。私のレビュー：別名書き込み・move 後の r.x の使用・idx2 の順と包含を確認。時間（混んだ機械の参考値、load 8〜28）pd_fill 1233 0.634→0.439、Room 0.732→0.518、1299 0.493→0.323。内訳：fill_sync の大半は Metal psync（GPU 0.18〜0.27 秒＋新規バッファ割り付け約 60〜90ms）。ShadeWave .so を ddfc47f 版に置き換え（旧 63df244 版は so_backup/20261224_63df244/）、5 枚 sha 一致。近似（1〜5、7）はユーザーの回答待ち。
+   - 12/24 19:24 JST ユーザー指示「ブランチを main にマージしてコミット＆push、その後ブランチを切って近似の高速化」：claude/libraw-port-fixes を main に fast-forward（3bb0eb1→ddfc47f）、origin/main へ push 済み。push 前確認：>1MB の blob なし、RAW/npy/.so なし、秘密なし、public リポジトリ。ShadeWave では external/libraw_enhanced は .gitignore 対象（サブモジュールではない）。未 commit の他人の変更（docs/highlight-recovery 14＋DATA_MANIFEST、tools 5、未追跡 2、この status）は入れず、commit するかユーザーに質問中。nagi/set-raw-image は未マージ（別作業）。新ブランチ approx-speedup（ddfc47f）。近似 1（X-Trans demosaic2 を 1-pass、LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=1）を site/v90_approx1/ で試作中（Sonnet）。続いて 5（stage1 を 1/2 解像度から）、4（post の反復減）。どれも既定にせず、比較ページ（全体/等倍/4倍/8倍、+2/0/−2/−4EV）と実測、自分で目視してから報告。新ブランチのビルドは ShadeWave に置かない。

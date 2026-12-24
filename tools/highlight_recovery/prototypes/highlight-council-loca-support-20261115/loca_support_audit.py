@@ -2,7 +2,7 @@
 import hashlib,json,sys
 from pathlib import Path
 import numpy as np
-ROOT=Path('/Users/uniuyuni/PythonProjects/ShadeWave'); SRC=ROOT/'tests/results/rb-blend-support-v1'; OUT=Path('/Users/uniuyuni/Prototype/highlight-council-loca-support-20261115')
+ROOT=Path.home() / 'PythonProjects/ShadeWave'; SRC=ROOT/'tests/results/rb-blend-support-v1'; OUT=Path.home() / 'Prototype/highlight-council-loca-support-20261115'
 CASES={'sun':('_DSF3426',None),'petals':('_DSF4124',None),'leaves':('_DSF4124',None),'true_magenta':('true_magenta',.5),'colour_boundary':('colour_boundary',.5)}
 def sha(p):
  h=hashlib.sha256()

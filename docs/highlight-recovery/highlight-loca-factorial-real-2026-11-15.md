@@ -6,7 +6,7 @@
 
 _DSF4124だけをprepare_cpuでCPU処理。既存全画面beforeキャッシュがなかったため原本を読出し、変更していない。4政策を元bridgeから独立生成：現行／比未取得skipのみ／.95下限除去のみ／両方。全画面のglobal比、走査順、max_val、上限1.08、alphaを維持し、同じheadroom→G保持→全画面24px色場を適用。ROIだけで比を作り直さない。花びら(3168,6528,300,300)、葉(4300,1850,600,600)を事前固定、結果後の閾値変更なし。
 
-試作0.1.0とmanifest、bridge差分、台帳、ROI線形NPZ、固定露出0/-4EV・中心128pxの400%画像は [/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115](/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115)。実行はShadeWaveから `pixi run python /Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115/run.py`。台帳の計測時間は約73.5秒（最初の実行）。
+試作0.1.0とmanifest、bridge差分、台帳、ROI線形NPZ、固定露出0/-4EV・中心128pxの400%画像は [~/Prototype/highlight-loca-factorial-real-20261115](~/Prototype/highlight-loca-factorial-real-20261115)。実行はShadeWaveから `pixi run python ~/Prototype/highlight-loca-factorial-real-20261115/run.py`。台帳の計測時間は約73.5秒（最初の実行）。
 
 現行bridge出力、G保持source、24px後greenは既存全画面基準と全要素完全一致。weightも一致。負値/HDRの非対象入力がbridgeで無変更のfixture成功（全処理の一般保証ではない）。原本・既存基準・コードの前後hash一致をrootも確認した。
 

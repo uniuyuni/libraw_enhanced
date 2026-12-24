@@ -5,7 +5,7 @@ import hashlib,json,sys
 import numpy as np
 from scipy.ndimage import binary_dilation
 
-p=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+p=Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0,str(p))
 from shadewave_sihdr_adjacent_1129 import image
 from shadewave_red_first import repair

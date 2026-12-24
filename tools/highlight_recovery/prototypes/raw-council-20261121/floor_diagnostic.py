@@ -1,7 +1,7 @@
 import json,hashlib
 from pathlib import Path
 import numpy as np
-O=Path(__file__).parent;P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');results={}
+O=Path(__file__).parent;P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';results={}
 for name in ('sun','flower_petals'):
  with np.load(O/'replay'/name/'inputs.npz') as z:d={k:z[k] for k in z.files}
  with np.load(O/(name+'-decomposition-v2.npz')) as z:e={k:z[k] for k in z.files}

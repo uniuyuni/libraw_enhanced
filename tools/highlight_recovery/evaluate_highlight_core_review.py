@@ -19,7 +19,7 @@ from export_highlight_recovery_gallery import inventory,orient,linear_display
 from highlight_recovery_simple import demosaic_guide
 from highlight_chroma_field import continuous_colour,single_clip_confidence,TRIAL_VERSION
 
-BEST=Path('/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-guided24-selected')
+BEST=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-guided24-selected'
 LABELS={'baseline':'基準：24px平滑化','free':'前回：中心も色を動かす','fixed':'診断：飽和近傍の補正を保持'}
 
 
@@ -120,8 +120,8 @@ def add_hydrangea_lightroom(output,record):
     from analyze_highlight_gradients import lightroom_export,aligned_crop,save_view,Y_WEIGHTS
     directory=output/record['name']
     if all((directory/f'{i}-lr-common.png').exists() for i in range(len(record['crops']))):return
-    ref,matrix,gamma,_=lightroom_export(Path.home()/'Desktop/_DSF4124.png')
-    root=Path('/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs')
+    ref,matrix,gamma,_=lightroom_export(Path.home()/'ResearchData/libraw_enhanced/highlight-recovery/desktop-exports/_DSF4124.png')
+    root=Path.home() / 'Documents/Codex/2026-11-11/raw/outputs'
     registration=json.loads((root/'highlight-gradient-analysis/registration.json').read_text())
     affine=np.array(next(r for r in registration if r['name']=='_DSF4124')['alignment']['matrix'])
     previous=json.loads((BEST/'_DSF4124/result.json').read_text())

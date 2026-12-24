@@ -22,4 +22,4 @@
 
 既存補正の後半にある緑補償（実装内のLoCA補償）だけを飛ばす対照では、白均しのON/OFF両方で白に近い点が**0**になった。補正後のR/G・B/Gは復元なしと異なるため、色が完全に戻ったとは判断しない。レンズの軸上色収差補正とデフリンジは別段階。次は緑補償を弱める候補を、同じ強いマゼンタ、太陽③、実際に紫縁が問題になる境界へ適用し、実色保持とフリンジの回帰を分けて検証する。製品の設定とコードは変更していない。
 
-[数値](../../tools/highlight_recovery/prototypes/raw-council-completion-20261123/review-constrained-rgb.json) · [再現スクリプト](../../tools/highlight_recovery/prototypes/raw-council-completion-20261123/review_constrained_rgb_1128.py) · [太陽](/Users/uniuyuni/Prototype/raw-council-completion-20261123/review-constrained-rgb-sun.png) · [マゼンタの段階比較](/Users/uniuyuni/Prototype/raw-council-completion-20261123/review-constrained-rgb-magenta-stages.png)
+[数値](../../tools/highlight_recovery/prototypes/raw-council-completion-20261123/review-constrained-rgb.json) · [再現スクリプト](../../tools/highlight_recovery/prototypes/raw-council-completion-20261123/review_constrained_rgb_1128.py) · [太陽](~/Prototype/raw-council-completion-20261123/review-constrained-rgb-sun.png) · [マゼンタの段階比較](~/Prototype/raw-council-completion-20261123/review-constrained-rgb-magenta-stages.png)

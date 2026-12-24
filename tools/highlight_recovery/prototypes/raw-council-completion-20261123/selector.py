@@ -2,7 +2,7 @@ import sys,json
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import uniform_filter
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');I=Path('/Users/uniuyuni/Prototype/raw-council-20261121');F=Path('/Users/uniuyuni/Prototype/raw-council-20261123');P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');O=Path(sys.argv[1]);O.mkdir(parents=True,exist_ok=True)
+R=Path.home() / 'PythonProjects/ShadeWave';I=Path.home() / 'Prototype/raw-council-20261121';F=Path.home() / 'Prototype/raw-council-20261123';P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';O=Path(sys.argv[1]);O.mkdir(parents=True,exist_ok=True)
 report={'method':'7x7 per CFA colour/class same-sample residual means, strict Pareto improvement in at least one available clipped class, no deterioration of any available valid or clipped class beyond roundoff. Require at least one valid and clipped class, restricted to common support. Same observations used for candidate fitting; diagnostic only, not holdout or probability.','cases':{}}
 for name in ('warm_to_neutral','true_magenta','sun','flower_leaf'):
  path=I/(name+'-colour-pair-inputs.npz') if name in ('warm_to_neutral','true_magenta') else I/'replay'/name/'inputs.npz'

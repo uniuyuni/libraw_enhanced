@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import binary_dilation, distance_transform_edt, find_objects, label
 O=Path(__file__).resolve().parent
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave')
+R=Path.home() / 'PythonProjects/ShadeWave'
 sys.path.insert(0,str(R/'scripts'))
 from local_highlight_fill import implement_local_fill
 

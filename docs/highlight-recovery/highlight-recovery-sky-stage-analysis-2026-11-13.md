@@ -36,4 +36,4 @@ y1400では復元前→③のB/Rが約5.80→3.34へ変わるが、連続色フ�
 
 `scripts/analyze_sky_display_stages.py` はRAWを一度だけ読み、復元前・既存復元・重み付き復元・③入力・③最終を抽出する。表示段階の再実装は既存 `display_linear` と atol=1e-6 で一致確認。保存済み8bit③を逆ガンマした輝度との最大差は約.00265（量子化の影響を含む）。3本の帯で同方向の結果だった。カメラJPEGとLRは既存の位置合わせ済み標準出力を使用した。
 
-出力：`/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/IMGP1858-sky-analysis/` の `metrics.json`, `profiles.csv`, `profiles.npz`, `sky-profiles.png`。本番アプリのコード・バージョンは変更していない。
+出力：`~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/IMGP1858-sky-analysis/` の `metrics.json`, `profiles.csv`, `profiles.npz`, `sky-profiles.png`。本番アプリのコード・バージョンは変更していない。

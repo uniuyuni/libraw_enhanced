@@ -1,7 +1,7 @@
 import sys,json,hashlib
 from pathlib import Path
 import numpy as np
-O=Path(__file__).parent;sys.path[:0]=[str(O),'/Users/uniuyuni/PythonProjects/ShadeWave/scripts']
+O=Path(__file__).parent;sys.path[:0]=[str(O),str(Path.home() / 'PythonProjects/ShadeWave/scripts')]
 from local_fill_native_anchor import implement_local_fill_native
 from local_highlight_fill import implement_local_fill
 h=32;y,x=np.mgrid[:h,:h];cfa=np.array([[0,1],[1,2]])[y%2,x%2];valid=np.ones((h,h),bool);valid[16,16]=False

@@ -3,8 +3,8 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import gaussian_filter
 from PIL import Image
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');O=P/'raw-reprojection-v1/real';O.mkdir(parents=True,exist_ok=True)
-sys.path[:0]=[str(P),str(R/'scripts'),'/Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/green-bound-field']
+R=Path.home() / 'PythonProjects/ShadeWave';P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';O=P/'raw-reprojection-v1/real';O.mkdir(parents=True,exist_ok=True)
+sys.path[:0]=[str(P),str(R/'scripts'),str(Path.home() / 'Prototype/highlight-council-nonlocal-20261117/green-bound-field')]
 from ratio_display import propagate
 import highlight_trial_native as native
 from bound import bound
@@ -14,13 +14,13 @@ from evaluate_luminance_detail import encode
 from evaluate_highlight_masked_rgb import headroom_weight
 from evaluate_sun_no_rb import perimeter
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
-inputs={}; results={};Y=np.array([.2126,.7152,.0722]);old=Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe');sun=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison'); probe=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')
+inputs={}; results={};Y=np.array([.2126,.7152,.0722]);old=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe';sun=Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison'; probe=Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz'
 def track(p): inputs[str(p)]=sha(p);return p
 PREFIX=R/'.pixi/libraw-install'
 helper=O/'cfa_color.cpp'
 helper.write_text('#include <libraw/libraw.h>\n#include <cstdio>\nint main(int argc,char**argv){if(argc!=2)return 1;LibRaw r;if(r.open_file(argv[1]))return 2;for(int y=0;y<6;y++)for(int x=0;x<6;x++){int c=r.COLOR(y,x);std::printf("%d%c",c==3?1:c,x==5?10:32);}return 0;}\n')
 exe=O/'cfa_color';subprocess.run(['/usr/bin/clang++','-O2',f'-I{PREFIX}/include',str(helper),f'-L{PREFIX}/lib','-lraw',f'-Wl,-rpath,{PREFIX}/lib','-o',str(exe)],check=True)
-manifest=json.loads((Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json')).read_text())
+manifest=json.loads(((Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/raw-testset.json')).read_text())
 entries={e['name']:e for e in manifest['existing_test_raws']+manifest['added_samples']['raw']}
 def reproject(m,c,v,wb,before,base,model,w,core,rawpath,maximum,roi):
  pattern=np.array([int(t) for t in subprocess.check_output([str(exe),str(rawpath)],text=True).split()]).reshape(6,6)
@@ -75,5 +75,5 @@ for name,box in ROIS.items():
   (folder/'sectors.json').write_text(json.dumps(sectors,indent=2))
  results[name]={'crop_yx_yx':list(map(int,[sy.start or 0,sx.start or 0,sy.stop or h,sx.stop or w])) if name!='sun' else [0,0,h,w],'roi_affected':int(use.sum()),'bound':bs,'ratio_meta':meta,'changed':int(changed.sum()),'roi_changed':int((changed&roi).sum()),'core_changed':int((changed&d['preserved']).sum()),'outside_weight_changed':int((changed&(weight<=0)).sum()),'metrics':met,'sun_valleys':valleys,'bound_source_refined':'saved matching pair','weight':'saved'}
  print(name,results[name],flush=True)
-inputs[str(P/'ratio_display.py')]=sha(P/'ratio_display.py');inputs[str(P/'hull.py')]=sha(P/'hull.py');inputs[str(Path('/Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/green-bound-field/bound.py'))]=sha('/Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/green-bound-field/bound.py');inputs[__file__]=sha(__file__)
+inputs[str(P/'ratio_display.py')]=sha(P/'ratio_display.py');inputs[str(P/'hull.py')]=sha(P/'hull.py');inputs[str(Path.home() / 'Prototype/highlight-council-nonlocal-20261117/green-bound-field/bound.py')]=sha(str(Path.home() / 'Prototype/highlight-council-nonlocal-20261117/green-bound-field/bound.py'));inputs[__file__]=sha(__file__)
 (O/'results.json').write_text(json.dumps({'inputs':inputs,'cases':results,'limitations':'ROI plus 32 pixel halo; harmonic boundary differs from full saved frame. No ground truth. 400% uses same EV 0 per comparison.'},indent=2,allow_nan=False));(O/'output-sha256.json').write_text(json.dumps({str(p.relative_to(O)):sha(p) for p in O.rglob('*') if p.is_file()},indent=2))

@@ -7,7 +7,7 @@ import sys
 import numpy as np
 from scipy.ndimage import binary_dilation, distance_transform_edt
 
-ROOT = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+ROOT = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0, str(ROOT))
 from appearance_operator_holdout import C, main_island, read, reflection
 from appearance_second_sun import saved_input

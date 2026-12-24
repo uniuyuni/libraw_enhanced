@@ -10,7 +10,7 @@ from evaluate_local_fill_gallery import sha
 from evaluate_luminance_detail import encode
 from export_highlight_recovery_gallery import orient
 from evaluate_rb_factorial import Y
-OUT=ROOT/'tests/results/rb-boundary-causes-v1';AUD=ROOT/'tests/results/rb-blend-support-v1';FACT=ROOT/'tests/results/rb-factorial-v1';SYN=ROOT/'tests/results/no-rb-synthetic';SUN=ROOT/'tests/results/sun-neutralisation-ablation/linear.npz';PROBE=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz');REAL=ROOT/'tests/results/no-rb-real-control';SUNRAW=ROOT/'tests/results/sun-no-rb-comparison/linear.npz'
+OUT=ROOT/'tests/results/rb-boundary-causes-v1';AUD=ROOT/'tests/results/rb-blend-support-v1';FACT=ROOT/'tests/results/rb-factorial-v1';SYN=ROOT/'tests/results/no-rb-synthetic';SUN=ROOT/'tests/results/sun-neutralisation-ablation/linear.npz';PROBE=Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz';REAL=ROOT/'tests/results/no-rb-real-control';SUNRAW=ROOT/'tests/results/sun-no-rb-comparison/linear.npz'
 def stat(v):
  return {'count':int(v.size),'mean':float(np.mean(v)) if v.size else None,'median':float(np.median(v)) if v.size else None,'p95_abs':float(np.percentile(abs(v),95)) if v.size else None,'max_abs':float(np.max(abs(v))) if v.size else None,'negative':int((v<0).sum()),'zero':int((v==0).sum()),'positive':int((v>0).sum())}
 def main():

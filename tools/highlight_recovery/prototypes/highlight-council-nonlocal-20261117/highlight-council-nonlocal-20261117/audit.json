@@ -1,5 +1,5 @@
 {
-  "actual_directory": "/Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/highlight-council-nonlocal-20261117",
+  "actual_directory": "~/Prototype/highlight-council-nonlocal-20261117/highlight-council-nonlocal-20261117",
   "notes": "Original specification transcribed after first run from prior parent instructions. Constrained specification saved before constrained run. Masked-observation invariance tested in constrained.py for both algorithms.",
   "sha256": {
     "README.md": "0e1171872b71000b23d833c4469a1bcb01b520228cd24a1dd9151eb4f896a731",

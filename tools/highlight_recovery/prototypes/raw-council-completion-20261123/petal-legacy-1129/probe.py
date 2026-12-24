@@ -9,9 +9,9 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import binary_dilation, gaussian_filter
 
-WORKSPACE = Path('/Users/uniuyuni/PythonProjects/ShadeWave')
-ARCHIVE = Path('/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs')
-PROTOTYPE = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+WORKSPACE = Path.home() / 'PythonProjects/ShadeWave'
+ARCHIVE = Path.home() / 'Documents/Codex/2026-11-11/raw/outputs'
+PROTOTYPE = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0, str(WORKSPACE/'scripts'))
 from evaluate_highlight_masked_rgb import headroom_weight, masked_recovery
 from export_highlight_recovery_gallery import linear_display, orient

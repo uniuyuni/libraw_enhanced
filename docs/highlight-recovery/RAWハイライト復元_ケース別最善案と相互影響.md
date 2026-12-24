@@ -4,11 +4,11 @@
 
 2026-11-23追記。紫陽花の描写目標は、花びらが比較画像の上段中央「前の試作」（ピンクは少し穏やかな候補も比較）、葉の反射が下段左「Lightroom」。以下の表は復元方式の試験結果。[紫陽花の描写目標](highlight-recovery-hydrangea-analysis.md#現在の描写目標)
 
-同日の画像レビューでユーザーは屋根の現融合と花火の保存済み局所補完を、各比較での暫定最良とした。太陽と花びらは同一の補完を一律適用した際の見え方に懸念。カーテンは布地として囲った範囲で最大の飽和連結領域（RAW 17,507点）を比較し、広い空は全景を使用する。強いマゼンタの表示範囲はキャッシュ上で40,000点中5,542点が飽和。復元前は色・細部の比較元として残す。[画像一覧](/Users/uniuyuni/Prototype/raw-council-completion-20261123/review-20261123/index.html)
+同日の画像レビューでユーザーは屋根の現融合と花火の保存済み局所補完を、各比較での暫定最良とした。太陽と花びらは同一の補完を一律適用した際の見え方に懸念。カーテンは布地として囲った範囲で最大の飽和連結領域（RAW 17,507点）を比較し、広い空は全景を使用する。強いマゼンタの表示範囲はキャッシュ上で40,000点中5,542点が飽和。復元前は色・細部の比較元として残す。[画像一覧](~/Prototype/raw-council-completion-20261123/review-20261123/index.html)
 
-続く確認で、カーテンはユーザー作成の旧方式を暫定とし、広い空は保留。強いマゼンタはLightroomでの描写をまず確認する。同じ `_DSF4164.RAF` にカタログ内で対応づけられた1024×682プレビューを掲載した。復元試験の200×200クロップに当たる部分はプレビュー上で29×29ピクセル相当のため、細部の評価には全解像度の出力が必要。[Lightroomの比較](/Users/uniuyuni/Prototype/raw-council-completion-20261123/review-20261123/index.html#magenta)
+続く確認で、カーテンはユーザー作成の旧方式を暫定とし、広い空は保留。強いマゼンタはLightroomでの描写をまず確認する。同じ `_DSF4164.RAF` にカタログ内で対応づけられた1024×682プレビューを掲載した。復元試験の200×200クロップに当たる部分はプレビュー上で29×29ピクセル相当のため、細部の評価には全解像度の出力が必要。[Lightroomの比較](~/Prototype/raw-council-completion-20261123/review-20261123/index.html#magenta)
 
-ユーザー提供のPhotoLabからの16bit TIFF 3枚を追加。全景で特徴点を照合し、屋根と強いマゼンタの同じ位置を原寸TIFFから切り出した。屋根についてはユーザーがPhotoLabの方が悪いと評価し、現融合の暫定最良を維持。PhotoLab出力を屋根の目標に採択しない。広い空は別行で全景を比較。元TIFFの現像設定による明るさ差は表示にも残る。[PhotoLab比較](/Users/uniuyuni/Prototype/raw-council-completion-20261123/review-20261123/photolab-comparison.png)
+ユーザー提供のPhotoLabからの16bit TIFF 3枚を追加。全景で特徴点を照合し、屋根と強いマゼンタの同じ位置を原寸TIFFから切り出した。屋根についてはユーザーがPhotoLabの方が悪いと評価し、現融合の暫定最良を維持。PhotoLab出力を屋根の目標に採択しない。広い空は別行で全景を比較。元TIFFの現像設定による明るさ差は表示にも残る。[PhotoLab比較](~/Prototype/raw-council-completion-20261123/review-20261123/photolab-comparison.png)
 
 露出条件を追記。PhotoLabの明るい空 `IMGP1858.TIF` は露出補正なし、`IMGP1858-1.TIF` と `_DSF4164.TIF` は−4 EV。[再招集した評議会と同位置試験](RAWハイライト復元評議会記録2026-11-23_描写目標再設定.md)
 
@@ -98,8 +98,8 @@
 - [固定9＋45候補の相互影響](highlight-fixed-grid-results-2026-11-15.md)
 - [光学的偽色と真マゼンタの小前向き対照](highlight-loca-forward-2026-11-17.md)
 - [空の復元と表示の分離](highlight-recovery-sky-tone-rendering-2026-11-13.md)
-- 初期固定合成数値：`/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117/{results.json,hull-v1/results.json,predictive-v1/results.json}`。
-- 直近同条件の数値：`/Users/uniuyuni/Prototype/raw-council-20261121/{small-results.json,colour-pair-score.json,native-prior-score.json}`。
-- 葉/屋根/Roomの融合対照：`/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117/fusion-on-v1/real/results.json`。
+- 初期固定合成数値：`~/Prototype/raw-ratio-propagation-20261117/{results.json,hull-v1/results.json,predictive-v1/results.json}`。
+- 直近同条件の数値：`~/Prototype/raw-council-20261121/{small-results.json,colour-pair-score.json,native-prior-score.json}`。
+- 葉/屋根/Roomの融合対照：`~/Prototype/raw-ratio-propagation-20261117/fusion-on-v1/real/results.json`。
 
 本番アルゴリズム・版数・元RAWは変更していない。全画面同等性や未知の写真に対する一般的な最良性は未証明。

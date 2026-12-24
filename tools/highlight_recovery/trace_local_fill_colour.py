@@ -11,7 +11,7 @@ ROOT=_paths.SHADEWAVE
 OUT=ROOT/'tests/results/local-fill-gallery-v2'
 
 def main():
-    meta=json.loads(Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/source.json').read_text())
+    meta=json.loads((Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/source.json').read_text())
     transform=np.array(meta['transform']);coeff=np.array([.2126,.7152,.0722])@transform
     roi_info=json.loads((OUT/'roi-analysis.json').read_text())['cases']['room']
     ids={c['id'] for c in roi_info['components']}

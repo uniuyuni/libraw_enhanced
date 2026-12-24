@@ -17,7 +17,7 @@ from highlight_raw_luminance import reconstruct_luminance
 from luminance_detail_metrics import context_metrics, detail_metrics
 
 VERSION = '0.1.0'
-BASE = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-detail')
+BASE = Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-detail'
 YCOEF = np.array([.2126, .7152, .0722])
 LABELS = {'flower_petals': '紫陽花・花びら', 'flower_leaves': '紫陽花・葉の反射',
           'flower_other': '紫陽花・別の花', 'sky_branches': '空と枝',

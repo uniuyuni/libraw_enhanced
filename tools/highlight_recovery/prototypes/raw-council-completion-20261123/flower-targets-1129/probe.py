@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation, gaussian_filter
 from scipy.optimize import least_squares
 
-ROOT = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+ROOT = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0, str(ROOT))
 import review_common_blend as common
 import review_factor_reachability as factor

@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np,cv2
 from scipy.ndimage import gaussian_filter
 from PIL import Image,ImageDraw
-ROOT=Path('/Users/uniuyuni/PythonProjects/ShadeWave');sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
+ROOT=Path.home() / 'PythonProjects/ShadeWave';sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 import highlight_trial_native as native
 from evaluate_sun_no_rb import apply
 from evaluate_loca_ratio_control import load
@@ -12,7 +12,7 @@ from evaluate_highlight_masked_rgb import headroom_weight,masked_recovery
 from highlight_gate_trials import retain_green
 from highlight_chroma_frame import refine_frame
 from evaluate_luminance_detail import encode
-OUT=Path('/Users/uniuyuni/Prototype/highlight-loca-forward-20261117');BASE=Path('/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115');MAN=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json');REF=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz');PREFIX=ROOT/'.pixi/libraw-install'; N=192; THR=.5; NAMES=('legacy','skip_only','floor_only','both');COEF=np.array([.2126,.7152,.0722]);WB=np.ones(4,np.float32)
+OUT=Path.home() / 'Prototype/highlight-loca-forward-20261117';BASE=Path.home() / 'Prototype/highlight-loca-factorial-real-20261115';MAN=Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/raw-testset.json';REF=Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz';PREFIX=ROOT/'.pixi/libraw-install'; N=192; THR=.5; NAMES=('legacy','skip_only','floor_only','both');COEF=np.array([.2126,.7152,.0722]);WB=np.ones(4,np.float32)
 def sha(p):
  h=hashlib.sha256()
  with p.open('rb') as f:

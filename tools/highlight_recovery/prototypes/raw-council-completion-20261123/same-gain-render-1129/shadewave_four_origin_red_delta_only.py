@@ -5,7 +5,7 @@ import sys
 
 import numpy as np
 
-ROOT = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123/same-gain-render-1129')
+ROOT = Path.home() / 'Prototype/raw-council-completion-20261123/same-gain-render-1129'
 sys.path.insert(0,str(ROOT))
 import shadewave_four_origin_luma as roof
 import shadewave_four_origin_red_luma as red

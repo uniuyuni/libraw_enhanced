@@ -9,7 +9,7 @@ from scipy.ndimage import gaussian_filter
 from scipy.ndimage import binary_dilation, distance_transform_edt
 from PIL import Image, ImageDraw
 
-root = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+root = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0,str(root))
 from review_local_holdout_1128 import read_case, decoder, candidates
 from raw_first_real import encode, orient

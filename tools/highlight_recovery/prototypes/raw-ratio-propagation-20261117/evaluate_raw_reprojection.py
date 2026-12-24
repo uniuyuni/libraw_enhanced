@@ -3,15 +3,15 @@ import json,sys,hashlib
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import binary_dilation
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');P=Path(__file__).parent;O=P/'raw-reprojection-v1';O.mkdir(exist_ok=True)
-sys.path[:0]=[str(R),str(R/'scripts'),'/Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/green-bound-field']
+R=Path.home() / 'PythonProjects/ShadeWave';P=Path(__file__).parent;O=P/'raw-reprojection-v1';O.mkdir(exist_ok=True)
+sys.path[:0]=[str(R),str(R/'scripts'),str(Path.home() / 'Prototype/highlight-council-nonlocal-20261117/green-bound-field')]
 import highlight_trial_native as native
 from local_highlight_fill import derive_preserve_mask
 from evaluate_highlight_masked_rgb import headroom_weight,masked_recovery
 from bound import bound
 Y=np.array([.2126,.7152,.0722])
-manifest=json.loads(Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json').read_text());raw=Path(next(e['path'] for e in manifest['existing_test_raws'] if e['name']=='_DSF4124'))
-with np.load('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz') as z:maximum=float(z['maximum'])
+manifest=json.loads((Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/raw-testset.json').read_text());raw=Path(next(e['path'] for e in manifest['existing_test_raws'] if e['name']=='_DSF4124'))
+with np.load(str(Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')) as z:maximum=float(z['maximum'])
 models=np.load(P/'display-v1/arrays.npz');results={};arrays={}
 for name in ('warm_to_neutral','true_magenta','colour_boundary','no_op'):
  with np.load(R/'tests/results/no-rb-synthetic'/f'{name}.npz') as z:d={k:z[k].copy() for k in z.files}

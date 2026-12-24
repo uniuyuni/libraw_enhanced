@@ -2,7 +2,7 @@
 
 試作0.1.2。アプリ未導入。ユーザーの指示で、[Astraレビュー](highlight-recovery-astra-review-2026-11-12.md)の最小比較を実施した。
 
-[4枚9地点の比較](/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-core-astra-prototypes/index.html)
+[4枚9地点の比較](~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-core-astra-prototypes/index.html)
 
 ## 変更を分けた3案
 
@@ -36,14 +36,14 @@ Bは接続帯の色をAより明確に変えた。紫陽花の接続帯の色差
 - 単体9テスト成功。既存7項目に加え、既知のピンク面への色の混入を減らすことと、Bayer全4位相・X-Trans全36位相の斜めハイライトで一定色相を壊さないことを検証した。位相テストは合成画像であり、実写の全条件を保証しない。
 - 0EVの共通トーン表示、−2/−4 EVのトーン圧縮なし、クリップしない共通露出を準備。紫陽花は同じ明るさと表示条件のLightroomも参照可能。
 
-[計測値](/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-core-astra-prototypes/validation.json) · [Room400%](/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-core-astra-prototypes/room-400-common.png)
+[計測値](~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-core-astra-prototypes/validation.json) · [Room400%](~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-core-astra-prototypes/room-400-common.png)
 
 ## 範囲と再生成
 
 今回の2案は初期比較の段階。全11枚21地点および新案の全画面処理にはまだ拡張していない。明確な改善を確認した案だけ拡張するというレビュー方針に沿う。全体画像は従来24pxの位置確認用で、新案の全画面出力ではない。空の長いグラデーションを別の処理で修正する実験は行っていない。
 
 ```
-OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 pixi run python scripts/evaluate_highlight_core_variants.py --output /Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-core-astra-prototypes
+OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 pixi run python scripts/evaluate_highlight_core_variants.py --output ~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-core-astra-prototypes
 ```
 
 haloを含む入力キャッシュを保存した。次の係数比較ではRAWを再デコードせず同じ入力を使える。

@@ -6,7 +6,7 @@
 
 ## 引き継いだ判断と経緯
 
-- ユーザーは[11枚の比較](/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-core-review/index.html)の右端「診断：飽和近傍の補正を保持」が一番良いと評価した。今後の改善基準はこの案。
+- ユーザーは[11枚の比較](~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-core-review/index.html)の右端「診断：飽和近傍の補正を保持」が一番良いと評価した。今後の改善基準はこの案。
 - Lightroomは最低限の参照。灰色への一致を目指さず、本物のマゼンタを守る。補助モデルを重ねず、実装は簡単にする。
 - 80% headroom試作、guided colour 24px、中心を自由にした連続色場、中心を固定する連続色場の順に検討した。自由な色場は白寄りに直した中心を周囲のピンクへ戻しすぎた。色差減少だけで改善と評価した判断は撤回済み。
 - 現在の右端は同じ80%入力・λ=0・尺度24pxで、weight=1の既存補正とweight=0を固定し、0<weight<1だけを解く。固定対象は真の白や全色飽和と判定した場所ではない。

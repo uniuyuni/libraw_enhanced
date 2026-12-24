@@ -60,7 +60,7 @@ rootは保存配列から元16件のMAE/下限違反を独立検算。さらに�
 
 実際の成果物は同名folderが一段入った以下の場所にある（親folder直下と取り違えない）：
 
-[/Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/highlight-council-nonlocal-20261117](/Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/highlight-council-nonlocal-20261117)
+[~/Prototype/highlight-council-nonlocal-20261117/highlight-council-nonlocal-20261117](~/Prototype/highlight-council-nonlocal-20261117/highlight-council-nonlocal-20261117)
 
 run.py、spec.md、ledger.json、results.npz、constrained.py、constrained-spec.md、constrained-ledger.json、constrained-results.npz、README類、audit.jsonを保持。試作は本番へ入れていない。再現はShadeWaveのpixi環境から各scriptを実行する（既存結果を書き直すため閲覧だけなら台帳を読む）。
 

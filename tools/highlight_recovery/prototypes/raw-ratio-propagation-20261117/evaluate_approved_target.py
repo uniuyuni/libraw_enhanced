@@ -3,7 +3,7 @@ import sys,json,hashlib
 from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');P=Path(__file__).parent;O=P/'approved-target-v1';O.mkdir(exist_ok=True)
+R=Path.home() / 'PythonProjects/ShadeWave';P=Path(__file__).parent;O=P/'approved-target-v1';O.mkdir(exist_ok=True)
 sys.path[:0]=[str(P),str(R/'scripts')]
 from evaluate_highlight_masked_rgb import masked_recovery
 from highlight_gate_trials import retain_green
@@ -14,7 +14,7 @@ from evaluate_luminance_detail import encode
 with np.load(P/'quality-targets/approved-sun-linear.npz') as z:d={k:z[k].copy() for k in z.files}
 with np.load(R/'tests/results/original-sun-comparison/linear.npz') as z:before=z['before'].copy();current=z['on'].copy();assert np.array_equal(current,d['original'])
 with np.load(R/'tests/results/sun-no-rb-comparison/linear.npz') as z:w=z['weight'][:,634:1146].copy();assert np.array_equal(before,z['before'][:,634:1146])
-with np.load('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz') as z:wb=z['wb'].copy();tr=z['transform'].copy();ex=float(z['exposure']);flip=int(z['flip'])
+with np.load(str(Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')) as z:wb=z['wb'].copy();tr=z['transform'].copy();ex=float(z['exposure']);flip=int(z['flip'])
 source,_=retain_green(before,current,masked_recovery(before,current,w),w);core=d['core'];target=d['colour-y'];assert np.array_equal(source[core],target[core])
 images={'target':target,'control':current};meta={}
 for name,fn in [('density',density),('gain',gain)]:

@@ -14,7 +14,7 @@ from evaluate_sun_core_connection import mono
 YCOEF = np.array([.2126, .7152, .0722])
 VERSION = '0.1.1'
 SUN = Path('/private/tmp/shadewave-sun-no-rb/linear.npz')
-PROBE = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')
+PROBE = Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz'
 PETALS = Path('/private/tmp/shadewave-no-rb-purple-control/petals/linear.npz')
 
 

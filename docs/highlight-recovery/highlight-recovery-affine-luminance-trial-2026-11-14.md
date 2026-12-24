@@ -68,7 +68,7 @@ IMGP1858の既存plateauサイト57,409のうち、モデル推定値が記録�
 - Pixi unittest 12件成功。正・ゼロ・負のA、負Aだけの生存測定、HDR、無支持、平坦参照、小Aの増幅、共通正規化、入力不変を確認。
 - 診断PNG48枚の読み込み、適用Yの有限性、未適用部分の基準保持を検証。
 - ブラウザで3列読み込みと400%表示を確認。300pxの画像が1200pxで表示されることを確認。
-- [成果物フォルダ](/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine)：`synthetic/`、`real-inputs/`、`real-inputs-center/`、`real-center/`、`review-validation.json`。初回の`real/`は太陽中心を外れた帯を含む診断記録として保存。
+- [成果物フォルダ](~/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine)：`synthetic/`、`real-inputs/`、`real-inputs-center/`、`real-center/`、`review-validation.json`。初回の`real/`は太陽中心を外れた帯を含む診断記録として保存。
 - 主なコード：`highlight_affine_luminance.py`、`evaluate_affine_luminance_synthetic.py`、`evaluate_affine_luminance_real.py`、`build_affine_luminance_viewer.py`。共通WLSは`highlight_raw_luminance.py` 0.1.2、共通場の延長は`highlight_luminance_colour.py` 0.2.0。
 
 ## 次に絞ること

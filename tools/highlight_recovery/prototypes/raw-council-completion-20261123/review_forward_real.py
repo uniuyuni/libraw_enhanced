@@ -10,7 +10,7 @@ from scipy.ndimage import binary_dilation, binary_erosion, distance_transform_ed
 from scipy.optimize import least_squares
 from scipy.special import expit
 
-prototype = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+prototype = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0, str(prototype))
 import raw_first_real as real
 from evaluate_highlight_recovery import camera_to_srgb
@@ -48,7 +48,7 @@ def load_magenta():
     d['y_coeff'] = np.array([.2126, .7152, .0722]) @ d['transform']
     info = json.loads((real.R/'tests/results/local-fill-gallery-v1/results.json').read_text())['cases']['magenta']
     d.update(exposure=info['exposure'], flip=info['flip'])
-    source = Path('/Users/uniuyuni/PythonProjects/ShadeWave_proto/photos/X-T5/2026/2026-06-06 Shimomaruko/_DSF4164.RAF')
+    source = Path.home() / 'PythonProjects/ShadeWave_proto/photos/X-T5/2026/2026-06-06 Shimomaruko/_DSF4164.RAF'
     pattern = np.array([int(v) for v in real.subprocess.check_output(
         [str(real.EXE), str(source)],text=True).split()]).reshape(6,6)
     yy, xx = np.indices(cfa.shape)

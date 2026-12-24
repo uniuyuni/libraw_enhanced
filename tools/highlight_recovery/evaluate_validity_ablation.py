@@ -14,7 +14,7 @@ from evaluate_highlight_masked_rgb import masked_recovery
 from highlight_gate_trials import retain_green
 from export_highlight_recovery_gallery import orient, linear_display
 
-BASE = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs')
+BASE = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs'
 INPUT = BASE / 'highlight-validity-audit'
 OUTPUT = BASE / 'highlight-validity-ablation'
 VARIANTS = ('final', 'before', 'restored', 'anchored', 'ratioonly', 'current', 'weighted', 'source', 'source_noloca')

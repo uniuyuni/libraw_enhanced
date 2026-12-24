@@ -2,7 +2,7 @@
 
 ## 観測マップの自動生成（0.14.4追補）
 
-`read_sensor_observation` でGPUを初期化せず矩形uint16 CFAのRAW領域を取得し、`build_sensor_maps` でCFA・有効領域・光学マスク・黒／白候補・飽和判定の既知／未知を別々の配列へ生成する。領域ごとに処理でき、ROIと全体cropの一致も検証。読出し失敗をゼロ画像へ置き換えない。黒の反復パターンはactive原点、G1/G2は別スロットを維持する。[ライブラリAPIと制限](/Users/uniuyuni/PythonProjects/ShadeWave/external/libraw_enhanced/docs/sensor-observation-maps.md)。
+`read_sensor_observation` でGPUを初期化せず矩形uint16 CFAのRAW領域を取得し、`build_sensor_maps` でCFA・有効領域・光学マスク・黒／白候補・飽和判定の既知／未知を別々の配列へ生成する。領域ごとに処理でき、ROIと全体cropの一致も検証。読出し失敗をゼロ画像へ置き換えない。黒の反復パターンはactive原点、G1/G2は別スロットを維持する。[ライブラリAPIと制限](../sensor-observation-maps.md)。
 
 ノイズ分散・正解確率は生成しない。白閾値の信号domainと全スロットでの適用性が未検証なら、厳格な観測支持は未知のまま。X-T5では共通白16383未満の青16323に2185サイトのplateauがあり、共通白による候補と旧経験的クリップ候補が食い違った。既存候補を根拠なく解除せず、両者を別保存し、診断用の相対支持は両候補を除外する。両候補とも校正値ではない。
 

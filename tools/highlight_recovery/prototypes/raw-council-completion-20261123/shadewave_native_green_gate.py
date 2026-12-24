@@ -7,7 +7,7 @@ import hashlib
 import numpy as np
 from evaluate_loca_ratio_control import compile_cpp, replace_once
 
-ROOT = Path('/Users/uniuyuni/PythonProjects/ShadeWave')
+ROOT = Path.home() / 'PythonProjects/ShadeWave'
 
 
 @lru_cache(maxsize=1)

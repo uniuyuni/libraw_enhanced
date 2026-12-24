@@ -7,7 +7,7 @@ import sys
 import numpy as np
 from scipy.ndimage import binary_dilation, gaussian_filter
 
-p = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+p = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0,str(p))
 from review_forward_real import load_sun, load_magenta
 from raw_first_real import RAW, C, R
@@ -25,11 +25,11 @@ from dia_bayer_symmetric import predict
 def read_case(name):
     if name == 'magenta':
         d, _, _ = load_magenta()
-        path = Path('/Users/uniuyuni/PythonProjects/ShadeWave_proto/photos/X-T5/2026/2026-06-06 Shimomaruko/_DSF4164.RAF')
+        path = Path.home() / 'PythonProjects/ShadeWave_proto/photos/X-T5/2026/2026-06-06 Shimomaruko/_DSF4164.RAF'
     else:
         if name == 'sun':
             d, _, _ = load_sun()
-            probe='/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz'
+            probe=str(Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')
             with np.load(probe) as z:
                 d['maximum'] = float(z['maximum'])
             path = RAW['_DSF3426']

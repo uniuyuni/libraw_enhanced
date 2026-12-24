@@ -3,7 +3,7 @@ import sys,json,ctypes,subprocess,difflib,gc,time
 from pathlib import Path
 import numpy as np,cv2
 from PIL import Image
-ROOT=Path('/Users/uniuyuni/PythonProjects/ShadeWave'); sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
+ROOT=Path.home() / 'PythonProjects/ShadeWave'; sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 from evaluate_sun_colour_gain import prepare_cpu,sha
 from evaluate_sun_no_rb import apply
 from evaluate_highlight_masked_rgb import headroom_weight,masked_recovery
@@ -12,7 +12,7 @@ from evaluate_luminance_detail import encode
 from highlight_gate_trials import retain_green
 from highlight_chroma_frame import refine_frame
 from local_highlight_fill import derive_preserve_mask
-OUT=Path('/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115'); MAN=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json');OLD=Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124'); CPP=ROOT/'tests/results/rb-blend-support-v1/bridge/ablation.cpp'; CORE=ROOT/'external/libraw_enhanced/core'; PREFIX=ROOT/'.pixi/libraw-install'
+OUT=Path.home() / 'Prototype/highlight-loca-factorial-real-20261115'; MAN=Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/raw-testset.json';OLD=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124'; CPP=ROOT/'tests/results/rb-blend-support-v1/bridge/ablation.cpp'; CORE=ROOT/'external/libraw_enhanced/core'; PREFIX=ROOT/'.pixi/libraw-install'
 NAMES=('legacy','skip_only','floor_only','both');ROIS={'petals':(3168,6528,300,300),'leaves':(4300,1850,600,600)}
 ORIG='''      const float local_ratio = static_cast<float>(ratio_w > 0.0 ? ratio_sum / ratio_w : 1.0);
       const float desired_g = rb * std::clamp(local_ratio, 0.95f, 1.08f);'''

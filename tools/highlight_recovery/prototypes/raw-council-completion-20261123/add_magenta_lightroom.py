@@ -13,7 +13,7 @@ import render_review_grid as r
 from evaluate_highlight_recovery import camera_to_srgb
 
 
-LR=Path('/Users/uniuyuni/Pictures/Lightroom')
+LR=Path.home() / 'Pictures/Lightroom'
 
 
 def connect(path):

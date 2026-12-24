@@ -37,6 +37,6 @@ phase2→3の評価域内変更数は、無彩色共通0、無彩色色別は全
 
 ## 成果物・検証
 
-試作0.1.0は [/Users/uniuyuni/Prototype/highlight-loca-forward-20261117](/Users/uniuyuni/Prototype/highlight-loca-forward-20261117)。run.py、実行前manifest、4/4成功ledger、4例の線形NPZ、CFA helper、README、[比較画像](/Users/uniuyuni/Prototype/highlight-loca-forward-20261117/comparison.png)。固定-2EV・48px cropの400%表示をroot確認。これは理想/観測/現像の段階差を含む表示で、LoCAだけの差ではない。
+試作0.1.0は [~/Prototype/highlight-loca-forward-20261117](~/Prototype/highlight-loca-forward-20261117)。run.py、実行前manifest、4/4成功ledger、4例の線形NPZ、CFA helper、README、[比較画像](~/Prototype/highlight-loca-forward-20261117/comparison.png)。固定-2EV・48px cropの400%表示をroot確認。これは理想/観測/現像の段階差を含む表示で、LoCAだけの差ではない。
 
 共通PSFの無彩色チャンネル一致、CFA抽出/clip恒等式、bridge非対象の負値HDR no-op fixture成功。rootは全コードをレビューし、全4例の保存配列からsample/clip/valid/coverage、全4政策のLoCA変更数・2参照の最終色方向誤差を別実装で検算した。float64側で再計算した差は3e-8未満。元RAW・既存bridge・スクリプト等manifest全hashをrootも再照合して一致。全政策のphase2一致も確認されている。本番バージョンは更新しない。

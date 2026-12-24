@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage,sparse
 from scipy.sparse.linalg import spsolve
-O=Path('/Users/uniuyuni/Prototype/raw-council-20261121')
+O=Path.home() / 'Prototype/raw-council-20261121'
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def run(name):
  folder=O/'replay'/name; inp=folder/'inputs.npz'; result=folder/'result.npz'; dec=O/(name+'-decomposition-v2.npz')

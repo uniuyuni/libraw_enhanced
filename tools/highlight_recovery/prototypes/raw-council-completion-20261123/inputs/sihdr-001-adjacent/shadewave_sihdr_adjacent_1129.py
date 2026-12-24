@@ -6,7 +6,7 @@ import numpy as np
 from scipy.ndimage import binary_dilation
 import libraw_enhanced as lre
 
-p=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+p=Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0,str(p))
 from shadewave_green_fullframe_confined import sensor, stream, classify_crop, native
 

@@ -3,11 +3,11 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import binary_dilation
 from ratio_light import propagate
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');sys.path.insert(0,str(R/'scripts'))
+R=Path.home() / 'PythonProjects/ShadeWave';sys.path.insert(0,str(R/'scripts'))
 from evaluate_highlight_masked_rgb import headroom_weight
 from local_highlight_fill import derive_preserve_mask
 from evaluate_rb_factorial import Y
-sys.path.insert(0,'/Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/green-bound-field')
+sys.path.insert(0,str(Path.home() / 'Prototype/highlight-council-nonlocal-20261117/green-bound-field'))
 from bound import bound
 from evaluate_loca_ratio_control import load
 from evaluate_sun_no_rb import apply

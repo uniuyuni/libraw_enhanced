@@ -18,8 +18,8 @@ import highlight_trial_native as native
 
 ROOT = _paths.SHADEWAVE
 CACHE = ROOT / 'tests/results/highlight_recovery_v3/cache'
-OUT = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-pilot')
-INPUT_MANIFEST = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json')
+OUT = Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-pilot'
+INPUT_MANIFEST = Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/raw-testset.json'
 YCOEF = np.array([.2126, .7152, .0722])
 
 
@@ -38,13 +38,13 @@ def camera(name):
             raise ValueError(f'Expected one local RAW for {name}')
         path = Path(matches[0]['path'])
     if not path.is_file():
-        old_root = Path('/Users/uniuyuni/Pictures/Photos')
+        old_root = Path.home() / 'Pictures/Photos'
         path = Path('/Volumes/T7 Shield/PHOTOS 02') / path.relative_to(old_root)
     if not path.is_file():
         # Synthetic demosaic needs a camera header, not the missing scene pixels.
         # Validate an available same-camera CFA header instead of changing the
         # algorithm or silently claiming that the original photo was decoded.
-        alternate = Path('/Users/uniuyuni/Pictures/Photos/X-T5/2026/2026-06-28 Suzura Select/_DSF4890.RAF')
+        alternate = Path.home() / 'Pictures/Photos/X-T5/2026/2026-06-28 Suzura Select/_DSF4890.RAF'
         if name != '_DSF4124' or not alternate.is_file():
             raise FileNotFoundError(path)
         check = sensor_metadata(alternate)
@@ -198,7 +198,7 @@ def run_real(output):
     valid = sensor < 16377
     q, anchors, distance, _, detail = estimate_colour(mosaic, cfa, valid, cam['coeff'])
     ymap, supported, info = reconstruct_luminance(mosaic, cfa, valid, q, cam['coeff'], radius=3)
-    source = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858')
+    source = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858'
     trial = np.load(source/'green-linear.npy', mmap_mode='r')[y:y+h, x:x+w]
     trial_y = trial @ (YCOEF @ cam['transform'])
     np.savez_compressed(output/'IMGP1858-real-strip.npz', raw=mosaic, cfa=cfa,

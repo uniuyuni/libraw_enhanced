@@ -2,7 +2,7 @@
 import json,hashlib
 from pathlib import Path
 import numpy as np
-O=Path('/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115')
+O=Path.home() / 'Prototype/highlight-loca-factorial-real-20261115'
 def sha(p):
  h=hashlib.sha256()
  with p.open('rb') as f:

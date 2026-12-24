@@ -2,7 +2,7 @@ import sys,json,subprocess
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import binary_dilation
-O=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123');C=Path('/Users/uniuyuni/Prototype/raw-council-20261121');P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');root=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws');paths={'bayer':root/'IMGP1858/IMGP1858.PEF','xtrans':root/'_DSF4124/_DSF4124.RAF'};exe=P/'raw-reprojection-v1/real/cfa_color'
+O=Path.home() / 'Prototype/raw-council-completion-20261123';C=Path.home() / 'Prototype/raw-council-20261121';P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';root=Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/existing-test-raws';paths={'bayer':root/'IMGP1858/IMGP1858.PEF','xtrans':root/'_DSF4124/_DSF4124.RAF'};exe=P/'raw-reprojection-v1/real/cfa_color'
 def evaluate(d):
  c=d['cfa'];m=d['mosaic']*d['wb'][c];valid=d['valid']&np.isfinite(m)&(m>0);near=binary_dilation(~d['valid'],iterations=8);h,w=c.shape;res={}
  for name,dy,dx in [('horizontal',0,6),('vertical',6,0)]:

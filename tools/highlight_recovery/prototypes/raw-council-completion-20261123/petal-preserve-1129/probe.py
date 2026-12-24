@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_cdt, gaussian_filter
 
-ROOT = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+ROOT = Path.home() / 'Prototype/raw-council-completion-20261123'
 SOURCE = ROOT / 'petal-legacy-1129/probe.py'
 spec = importlib.util.spec_from_file_location('archived_trial', SOURCE)
 old = importlib.util.module_from_spec(spec)

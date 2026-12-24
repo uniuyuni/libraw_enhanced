@@ -63,21 +63,21 @@
     "scope": "arbitrary uncalibrated Gaussian model, not measured optical PSF or real camera positive; no search, noise, RAW decode, production changes"
   },
   "input_sha256": {
-    "/Users/uniuyuni/Prototype/highlight-loca-forward-20261117/run.py": "ab9944a32a64128b26b947aa155f0dcab47cf4c4395e486fb8110851c534bb89",
-    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json": "82f4e9203b1a133a7587fc258a1276d1aa0ef5399ab9938ec6e324f6800a61ee",
-    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws/_DSF4124/_DSF4124.RAF": "3f9414a35a3992eb9793f4af5988159b3751cbc48c7eee9ff55120f93bf2d9b0",
-    "/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz": "d9776622c4e468eece7b4dd416ffc8c68894bc5bed076b1cf3600949997c8177",
-    "/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/highlight_simple/native_bridge/ba4a2be22618f510/trial.dylib": "30b3e7b66ca764ea98ed874b91b3aad1708f3690988d11dd76031604fb6ba580",
-    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/highlight_trial_native.py": "c928902ac138982795ad50ec063fe1bd35b48a6656f73755739955375fbfeaba",
-    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/evaluate_sun_no_rb.py": "4b44b9298d4780abf068fca057ae154e3803e98752c06f421bac4f737793c0d0",
-    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/highlight_chroma_frame.py": "24eb12ed5248ea0a58aa8d1519ae4976b778dddd33771be6952f854f3360d47b",
-    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/highlight_chroma_field.py": "49bd089c45e9b0662b414695ff7b9e0d52530ae46c69b9498f92e30ff26e6908",
-    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/highlight_gate_trials.py": "4720d24c707d49482d25786c3c2a93adba3471b4312fed29342031e1f44bfb9a",
-    "/Users/uniuyuni/PythonProjects/ShadeWave/scripts/evaluate_highlight_masked_rgb.py": "90152277d3c668aecf65839a62450ee6454b669688f09a2111a1d1039e4f1980",
-    "/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115/legacy.dylib": "96d11a549df647e37644f2a832f4ec83873c94bcbbf30fbde1f9c3d3b7b44f33",
-    "/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115/skip_only.dylib": "1a94392b2aaafea8c0a12e59925f4475bbb23390ff92552901ce2549123ed9af",
-    "/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115/floor_only.dylib": "a46a85b1b11c0c1abf8b3d3f7265cec5d5f85376327350a3f4d1cea2c3eac52b",
-    "/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115/both.dylib": "928c1eb8a5737cae31ba156d0178fb1c0c7190fc5a13d464214342b38283102a"
+    "~/Prototype/highlight-loca-forward-20261117/run.py": "ab9944a32a64128b26b947aa155f0dcab47cf4c4395e486fb8110851c534bb89",
+    "~/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json": "82f4e9203b1a133a7587fc258a1276d1aa0ef5399ab9938ec6e324f6800a61ee",
+    "~/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws/_DSF4124/_DSF4124.RAF": "3f9414a35a3992eb9793f4af5988159b3751cbc48c7eee9ff55120f93bf2d9b0",
+    "~/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz": "d9776622c4e468eece7b4dd416ffc8c68894bc5bed076b1cf3600949997c8177",
+    "~/PythonProjects/ShadeWave/tests/results/highlight_simple/native_bridge/ba4a2be22618f510/trial.dylib": "30b3e7b66ca764ea98ed874b91b3aad1708f3690988d11dd76031604fb6ba580",
+    "~/PythonProjects/ShadeWave/scripts/highlight_trial_native.py": "c928902ac138982795ad50ec063fe1bd35b48a6656f73755739955375fbfeaba",
+    "~/PythonProjects/ShadeWave/scripts/evaluate_sun_no_rb.py": "4b44b9298d4780abf068fca057ae154e3803e98752c06f421bac4f737793c0d0",
+    "~/PythonProjects/ShadeWave/scripts/highlight_chroma_frame.py": "24eb12ed5248ea0a58aa8d1519ae4976b778dddd33771be6952f854f3360d47b",
+    "~/PythonProjects/ShadeWave/scripts/highlight_chroma_field.py": "49bd089c45e9b0662b414695ff7b9e0d52530ae46c69b9498f92e30ff26e6908",
+    "~/PythonProjects/ShadeWave/scripts/highlight_gate_trials.py": "4720d24c707d49482d25786c3c2a93adba3471b4312fed29342031e1f44bfb9a",
+    "~/PythonProjects/ShadeWave/scripts/evaluate_highlight_masked_rgb.py": "90152277d3c668aecf65839a62450ee6454b669688f09a2111a1d1039e4f1980",
+    "~/Prototype/highlight-loca-factorial-real-20261115/legacy.dylib": "96d11a549df647e37644f2a832f4ec83873c94bcbbf30fbde1f9c3d3b7b44f33",
+    "~/Prototype/highlight-loca-factorial-real-20261115/skip_only.dylib": "1a94392b2aaafea8c0a12e59925f4475bbb23390ff92552901ce2549123ed9af",
+    "~/Prototype/highlight-loca-factorial-real-20261115/floor_only.dylib": "a46a85b1b11c0c1abf8b3d3f7265cec5d5f85376327350a3f4d1cea2c3eac52b",
+    "~/Prototype/highlight-loca-factorial-real-20261115/both.dylib": "928c1eb8a5737cae31ba156d0178fb1c0c7190fc5a13d464214342b38283102a"
   },
   "normalization_maximum": 15361.0
 }

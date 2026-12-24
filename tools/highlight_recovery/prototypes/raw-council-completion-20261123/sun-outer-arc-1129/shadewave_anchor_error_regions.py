@@ -8,7 +8,7 @@ import sys
 import numpy as np
 from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter
 
-P = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+P = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path[:0] = [str(P/'sun-outer-arc-1129'), str(P)]
 import shadewave_sun_anchor_split as split
 from appearance_local_curvature import scene

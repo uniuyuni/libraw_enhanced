@@ -9,9 +9,9 @@ import numpy as np
 from scipy.ndimage import binary_dilation, gaussian_filter
 from scipy.optimize import least_squares
 
-root = Path('/Users/uniuyuni/PythonProjects/ShadeWave')
-prototype = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
-raws = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws')
+root = Path.home() / 'PythonProjects/ShadeWave'
+prototype = Path.home() / 'Prototype/raw-council-completion-20261123'
+raws = Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/existing-test-raws'
 sys.path.insert(0, str(root / 'scripts'))
 from highlight_trial_native import demosaic
 

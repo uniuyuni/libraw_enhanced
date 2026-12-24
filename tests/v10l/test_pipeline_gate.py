@@ -14,7 +14,7 @@ import pytest
 lre = pytest.importorskip('libraw_enhanced')
 ROOT = Path(__file__).resolve().parents[2]
 GR = ROOT / 'tests' / 'fixtures' / 'temp' / 'GR IIIx Plant.DNG'
-SAT_RAW = Path(os.environ.get('V10L_TEST_RAW', '/Users/uniuyuni/Prototype/raw-council-completion-20261123/inputs/IMGP1299/IMGP1299.PEF'))
+SAT_RAW = Path(os.environ.get('V10L_TEST_RAW', str(Path.home() / 'Prototype/raw-council-completion-20261123/inputs/IMGP1299/IMGP1299.PEF')))
 BASE = json.loads((Path(__file__).parent / 'baseline_gr_dng_b1.json').read_text())
 
 # baseline の引数（cores.decode_profile の PV1）。ShadeWave 本体に依存しないよう、記録した値をここに固定してある。

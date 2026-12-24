@@ -1,6 +1,6 @@
 # RAWハイライト復元でBayerの通常CPU入力を照合
 
-[前回の全画面比較](RAWハイライト復元_赤飽和の全画面現像回帰2026-11-29.md)では、観測RAWから黒レベルだけを引いたモザイクを試験用CPUデモザイクへ渡すと、通常CPUと最大0.083〜0.087の差があった。通常経路は黒引き後、ホワイトバランス前にBayerのG1/G2均衡補正を行う。[通常経路](/Users/uniuyuni/PythonProjects/ShadeWave/external/libraw_enhanced/core/libraw_wrapper.cpp#L1695) · [BayerのG1/G2処理](/Users/uniuyuni/PythonProjects/ShadeWave/external/libraw_enhanced/core/libraw_wrapper.cpp#L523)
+[前回の全画面比較](RAWハイライト復元_赤飽和の全画面現像回帰2026-11-29.md)では、観測RAWから黒レベルだけを引いたモザイクを試験用CPUデモザイクへ渡すと、通常CPUと最大0.083〜0.087の差があった。通常経路は黒引き後、ホワイトバランス前にBayerのG1/G2均衡補正を行う。[通常経路](../../core/libraw_wrapper.cpp#L1695) · [BayerのG1/G2処理](../../core/libraw_wrapper.cpp#L523)
 
 ## 通常の前処理出力から再生
 

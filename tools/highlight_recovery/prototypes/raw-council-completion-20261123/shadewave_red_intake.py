@@ -7,7 +7,7 @@ from scipy.ndimage import maximum_filter,label,find_objects,binary_dilation
 from PIL import Image,ImageOps
 from shadewave_green_fullframe_confined import sensor, native, stream, classify_crop, camera_to_srgb, encode
 
-root=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123/inputs/IMGP1299')
+root=Path.home() / 'Prototype/raw-council-completion-20261123/inputs/IMGP1299'
 raw,jpg=root/'IMGP1299.PEF',root/'IMGP1299.JPG'
 out=Path(sys.argv[1])
 dn,cfa,geo,black,white=sensor(raw)

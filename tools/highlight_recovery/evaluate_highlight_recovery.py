@@ -27,7 +27,7 @@ sys.path[:0] = [str(_paths.TOOLS_DIR), *_paths.shadewave_sys_paths()]
 import highlight_recovery_reference as R
 
 OUT = ROOT / "tests/results/highlight_recovery_v3"
-PROTO = pathlib.Path("/Users/uniuyuni/Prototype/highlight-daily-20261202/inputs/ShadeWave_proto/highlight")
+PROTO = pathlib.Path.home() / "Prototype/highlight-daily-20261202/inputs/ShadeWave_proto/highlight"
 # Native output coordinates; deliberately include context around the old crops.
 CASES = {
     "_DSF4124": [("flower_leaf", 3900, 1300, 1400, 1800),

@@ -15,7 +15,7 @@ for case,(x,y,w,h) in ROIS.items():
  for i,name in enumerate(names):
   p=Image.open(folder/f'{name}-0.png').convert('RGB').crop((x,y,x+w,y+h)).resize((w*4,h*4),Image.Resampling.NEAREST);p.save(folder/f'{name}-roi-400.png');p.thumbnail((600,600));canvas.paste(p,(i*600,30));draw.text((i*600+5,5),name,fill='white')
  canvas.save(folder/'roi-overview.png')
-with np.load(V/'sun/result.npz') as z, np.load(O/'sun/result.npz') as d, np.load('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz') as p:
+with np.load(V/'sun/result.npz') as z, np.load(O/'sun/result.npz') as d, np.load(str(Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')) as p:
  images={'new':z['new'],'filled':z['filled'],**{n:d[n] for n in names[2:]}};sections=perimeter(images,z['preserved'],p['transform']);v={}
  for name,rows in sections.items():
   depths=[]

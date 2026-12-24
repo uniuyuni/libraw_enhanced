@@ -44,4 +44,4 @@ RGB値の例（x5580,y1400、WB後カメラRGBの各CFA位置の中央値）：
 
 ## 成果物
 
-`scripts/analyze_sky_measurement_fidelity.py` は元画像・本番コードを変更しない計測スクリプト。出力は `/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/sky-measurement-fidelity/` の `metrics.json`, `profiles.csv`, `channel-fidelity.png`。本番アルゴリズムとアプリのバージョンは変更していない。
+`scripts/analyze_sky_measurement_fidelity.py` は元画像・本番コードを変更しない計測スクリプト。出力は `~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/sky-measurement-fidelity/` の `metrics.json`, `profiles.csv`, `channel-fidelity.png`。本番アルゴリズムとアプリのバージョンは変更していない。

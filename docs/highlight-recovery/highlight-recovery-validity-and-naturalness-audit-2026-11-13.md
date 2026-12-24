@@ -130,7 +130,7 @@ RAWの局所支持範囲で、当該色に飽和検出がなく上限98%未満�
 - 集約と式の照合：`scripts/summarize_highlight_validity.py`。
 - LoCAの処理順とマスクの対照：`scripts/diagnose_highlight_loca_order.py`。
 - ビューア：`scripts/build_validity_ablation_viewer.py`。画像と地点を分けて選択。0/−2/−4 EV、100〜800%、任意位置の同期比較。以前の11枚全画面出力へリンクする。
-- 出力根：`/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-validity-audit/` と `highlight-validity-ablation/`。
+- 出力根：`~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-validity-audit/` と `highlight-validity-ablation/`。
 - `summary-table.csv` / `overview.json` は全11枚の最終集計。画像ごとの `summary.json` に段階別・色別・上限比別の内訳がある。変更数は段階間で重複し、LoCAの全強度の数はRAW重みを掛ける前の数である。
 
 ### 最終確認

@@ -12,7 +12,7 @@ from PIL import Image
 from analyze_highlight_hydrangea import prepare
 from export_highlight_recovery_gallery import inventory
 
-ROOT = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs')
+ROOT = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs'
 SOURCE = ROOT / 'highlight-green-fullframe/IMGP1858/green-ev0.png'
 OUT = ROOT / 'IMGP1858-saturation-maps'
 PALETTE = np.array([[48, 55, 65], [255, 220, 40], [255, 135, 35], [235, 45, 60]], np.uint8)

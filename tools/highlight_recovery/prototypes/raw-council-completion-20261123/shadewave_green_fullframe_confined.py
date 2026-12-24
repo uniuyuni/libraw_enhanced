@@ -9,7 +9,7 @@ import libraw_enhanced as lre
 import numpy as np
 from scipy.ndimage import binary_dilation, gaussian_filter, distance_transform_cdt
 
-root=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+root=Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0,str(root))
 from review_green_gate import gate
 from review_sensor_cpu import origin
@@ -22,7 +22,7 @@ from shadewave_native_green_gate import library
 from PIL import Image,ImageDraw
 
 ROOM='X-T5 Room'
-MAGENTA=Path('/Users/uniuyuni/PythonProjects/ShadeWave_proto/photos/X-T5/2026/2026-06-06 Shimomaruko/_DSF4164.RAF')
+MAGENTA=Path.home() / 'PythonProjects/ShadeWave_proto/photos/X-T5/2026/2026-06-06 Shimomaruko/_DSF4164.RAF'
 CASES={'sun':RAW['_DSF3426'], 'magenta':MAGENTA, 'sky':RAW['IMGP1858'], 'room':RAW[ROOM]}
 
 

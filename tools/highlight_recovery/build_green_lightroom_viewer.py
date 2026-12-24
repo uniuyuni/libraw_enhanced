@@ -7,7 +7,7 @@ from analyze_highlight_gradients import lightroom_export,aligned_crop,Y_WEIGHTS
 from evaluate_highlight_recovery import display_linear
 from export_highlight_recovery_gallery import orient
 
-REGISTRATION=Path('/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/highlight-gradient-analysis/registration.json')
+REGISTRATION=Path.home() / 'Documents/Codex/2026-11-11/raw/outputs/highlight-gradient-analysis/registration.json'
 
 
 def gamut(linear):
@@ -25,7 +25,7 @@ def encode(linear):
 
 
 def lightroom(output,r):
-    source=Path.home()/'Desktop'/f'{r["name"]}.png'
+    source=Path.home()/'ResearchData/libraw_enhanced/highlight-recovery/desktop-exports'/f'{r["name"]}.png'
     registration=json.loads(REGISTRATION.read_text())
     found=next((a for a in registration if a['name']==r['name']),None)
     if not source.exists() or found is None:return False

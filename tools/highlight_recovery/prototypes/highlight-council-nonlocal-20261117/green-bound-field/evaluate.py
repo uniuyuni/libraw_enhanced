@@ -2,7 +2,7 @@ import sys,json,hashlib
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import binary_dilation
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');sys.path[:0]=[str(R),str(R/'scripts')]
+R=Path.home() / 'PythonProjects/ShadeWave';sys.path[:0]=[str(R),str(R/'scripts')]
 from bound import bound
 from evaluate_loca_ratio_control import load
 from evaluate_sun_no_rb import apply
@@ -11,7 +11,7 @@ from highlight_gate_trials import retain_green
 from highlight_chroma_frame import refine_frame
 from evaluate_rb_factorial import Y
 from local_highlight_fill import derive_preserve_mask
-S=Path('/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115/skip_only.dylib'); lib=load(S); results={}; arrays={}
+S=Path.home() / 'Prototype/highlight-loca-factorial-real-20261115/skip_only.dylib'; lib=load(S); results={}; arrays={}
 for name in ('warm_to_neutral','true_magenta','colour_boundary','no_op'):
  with np.load(R/'tests/results/no-rb-synthetic'/f'{name}.npz') as z:d={k:z[k].copy() for k in z.files}
  before=d['before'];v=d['valid'];c=d['cfa']; truth=d['truth'];weight=headroom_weight(d['mosaic'],c,~v,np.ones(3));core=derive_preserve_mask(v,c); active=(weight>0)&~core

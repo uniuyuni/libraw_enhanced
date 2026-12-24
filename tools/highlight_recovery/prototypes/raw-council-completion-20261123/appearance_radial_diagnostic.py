@@ -2,7 +2,7 @@ import sys,json,hashlib
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import label,maximum_filter
-O=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123');sys.path.insert(0,str(O))
+O=Path.home() / 'Prototype/raw-council-completion-20261123';sys.path.insert(0,str(O))
 from appearance_local_curvature import scene
 from appearance_core_majority import C,read,render,R
 

@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFont
 from export_highlight_recovery_gallery import orient
 
-OUTPUT=Path('/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-a-problem-analysis')
+OUTPUT=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-a-problem-analysis'
 
 
 def run():

@@ -4,7 +4,7 @@ import numpy as np
 from scipy.sparse import coo_matrix,diags
 from scipy.sparse.linalg import spsolve
 from scipy.ndimage import binary_dilation
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');O=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123');C=Path('/Users/uniuyuni/Prototype/raw-council-20261121');sys.path.insert(0,str(R/'scripts'))
+R=Path.home() / 'PythonProjects/ShadeWave';O=Path.home() / 'Prototype/raw-council-completion-20261123';C=Path.home() / 'Prototype/raw-council-20261121';sys.path.insert(0,str(R/'scripts'))
 from local_highlight_fill import implement_local_fill
 
 def run(d):

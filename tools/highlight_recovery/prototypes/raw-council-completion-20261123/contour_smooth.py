@@ -7,7 +7,7 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, maximum_filter
 
 O=Path(__file__).resolve().parent
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave')
+R=Path.home() / 'PythonProjects/ShadeWave'
 sys.path.insert(0,str(R/'scripts'))
 from local_highlight_fill import implement_local_fill
 

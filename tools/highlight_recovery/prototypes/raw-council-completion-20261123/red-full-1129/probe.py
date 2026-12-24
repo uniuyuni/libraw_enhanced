@@ -15,7 +15,7 @@ import libraw_enhanced as lre
 import numpy as np
 from scipy.ndimage import binary_dilation, distance_transform_cdt, gaussian_filter
 
-ROOT = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+ROOT = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path[:0] = [str(ROOT), str(ROOT/'red-independent-1129'), str(ROOT/'green-render-1129')]
 import shadewave_red_first as red
 import shadewave_red_independent_1129 as independent

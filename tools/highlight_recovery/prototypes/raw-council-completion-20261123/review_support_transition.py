@@ -7,7 +7,7 @@ import sys
 import numpy as np
 from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, minimum_filter
 
-root = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+root = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0,str(root))
 from review_local_holdout_1128 import read_case, decoder, candidates
 from review_support_gate_1128 import orient, encode, Image, ImageDraw

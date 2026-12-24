@@ -10,7 +10,7 @@ from scipy.ndimage import binary_dilation, label, uniform_filter
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
 
-PROTOTYPE = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+PROTOTYPE = Path.home() / 'Prototype/raw-council-completion-20261123'
 WORKTREE = PROTOTYPE.parent.parent/'PythonProjects/ShadeWave'
 sys.path[:0] = [str(PROTOTYPE/'sun-outer-arc-1129'), str(PROTOTYPE), str(WORKTREE/'scripts')]
 import shadewave_sun_trend_fill as replay

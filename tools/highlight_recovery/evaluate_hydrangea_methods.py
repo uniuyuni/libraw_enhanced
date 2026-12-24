@@ -101,12 +101,12 @@ def match_intensity(camera_rgb, transform, target, reference):
 
 
 def run(output):
-    root=Path('/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs')
+    root=Path.home() / 'Documents/Codex/2026-11-11/raw/outputs'
     name,data,meta,cfa,clipped,raw,_,before,current=prepare()
     transform=camera_to_srgb(data['mat'])
     weight=headroom_weight(raw,cfa,clipped,(meta['white']-data['black_levels'])/data['maximum'])
     del raw
-    ref,matrix,gamma,_=lightroom_export(Path.home()/'Desktop'/f'{name}.png')
+    ref,matrix,gamma,_=lightroom_export(Path.home()/'ResearchData/libraw_enhanced/highlight-recovery/desktop-exports'/f'{name}.png')
     registration=json.loads((root/'highlight-gradient-analysis/registration.json').read_text())
     affine=np.array(next(r for r in registration if r['name']==name)['alignment']['matrix'])
     locations=json.loads((root/'hydrangea-multisite/measurements.json').read_text())

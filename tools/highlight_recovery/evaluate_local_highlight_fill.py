@@ -13,7 +13,7 @@ from export_highlight_recovery_gallery import orient
 
 ORIG=ROOT/'tests/results/original-sun-comparison'
 SUN=ROOT/'tests/results/sun-no-rb-comparison/linear.npz'
-PROBE=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')
+PROBE=Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz'
 OUT=ROOT/'tests/results/local-highlight-fill-v1'
 FONT='/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc'
 Y=np.array([.2126,.7152,.0722])

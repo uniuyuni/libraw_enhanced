@@ -1,7 +1,7 @@
 """Flower JPEG ordinal evidence availability, no RAW development or candidate scoring.
 
 Reproduce from the ShadeWave workspace with:
-pixi run python -B /Users/uniuyuni/Prototype/raw-council-20261121/jpeg-structure/inspect_jpeg_structure.py
+pixi run python -B ~/Prototype/raw-council-20261121/jpeg-structure/inspect_jpeg_structure.py
 """
 import hashlib
 import io
@@ -18,10 +18,10 @@ import scipy
 from scipy.ndimage import gaussian_filter, maximum_filter, minimum_filter
 
 
-ROOT = Path('/Users/uniuyuni/PythonProjects/ShadeWave')
-INPUTS = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs')
-CASE_DIR = Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117/fusion-on-v1/real')
-OUT = Path('/Users/uniuyuni/Prototype/raw-council-20261121/jpeg-structure')
+ROOT = Path.home() / 'PythonProjects/ShadeWave'
+INPUTS = Path.home() / 'Documents/Codex/2026-11-14/raw/inputs'
+CASE_DIR = Path.home() / 'Prototype/raw-ratio-propagation-20261117/fusion-on-v1/real'
+OUT = Path.home() / 'Prototype/raw-council-20261121/jpeg-structure'
 FLOWER = '_DSF4124'
 SUN = '_DSF3426'
 BANDS = ('R', 'G', 'B')
@@ -154,7 +154,7 @@ def main():
     cache = ROOT / 'tests/results/highlight_recovery_v3/cache/flower_petals.npz'
     result = CASE_DIR / 'flower_petals/result.npz'
     case_json = CASE_DIR / 'results.json'
-    src = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/source.json')
+    src = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/source.json'
     paths = [manifest_path, existing[FLOWER], raw[SUN], jpegs[SUN], cache, result, case_json, src]
     flower_bytes, flower_meta = inventory(existing[FLOWER])
     _, sun_meta = inventory(raw[SUN])

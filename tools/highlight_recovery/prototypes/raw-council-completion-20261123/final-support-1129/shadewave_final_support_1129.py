@@ -7,7 +7,7 @@ import numpy as np
 from scipy.ndimage import binary_dilation, distance_transform_cdt, gaussian_filter
 from PIL import Image,ImageDraw
 
-root=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+root=Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0,str(root/'green-render-1129'))
 from shadewave_green_render_regression import stage, stage_gen, render_metrics, dp
 

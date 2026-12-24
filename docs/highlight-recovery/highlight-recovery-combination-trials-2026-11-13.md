@@ -39,7 +39,7 @@ Cの太陽周辺の反復計算で1200回の上限に達したため、許容残
 - `build_highlight_combination_viewer.py`：左右任意条件、画像・地点の選択、0/−2/−4 EV、100〜800%の同期比較。
 - `summarize_highlight_combinations.py`：基準照合、実測残差、実測飽和下限、輝度・色の変化、文脈差を集計。自然さの総合点は作らない。
 - Pixiのunittestでネイティブ6件、輝度場6件を確認。元経路再現、反転防止、回転、画素内G/RB順序、支持なし不変、有界・有限値、色比保持等を確認した。
-- 出力：`/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-combinations/`。最終件数と数値検証は `summary.json`、画像・地点別の数値は `metrics.csv` と各 `result.json`。
+- 出力：`~/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-combinations/`。最終件数と数値検証は `summary.json`、画像・地点別の数値は `metrics.csv` と各 `result.json`。
 
 ## 次の判断
 

@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation, gaussian_filter
 
-ROOT = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+ROOT = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path[:0] = [str(ROOT), str(ROOT/'green-render-1129')]
 import shadewave_green_fullframe_confined as stage
 from shadewave_green_render_regression import stage_gen
@@ -23,7 +23,7 @@ from raw_first_real import encode
 from cores import decode_profile as dp
 from evaluate_highlight_recovery import camera_to_srgb, display
 
-OLD_GALLERY = Path('/Users/uniuyuni/Documents/Codex/2026-11-09/raw/outputs/highlight-recovery-all/46_X-T5_Room')
+OLD_GALLERY = Path.home() / 'Documents/Codex/2026-11-09/raw/outputs/highlight-recovery-all/46_X-T5_Room'
 
 
 def checksum(path):
