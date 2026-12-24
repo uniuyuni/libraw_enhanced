@@ -80,6 +80,8 @@ def test_pipeline_pd_wiring_matches_ref(capfd, monkeypatch):
     from test_cpp_stage_b1 import bad_frac
     core = lre._core
     monkeypatch.setenv('LIBRAW_ENHANCED_V10L_DEBUG', '1')
+    # 厳密な Python 参照（ref.psync）と比べるので、post の psync も厳密にする（既定は 1/4 の近似）
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_PSYNC_FAST', '0')
     pd, _ = _decode(SAT_RAW, 3, True, capfd)
     d = core.v10l_last_debug()
     monkeypatch.setenv('LIBRAW_ENHANCED_V10L_PD', '0')

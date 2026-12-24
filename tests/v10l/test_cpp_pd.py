@@ -91,7 +91,9 @@ def test_psync_need_mask_same_as_full(kind, H, W):
 
 
 @pytest.mark.parametrize('kind,seed', [('bayer', 1), ('bayer', 2), ('xtrans', 1), ('xtrans', 3)])
-def test_pd_matches_ref(kind, seed):
+def test_pd_matches_ref(kind, seed, monkeypatch):
+    # 厳密な Python 参照（ref.psync）と比べるので、post の psync も厳密にする（既定は 1/4 の近似）
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_PSYNC_FAST', '0')
     m, label, s, bn = _scene(kind, seed=seed); dem = _demosaic(label); cap = {}
     def dem_cap(x, sat):
         cap['x'] = x; cap['sat'] = sat; V = dem(x, sat); cap['V6'] = V; return V

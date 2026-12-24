@@ -1066,8 +1066,8 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
       }
       jobs.push_back({av[k].data(), wv[k].data(), nullptr, rs[k].data()});
     }
-    const char* fast = std::getenv("LIBRAW_ENHANCED_V10L_PSYNC_FAST");   // 近似：位相の格子を 1/4 で解く
-    psync_sync_batch(label, H, W, false, idx2, idx2, need2.data(), jobs, sh, metal_enabled(), fast && std::string(fast) == "1" ? 4 : 1);
+    const char* fast = std::getenv("LIBRAW_ENHANCED_V10L_PSYNC_FAST");   // 既定は近似（位相の格子を 1/4 で解く）。"0" で厳密な計算
+    psync_sync_batch(label, H, W, false, idx2, idx2, need2.data(), jobs, sh, metal_enabled(), fast && std::string(fast) == "0" ? 1 : 4);
     for (int k = 0; k < 3; k++) {
 #pragma omp parallel for schedule(static)
       for (int64_t r = 0; r < int64_t(n2); r++) syn[r * 3 + k] = rs[k][r];

@@ -91,3 +91,9 @@ imread（CPU）→ 準備・WB（GPU）→ prepare：ヒストグラムの数え
 - 新しい数学は無い（log・exp・pow を GPU に足していない。sepE の核は既存でビット一致を確認済み）ので、全数検証の対象は無い。double の log・exp（post のモデル・lattice・shortfall・spread、pd_fill の持ち上げ）は CPU に残した：Metal に double が無く、double の libm と一致する GPU 実装は float-float（約 46bit）では足りず、点ごとに閉じない（spread の入力が隣の点の結果）ため境目の再計算も使えない。これらは n2（idx2、全画素の約 1.7〜2%）点の OpenMP ループで、費用の中心ではない。
 - 検証（b958f8c＋3 パッチ）：GPU オフの sha 5 枚が v49_speed/baseline.json と一致。24 枚で use_gpu=True の METAL=0 と 1 が最終出力・V1・x・ℓ・V6s・idx・idx2・δ とも n_diff=0（v65_post_gpu/run24full.out）。
 - 速度（A＝b958f8c、C＝+3 パッチ、A C 交互 3 回×（暖機を除く 2 回）、min / 中央値、他のジョブの負荷が大きい）：Room の post 4.65/5.89→3.93/4.77、pd_fill 1.96/2.68→1.15/1.82、sepE の壁時計 2.30/2.54→0.62/0.96。1233 は post 2.41/3.70→2.66/3.99、pd_fill 0.76/1.42→0.73/1.06 で、差は計測のばらつき内（sepE の壁時計は 0.99/1.22→0.38/0.53）。
+
+### post の psync を 1/4 の格子で解く（12/25、v94_approx3・v99_psync_default）
+- post の模型の同期除去（psync_model）は、既定で位相の格子を 1/4 にして解く（4×4 の箱の平均 → σ/4 のぼかし → 平均と引き算 → 双一次で戻す）。`LIBRAW_ENHANCED_V10L_PSYNC_FAST=0` で厳密な経路に戻る（未設定と "0" 以外は 1/4）。CPU 版と Metal 版はビット一致（24 枚の V10L デバッグ配列の sha256。最終出力の sha256 は厳密な経路と同じく use_gpu の有無で異なる。v99_psync_default/sha/pre）。
+- 厳密との差は 24 枚の最終出力で最大 0.231（_DSF6748、同じ写真で 1e-2 超 216 画素）。自色が実測のサイトの V1 は不変。
+- 時間（静かな機械、v95_remeasure の実測）：IMGP1233 は psync 0.61→0.29 秒、現像全体 5.08→4.77 秒。Room は 0.75→0.53 秒、7.60→7.38 秒。
+- 現行の基準の sha は `~/Prototype/highlight-daily-20261202/adopted/site/v99_psync_default/sha/sha24_gpu1.json`・`sha24_gpu0.json`（24 枚、v81_new_ref/sha と同じキー構成）。v81 と違うキーは P・V1・out だけ（20 枚。残り 4 枚は全キー一致）。`=0` では 24 枚の全キーが GPU・CPU とも v81 と一致する。GPU/CPU の合格条件は V10L のデバッグ配列（out 以外の全キー）の一致で、最終出力（out）は後段の GPU と CPU の違いで経路ごとに別の値になるため、基準を経路ごとに持つ。
