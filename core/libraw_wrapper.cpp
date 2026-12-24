@@ -1944,6 +1944,52 @@ public:
     return true;
   }
 
+  // Approximate second demosaic for X-Trans, only with
+  // LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=1: out1 (the 3-pass of in1) plus the
+  // 1-pass (RawTherapee fast_xtrans_interpolate, as run_1pass) of in - in1.
+  // The 1-pass is a normalised 3x3 mean, hence linear, so it is applied to the
+  // difference directly.  A pixel whose 3x3 input did not change keeps out1,
+  // so no region seam is added.
+  void demosaic2_xtrans_fast(const float *in, const float *in1, const float *out1,
+                             float *out, int H, int W, float maximum_value) {
+    const char(&xtrans)[6][6] = processor.imgdata.idata.xtrans;
+    std::vector<uint8_t> changed(size_t(H) * W);
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+    for (size_t p = 0; p < changed.size(); ++p)
+      changed[p] = std::memcmp(in + p * 3, in1 + p * 3, 3 * sizeof(float)) != 0;
+#ifdef _OPENMP
+#pragma omp parallel for schedule(dynamic, 16)
+#endif
+    for (int y = 0; y < H; ++y)
+      for (int x = 0; x < W; ++x) {
+        const size_t p = size_t(y) * W + x;
+        const int y0 = std::max(y - 1, 0), y1 = std::min(y + 2, H);
+        const int x0 = std::max(x - 1, 0), x1 = std::min(x + 2, W);
+        bool near = false;
+        for (int v = y0; v < y1 && !near; ++v)
+          for (int h = x0; h < x1; ++h) near |= changed[size_t(v) * W + h] != 0;
+        if (!near) { std::memcpy(out + p * 3, out1 + p * 3, 3 * sizeof(float)); continue; }
+        float sum[3] = {0.f, 0.f, 0.f}, weight[3] = {0.f, 0.f, 0.f};
+        for (int v = y0; v < y1; ++v)
+          for (int h = x0; h < x1; ++h) {
+            if (v == y && h == x) continue;
+            const int c = fcol_xtrans(v, h, xtrans);
+            const float k = (v == y || h == x) ? 0.5f : 0.25f;
+            const size_t q = (size_t(v) * W + h) * 3 + c;
+            sum[c] += k * (in[q] - in1[q]);
+            weight[c] += k;
+          }
+        const int own = fcol_xtrans(y, x, xtrans);
+        for (int c = 0; c < 3; ++c) {
+          const float d = c == own ? in[p * 3 + c] - in1[p * 3 + c]
+                                   : (weight[c] > 0.f ? sum[c] / weight[c] : 0.f);
+          out[p * 3 + c] = std::max(0.f, out1[p * 3 + c] + d / maximum_value);
+        }
+      }
+  }
+
   //===============================================================
   // Main RAW to RGB processing pipeline
   //===============================================================
@@ -2298,7 +2344,16 @@ public:
                          (filters == FILTERS_XTRANS ||
                           (alg != static_cast<int>(DemosaicAlgorithm::AAHD) &&
                            alg != static_cast<int>(DemosaicAlgorithm::DCB)));
+      const char *fast_env = std::getenv("LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST");
+      const bool fast = filters == FILTERS_XTRANS && fast_env && fast_env[0] == '1';
       auto demosaic2 = [&](const float *in, float *out) {
+        if (fast) {
+          std::cout << "[v10l] demosaic2: X-Trans 1-pass approximation" << std::endl;
+          demosaic2_xtrans_fast(in, &rgb_buffer2.image[0][0], &bn.image[0][0], out,
+                                int(rgb_buffer2.height), int(rgb_buffer2.width),
+                                maximum_result.maximum);
+          return true;
+        }
         if (tiled)
           return demosaic_changed_region(in, &rgb_buffer2.image[0][0], &bn.image[0][0], out,
                                          int(rgb_buffer2.height), int(rgb_buffer2.width),
