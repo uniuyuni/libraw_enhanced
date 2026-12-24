@@ -1,6 +1,6 @@
 # LibRaw 移植監査（2026-12-13）
 
-対象: `/Users/uniuyuni/LibraryProjects/libraw_enhanced`（main, 3bb0eb1）の C++ 移植と Python API。
+対象: このリポジトリ（main, 3bb0eb1）の C++ 移植と Python API。
 目的: LibRaw `dcraw_process` / rawpy `postprocess` と「意図せず」食い違っている箇所の洗い出し。コードは変更していない。
 
 ## 0. 前提と検証方法
