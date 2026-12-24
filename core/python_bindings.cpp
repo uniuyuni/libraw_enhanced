@@ -284,8 +284,11 @@ PYBIND11_MODULE(_core, m) {
               float *in_ptr = self.data;
               uint8_t *out_ptr = static_cast<uint8_t *>(array_8.request().ptr);
 
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
               for (size_t i = 0; i < height * width * channels; i++) {
-                *out_ptr++ = std::clamp(*in_ptr++, 0.f, 1.f) * 255.0f + 0.5f;
+                out_ptr[i] = std::clamp(in_ptr[i], 0.f, 1.f) * 255.0f + 0.5f;
               }
               return array_8;
 
@@ -296,8 +299,11 @@ PYBIND11_MODULE(_core, m) {
               uint16_t *out_ptr =
                   static_cast<uint16_t *>(array_16.request().ptr);
 
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
               for (size_t i = 0; i < height * width * channels; i++) {
-                *out_ptr++ = std::clamp(*in_ptr++, 0.f, 1.f) * 65535.0f + 0.5f;
+                out_ptr[i] = std::clamp(in_ptr[i], 0.f, 1.f) * 65535.0f + 0.5f;
               }
               return array_16;
 
@@ -307,8 +313,11 @@ PYBIND11_MODULE(_core, m) {
               float *in_ptr = self.data;
               float *out_ptr = static_cast<float *>(array_32.request().ptr);
 
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
               for (size_t i = 0; i < height * width * channels; i++) {
-                *out_ptr++ = *in_ptr++;
+                out_ptr[i] = in_ptr[i];
               }
               return array_32;
               /*

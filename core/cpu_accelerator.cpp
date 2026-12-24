@@ -1838,13 +1838,14 @@ private:
         };
 
 #ifdef _OPENMP
-        #pragma omp parallel for collapse(2)
+        #pragma omp parallel for
 #endif
         for (uint32_t row = 0; row < height_; row++) {
             for (uint32_t col = 0; col < width_; col++) {
-                if (col >= border && col < width_ - border &&
-                    row >= border && row < height_ - border) {
-                    continue;
+                // interior rows: only the left and right edges
+                if (col == border && row >= border && row < height_ - border && width_ > 2 * border) {
+                    col = width_ - border;
+                    if (col >= width_) break;
                 }
 
                 float sum[6] = {0.f};
@@ -3047,14 +3048,14 @@ void CPUAccelerator::border_interpolate(const ImageBufferFloat& rgb_buffer, uint
 
     // ✨LibRaw完全移植✨: 元のLibRaw border_interpolate を正確に再現
 #ifdef _OPENMP
-    #pragma omp parallel for collapse(2)
+    #pragma omp parallel for
 #endif
     for (size_t row = 0; row < height; row++) {
         for (size_t col = 0; col < width; col++) {
-            // LibRawの最適化: 境界領域のみ処理、内部は早期スキップ
-            if (col >= border && col < (width - border) &&
-                row >= border && row < (height - border)) {
-                continue;
+            // 内側の行は左右の縁だけを回る
+            if (col == border && row >= border && row < (height - border) && width > 2 * border) {
+                col = width - border;
+                if (col >= width) break;
             }
             
             // sum配列: [R, G, B, G2, R_count, G_count, B_count, G2_count]
@@ -3433,13 +3434,13 @@ bool CPUAccelerator::ca_apply_lateral(const ImageBufferFloat& rgb_input,
     float (*dst)[3]       = rgb_output.image;
 
     // Planar copies of the input first, so in-place (output == input) is safe.
-    std::vector<float> R0(N0), G0(N0), B0(N0);
+    // Uninitialised (every element is written below); G stays where it is.
+    std::unique_ptr<float[]> R0(new float[N0]), B0(new float[N0]);
 #ifdef _OPENMP
     #pragma omp parallel for
 #endif
     for (size_t i = 0; i < N0; i++) {
         R0[i] = src[i][0];
-        G0[i] = src[i][1];
         B0[i] = src[i][2];
     }
 
@@ -3495,13 +3496,13 @@ bool CPUAccelerator::ca_apply_lateral(const ImageBufferFloat& rgb_input,
             sample_shift(dx_b, dy_b, static_cast<float>(x),
                          static_cast<float>(y), dbx, dby);
             const float r_new = bilinear_sample_plane(
-                R0.data(), W0, H0,
+                R0.get(), W0, H0,
                 static_cast<float>(x) + drx, static_cast<float>(y) + dry);
             const float b_new = bilinear_sample_plane(
-                B0.data(), W0, H0,
+                B0.get(), W0, H0,
                 static_cast<float>(x) + dbx, static_cast<float>(y) + dby);
             dst[i][0] = r_new;
-            dst[i][1] = G0[i];
+            dst[i][1] = src[i][1];
             dst[i][2] = b_new;
         }
     }

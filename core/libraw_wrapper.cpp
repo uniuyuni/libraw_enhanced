@@ -457,6 +457,9 @@ public:
       std::cout << "📋 Using position-dependent black level correction"
                 << std::endl;
 
+#ifdef _OPENMP
+#pragma omp parallel for reduction(max : dmax)
+#endif
       for (size_t q = 0; q < total_pixels; q++) {
         for (int c = 0; c < 4; c++) {
           int val = raw_buffer.image[q][c];
@@ -491,6 +494,9 @@ public:
                 << "," << cblack[1] << "," << cblack[2] << "," << cblack[3]
                 << std::endl;
 
+#ifdef _OPENMP
+#pragma omp parallel for reduction(max : dmax)
+#endif
       for (size_t q = 0; q < total_pixels; q++) {
         for (int c = 0; c < 4; c++) {
           int val = raw_buffer.image[q][c];
@@ -512,6 +518,9 @@ public:
       std::cout << "📋 Using global black level: "
                 << processor.imgdata.color.black << std::endl;
 
+#ifdef _OPENMP
+#pragma omp parallel for reduction(max : dmax)
+#endif
       for (size_t q = 0; q < total_pixels; q++) {
         for (int c = 0; c < 4; c++) {
           int val = raw_buffer.image[q][c];
@@ -2100,9 +2109,16 @@ public:
     }
 
     // rgb_buffer2 is temporary buffer
-    AlignedFloatVec rgb_buffer2_data(raw_buffer.width * raw_buffer.height * 3);
+    const size_t rgb2_values = raw_buffer.width * raw_buffer.height * 3;
+    std::unique_ptr<float, void (*)(void *)> rgb_buffer2_data(
+        PageAlignedAllocator<float>().allocate(rgb2_values), &std::free);
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+    for (size_t i = 0; i < rgb2_values; ++i)  // zero, first touched in parallel
+      rgb_buffer2_data.get()[i] = 0.f;
     ImageBufferFloat rgb_buffer2 = {
-        reinterpret_cast<float(*)[3]>(rgb_buffer2_data.data()),
+        reinterpret_cast<float(*)[3]>(rgb_buffer2_data.get()),
         raw_buffer.width, raw_buffer.height, 3};
 
     // Calculate white balance multipliers (same logic as original)
@@ -3102,10 +3118,12 @@ public:
       return true;
     }
 
-    // Standard Bayer processing.
-    for (int row = 0;
-         row < sizes.height && row < sizes.raw_height - sizes.top_margin;
-         row++) {
+    // Standard Bayer processing.  Rows write disjoint pixels.
+    const int rows = std::min<int>(sizes.height, sizes.raw_height - sizes.top_margin);
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+    for (int row = 0; row < rows; row++) {
       for (int col = 0;
            col < sizes.width && col < sizes.raw_width - sizes.left_margin;
            col++) {
