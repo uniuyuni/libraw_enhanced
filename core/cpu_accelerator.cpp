@@ -2717,9 +2717,10 @@ public:
                     }
                 }
             }
-
-            xtrans_border_interpolate(8);
         }
+
+        // Once, after all tiles (it has its own parallel loop); inside the parallel region every thread repeated it.
+        xtrans_border_interpolate(8);
     }
 
    // 1-pass fast demosaic - RawTherapee's exact fast_xtrans_interpolate
