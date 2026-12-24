@@ -1,4 +1,4 @@
-"""Metal 版 AMaZE（LIBRAW_ENHANCED_GPU_DEMOSAIC=1）の出力が CPU 版とビット一致することを小さい合成画像で確かめる。
+"""Metal 版 AMaZE（既定で使う。LIBRAW_ENHANCED_GPU_DEMOSAIC=0 で CPU）の出力が CPU 版とビット一致することを小さい合成画像で確かめる。
 Metal が無ければ skip。"""
 import sys
 import numpy as np
@@ -51,8 +51,14 @@ def test_gpu_matches_cpu(h, w, filters, monkeypatch, capfd):
     assert np.array_equal(cpu.view(np.uint32), gpu.view(np.uint32))
 
 
-def test_gpu_is_off_without_the_environment_variable(monkeypatch, capfd):
+def test_gpu_is_on_by_default(monkeypatch, capfd):
     monkeypatch.delenv("LIBRAW_ENHANCED_GPU_DEMOSAIC", raising=False)
+    _both(_cfa(33, 35, 0x94949494, 0), 0x94949494)
+    assert capfd.readouterr().out.count(DONE) == 1
+
+
+def test_gpu_is_off_with_zero(monkeypatch, capfd):
+    monkeypatch.setenv("LIBRAW_ENHANCED_GPU_DEMOSAIC", "0")
     _both(_cfa(33, 35, 0x94949494, 0), 0x94949494)
     assert DONE not in capfd.readouterr().out
 

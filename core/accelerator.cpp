@@ -187,9 +187,10 @@ bool Accelerator::demosaic_bayer_amaze(const ImageBufferFloat& raw_buffer,
                                           uint32_t filters,
                                           const float (&cam_mul)[4],
                                           float maximum_value) {
-    // Opt-in while it is being evaluated. Bit-identical to the CPU version (amaze_metal.mm).
+    // On by default; LIBRAW_ENHANCED_GPU_DEMOSAIC=0 forces the CPU. Bit-identical to the CPU version
+    // (amaze_metal.mm). Only AMaZE has a Metal version; X-Trans 3-pass stays on the CPU.
     const char* env = std::getenv("LIBRAW_ENHANCED_GPU_DEMOSAIC");
-    if (should_use_gpu() && env && std::strcmp(env, "1") == 0) {
+    if (should_use_gpu() && !(env && std::strcmp(env, "0") == 0)) {
         std::string err;
         if (amaze_metal_demosaic(raw_buffer, rgb_buffer, filters, cam_mul, maximum_value, err)) {
             pimpl_->cpu_accelerator->border_interpolate(rgb_buffer, filters, 4);  // as after the CPU tiles
