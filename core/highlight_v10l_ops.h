@@ -30,8 +30,11 @@ void gaussian_blur_r101(const float* src, int H, int W, double sigma, float* dst
 // 5.13d：CFA の周期 P（Bayer＝2×2 の繰り返しなら 2、それ以外は 6）。
 int phase_period(const uint8_t* label, int H, int W);
 // 5.13d：高域 h の位相に同期した成分（ref.psync）。w0＝重み、bycol＝同じ色の位相だけの平均を引く。out は [H*W]。
+// psync が計算する範囲の目印：need（[H*W]）のある位相の格子の画素 cm と行 rn（ds＞1 は 1/ds の格子で、1 画素広げる）。
+void psync_cells(const uint8_t* need, int W, int P, int hs, int ws, int ds, std::vector<uint8_t>& cm, std::vector<uint8_t>& rn);
+// ds＞1 は近似（位相の格子を 1/ds で解く。env LIBRAW_ENHANCED_V10L_PSYNC_FAST の post 段）。
 void psync(const float* h, const float* w0, const uint8_t* label, int H, int W, int P, bool bycol, float* out,
-            const uint8_t* need = nullptr);   // need 非 null：out を読む画素（full 解像度）。それ以外の out は 0 のまま
+            const uint8_t* need = nullptr, int ds = 1);   // need 非 null：out を読む画素（full 解像度）。それ以外の out は 0 のまま
 // resize の係数表（Metal 版も同じ表を使う）。area：1 次元の分解表（dx→sx の重み）。linear：xmax＝端の複製が始まる最初の出力。
 struct Dec { int di, si; float alpha; };
 std::vector<Dec> area_tab(int ssize, int dsize, double scale);

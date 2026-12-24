@@ -69,7 +69,7 @@ Stage1Result stage1(const float* m, const uint8_t* label, int H, int W, const Sa
 // 戻り＝Metal で計算したか。
 struct PsyncSyncJob { const float* a_vals; const float* w_vals; const uint8_t* w_bytes; float* res; };
 bool psync_sync_batch(const uint8_t* label, int H, int W, bool bycol, const std::vector<int64_t>& idx2, const std::vector<int64_t>& sites,
-                      const uint8_t* need, std::vector<PsyncSyncJob>& jobs, SharedPlanes* sh, bool use_metal);
+                      const uint8_t* need, std::vector<PsyncSyncJob>& jobs, SharedPlanes* sh, bool use_metal, int ds = 1);
 
 // 5.13d PD の埋め：案 G の持ち上げ（実測サイト）→ N1L と同期除去の埋め（fill_sync）を担い手 c で混ぜる。
 // x＝stage1 の R.x（N1L の前。この面の上で書き換えて xd にするので、要らなければ move で渡す）、idx2・l＝stage1 の結果（idx2 は sat を含むこと）、bn＝飽和を直す前のデモザイク [H*W*3]。ref.pd_fill と同じ。

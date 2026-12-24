@@ -749,7 +749,7 @@ std::vector<float> fill_sync(const Plane& xb, const float* m, const uint8_t* lab
 }  // namespace
 
 bool psync_sync_batch(const uint8_t* label, int H, int W, bool bycol, const std::vector<int64_t>& idx2, const std::vector<int64_t>& sites,
-                      const uint8_t* need, std::vector<PsyncSyncJob>& jobs, SharedPlanes* sh, bool use_metal) {
+                      const uint8_t* need, std::vector<PsyncSyncJob>& jobs, SharedPlanes* sh, bool use_metal, int ds) {
   const size_t N = size_t(H) * W, n2 = idx2.size();
   const int P = phase_period(label, H, W);
 #ifdef __APPLE__
@@ -759,7 +759,7 @@ bool psync_sync_batch(const uint8_t* label, int H, int W, bool bycol, const std:
     std::vector<PsyncMetalJob> mj;
     for (auto& j : jobs) mj.push_back({j.a_vals, j.w_vals, j.w_bytes, j.res});
     std::string why;
-    if (psync_sync_metal(H, W, P, bycol, label, need, idx2, sites, mj, why)) return true;
+    if (psync_sync_metal(H, W, P, bycol, label, need, idx2, sites, mj, why, ds)) return true;
     static std::string logged;
     if (why != logged) { logged = why; std::cout << "[v10l] Metal psync unavailable (" << why << "); using CPU" << std::endl; }
   }
@@ -778,7 +778,7 @@ bool psync_sync_batch(const uint8_t* label, int H, int W, bool bycol, const std:
     else for (size_t i = 0; i < N; i++) w0[i] = float(j.w_bytes[i]);
     const Plane nb = nblur(Af, invf, *binv, H, W);
     for (size_t i = 0; i < N; i++) hh[i] = (Af[i] - nb[i]) * invf[i];
-    psync(hh.data(), w0.data(), label, H, W, P, bycol, S.data(), need);
+    psync(hh.data(), w0.data(), label, H, W, P, bycol, S.data(), need, ds);
     for (size_t k = 0; k < sites.size(); k++) j.res[k] = S[sites[k]];
   }
   return false;
@@ -1066,7 +1066,8 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
       }
       jobs.push_back({av[k].data(), wv[k].data(), nullptr, rs[k].data()});
     }
-    psync_sync_batch(label, H, W, false, idx2, idx2, need2.data(), jobs, sh, metal_enabled());
+    const char* fast = std::getenv("LIBRAW_ENHANCED_V10L_PSYNC_FAST");   // 近似：位相の格子を 1/4 で解く
+    psync_sync_batch(label, H, W, false, idx2, idx2, need2.data(), jobs, sh, metal_enabled(), fast && std::string(fast) == "1" ? 4 : 1);
     for (int k = 0; k < 3; k++) {
 #pragma omp parallel for schedule(static)
       for (int64_t r = 0; r < int64_t(n2); r++) syn[r * 3 + k] = rs[k][r];
