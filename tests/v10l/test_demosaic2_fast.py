@@ -8,7 +8,7 @@ import pytest
 
 from test_pipeline_gate import KW, lre
 
-XTRANS_RAW = Path(os.environ.get('V10L_TEST_XTRANS_RAW', '/Users/uniuyuni/Prototype/highlight-daily-20261202/inputs/raw_restore/_DSF6748.RAF'))
+XTRANS_RAW = Path(os.environ.get('V10L_TEST_XTRANS_RAW', str(Path.home() / 'Prototype/highlight-daily-20261202/inputs/raw_restore/_DSF6748.RAF')))
 pytestmark = [pytest.mark.slow, pytest.mark.skipif(not XTRANS_RAW.exists(), reason=f'saturated X-Trans RAW missing: {XTRANS_RAW}')]
 
 
