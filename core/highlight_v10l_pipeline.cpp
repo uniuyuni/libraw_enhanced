@@ -185,7 +185,7 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic, 
       in2[label_[p]] = ow[p] = float(xfill[p] * cfg_.maximum);
       ch[p] = std::memcmp(in2, rgb2 + p * 3, sizeof(in2)) != 0;
     }
-    if (!sparse(ch, ow, V6s)) return false;
+    if (!sparse(ch, ow, label_.data(), V6s)) return false;
   } else {
     std::vector<float> in2(rgb2, rgb2 + N * 3);
     for (size_t p = 0; p < N; p++) {

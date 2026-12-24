@@ -1893,7 +1893,8 @@ public:
             width_(raw.width), height_(raw.height), maximum_value_(max_val){
     }
 
-    void run_3pass() {
+    // With `only` (flags over the tile loop below, row-major) just those tiles are computed.
+    void run_3pass(const uint8_t* only = nullptr) {
         constexpr int ts = 114;
         
         constexpr short orth[12] = { 1, 0, 0, 1, -1, 0, 0, -1, 1, 0, 0, 1 };
@@ -1988,11 +1989,16 @@ public:
             auto greenminmaxtile = reinterpret_cast<s_minmaxgreen(*)[ts / 2]>(greenminmax_buffer_tile.data());
 
 #ifdef _OPENMP
-            #pragma omp for collapse(2)
+            // dynamic: tiles are independent, and static chunks wait for the efficiency cores
+            #pragma omp for collapse(2) schedule(dynamic, 1)
 #endif
             //std::cout << "[DEBUG] X-Trans tile loop begin" << std::endl;
             for (int top = 3; top < (int)height_ - 19; top += ts - 16) {
                 for (int left = 3; left < (int)width_ - 19; left += ts - 16) {
+                    if (only) {
+                        const int nx = ((int)width_ - 19 - 3 + ts - 17) / (ts - 16);
+                        if (!only[size_t((top - 3) / (ts - 16)) * nx + (left - 3) / (ts - 16)]) continue;
+                    }
                     int mrow = std::min (top + ts, (int)height_ - 3);
                     int mcol = std::min (left + ts, (int)width_ - 3);
                     // same start state for every tile, whatever the thread ran before
@@ -2821,12 +2827,12 @@ bool CPUAccelerator::demosaic_xtrans_1pass(const ImageBufferFloat& raw_buffer, I
     return true;
 }
 
-bool CPUAccelerator::demosaic_xtrans_3pass(const ImageBufferFloat& raw_buffer, ImageBufferFloat& rgb_buffer, const char (&xtrans)[6][6], const float (&color_matrix)[3][4], float maximum_value) {
+bool CPUAccelerator::demosaic_xtrans_3pass(const ImageBufferFloat& raw_buffer, ImageBufferFloat& rgb_buffer, const char (&xtrans)[6][6], const float (&color_matrix)[3][4], float maximum_value, const uint8_t* only) {
     if (!raw_buffer.is_valid() || !rgb_buffer.is_valid()) {
         return false;
     }
     XTrans_Processor processor(raw_buffer, rgb_buffer, xtrans, color_matrix, maximum_value);
-    processor.run_3pass();
+    processor.run_3pass(only);
     return true;
 }
 

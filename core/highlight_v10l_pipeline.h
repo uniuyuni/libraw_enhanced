@@ -62,8 +62,8 @@ class Pipeline {
   // 2 回目のデモザイク。in は rgb_buffer2 と同じ形、out は [H*W][3]。
   using DemosaicFn = std::function<bool(const float* in, float* out)>;
   // 2 回目のデモザイクの近似（X-Trans の 1-pass）用：2 回目の入力の全面を作らず、値が変わった画素だけを渡す。
-  // changed[H*W]＝入力が rgb2 と違う画素、own＝その画素の自色の値（changed の所だけ有効）、out は [H*W][3]。3 面とも先頭はページ境界。
-  using SparseDemosaicFn = std::function<bool(const uint8_t* changed, const float* own, float* out)>;
+  // changed[H*W]＝入力が rgb2 と違う画素、own＝その画素の自色の値（changed の所だけ有効）、label＝各画素の色、out は [H*W][3]。3 面とも先頭はページ境界。
+  using SparseDemosaicFn = std::function<bool(const uint8_t* changed, const float* own, const uint8_t* label, float* out)>;
   // bn（1 回目のデモザイク）を読み、V1 を同じバッファに書く。sat0 が空なら何もしない（V1＝bn）。
   // sparse があれば demosaic の代わりに使う。
   bool finish(const float* rgb2, float* bn_to_v1, const DemosaicFn& demosaic, const SparseDemosaicFn& sparse = nullptr);

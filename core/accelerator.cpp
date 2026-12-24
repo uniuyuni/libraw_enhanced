@@ -111,6 +111,25 @@ bool Accelerator::demosaic_compute(const ImageBufferFloat& raw_buffer,
     }
 }
 
+bool Accelerator::demosaic_tiles(const ImageBufferFloat& raw_buffer, ImageBufferFloat& rgb_buffer,
+                                 uint32_t filters, const char (&xtrans)[6][6],
+                                 const float (&color_matrix)[3][4], const float (&cam_mul)[4],
+                                 float maximum_value, const uint8_t* only, int ny, int nx) {
+    if (filters == FILTERS_XTRANS)
+        return pimpl_->cpu_accelerator->demosaic_xtrans_3pass(raw_buffer, rgb_buffer, xtrans, color_matrix,
+                                                              maximum_value, only);
+    const char* env = std::getenv("LIBRAW_ENHANCED_GPU_DEMOSAIC");
+    if (!should_use_gpu() || (env && std::strcmp(env, "0") == 0)) return false;
+    std::string err;
+    if (!amaze_metal_demosaic(raw_buffer, rgb_buffer, filters, cam_mul, maximum_value, err, only, ny, nx)) {
+        std::cout << "⚠️ GPU AMaZE demosaic failed (" << err << "), falling back to CPU" << std::endl;
+        return false;
+    }
+    // idempotent: it only rewrites non-native border channels from native ones
+    pimpl_->cpu_accelerator->border_interpolate(rgb_buffer, filters, 4);
+    return true;
+}
+
 //===================================================================
 // Demosaic Bayer
 //===================================================================
