@@ -303,8 +303,9 @@ inline float edge_w(int r2) {
 }
 
 // 5.11 N1L（ref.smooth_fill_edge）。x＝[H*W]（sat のサイトの値を平滑化で置き換える）。l＝[n2,3]（f32）。
-Plane smooth_fill_edge(const Plane& x, const float* m, const uint8_t* label, int H, int W, const uint8_t* sat,
-                       const std::vector<int64_t>& idx2, const std::vector<float>& l) {
+// 戻り＝idx2 の順の値（置き換えないサイトは x の値）。全面の複製は要る側（stage1）だけが作る。
+std::vector<float> smooth_fill_edge(const Plane& x, const float* m, const uint8_t* label, int H, int W, const uint8_t* sat,
+                                    const std::vector<int64_t>& idx2, const std::vector<float>& l) {
   const size_t N = size_t(H) * W, n2 = idx2.size();
   const float epsf = float(EPS);
   (void)N;
@@ -319,9 +320,11 @@ Plane smooth_fill_edge(const Plane& x, const float* m, const uint8_t* label, int
   sepe_sites(2, H, W, idx2, [&](int k, SparseSites& in) {
     all_sites(idx2, in, [&](int64_t r) { return k == 0 ? 1.f : lam[r]; });
   }, [&](int k, const float* out) { std::copy(out, out + n2, k == 0 ? den.begin() : num.begin()); });
-  Plane xp = x;
-  for (size_t r = 0; r < n2; r++) {
+  std::vector<float> v(n2);
+#pragma omp parallel for schedule(static)
+  for (int64_t r = 0; r < int64_t(n2); r++) {
     const int64_t p = idx2[r];
+    v[r] = x[p];
     if (!sat[p] || !(den[r] > 1e-6f)) continue;
     const float xs = num[r] / std::max(den[r], 1e-8f) * std::exp(lo[r]);
     const float o = std::max(m[p], xs);
@@ -335,9 +338,9 @@ Plane smooth_fill_edge(const Plane& x, const float* m, const uint8_t* label, int
         if (!sat[size_t(yy) * W + xx]) best = std::min(best, dy * dy + dx * dx);
       }
     const float w = edge_w(best);
-    xp[p] = std::max(m[p], w * o + (1.f - w) * x[p]);
+    v[r] = std::max(m[p], w * o + (1.f - w) * x[p]);
   }
-  return xp;
+  return v;
 }
 
 }  // namespace
@@ -678,7 +681,11 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
   tm.lap("fill3");
 
   // N1L（5.11）
-  if (want_xp) R.xp = smooth_fill_edge(R.x, m, label, H, W, sat, R.idx2, R.l);
+  if (want_xp) {
+    const std::vector<float> v = smooth_fill_edge(R.x, m, label, H, W, sat, R.idx2, R.l);
+    R.xp = R.x;
+    for (size_t r = 0; r < v.size(); r++) R.xp[R.idx2[r]] = v[r];
+  }
   tm.lap("n1l");
   return R;
 }
@@ -720,25 +727,24 @@ const Plane& binv_of(SharedPlanes& S, const std::vector<int64_t>& idx2, int H, i
   }
   return S.Binv;
 }
-// ref.fill_sync（飽和サイトの λ＝ln x−ℓ_c の同期成分を引く）。xb＝案 G の持ち上げ後の x。戻り＝xb の複製に sat のサイトを書いたもの。
-Plane fill_sync(const Plane& xb, const float* m, const uint8_t* label, int H, int W, const uint8_t* sat,
-                const std::vector<int64_t>& idx2, const std::vector<float>& l, SharedPlanes& S) {
-  const size_t N = size_t(H) * W, n2 = idx2.size();
+// ref.fill_sync（飽和サイトの λ＝ln x−ℓ_c の同期成分を引く）。xb＝案 G の持ち上げ後の x。sites＝sat のサイト（昇順）。戻り＝sites の順の値。
+std::vector<float> fill_sync(const Plane& xb, const float* m, const uint8_t* label, int H, int W, const uint8_t* sat,
+                             const std::vector<int64_t>& idx2, const std::vector<int64_t>& sites, const std::vector<float>& l, SharedPlanes& S) {
+  const size_t n2 = idx2.size();
   const float epsf = float(EPS);
   std::vector<float> lam(n2);
-  for (size_t r = 0; r < n2; r++) {
+#pragma omp parallel for schedule(static)
+  for (int64_t r = 0; r < int64_t(n2); r++) {
     const int64_t p = idx2[r];
     const float lown = l[r * 3 + (label[p] < 3 ? label[p] : 0)];
     lam[r] = (std::log(std::max(xb[p], epsf)) - lown) * 1.f;   // invf[p]＝1（idx2 のサイト）
   }
-  std::vector<int64_t> sites;   // Sx を読むのは sat のサイトだけ（need も同じ）
-  for (size_t i = 0; i < N; i++) if (sat[i]) sites.push_back(int64_t(i));
-  std::vector<float> res(sites.size());
+  std::vector<float> res(sites.size());   // Sx を読むのは sat のサイトだけ（need も同じ）
   std::vector<PsyncSyncJob> jobs{{lam.data(), nullptr, sat, res.data()}};
   psync_sync_batch(label, H, W, true, idx2, sites, sat, jobs, &S, metal_enabled());
-  Plane o = xb;
-  for (size_t j = 0; j < sites.size(); j++) { const size_t i = size_t(sites[j]); o[i] = std::max(m[i], xb[i] * std::exp(-res[j])); }
-  return o;
+#pragma omp parallel for schedule(static)
+  for (int64_t j = 0; j < int64_t(sites.size()); j++) { const size_t i = size_t(sites[j]); res[j] = std::max(m[i], xb[i] * std::exp(-res[j])); }
+  return res;
 }
 }  // namespace
 
@@ -779,7 +785,7 @@ bool psync_sync_batch(const uint8_t* label, int H, int W, bool bycol, const std:
 }
 
 PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn,
-                     const std::vector<int64_t>& idx2, const std::vector<float>& l, const std::vector<float>& x, SharedPlanes* sh) {
+                     const std::vector<int64_t>& idx2, const std::vector<float>& l, std::vector<float> x, SharedPlanes* sh) {
   PdFillResult R;
   const size_t N = size_t(H) * W, n2 = idx2.size();
   Timer tm(&R.timings);
@@ -789,10 +795,11 @@ PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const S
   const PlaneView* Pf = sh->Pf;
   tm.lap("pd_share");
   // 案 G（ref.lift_measured）：同色の飽和サイトに囲まれた実測を持ち上げる（上げるだけ）
-  Plane xg = x;
+  Plane& xg = x;   // 持ち上げは m だけを読むので、受け取った面の上で行う
   R.moved.assign(N, 0);
   {
-    for (size_t r = 0; r < n2; r++) {
+#pragma omp parallel for schedule(static)
+    for (int64_t r = 0; r < int64_t(n2); r++) {
       const int64_t p = idx2[r];
       if (sat[p]) continue;
       const int c = label[p];
@@ -809,13 +816,19 @@ PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const S
     }
   }
   tm.lap("pd_lift");
-  const Plane xj = smooth_fill_edge(xg, m, label, H, W, sat, idx2, l);
+  const std::vector<float> xj = smooth_fill_edge(xg, m, label, H, W, sat, idx2, l);   // idx2 の順
   tm.lap("pd_n1l");
-  const Plane xs = fill_sync(xg, m, label, H, W, sat, idx2, l, *sh);
+  // sat のサイト（昇順）と、その idx2 内の位置。idx2 は sat を含む（stage1）
+  std::vector<int64_t> sites, at;
+  for (size_t r = 0; r < n2; r++) if (sat[idx2[r]]) { sites.push_back(idx2[r]); at.push_back(int64_t(r)); }
+  const std::vector<float> xs = fill_sync(xg, m, label, H, W, sat, idx2, sites, l, *sh);   // sites の順
   tm.lap("pd_fill_sync");
-  R.xd = xg;
-  for (size_t i = 0; i < N; i++)
-    if (sat[i]) R.xd[i] = xj[i] + carrier_at(Pf, i) * (xs[i] - xj[i]);
+#pragma omp parallel for schedule(static)
+  for (int64_t j = 0; j < int64_t(sites.size()); j++) {
+    const int64_t i = sites[j];
+    xg[i] = xj[at[j]] + carrier_at(Pf, i) * (xs[j] - xj[at[j]]);
+  }
+  R.xd = std::move(x);
   tm.lap("pd_mix");
   return R;
 }

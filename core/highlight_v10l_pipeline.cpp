@@ -152,7 +152,7 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) 
   // PD：案 G の持ち上げ＋同期除去の埋め。x_pd を x'（N1L の結果）の代わりに使い、持ち上げた実測サイト（moved）にも置く
   PdFillResult pdf;
   if (cfg_.pd) {
-    pdf = pd_fill(m_.data(), label_.data(), H, W, lv_, sat_.data(), bn, r.idx2, r.l, r.x, &r.shared);
+    pdf = pd_fill(m_.data(), label_.data(), H, W, lv_, sat_.data(), bn, r.idx2, r.l, dbg ? r.x : std::move(r.x), &r.shared);
     timings_.emplace_back("pd_fill", since(t));
     for (auto& kv : pdf.timings) timings_.emplace_back("pdf_" + kv.first, kv.second);
   }

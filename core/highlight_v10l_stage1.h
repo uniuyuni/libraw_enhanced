@@ -72,14 +72,14 @@ bool psync_sync_batch(const uint8_t* label, int H, int W, bool bycol, const std:
                       const uint8_t* need, std::vector<PsyncSyncJob>& jobs, SharedPlanes* sh, bool use_metal);
 
 // 5.13d PD の埋め：案 G の持ち上げ（実測サイト）→ N1L と同期除去の埋め（fill_sync）を担い手 c で混ぜる。
-// x＝stage1 の R.x（N1L の前）、idx2・l＝stage1 の結果、bn＝飽和を直す前のデモザイク [H*W*3]。ref.pd_fill と同じ。
+// x＝stage1 の R.x（N1L の前。この面の上で書き換えて xd にするので、要らなければ move で渡す）、idx2・l＝stage1 の結果（idx2 は sat を含むこと）、bn＝飽和を直す前のデモザイク [H*W*3]。ref.pd_fill と同じ。
 struct PdFillResult {
   std::vector<float> xd;        // [H*W] x_pd（sat のサイトは混ぜた値、実測サイトは持ち上げ後の値）
   std::vector<uint8_t> moved;   // [H*W] 持ち上げた実測サイト
   std::vector<std::pair<std::string, double>> timings;
 };
 PdFillResult pd_fill(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat, const float* bn,
-                     const std::vector<int64_t>& idx2, const std::vector<float>& l, const std::vector<float>& x,
+                     const std::vector<int64_t>& idx2, const std::vector<float>& l, std::vector<float> x,
                      SharedPlanes* sh = nullptr);   // sh＝stage1 の共有（null なら作る）
 
 // 案A の明るさ合わせの強さ β（12/19 ユーザー決定）。V1 = P0 + β(V1_A − P0)。ref.py の LUMA_MATCH と同じ値。

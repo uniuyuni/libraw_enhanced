@@ -1207,14 +1207,12 @@ bool psync_sync_metal(int H, int W, int P, bool bycol, const uint8_t* label, con
     id<MTLBuffer> PHL = buf(S_PHL, phl_n * 4);
     if (!invf || !binv || !Af || !w0 || !T || !X1 || !X3 || !NUM || !M || !FL || !RN || !IDX || !SITES || !VA || !VW || !WB || !RES || !PHL) { why = "Metal buffer allocation failed"; return false; }
     {
-      uint32_t* ip = static_cast<uint32_t*>(IDX.contents);
-      for (size_t r = 0; r < n2; r++) ip[r] = uint32_t(idx2[r]);
-      uint32_t* sp = static_cast<uint32_t*>(SITES.contents);
-      for (size_t r = 0; r < nsites; r++) sp[r] = uint32_t(sites[r]);
+      to_u32(IDX, idx2);
+      to_u32(SITES, sites);
       size_t wbi = 0;
       for (int k = 0; k < njobs; k++) {
-        std::memcpy(static_cast<float*>(VA.contents) + size_t(k) * n2, jobs[k].a_vals, n2 * 4);
-        if (jobs[k].w_vals) std::memcpy(static_cast<float*>(VW.contents) + size_t(k) * n2, jobs[k].w_vals, n2 * 4);
+        pcopy(static_cast<float*>(VA.contents) + size_t(k) * n2, jobs[k].a_vals, n2 * 4);
+        if (jobs[k].w_vals) pcopy(static_cast<float*>(VW.contents) + size_t(k) * n2, jobs[k].w_vals, n2 * 4);
         else { pcopy(static_cast<uint8_t*>(WB.contents) + wbi * N, jobs[k].w_bytes, N); wbi++; }
       }
       int* pl = static_cast<int*>(PHL.contents); size_t o = 0;
