@@ -11,6 +11,7 @@
 #include <limits>
 #include <mutex>
 #include <string>
+#include <unistd.h>
 #include <vector>
 
 #include "highlight_v10l_metal.h"
@@ -418,6 +419,40 @@ kernel void g_gather(device const float* Q [[buffer(0)]], device const uint* idx
   if (int(g.x) >= d.b) return;
   out[size_t(g.y) * d.b + g.x] = Q[size_t(g.y) * size_t(d.a) + idx[g.x]];
 }
+// ---- X-Trans の 2 回目のデモザイクの 1-pass 近似（libraw_wrapper.cpp の demosaic2_xtrans_fast）。fc[36]＝6x6 の色。
+struct D2 { int W, H; float maximum; };
+kernel void d2_fast(device const float* in1 [[buffer(0)]], device const float* out1 [[buffer(1)]], device const uchar* changed [[buffer(2)]],
+                    device const float* own [[buffer(3)]], device float* out [[buffer(4)]], constant uchar* fc [[buffer(5)]], constant D2& d [[buffer(6)]],
+                    uint2 g [[thread_position_in_grid]]) {
+  const int W = d.W, H = d.H, x = int(g.x), y = int(g.y);
+  if (x >= W || y >= H) return;
+  const size_t p = size_t(y) * W + x;
+  const int y0 = max(y - 1, 0), y1 = min(y + 2, H), x0 = max(x - 1, 0), x1 = min(x + 2, W);
+  bool near = false;
+  for (int v = y0; v < y1 && !near; ++v)
+    for (int h = x0; h < x1; ++h) near = near || changed[size_t(v) * W + h] != 0;
+  if (!near) {  // ビットのままコピー
+    ((device packed_uint3*)out)[p] = ((device const packed_uint3*)out1)[p];
+    return;
+  }
+  float sum[3] = {0.f, 0.f, 0.f}, weight[3] = {0.f, 0.f, 0.f};
+  for (int v = y0; v < y1; ++v)
+    for (int h = x0; h < x1; ++h) {
+      if (v == y && h == x) continue;
+      const int c = fc[(v % 6) * 6 + h % 6];
+      const float k = (v == y || h == x) ? 0.5f : 0.25f;
+      const size_t q = size_t(v) * W + h;
+      const float diff = changed[q] ? own[q] - in1[q * 3 + c] : 0.f;
+      sum[c] += k * diff;
+      weight[c] += k;
+    }
+  const int oc = fc[(y % 6) * 6 + x % 6];
+  for (int c = 0; c < 3; ++c) {
+    const float dd = c == oc ? (changed[p] ? own[p] - in1[p * 3 + c] : 0.f) : (weight[c] > 0.f ? sum[c] / weight[c] : 0.f);
+    const float v = out1[p * 3 + c] + dd / d.maximum;
+    out[p * 3 + c] = v > 0.f ? v : 0.f;
+  }
+}
 )MSL";
 
 struct P8 { int a, b, c, d, e, f, g, h; };
@@ -428,11 +463,11 @@ struct SP { int n, h0, h1, h2; float s0, s1, s2, lnfl; float ratio; uint32_t cap
 enum { K_PREMUL, K_BLUR_ROW, K_BLUR_COL, K_AREA_INT, K_AREA_GEN, K_LIN_UP, K_COMBINE, K_SS_ROW, K_SS_COL,
        K_P_ZERO, K_P_SCATTER, K_P_SCATTER1, K_P_B2F, K_P_MUL, K_P_HH, K_P_SQ, K_P_WDIV, K_P_GATHER, K_P_MEAN, K_P_OUT, K_P_SITES,
        K_F_SHARE_IN, K_F_SHARE_OUT, K_F_VAR_PROD,
-       K_G_POW4, K_G_OWN_IN, K_G_OWN_M, K_G_DIL_ROW, K_G_DIL_COL, K_G_SOURCE, K_G_VAR_OUT, K_G_SCALE, K_G_CRCHECK, K_G_GATHER, K_COUNT };
+       K_G_POW4, K_G_OWN_IN, K_G_OWN_M, K_G_DIL_ROW, K_G_DIL_COL, K_G_SOURCE, K_G_VAR_OUT, K_G_SCALE, K_G_CRCHECK, K_G_GATHER, K_D2_FAST, K_COUNT };
 const char* const kNames[K_COUNT] = {"premul", "blur_row", "blur_col", "area_int", "area_gen", "lin_up", "combine", "ss_row", "ss_col",
        "p_zero", "p_scatter", "p_scatter1", "p_b2f", "p_mul", "p_hh", "p_sq", "p_wdiv", "p_gather", "p_mean", "p_out", "p_sites",
        "f_share_in", "f_share_out", "f_var_prod",
-       "g_pow4", "g_own_in", "g_own_m", "g_dil_row", "g_dil_col", "g_source", "g_var_out", "g_scale", "g_crcheck", "g_gather"};
+       "g_pow4", "g_own_in", "g_own_m", "g_dil_row", "g_dil_col", "g_source", "g_var_out", "g_scale", "g_crcheck", "g_gather", "d2_fast"};
 
 struct Ctx {
   id<MTLDevice> dev = nil;
@@ -1134,6 +1169,42 @@ bool sepe_sparse_metal(int nplanes, int H, int W, const std::vector<int64_t>& ga
   return true;
 }
 
+
+bool demosaic2_xtrans_fast_metal(const float* in1, const float* out1, const uint8_t* changed, const float* own, float* out,
+                                 int H, int W, const char xtrans[6][6], float maximum, std::string& why) {
+  Ctx& g = ctx();
+  if (!front_prep(g, H, W, why)) return false;
+  @autoreleasepool {
+    const size_t N = size_t(H) * W, page = size_t(getpagesize());
+    // ページ境界の面はそのまま使い、そうでない入力だけコピーする（amaze_metal.mm と同じ）
+    auto wrap = [&](const void* p, size_t bytes) -> id<MTLBuffer> {
+      if (uintptr_t(p) % page == 0)
+        return [g.dev newBufferWithBytesNoCopy:const_cast<void*>(p) length:(bytes + page - 1) / page * page
+                                       options:MTLResourceStorageModeShared deallocator:nil];
+      return nil;
+    };
+    auto input = [&](const void* p, size_t bytes) -> id<MTLBuffer> {
+      id<MTLBuffer> b = wrap(p, bytes);
+      return b ? b : [g.dev newBufferWithBytes:p length:bytes options:MTLResourceStorageModeShared];
+    };
+    id<MTLBuffer> IN = input(in1, N * 12), O1 = input(out1, N * 12), CH = input(changed, N), OW = input(own, N * 4), OUT = wrap(out, N * 12);
+    if (!IN || !O1 || !CH || !OW || !OUT) { why = "Metal buffer allocation failed"; return false; }
+    uint8_t fc[36];
+    for (int i = 0; i < 36; i++) fc[i] = uint8_t(xtrans[i / 6][i % 6]);
+    const struct { int W, H; float maximum; } d = {W, H, maximum};
+    id<MTLCommandBuffer> cb = [g.q commandBuffer];
+    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+    [e setComputePipelineState:g.pso[K_D2_FAST]];
+    [e setBuffer:IN offset:0 atIndex:0]; [e setBuffer:O1 offset:0 atIndex:1]; [e setBuffer:CH offset:0 atIndex:2];
+    [e setBuffer:OW offset:0 atIndex:3]; [e setBuffer:OUT offset:0 atIndex:4];
+    [e setBytes:fc length:sizeof(fc) atIndex:5]; [e setBytes:&d length:sizeof(d) atIndex:6];
+    [e dispatchThreads:MTLSizeMake(W, H, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+    [e endEncoding];
+    [cb commit]; [cb waitUntilCompleted];
+    if (cb.status != MTLCommandBufferStatusCompleted || cb.error) { why = std::string("Metal command failed: ") + first_line(cb.error); return false; }
+  }
+  return true;
+}
 
 void metal_release_buffers() {
   std::lock_guard<std::mutex> lk(g_mu);

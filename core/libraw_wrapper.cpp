@@ -1,6 +1,9 @@
 #include "libraw_wrapper.h"
 #include "lateral_ca_estimator.h"
 #include "highlight_v10l_pipeline.h"
+#ifdef __APPLE__
+#include "highlight_v10l_metal.h"
+#endif
 #include "metal/constants.h"
 #include <algorithm>
 #include <chrono>
@@ -1822,9 +1825,13 @@ public:
     const char *pd_env = std::getenv("LIBRAW_ENHANCED_V10L_PD");
     cfg.pd = !(pd_env && pd_env[0] == '0');
     // 段 1 のピラミッドの Metal 版：use_gpu_acceleration に従う。LIBRAW_ENHANCED_V10L_METAL=0 で強制 CPU
-    const char *metal_env = std::getenv("LIBRAW_ENHANCED_V10L_METAL");
-    cfg.use_metal = accelerator && accelerator->should_use_gpu() && !(metal_env && metal_env[0] == '0');
+    cfg.use_metal = v10l_use_metal();
     return cfg;
+  }
+
+  bool v10l_use_metal() const {
+    const char *metal_env = std::getenv("LIBRAW_ENHANCED_V10L_METAL");
+    return accelerator && accelerator->should_use_gpu() && !(metal_env && metal_env[0] == '0');
   }
 
   //===============================================================
@@ -1949,45 +1956,53 @@ public:
   // 1-pass (RawTherapee fast_xtrans_interpolate, as run_1pass) of in - in1.
   // The 1-pass is a normalised 3x3 mean, hence linear, so it is applied to the
   // difference directly.  A pixel whose 3x3 input did not change keeps out1,
-  // so no region seam is added.
-  void demosaic2_xtrans_fast(const float *in, const float *in1, const float *out1,
-                             float *out, int H, int W, float maximum_value) {
+  // so no region seam is added.  Only the changed pixels of `in` are given
+  // (their own-colour value in `own`).  The Metal version
+  // (demosaic2_xtrans_fast_metal) uses the same expressions in the same order.
+  void demosaic2_xtrans_fast(const uint8_t *changed, const float *own, const float *in1,
+                             const float *out1, float *out, int H, int W,
+                             float maximum_value) {
     const char(&xtrans)[6][6] = processor.imgdata.idata.xtrans;
-    std::vector<uint8_t> changed(size_t(H) * W);
+    std::vector<uint8_t> row(H);
 #ifdef _OPENMP
 #pragma omp parallel for
 #endif
-    for (size_t p = 0; p < changed.size(); ++p)
-      changed[p] = std::memcmp(in + p * 3, in1 + p * 3, 3 * sizeof(float)) != 0;
+    for (int y = 0; y < H; ++y)
+      row[y] = std::memchr(changed + size_t(y) * W, 1, W) != nullptr;
 #ifdef _OPENMP
 #pragma omp parallel for schedule(dynamic, 16)
 #endif
-    for (int y = 0; y < H; ++y)
+    for (int y = 0; y < H; ++y) {
+      const int y0 = std::max(y - 1, 0), y1 = std::min(y + 2, H);
+      const size_t r = size_t(y) * W * 3;
+      std::memcpy(out + r, out1 + r, size_t(W) * 3 * sizeof(float));
+      if (!row[y0] && !row[y] && !row[y1 - 1]) continue;
       for (int x = 0; x < W; ++x) {
         const size_t p = size_t(y) * W + x;
-        const int y0 = std::max(y - 1, 0), y1 = std::min(y + 2, H);
         const int x0 = std::max(x - 1, 0), x1 = std::min(x + 2, W);
         bool near = false;
         for (int v = y0; v < y1 && !near; ++v)
           for (int h = x0; h < x1; ++h) near |= changed[size_t(v) * W + h] != 0;
-        if (!near) { std::memcpy(out + p * 3, out1 + p * 3, 3 * sizeof(float)); continue; }
+        if (!near) continue;
         float sum[3] = {0.f, 0.f, 0.f}, weight[3] = {0.f, 0.f, 0.f};
         for (int v = y0; v < y1; ++v)
           for (int h = x0; h < x1; ++h) {
             if (v == y && h == x) continue;
             const int c = fcol_xtrans(v, h, xtrans);
             const float k = (v == y || h == x) ? 0.5f : 0.25f;
-            const size_t q = (size_t(v) * W + h) * 3 + c;
-            sum[c] += k * (in[q] - in1[q]);
+            const size_t q = size_t(v) * W + h;
+            const float diff = changed[q] ? own[q] - in1[q * 3 + c] : 0.f;
+            sum[c] += k * diff;
             weight[c] += k;
           }
-        const int own = fcol_xtrans(y, x, xtrans);
+        const int oc = fcol_xtrans(y, x, xtrans);
         for (int c = 0; c < 3; ++c) {
-          const float d = c == own ? in[p * 3 + c] - in1[p * 3 + c]
-                                   : (weight[c] > 0.f ? sum[c] / weight[c] : 0.f);
+          const float d = c == oc ? (changed[p] ? own[p] - in1[p * 3 + c] : 0.f)
+                                  : (weight[c] > 0.f ? sum[c] / weight[c] : 0.f);
           out[p * 3 + c] = std::max(0.f, out1[p * 3 + c] + d / maximum_value);
         }
       }
+    }
   }
 
   //===============================================================
@@ -2346,14 +2361,29 @@ public:
                            alg != static_cast<int>(DemosaicAlgorithm::DCB)));
       const char *fast_env = std::getenv("LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST");
       const bool fast = filters == FILTERS_XTRANS && fast_env && fast_env[0] == '1';
-      auto demosaic2 = [&](const float *in, float *out) {
-        if (fast) {
-          std::cout << "[v10l] demosaic2: X-Trans 1-pass approximation" << std::endl;
-          demosaic2_xtrans_fast(in, &rgb_buffer2.image[0][0], &bn.image[0][0], out,
-                                int(rgb_buffer2.height), int(rgb_buffer2.width),
-                                maximum_result.maximum);
+      v10l::Pipeline::SparseDemosaicFn demosaic2_fast;
+      if (fast)
+        demosaic2_fast = [&](const uint8_t *changed, const float *own, float *out) {
+          const float *in1 = &rgb_buffer2.image[0][0], *out1 = &bn.image[0][0];
+          const int H = int(rgb_buffer2.height), W = int(rgb_buffer2.width);
+#ifdef __APPLE__
+          // LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST_METAL=0 forces the CPU version
+          const char *metal_env = std::getenv("LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST_METAL");
+          if (v10l_use_metal() && !(metal_env && metal_env[0] == '0')) {
+            std::string why;
+            if (v10l::demosaic2_xtrans_fast_metal(in1, out1, changed, own, out, H, W, imgdata.idata.xtrans,
+                                                  maximum_result.maximum, why)) {
+              std::cout << "[v10l] demosaic2: X-Trans 1-pass approximation (Metal)" << std::endl;
+              return true;
+            }
+            std::cout << "[v10l] demosaic2: Metal failed, using CPU: " << why << std::endl;
+          }
+#endif
+          std::cout << "[v10l] demosaic2: X-Trans 1-pass approximation (CPU)" << std::endl;
+          demosaic2_xtrans_fast(changed, own, in1, out1, out, H, W, maximum_result.maximum);
           return true;
-        }
+        };
+      auto demosaic2 = [&](const float *in, float *out) {
         if (tiled)
           return demosaic_changed_region(in, &rgb_buffer2.image[0][0], &bn.image[0][0], out,
                                          int(rgb_buffer2.height), int(rgb_buffer2.width),
@@ -2368,7 +2398,7 @@ public:
       // last step that can fail), so the old recovery can run on it as if
       // V10L had been ineligible from the start.
       const bool v10l_ok = !v10l_force_finish_fail() &&
-          v10l_pipe.finish(&rgb_buffer2.image[0][0], &bn.image[0][0], demosaic2);
+          v10l_pipe.finish(&rgb_buffer2.image[0][0], &bn.image[0][0], demosaic2, demosaic2_fast);
       if (half_xtrans) average_2x2(full, rgb_buffer);
       if (v10l_ok) {
         for (const auto &kv : v10l::last_timings())
