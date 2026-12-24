@@ -1,10 +1,10 @@
 import sys,json,hashlib
 from pathlib import Path
 import numpy as np
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');O=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123');P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');sys.path[:0]=[str(O),str(P),str(R/'scripts')]
+R=Path.home() / 'PythonProjects/ShadeWave';O=Path.home() / 'Prototype/raw-council-completion-20261123';P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';sys.path[:0]=[str(O),str(P),str(R/'scripts')]
 from ratio_hull import harmonic
 import highlight_trial_native as native
-rawpath=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws/IMGP1858/IMGP1858.PEF')
+rawpath=Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/existing-test-raws/IMGP1858/IMGP1858.PEF'
 def reconstruct(d,offset):
  raw=d['mosaic'];valid=d['valid'];cfa=d['cfa'];h,w=raw.shape;rows=(h-offset)//2;cols=(w-offset)//2;sl=np.s_[offset:offset+2*rows,offset:offset+2*cols];m=raw[sl].reshape(rows,2,cols,2).transpose(0,2,1,3).reshape(rows,cols,4).astype(float);v=valid[sl].reshape(rows,2,cols,2).transpose(0,2,1,3).reshape(rows,cols,4);c=cfa[sl].reshape(rows,2,cols,2).transpose(0,2,1,3).reshape(rows,cols,4);assert all(np.unique(c[...,i]).size==1 for i in range(4));g=d['wb'][c];s=m*g;present=v&(s>0);partial=present.any(-1)&~present.all(-1);guide=np.divide(np.where(present,s,0).sum(-1),present.sum(-1),out=np.ones((rows,cols)),where=present.any(-1));estimated=np.zeros_like(s);cnt=np.zeros_like(s,dtype=int);anchors={}
  for a in range(4):

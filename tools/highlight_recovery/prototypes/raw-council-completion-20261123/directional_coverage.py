@@ -3,7 +3,7 @@ import json, sys
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import uniform_filter
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave'); O=Path(__file__).resolve().parent
+R=Path.home() / 'PythonProjects/ShadeWave'; O=Path(__file__).resolve().parent
 P=O.parent/'raw-council-20261123'; sys.path.insert(0,str(R/'scripts'))
 from local_highlight_fill import implement_local_fill
 J=json.loads((P/'results.json').read_text()); results={}

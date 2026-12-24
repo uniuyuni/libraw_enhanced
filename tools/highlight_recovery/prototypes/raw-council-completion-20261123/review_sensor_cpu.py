@@ -7,7 +7,7 @@ import sys
 import libraw_enhanced as lre
 import numpy as np
 
-p = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+p = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0, str(p))
 from raw_first_real import C, D, R, RAW, native
 from raw_plateau_fullframe_control import load_sensor

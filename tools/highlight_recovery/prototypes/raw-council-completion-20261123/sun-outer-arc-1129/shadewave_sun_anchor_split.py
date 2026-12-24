@@ -7,7 +7,7 @@ import sys
 import numpy as np
 from scipy.ndimage import binary_dilation
 
-PROTOTYPE = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+PROTOTYPE = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path[:0] = [str(PROTOTYPE/'sun-outer-arc-1129'), str(PROTOTYPE)]
 import shadewave_sun_trend_fill as replay
 

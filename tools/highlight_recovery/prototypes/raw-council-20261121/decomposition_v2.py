@@ -1,7 +1,7 @@
 import sys,json,hashlib
 from pathlib import Path
 import numpy as np
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave'); P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117'); O=Path('/Users/uniuyuni/Prototype/raw-council-20261121')
+R=Path.home() / 'PythonProjects/ShadeWave'; P=Path.home() / 'Prototype/raw-ratio-propagation-20261117'; O=Path.home() / 'Prototype/raw-council-20261121'
 sys.path[:0]=[str(P),str(R/'scripts')]
 from ratio_evidence import propagate as raw_colour
 from local_highlight_fill import implement_local_fill

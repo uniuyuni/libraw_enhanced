@@ -9,7 +9,7 @@ import libraw_enhanced as lre
 import numpy as np
 from scipy.ndimage import binary_dilation, distance_transform_cdt
 
-P = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+P = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path[:0] = [str(P/'sun-outer-arc-1129'), str(P)]
 import shadewave_outer_raw_gain_consensus as gain
 

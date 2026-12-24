@@ -6,7 +6,7 @@ import numpy as np
 from scipy.ndimage import binary_dilation, gaussian_filter, distance_transform_cdt
 from PIL import Image,ImageDraw
 
-p=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+p=Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0,str(p))
 from review_local_holdout_1128 import (
     read_case, decoder, headroom_weight, derive_preserve_mask, masked_recovery,

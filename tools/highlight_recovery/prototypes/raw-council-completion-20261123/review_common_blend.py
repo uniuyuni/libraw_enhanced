@@ -13,7 +13,7 @@ from appearance_core_majority import C, O, R, read, propagate, derive_preserve_m
 from raw_first_real import encode, orient
 
 
-ROOT=Path('/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/hydrangea-clipped-color')
+ROOT=Path.home() / 'Documents/Codex/2026-11-11/raw/outputs/hydrangea-clipped-color'
 TEST=R/'tests/results'
 WEIGHTS=(0.,.25,.5,.75,1.)
 Y=np.array([.2126,.7152,.0722])

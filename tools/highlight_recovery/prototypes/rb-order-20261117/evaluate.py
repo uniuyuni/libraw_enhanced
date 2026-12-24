@@ -2,7 +2,7 @@ import sys,json
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import binary_dilation
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');sys.path[:0]=[str(R),str(R/'scripts')]
+R=Path.home() / 'PythonProjects/ShadeWave';sys.path[:0]=[str(R),str(R/'scripts')]
 from order import solve
 from evaluate_highlight_masked_rgb import headroom_weight
 from local_highlight_fill import derive_preserve_mask
@@ -13,7 +13,7 @@ for name in ('warm_to_neutral','true_magenta','colour_boundary','no_op','sun'):
  with np.load(R/'tests/results/rb-blend-support-v1'/name/'maps.npz') as z:ref=z['g_only'].copy();rb=z['rb_added'].copy()
  if name=='sun':
   with np.load(R/'tests/results/sun-neutralisation-ablation/linear.npz') as z:before=z['before'];final=z['legacy'];core=z['core'];w=z['weight'];valid=z['valid'];cfa=z['cfa'];transform=z['transform'];coeff=Y@transform
-  with np.load('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz') as z:mosaic=z['mosaic'];wb=z['wb']
+  with np.load(str(Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')) as z:mosaic=z['mosaic'];wb=z['wb']
   truth=None
  else:
   with np.load(R/'tests/results/no-rb-synthetic'/f'{name}.npz') as z:before=z['before'];final=z['old'];valid=z['valid'];cfa=z['cfa'];mosaic=z['mosaic'];truth=z['truth']

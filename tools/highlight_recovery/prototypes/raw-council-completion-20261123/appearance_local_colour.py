@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys,json,hashlib
 import numpy as np
-O=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123');P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');sys.path[:0]=[str(O),str(P)]
+O=Path.home() / 'Prototype/raw-council-completion-20261123';P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';sys.path[:0]=[str(O),str(P)]
 import appearance_local_curvature as trial
 from appearance_local_detail import transfer
 from highlight_raw_luminance import local_plane

@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation, uniform_filter, gaussian_filter, maximum_filter
 
-root=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+root=Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0,str(root))
 from review_local_holdout_1128 import (
     read_case, decoder, recover, headroom_weight, masked_recovery, retain_green,
@@ -20,7 +20,7 @@ from raw_first_real import encode, orient, EXE, subprocess
 import shadewave_native_green_gate as native_gate
 from shadewave_native_green_gate import apply
 
-fixtures=Path('/Users/uniuyuni/Prototype/highlight-loca-forward-20261117')
+fixtures=Path.home() / 'Prototype/highlight-loca-forward-20261117'
 
 
 def context_triplets(mosaic,valid,cfa,wb,window,*,censored=False):
@@ -83,7 +83,7 @@ def room():
     valid=~classify_crop(dn,pattern,(dy,dx),peaks,limits,128)
     with np.load(R/'tests/results/highlight_recovery_v3/cache/room.npz') as f:
         maximum,levels,wb=float(f['maximum']),f['black_levels'],f['wb']
-    source=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/source.json')
+    source=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/source.json'
     settings=json.loads(source.read_text())
     tr=np.asarray(settings['transform'])
     roi=np.zeros(dn.shape,bool)

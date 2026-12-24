@@ -7,7 +7,7 @@ from analyze_highlight_gradients import lightroom_export,aligned_crop,Y_WEIGHTS
 from evaluate_highlight_recovery import display_linear
 from export_highlight_recovery_gallery import orient
 
-REGISTRATION=Path('/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/highlight-gradient-analysis/registration.json')
+REGISTRATION=Path.home() / 'Documents/Codex/2026-11-11/raw/outputs/highlight-gradient-analysis/registration.json'
 
 
 def gamut(linear):

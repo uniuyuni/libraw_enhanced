@@ -18,7 +18,7 @@ sys.path[:0] = [str(_paths.TOOLS_DIR), *_paths.shadewave_sys_paths()]
 from evaluate_highlight_recovery import old_helpers
 from evaluate_luminance_detail import encode
 
-BASE = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw')
+BASE = Path.home() / 'Documents/Codex/2026-11-14/raw'
 MANIFEST = BASE / 'inputs/raw-testset.json'
 PROBE = BASE / 'outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz'
 RGB = BASE / 'outputs/sun-colour-gain-comparison/colour-linear.npy'

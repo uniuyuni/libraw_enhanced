@@ -2,7 +2,7 @@ import json,sys,hashlib
 from pathlib import Path
 import numpy as np
 import cv2
-P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');O=Path('/Users/uniuyuni/Prototype/raw-council-20261121');sys.path[:0]=[str(P),'/Users/uniuyuni/PythonProjects/ShadeWave/scripts']
+P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';O=Path.home() / 'Prototype/raw-council-20261121';sys.path[:0]=[str(P),str(Path.home() / 'PythonProjects/ShadeWave/scripts')]
 from ratio_evidence import harmonic
 from predictive_fit import fit
 from predictive_fit_quadratic import fit as quadratic_fit

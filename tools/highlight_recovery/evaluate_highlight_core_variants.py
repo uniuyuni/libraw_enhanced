@@ -16,8 +16,8 @@ from export_highlight_recovery_gallery import inventory,linear_display,orient
 from highlight_recovery_simple import demosaic_guide
 from highlight_chroma_field import continuous_colour,single_clip_confidence,TRIAL_VERSION
 
-OLD=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-core-review')
-BEST=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-guided24-selected')
+OLD=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-core-review'
+BEST=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-guided24-selected'
 VARIANTS={'reference':('採用基準：中心保持24px',24.,.85),
           'prior0':('試作A：拘束を弱めない24px',24.,0.),
           'radius12':('試作B：中心保持12px',12.,.85)}
@@ -74,7 +74,7 @@ def evaluate(entry,old,output):
     lr_data=None
     if entry['name']=='_DSF4124':
         lr_data=lightroom_export(Path.home()/'ResearchData/libraw_enhanced/highlight-recovery/desktop-exports/_DSF4124.png')
-        root=Path('/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs')
+        root=Path.home() / 'Documents/Codex/2026-11-11/raw/outputs'
         registration=json.loads((root/'highlight-gradient-analysis/registration.json').read_text())
         affine=np.array(next(r for r in registration if r['name']==entry['name'])['alignment']['matrix'])
     reports=[]

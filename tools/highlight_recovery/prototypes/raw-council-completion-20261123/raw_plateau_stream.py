@@ -1,7 +1,7 @@
 import sys,json,hashlib
 from pathlib import Path
 import numpy as np
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');sys.path.insert(0,str(R/'scripts'));from evaluate_highlight_recovery import old_helpers
+R=Path.home() / 'PythonProjects/ShadeWave';sys.path.insert(0,str(R/'scripts'));from evaluate_highlight_recovery import old_helpers
 legacy=old_helpers()[1]
 
 def stream(raw,cfa,black,white,rows=97):

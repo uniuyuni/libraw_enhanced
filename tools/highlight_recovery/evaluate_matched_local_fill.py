@@ -14,9 +14,9 @@ from evaluate_luminance_detail import encode
 from export_highlight_recovery_gallery import orient
 from evaluate_local_fill_gallery import sha
 VERSION = '0.1.0'
-OLD=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe')
-SUN=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison')
-MAN=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json')
+OLD=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe'
+SUN=Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison'
+MAN=Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/raw-testset.json'
 CACHE=ROOT/'tests/results/highlight_recovery_v3/cache';OUT=ROOT/'tests/results/local-fill-gallery-v2';Y=np.array([.2126,.7152,.0722])
 CASES={'sky':'IMGP1858','flower_petals':'_DSF4124','flower_leaf':'_DSF4124','room':'X-T5 Room'}
 def run_case(name,old,new,before,valid,cfa,transform,exposure,flip,origin,inputs):
@@ -64,7 +64,7 @@ def main():
    allresults[name]=run_case(name,current[sl].copy(),green[sl].copy(),before[sl].copy(),~clipped[sl],cfa[sl],np.array(info['transform']),float(info['exposure']),int(info['flip']),(y,x),hashes.copy());allresults[name]['source_reconstruction_max_abs']=diff
   del data,meta,cfa,clipped,mosaic,wb,before,current,weight,src,green;gc.collect()
  # Sun already has bridge before in original-sun-comparison; position verified in its results.json.
- probe=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz');orig=ROOT/'tests/results/original-sun-comparison/linear.npz';sd=ROOT/'tests/results/sun-no-rb-comparison/linear.npz';meta=ROOT/'tests/results/original-sun-comparison/results.json';paths=[probe,orig,sd,meta,SUN/'colour-linear.npy',SUN/'source-linear.npy',SUN/'results.json'];hs={str(p):sha(p) for p in paths}
+ probe=Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz';orig=ROOT/'tests/results/original-sun-comparison/linear.npz';sd=ROOT/'tests/results/sun-no-rb-comparison/linear.npz';meta=ROOT/'tests/results/original-sun-comparison/results.json';paths=[probe,orig,sd,meta,SUN/'colour-linear.npy',SUN/'source-linear.npy',SUN/'results.json'];hs={str(p):sha(p) for p in paths}
  with np.load(probe) as p,np.load(orig) as o,np.load(sd) as d:
   sl=np.s_[:,634:1146]; y,x=map(int,p['box'][:2]); x+=634; new=np.load(SUN/'colour-linear.npy',mmap_mode='r')[y:y+192,x:x+512].copy()
   allresults['sun']=run_case('sun',o['on'].copy(),new,o['before'].copy(),d['valid'][sl].copy(),d['cfa'][sl].copy(),p['transform'].copy(),float(p['exposure']),int(p['flip']),(y,x),hs)

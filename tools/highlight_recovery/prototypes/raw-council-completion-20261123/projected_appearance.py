@@ -3,7 +3,7 @@ from pathlib import Path
 import json, sys
 import numpy as np
 from scipy.ndimage import binary_dilation, gaussian_filter
-R = Path('/Users/uniuyuni/PythonProjects/ShadeWave')
+R = Path.home() / 'PythonProjects/ShadeWave'
 O = Path(__file__).resolve().parent
 P = O.parent / 'raw-council-20261121' / 'replay'
 sys.path.insert(0,str(R/'scripts'))

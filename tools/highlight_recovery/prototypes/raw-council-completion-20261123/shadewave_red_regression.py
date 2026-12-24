@@ -3,7 +3,7 @@ import hashlib,json,sys
 import numpy as np
 import shadewave_green_fullframe_confined as replay
 
-root=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123/inputs/IMGP1299')
+root=Path.home() / 'Prototype/raw-council-completion-20261123/inputs/IMGP1299'
 out=Path(sys.argv[1])
 intake=json.loads((out/'IMGP1299-intake.json').read_text())
 y,x,y1,x1=intake.get('red_subject_roi_yx_yx',intake['roi_yx_yx'])

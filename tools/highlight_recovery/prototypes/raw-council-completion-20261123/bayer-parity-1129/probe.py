@@ -9,7 +9,7 @@ import sys
 import numpy as np
 import libraw_enhanced as lre
 
-ROOT = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+ROOT = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path[:0] = [str(ROOT), str(ROOT/'red-independent-1129')]
 import shadewave_red_first as red
 import shadewave_red_independent_1129 as independent

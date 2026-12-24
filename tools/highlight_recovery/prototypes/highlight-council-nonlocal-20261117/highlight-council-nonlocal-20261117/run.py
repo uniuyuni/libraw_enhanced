@@ -2,7 +2,7 @@ import hashlib, json
 from pathlib import Path
 import numpy as np
 
-ROOT=Path('/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/no-rb-real-control')
+ROOT=Path.home() / 'PythonProjects/ShadeWave/tests/results/no-rb-real-control'
 OUT=Path(__file__).resolve().parent
 N=12
 

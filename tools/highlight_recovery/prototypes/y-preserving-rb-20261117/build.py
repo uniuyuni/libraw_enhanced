@@ -1,6 +1,6 @@
 from pathlib import Path
 import sys
-ROOT=Path('/Users/uniuyuni/PythonProjects/ShadeWave');sys.path.insert(0,str(ROOT/'scripts'))
+ROOT=Path.home() / 'PythonProjects/ShadeWave';sys.path.insert(0,str(ROOT/'scripts'))
 from evaluate_loca_ratio_control import compile_cpp
 P=Path(__file__).parent
 s=(ROOT/'tests/results/rb-blend-support-v1/bridge/ablation.cpp').read_text()

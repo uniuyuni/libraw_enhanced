@@ -6,7 +6,7 @@ import numpy as np
 from scipy.ndimage import binary_dilation, uniform_filter, gaussian_filter, distance_transform_cdt, label, maximum_filter
 from PIL import Image,ImageDraw
 
-root=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+root=Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0,str(root))
 from shadewave_green_fullframe_confined import sensor, native, stream, classify_crop
 from review_local_holdout_1128 import decoder, recover

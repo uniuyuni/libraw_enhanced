@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-SCRIPTS = Path('/Users/uniuyuni/PythonProjects/ShadeWave/scripts')
+SCRIPTS = Path.home() / 'PythonProjects/ShadeWave/scripts'
 RATIO_PROTOTYPE = Path(__file__).resolve().parents[1] / 'raw-ratio-propagation-20261117'
 sys.path[:0] = [str(RATIO_PROTOTYPE), str(SCRIPTS)]
 

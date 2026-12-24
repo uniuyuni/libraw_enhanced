@@ -14,11 +14,11 @@ from evaluate_luminance_detail import encode
 from export_highlight_recovery_gallery import orient
 
 BASE=ROOT/'tests/results/highlight_recovery_v3/cache'
-MANIFEST=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json')
+MANIFEST=Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/raw-testset.json'
 SUN=ROOT/'tests/results/original-sun-comparison/linear.npz'
 SUNDATA=ROOT/'tests/results/sun-no-rb-comparison/linear.npz'
 SUNV2=ROOT/'tests/results/local-highlight-fill-v2/linear.npz'
-PROBE=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')
+PROBE=Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz'
 OUT=ROOT/'tests/results/local-fill-gallery-v1'
 Y=np.array([.2126,.7152,.0722])
 CASES={'sky':'IMGP1858','flower_petals':'_DSF4124','flower_leaf':'_DSF4124','magenta':'_DSF4164','fireworks':'_DSF5719','room':'X-T5 Room'}

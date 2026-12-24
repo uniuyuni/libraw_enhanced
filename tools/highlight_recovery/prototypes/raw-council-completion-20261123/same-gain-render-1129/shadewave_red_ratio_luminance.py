@@ -6,7 +6,7 @@ import sys
 import numpy as np
 from scipy.ndimage import binary_dilation
 
-P = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123/same-gain-render-1129')
+P = Path.home() / 'Prototype/raw-council-completion-20261123/same-gain-render-1129'
 sys.path.insert(0,str(P))
 import shadewave_red_ratio_ablation as prior
 

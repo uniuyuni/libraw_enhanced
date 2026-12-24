@@ -10,8 +10,8 @@ from PIL import Image
 from evaluate_highlight_recovery import display
 from export_highlight_recovery_gallery import orient
 
-SOURCE = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858')
-OUTPUT = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/IMGP1858-highlight-display')
+SOURCE = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858'
+OUTPUT = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/IMGP1858-highlight-display'
 WEIGHTS = np.array([.2126, .7152, .0722], dtype=np.float32)
 CASES = {'baseline': (0., 1.), 'weak': (.5, 1.), 'strong': (2., 1.), 'exposure-minus-1': (0., .5)}
 

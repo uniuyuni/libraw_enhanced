@@ -12,7 +12,7 @@ import sys
 import numpy as np
 from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter
 
-ROOT = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+ROOT = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0, str(ROOT))
 from review_local_holdout_1128 import read_case
 from shadewave_red_first import source, local_red, symmetric_red

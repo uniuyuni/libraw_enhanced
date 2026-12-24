@@ -14,7 +14,7 @@ import numpy as np
 from scipy.ndimage import binary_dilation, distance_transform_cdt, distance_transform_edt, gaussian_filter
 from PIL import Image, ImageDraw
 
-SOURCE = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123/magenta-boundary-1129/shadewave_magenta_boundary_1129.py')
+SOURCE = Path.home() / 'Prototype/raw-council-completion-20261123/magenta-boundary-1129/shadewave_magenta_boundary_1129.py'
 spec = importlib.util.spec_from_file_location('boundary', SOURCE)
 old = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(old)

@@ -8,7 +8,7 @@ from highlight_luminance_colour import estimate_colour
 from highlight_affine_luminance import estimate_affine,reconstruct_affine
 from highlight_trial_native import demosaic
 
-OUT=(_paths.SHADEWAVE / 'tests/results/joint-boundary-synthetic-calibration-v2');RAW=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF')
+OUT=(_paths.SHADEWAVE / 'tests/results/joint-boundary-synthetic-calibration-v2');RAW=Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF'
 Y=np.array([.16913836442641916,1.0422401742488145,-.2113785650789738]);WB=np.array([1.9966887,1.,1.7549669]);SEEDS=[93001+i for i in range(8)]
 PATTERN=np.array([[1,1,0,1,1,2],[1,1,2,1,1,0],[2,0,1,0,2,1],[1,1,2,1,1,0],[1,1,0,1,1,2],[0,2,1,2,0,1]],np.uint8)
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()

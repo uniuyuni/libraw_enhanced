@@ -2,10 +2,10 @@
 import json,sys,hashlib
 from pathlib import Path
 import numpy as np
-ROOT=Path('/Users/uniuyuni/PythonProjects/ShadeWave');sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
+ROOT=Path.home() / 'PythonProjects/ShadeWave';sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 from evaluate_sun_no_rb import apply
 from evaluate_loca_ratio_control import load
-SRC=Path('/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115');OUT=Path('/Users/uniuyuni/Prototype/highlight-loca-identifiability-20261115');NAMES=('legacy','skip_only','floor_only','both');Y=np.array([.2126,.7152,.0722]);THRESHOLD=.5
+SRC=Path.home() / 'Prototype/highlight-loca-factorial-real-20261115';OUT=Path.home() / 'Prototype/highlight-loca-identifiability-20261115';NAMES=('legacy','skip_only','floor_only','both');Y=np.array([.2126,.7152,.0722]);THRESHOLD=.5
 
 def sha(p):
  h=hashlib.sha256()

@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import binary_dilation,gaussian_filter
 from PIL import Image,ImageDraw,ImageFont
-O=Path(__file__).parent;R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');sys.path.insert(0,str(R/'scripts'))
+O=Path(__file__).parent;R=Path.home() / 'PythonProjects/ShadeWave';P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';sys.path.insert(0,str(R/'scripts'))
 from evaluate_sun_no_rb import perimeter
 from evaluate_luminance_detail import encode
 from export_highlight_recovery_gallery import orient

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs')
+ROOT=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs'
 AUDIT=ROOT/'highlight-validity-audit'
 
 

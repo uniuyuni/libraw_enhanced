@@ -16,7 +16,7 @@ from highlight_luminance_colour import estimate_colour
 from highlight_raw_luminance import reconstruct_luminance
 import highlight_trial_native as native
 
-OUT = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/synthetic')
+OUT = Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/synthetic'
 SEED = 20261114
 
 

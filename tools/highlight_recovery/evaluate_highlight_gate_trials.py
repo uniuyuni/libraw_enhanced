@@ -10,7 +10,7 @@ from export_highlight_recovery_gallery import orient,linear_display
 from highlight_chroma_field import continuous_colour
 from highlight_gate_trials import upper_band,lower_band,retain_green,VERSION
 
-ROOT=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs')
+ROOT=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs'
 OUT=ROOT/'highlight-gate-three'
 REGIONS=[('問題の葉',4250,0,250,300),('上の花房・斑',2951,6341,520,520),
          ('花びら',3168,6528,300,300),('葉の反射',4300,1850,600,600),('中央のピンク',2042,4423,520,520)]

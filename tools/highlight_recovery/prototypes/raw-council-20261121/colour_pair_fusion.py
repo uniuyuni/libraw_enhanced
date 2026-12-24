@@ -2,7 +2,7 @@
 import sys,json,hashlib
 from pathlib import Path
 import numpy as np
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');O=Path('/Users/uniuyuni/Prototype/raw-council-20261121');sys.path[:0]=[str(P),str(R/'scripts'),'/Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/green-bound-field']
+R=Path.home() / 'PythonProjects/ShadeWave';P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';O=Path.home() / 'Prototype/raw-council-20261121';sys.path[:0]=[str(P),str(R/'scripts'),str(Path.home() / 'Prototype/highlight-council-nonlocal-20261117/green-bound-field')]
 from ratio_evidence import propagate as raw_colour
 from ratio_fusion import propagate as original
 from local_highlight_fill import implement_local_fill,derive_preserve_mask

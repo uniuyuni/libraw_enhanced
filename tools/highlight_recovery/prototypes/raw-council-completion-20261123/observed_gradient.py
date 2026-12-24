@@ -7,7 +7,7 @@ from scipy.sparse import coo_matrix, diags
 from scipy.sparse.linalg import spsolve
 
 O=Path(__file__).resolve().parent
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave')
+R=Path.home() / 'PythonProjects/ShadeWave'
 sys.path.insert(0,str(R/'scripts'))
 from local_highlight_fill import implement_local_fill
 

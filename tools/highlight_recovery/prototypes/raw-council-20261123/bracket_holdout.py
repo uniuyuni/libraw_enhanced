@@ -8,7 +8,7 @@ import numpy as np
 from scipy.ndimage import binary_dilation
 
 O = Path(__file__).resolve().parent
-R = Path('/Users/uniuyuni/PythonProjects/ShadeWave')
+R = Path.home() / 'PythonProjects/ShadeWave'
 P = O.parent / 'raw-ratio-propagation-20261117'
 sys.path[:0] = [str(P), str(R/'scripts')]
 import highlight_trial_native as native
@@ -21,7 +21,7 @@ from local_highlight_fill import derive_preserve_mask
 from ratio_fusion import propagate as fuse
 from ratio_hull import propagate as hull
 
-RAW = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF')
+RAW = Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF'
 D = R/'tests/results/no-rb-synthetic'
 LIB = D/'bridge/no-rb.dylib'
 WB = np.ones(4, np.float32)

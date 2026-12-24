@@ -2,7 +2,7 @@ import sys,json,hashlib
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import binary_dilation
-O=Path(__file__).parent;R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');sys.path[:0]=[str(O),str(R/'scripts')]
+O=Path(__file__).parent;R=Path.home() / 'PythonProjects/ShadeWave';P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';sys.path[:0]=[str(O),str(R/'scripts')]
 from local_fill_native_anchor import implement_local_fill_native
 report={}
 for name in ('sun','flower_petals','warm_to_neutral','true_magenta','colour_boundary','no_op'):

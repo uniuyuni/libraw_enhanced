@@ -2,7 +2,7 @@ import sys,json,hashlib
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import binary_dilation,gaussian_filter
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');I=Path('/Users/uniuyuni/Prototype/raw-council-20261121');O=Path(sys.argv[1]);O.mkdir(parents=True,exist_ok=True)
+R=Path.home() / 'PythonProjects/ShadeWave';P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';I=Path.home() / 'Prototype/raw-council-20261121';O=Path(sys.argv[1]);O.mkdir(parents=True,exist_ok=True)
 sys.path[:0]=[str(P),str(R/'scripts')]
 from ratio_evidence import propagate as evidence
 from ratio_hull import propagate as hull

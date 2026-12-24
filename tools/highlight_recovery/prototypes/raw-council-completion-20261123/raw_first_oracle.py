@@ -1,12 +1,12 @@
 import sys,json,subprocess
 from pathlib import Path
 import numpy as np
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');O=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123');P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');sys.path[:0]=[str(R/'scripts'),str(O)]
+R=Path.home() / 'PythonProjects/ShadeWave';O=Path.home() / 'Prototype/raw-council-completion-20261123';P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';sys.path[:0]=[str(R/'scripts'),str(O)]
 import highlight_trial_native as native
 from local_highlight_fill import implement_local_fill
 def pin(d,current):
  edit=(d['weight']>0)&~d['core']; cfa=d['cfa']; obs=d['mosaic']*d['wb'][cfa]; eligible=edit&d['valid']&np.isfinite(obs)&(obs>=0)&(current>=0).all(-1); impossible=eligible&(cfa==1)&(obs<d['before'][...,1]); accept=eligible&~impossible; out=current.copy(); y,x=np.where(accept); out[y,x,cfa[accept]]=obs[accept]; assert np.array_equal(out[y,x,cfa[accept]],obs[accept]); return out,accept,impossible
-root=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/existing-test-raws');paths={'bayer':root/'IMGP1858/IMGP1858.PEF','xtrans':root/'_DSF4124/_DSF4124.RAF'};exe=P/'raw-reprojection-v1/real/cfa_color';results={}
+root=Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/existing-test-raws';paths={'bayer':root/'IMGP1858/IMGP1858.PEF','xtrans':root/'_DSF4124/_DSF4124.RAF'};exe=P/'raw-reprojection-v1/real/cfa_color';results={}
 for sensor in ('bayer','xtrans'):
  pat=np.array([[int(v) for v in row.split()] for row in subprocess.check_output([str(exe),str(paths[sensor])],text=True).splitlines()],np.uint8)
  for phase in (0,1):

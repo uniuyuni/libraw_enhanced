@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 import numpy as np
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');sys.path.insert(0,str(R/'scripts'))
+R=Path.home() / 'PythonProjects/ShadeWave';sys.path.insert(0,str(R/'scripts'))
 from ratio_evidence import propagate as raw_colour
 from local_highlight_fill import implement_local_fill
 

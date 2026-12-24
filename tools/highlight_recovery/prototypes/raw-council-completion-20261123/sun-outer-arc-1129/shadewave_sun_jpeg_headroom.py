@@ -8,11 +8,11 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import binary_dilation
 
-ROOT = Path('/Users/uniuyuni/PythonProjects/ShadeWave')
+ROOT = Path.home() / 'PythonProjects/ShadeWave'
 sys.path.insert(0, str(ROOT/'scripts'))
 from evaluate_highlight_recovery import sensor_metadata
 
-DATA = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw')
+DATA = Path.home() / 'Documents/Codex/2026-11-14/raw'
 TARGET = ROOT/'tests/results/local-highlight-fill-v2/linear.npz'
 
 

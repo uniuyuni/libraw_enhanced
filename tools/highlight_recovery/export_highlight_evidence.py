@@ -8,7 +8,7 @@ from highlight_evidence import ObservationEvidence,EstimateEvidence,HighlightEvi
 from highlight_luminance_colour import estimate_colour
 from highlight_raw_luminance import reconstruct_luminance
 
-BASE=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine')
+BASE=Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine'
 PROBE=BASE/'real-inputs-center/_DSF3426.npz'; YDATA=BASE/'real-center/_DSF3426/linear.npz'; CANDIDATE=(_paths.SHADEWAVE / 'tests/results/sun-no-rb-comparison/linear.npz');OUT=(_paths.SHADEWAVE / 'tests/results/highlight-evidence-v2')
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():

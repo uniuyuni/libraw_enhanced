@@ -2,7 +2,7 @@ import sys,json,hashlib
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import binary_dilation
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave'); sys.path[:0]=[str(R),str(R/'scripts')]
+R=Path.home() / 'PythonProjects/ShadeWave'; sys.path[:0]=[str(R),str(R/'scripts')]
 from evaluate_loca_ratio_control import load
 from evaluate_sun_no_rb import apply
 from evaluate_highlight_masked_rgb import headroom_weight,masked_recovery
@@ -10,7 +10,7 @@ from highlight_gate_trials import retain_green
 from highlight_chroma_frame import refine_frame
 from evaluate_rb_factorial import Y
 from local_highlight_fill import derive_preserve_mask
-B=R/'tests/results/rb-blend-support-v1/bridge/no-rb.dylib'; S=Path('/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115/skip_only.dylib'); libs={'legacy':load(B),'skip_only':load(S)}; out={}; hashes={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [B,S]}
+B=R/'tests/results/rb-blend-support-v1/bridge/no-rb.dylib'; S=Path.home() / 'Prototype/highlight-loca-factorial-real-20261115/skip_only.dylib'; libs={'legacy':load(B),'skip_only':load(S)}; out={}; hashes={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [B,S]}
 for name in ('warm_to_neutral','true_magenta','colour_boundary','no_op'):
  p=R/'tests/results/no-rb-synthetic'/f'{name}.npz';hashes[str(p)]=hashlib.sha256(p.read_bytes()).hexdigest()
  with np.load(p) as z:d={k:z[k].copy() for k in z.files}

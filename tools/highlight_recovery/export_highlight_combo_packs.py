@@ -12,7 +12,7 @@ from highlight_gate_trials import retain_green
 import highlight_combo_native as native
 
 VERSION = '0.1.0'
-ROOT = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs')
+ROOT = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs'
 GREEN = ROOT/'highlight-green-fullframe'
 AUDIT = ROOT/'highlight-validity-audit'
 OUTPUT = ROOT/'highlight-combo-packs'
@@ -84,7 +84,7 @@ def main():
     for entry in selected:
         if not Path(entry['path']).is_file():
             original=Path(entry['path'])
-            photo_root=Path('/Users/uniuyuni/Pictures/Photos')
+            photo_root=Path.home() / 'Pictures/Photos'
             relocated=Path('/Volumes/T7 Shield/PHOTOS 02')/original.relative_to(photo_root)
             if not relocated.is_file(): raise FileNotFoundError(original)
             entry={**entry,'path':str(relocated)}

@@ -15,8 +15,8 @@ from evaluate_highlight_recovery import camera_to_srgb,display_linear
 from highlight_recovery_simple import demosaic_guide
 from highlight_chroma_field import continuous_colour,single_clip_confidence,TRIAL_VERSION
 
-PREVIOUS=Path('/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs')
-BEST=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-guided24-selected')
+PREVIOUS=Path.home() / 'Documents/Codex/2026-11-11/raw/outputs'
+BEST=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-guided24-selected'
 VARIANTS={'continuity24':('主候補：連続場24px・色比制約なし',24,0.),
           'field12':('連続場12px・残存色比0.35',12,.35),
           'field24':('連続場24px・残存色比0.35',24,.35)}

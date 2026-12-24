@@ -7,7 +7,7 @@ import sys
 import numpy as np
 from scipy.ndimage import binary_dilation, distance_transform_edt, label
 
-ROOT = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+ROOT = Path.home() / 'Prototype/raw-council-completion-20261123'
 WORKTREE = ROOT.parent.parent/'PythonProjects/ShadeWave'
 sys.path[:0] = [str(ROOT), str(WORKTREE/'scripts')]
 from highlight_luminance_colour import extend_fields

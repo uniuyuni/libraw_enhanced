@@ -7,6 +7,7 @@ from completed, fingerprinted records; write a local, network-free HTML viewer.
 """
 from __future__ import annotations
 
+from pathlib import Path
 import argparse
 import gc
 import hashlib
@@ -52,7 +53,7 @@ def inventory(all_images=False):
         if len(matches)!=1:raise ValueError(f"Ambiguous RAW for {row['image']}: {matches}")
         path=pathlib.Path(matches[0]);path=path if path.is_absolute() else H.photo_root()/path
         result.append(dict(name=row["image"],path=str(path),camera=row.get("camera",""),old_tiles=row.get("tiles",[])))
-    result.append(dict(name="X-T5 Room",path="/Users/uniuyuni/ProjectData/test_photos 2/X-T5 Room.RAF",camera="X-T5",old_tiles=[]))
+    result.append(dict(name="X-T5 Room",path=str(Path.home() / "ProjectData/test_photos 2/X-T5 Room.RAF"),camera="X-T5",old_tiles=[]))
     if all_images:return result
     result.append(dict(name='_DSF4161',path=str(H.photo_root()/'X-T5/2026/2026-06-06 Shimomaruko/_DSF4161.RAF'),camera='X-T5',old_tiles=[]))
     by_name={entry['name']:entry for entry in result}

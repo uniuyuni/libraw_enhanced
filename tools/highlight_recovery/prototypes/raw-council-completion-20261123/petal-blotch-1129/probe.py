@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter
 
-ROOT = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+ROOT = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0, str(ROOT))
 import review_common_blend as common
 import review_factor_reachability as factor

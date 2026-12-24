@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-ROOT = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs')
+ROOT = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs'
 OUT = ROOT / 'highlight-validity-ablation'
 LABELS = {'final': '③・採用試作', 'before': '復元なし',
           'restored': '診断：有効成分を戻す', 'anchored': '診断：色比を保ち明るさを戻す',

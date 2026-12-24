@@ -13,7 +13,7 @@ import subprocess
 
 import numpy as np
 
-ROOT = pathlib.Path('/Users/uniuyuni/PythonProjects/ShadeWave')
+ROOT = pathlib.Path.home() / 'PythonProjects/ShadeWave'
 CORE = ROOT / 'external/libraw_enhanced/core'
 
 

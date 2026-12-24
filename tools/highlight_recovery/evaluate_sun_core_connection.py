@@ -11,7 +11,7 @@ from scipy.ndimage import binary_dilation, distance_transform_edt
 from evaluate_luminance_detail import encode
 from saturated_core_gain import repair_saturated_core_gain
 
-ROOT = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs')
+ROOT = Path.home() / 'Documents/Codex/2026-11-14/raw/outputs'
 INPUT = ROOT/'raw-luminance-detail/comparison'
 OUTPUT = ROOT/'sun-halo-trials/comparison'
 EVS = (0, -2, -4, -6, -8)

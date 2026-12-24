@@ -13,7 +13,7 @@ from evaluate_highlight_recovery import camera_to_srgb
 from raw_first_real import orient
 
 
-SOURCE=Path('/Users/uniuyuni/PythonProjects/ShadeWave_proto/photos')
+SOURCE=Path.home() / 'PythonProjects/ShadeWave_proto/photos'
 FILES={
     'magenta':SOURCE/'X-T5/2026/2026-06-06 Shimomaruko/_DSF4164.TIF',
     'sky':SOURCE/'K-70/2026/2026-11-06 Gumyouji/IMGP1858.TIF',

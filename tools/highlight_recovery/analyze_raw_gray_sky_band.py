@@ -9,9 +9,9 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-SRC = Path('/Users/uniuyuni/Pictures/Photos/K-70/2026/2026-11-06 Gumyouji/IMGP1858.PEF')
-OLD = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/IMGP1858-sky-analysis/profiles.npz')
-OUT = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-pilot/stage-audit')
+SRC = Path.home() / 'Pictures/Photos/K-70/2026/2026-11-06 Gumyouji/IMGP1858.PEF'
+OLD = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/IMGP1858-sky-analysis/profiles.npz'
+OUT = Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-pilot/stage-audit'
 BLACK, WHITE = 64., 16377.
 
 

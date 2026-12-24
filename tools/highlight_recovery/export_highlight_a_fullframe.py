@@ -14,8 +14,8 @@ from highlight_recovery_simple import demosaic_guide
 from highlight_chroma_field import single_clip_confidence
 from highlight_chroma_frame import refine_frame,FRAME_VERSION
 
-OLD=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-core-review')
-BEST=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-guided24-selected')
+OLD=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-core-review'
+BEST=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-guided24-selected'
 VIEWS=('ev0','evm2','evm4','common')
 
 

@@ -7,7 +7,7 @@ import libraw_enhanced as lre
 import numpy as np
 from scipy.ndimage import binary_dilation, distance_transform_cdt
 
-P = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+P = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path[:0] = [str(P/'same-gain-render-1129'),str(P)]
 import shadewave_red_ratio_luminance as latest
 import shadewave_green_fullframe_confined as stage

@@ -2,7 +2,7 @@ import sys,json
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import gaussian_filter,binary_dilation
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave');O=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123');P=Path('/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117');C=Path('/Users/uniuyuni/Prototype/raw-council-20261121');sys.path.insert(0,str(R/'scripts'))
+R=Path.home() / 'PythonProjects/ShadeWave';O=Path.home() / 'Prototype/raw-council-completion-20261123';P=Path.home() / 'Prototype/raw-ratio-propagation-20261117';C=Path.home() / 'Prototype/raw-council-20261121';sys.path.insert(0,str(R/'scripts'))
 from local_highlight_fill import implement_local_fill
 
 def derive(d,current):

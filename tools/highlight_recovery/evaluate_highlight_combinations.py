@@ -17,8 +17,8 @@ from highlight_chroma_field import continuous_colour
 from highlight_scalar_field import LOG_CAP, raw_observations, solve_scalar
 
 ROOT = _paths.SHADEWAVE
-DEFAULT_PACKS = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-combo-packs')
-DEFAULT_OUTPUT = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-combinations')
+DEFAULT_PACKS = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-combo-packs'
+DEFAULT_OUTPUT = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-combinations'
 LABELS = {'reference':'③基準','abc000':'000変更なし再計算','abc100':'100反転防止',
           'abc010':'010順序依存解消','abc001':'001明るさ場','abc110':'110反転防止・順序依存解消',
           'abc101':'101反転防止・明るさ場','abc011':'011順序依存解消・明るさ場',

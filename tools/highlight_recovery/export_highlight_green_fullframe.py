@@ -18,7 +18,7 @@ from export_highlight_recovery_gallery import export_fingerprint, inventory, lin
 from highlight_chroma_frame import FRAME_VERSION, refine_frame
 from highlight_gate_trials import retain_green
 
-ROOT = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs')
+ROOT = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs'
 CORE = ROOT / 'highlight-core-review'
 REGRESSION = ROOT / 'highlight-green-regression'
 BEST = ROOT / 'highlight-guided24-selected'

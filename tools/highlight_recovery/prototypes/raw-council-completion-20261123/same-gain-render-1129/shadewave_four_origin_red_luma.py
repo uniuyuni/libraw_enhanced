@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from scipy.ndimage import distance_transform_cdt
 
-P = Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+P = Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0,str(P/'same-gain-render-1129'))
 import shadewave_four_origin_luma as replay
 

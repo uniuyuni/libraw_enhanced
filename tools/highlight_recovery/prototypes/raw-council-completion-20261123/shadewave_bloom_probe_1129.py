@@ -4,7 +4,7 @@ import sys, json, hashlib
 import numpy as np
 from scipy.ndimage import binary_dilation, convolve
 
-root=Path('/Users/uniuyuni/Prototype/raw-council-completion-20261123')
+root=Path.home() / 'Prototype/raw-council-completion-20261123'
 sys.path.insert(0,str(root))
 from shadewave_red_first import source, repair
 

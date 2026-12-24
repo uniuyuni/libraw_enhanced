@@ -10,7 +10,7 @@ from highlight_trial_native import demosaic
 from evaluate_highlight_recovery import sensor_metadata
 
 OUT=(_paths.SHADEWAVE / 'tests/results/shared-cfa-plane-pilot-v2')
-RAW=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF')
+RAW=Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/highlight recovery/_DSF3426.RAF'
 CACHED=(_paths.SHADEWAVE / 'tests/results/no-rb-synthetic/true_magenta.npz'); Y=np.array([.2126,.7152,.0722])
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def stats(a):

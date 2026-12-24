@@ -2,9 +2,9 @@ import json,sys
 from pathlib import Path
 import numpy as np
 from adapter import recover
-ROOT=Path('/Users/uniuyuni/PythonProjects/ShadeWave'); sys.path.insert(0,str(ROOT/'scripts')); import highlight_trial_native as native
-P=Path(__file__).parent; parent=Path('/Users/uniuyuni/Prototype/highlight-council-nonlocal-20261117/highlight-council-nonlocal-20261117'); baseline=json.loads((parent/'ledger.json').read_text()); result={}; arrays={}
-manifest=json.loads(Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json').read_text()); raw=next(e['path'] for e in manifest['existing_test_raws'] if e['name']=='_DSF4124'); maximum=float(np.load('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')['maximum'])
+ROOT=Path.home() / 'PythonProjects/ShadeWave'; sys.path.insert(0,str(ROOT/'scripts')); import highlight_trial_native as native
+P=Path(__file__).parent; parent=Path.home() / 'Prototype/highlight-council-nonlocal-20261117/highlight-council-nonlocal-20261117'; baseline=json.loads((parent/'ledger.json').read_text()); result={}; arrays={}
+manifest=json.loads((Path.home() / 'Documents/Codex/2026-11-14/raw/inputs/raw-testset.json').read_text()); raw=next(e['path'] for e in manifest['existing_test_raws'] if e['name']=='_DSF4124'); maximum=float(np.load(str(Path.home() / 'Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz'))['maximum'])
 for roi in ('petals','leaves'):
  with np.load(ROOT/'tests/results/no-rb-real-control'/roi/'linear.npz') as f: m=f['mosaic'].astype(float); c=f['cfa']; valid=f['valid']
  offset=144 if roi=='petals' else 300; m=m[offset:]; c=c[offset:]; valid=valid[offset:]; old=set(); coords=[(y,x) for y in range(0,len(m)-11,12) for x in range(0,m.shape[1]-11,12) if valid[y:y+12,x:x+12].all() and np.all(m[y:y+12,x:x+12]>0)]

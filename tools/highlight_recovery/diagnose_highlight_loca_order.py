@@ -7,7 +7,7 @@ import numpy as np
 import highlight_trial_native as native
 from evaluate_highlight_masked_rgb import headroom_weight
 
-ROOT=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-validity-audit')
+ROOT=Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-validity-audit'
 
 
 def main():

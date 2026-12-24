@@ -13,7 +13,7 @@ from raw_plateau_crop import classify_crop
 
 
 def main():
-    source=Path('/Users/uniuyuni/PythonProjects/ShadeWave_proto/photos/X-T5/2026/2026-06-06 Shimomaruko/_DSF4164.RAF')
+    source=Path.home() / 'PythonProjects/ShadeWave_proto/photos/X-T5/2026/2026-06-06 Shimomaruko/_DSF4164.RAF'
     old=read(R/'tests/results/highlight_recovery_v3/cache/magenta.npz')
     region=json.loads((O/'review-20261123/review-refinement.json').read_text())['magenta']['crop']
     y,x,h,w=region

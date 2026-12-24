@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import correlate, uniform_filter
 O=Path(__file__).resolve().parent
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave')
+R=Path.home() / 'PythonProjects/ShadeWave'
 P=O.parent/'raw-council-20261123'
 sys.path.insert(0,str(R/'scripts'))
 from local_highlight_fill import implement_local_fill

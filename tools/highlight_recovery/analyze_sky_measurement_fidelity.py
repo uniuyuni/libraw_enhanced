@@ -10,7 +10,7 @@ from analyze_highlight_hydrangea import prepare
 from export_highlight_recovery_gallery import inventory
 import highlight_trial_native as native
 
-ROOT = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs')
+ROOT = Path.home() / 'ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs'
 SRC = ROOT / 'highlight-green-fullframe/IMGP1858'
 OUT = ROOT / 'sky-measurement-fidelity'
 XS = (5400, 5580, 5720)

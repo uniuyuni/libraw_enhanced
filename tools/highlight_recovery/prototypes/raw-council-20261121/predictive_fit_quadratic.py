@@ -1,8 +1,9 @@
 """Quadratic local fit and exact PRESS; unsupported or untestable is explicitly flagged."""
+from pathlib import Path
 import cv2
 import numpy as np
 import sys
-sys.path.insert(0,'/Users/uniuyuni/Prototype/raw-ratio-propagation-20261117')
+sys.path.insert(0,str(Path.home() / 'Prototype/raw-ratio-propagation-20261117'))
 from hull import enclosed
 
 def fit(observation,valid,radius=3):

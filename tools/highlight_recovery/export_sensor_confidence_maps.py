@@ -15,7 +15,7 @@ sys.path[:0] = [str(_paths.TOOLS_DIR), *_paths.shadewave_sys_paths()]
 import libraw_enhanced as lre
 from highlight_evidence import ObservationEvidence, low_frequency
 
-BASE = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw')
+BASE = Path.home() / 'Documents/Codex/2026-11-14/raw'
 K70 = BASE / 'inputs/existing-test-raws/IMGP1858/IMGP1858.PEF'
 XT5 = BASE / 'inputs/highlight recovery/_DSF3426.RAF'
 SKY = ROOT / 'tests/results/highlight_recovery_v3/cache/sky.npz'

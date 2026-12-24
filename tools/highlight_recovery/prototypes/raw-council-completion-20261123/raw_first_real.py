@@ -4,10 +4,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw
 O=Path(__file__).resolve().parent
-R=Path('/Users/uniuyuni/PythonProjects/ShadeWave')
+R=Path.home() / 'PythonProjects/ShadeWave'
 P=O.parent/'raw-ratio-propagation-20261117'
 C=O.parent/'raw-council-20261121'/'replay'
-D=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw')
+D=Path.home() / 'Documents/Codex/2026-11-14/raw'
 sys.path.insert(0,str(R/'scripts'))
 import highlight_trial_native as native
 from evaluate_luminance_detail import encode
