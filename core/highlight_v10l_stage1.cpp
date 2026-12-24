@@ -377,7 +377,7 @@ struct GpuFail { std::string why; };
 
 // 分散の重み（5.6 の 4）の中央値 v0：a>0 の画素の log var（lvar、他は 0）を a を重みにヒストグラム（600 区間）に入れ、重みの中央値の区間の右端の exp。CPU 版・GPU 版で共通
 float variance_v0(const float* a, const float* lvar, size_t N) {
-  std::vector<float> lx; std::vector<double> lw;
+  RawVec<float> lx; RawVec<double> lw;   // 下で全要素を書く
   {   // a>0 の画素を元の順に詰める（ブロックごとに数えて前置和）
     const int64_t BL = 1 << 16, nb = (int64_t(N) + BL - 1) / BL;
     std::vector<int64_t> off(nb + 1, 0);
@@ -411,15 +411,32 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
   Stage1Result R;
   const size_t N = size_t(H) * W;
   Timer tm(&R.timings);
-  for (size_t i = 0; i < N; i++) if (sat[i]) R.idx.push_back(int64_t(i));
+  {   // idx＝sat のサイト（昇順）。ブロックごとに数えて前置和
+    const int64_t BL = 1 << 16, nb = (int64_t(N) + BL - 1) / BL;
+    std::vector<int64_t> off(nb + 1, 0);
+#pragma omp parallel for schedule(static)
+    for (int64_t b = 0; b < nb; b++) {
+      int64_t c = 0;
+      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) c += sat[i] != 0;
+      off[b + 1] = c;
+    }
+    for (int64_t b = 0; b < nb; b++) off[b + 1] += off[b];
+    R.idx.resize(off[nb]);
+#pragma omp parallel for schedule(static)
+    for (int64_t b = 0; b < nb; b++) {
+      int64_t o = off[b];
+      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) if (sat[i]) R.idx[o++] = i;
+    }
+  }
   if (R.idx.empty()) { R.no_sat = true; return R; }
   R.no_sat = false;
   const size_t n = R.idx.size();
   const float epsf = float(EPS);
 
   // Ls、Lo、c
-  std::vector<int> cc(n);
-  std::vector<double> Ls(n), Lo(n * 3);
+  RawVec<int> cc(n);
+  RawVec<double> Ls(n), Lo(n * 3);   // 下で全要素を書く
+#pragma omp parallel for schedule(static)
   for (size_t r = 0; r < n; r++) {
     const int64_t p = R.idx[r];
     cc[r] = label[p];
@@ -455,6 +472,7 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
   auto build_idx2 = [&](const float* Pf0, const float* Pf1, const float* Pf2) {
     const float* Pf[3] = {Pf0, Pf1, Pf2};
     R.phi.resize(n * 3);
+#pragma omp parallel for schedule(static)
     for (size_t r = 0; r < n; r++)
       for (int k = 0; k < 3; k++) R.phi[r * 3 + k] = double(Pf[k][R.idx[r]]);
     // idx2：昇順（ブロックごとに数えて前置和）
@@ -500,7 +518,8 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
   tm.lap("share");
 
   // ℓ_M（5.8）の入力（sat のサイトの値。F・K の結果に依らないので先に作る）：wM、a1、a2
-  std::vector<float> mvals(3 * n);
+  RawVec<float> mvals(3 * n);
+#pragma omp parallel for schedule(static)
   for (size_t r = 0; r < n; r++) {
     const int c = cc[r];
     int e, d; other_ch(c, e, d);
@@ -608,7 +627,8 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
     pf = pyramid({a.data(), u.data(), v.data()}, H, W, R.idx2, use_metal);
   }
   const std::vector<double>& C2 = pf.C;
-  std::vector<double> lbb2(n2 * 3);
+  RawVec<double> lbb2(n2 * 3);
+#pragma omp parallel for schedule(static)
   for (size_t r = 0; r < n2; r++) {
     const double Cs = std::max(C2[r], 1e-12);
     lbb2[r * 3 + 0] = pf.q[0][r] / Cs; lbb2[r * 3 + 1] = 0.0; lbb2[r * 3 + 2] = pf.q[1][r] / Cs;
@@ -616,7 +636,8 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
   tm.lap("pyramid_F");
 
   // κ（5.7）
-  std::vector<float> kv(2 * n);   // wf、cfp
+  RawVec<float> kv(2 * n);   // wf、cfp
+#pragma omp parallel for schedule(static)
   for (size_t r = 0; r < n; r++) {
     int e, d; other_ch(cc[r], e, d);
     const double cf = std::min(1.0, C2[pos[r]]);
@@ -642,7 +663,8 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
     for (size_t r = 0; r < n; r++) { wf[R.idx[r]] = kv[r]; cfp[R.idx[r]] = kv[n + r]; }
     pk = pyramid({wf.data(), cfp.data()}, H, W, R.idx2, use_metal);
   }
-  std::vector<double> kap2(n2);
+  RawVec<double> kap2(n2);
+#pragma omp parallel for schedule(static)
   for (size_t r = 0; r < n2; r++) kap2[r] = pk.q[0][r] + (1 - pk.C[r]) * 0.0;
   tm.lap("pyramid_K");
 
@@ -655,7 +677,8 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
   tm.lap("pyramid_M");
   // ℓ（5.9）
   R.l.resize(n2 * 3);
-  std::vector<double> l2(n2 * 3);
+  RawVec<double> l2(n2 * 3);
+#pragma omp parallel for schedule(static)
   for (size_t r = 0; r < n2; r++) {
     const double cm = std::max(pm.C[r], 1e-12);
     const double lM[3] = {pm.q[0][r] / cm, 0.0 / cm, pm.q[1][r] / cm};
@@ -668,6 +691,7 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
   // x と δ
   R.x.assign(m, m + N);
   R.delta.resize(n);
+#pragma omp parallel for schedule(static)
   for (size_t r = 0; r < n; r++) {
     const int c = cc[r];
     int e, d; other_ch(c, e, d);
