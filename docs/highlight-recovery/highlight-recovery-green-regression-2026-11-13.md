@@ -2,7 +2,7 @@
 
 2026-11-13。ユーザーは3案のうち③を最も好ましいと評価した。紫陽花の残った境界をさらに調整することはいったん保留し、他画像の退行確認へ進んだ。境界が復元の限界なのか、撮影時の自然な境界なのかは別露出なしには断定しない。
 
-[11枚23地点・任意位置400%の比較](/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-green-regression/index.html) · [Room400%](/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-green-regression/room-400-common.png)
+[11枚23地点・任意位置400%の比較](/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-green-regression/index.html) · [Room400%](/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-green-regression/room-400-common.png)
 
 ## 条件
 

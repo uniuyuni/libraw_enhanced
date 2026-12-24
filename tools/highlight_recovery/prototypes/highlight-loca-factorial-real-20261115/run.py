@@ -12,7 +12,7 @@ from evaluate_luminance_detail import encode
 from highlight_gate_trials import retain_green
 from highlight_chroma_frame import refine_frame
 from local_highlight_fill import derive_preserve_mask
-OUT=Path('/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115'); MAN=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json');OLD=Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124'); CPP=ROOT/'tests/results/rb-blend-support-v1/bridge/ablation.cpp'; CORE=ROOT/'external/libraw_enhanced/core'; PREFIX=ROOT/'.pixi/libraw-install'
+OUT=Path('/Users/uniuyuni/Prototype/highlight-loca-factorial-real-20261115'); MAN=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json');OLD=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124'); CPP=ROOT/'tests/results/rb-blend-support-v1/bridge/ablation.cpp'; CORE=ROOT/'external/libraw_enhanced/core'; PREFIX=ROOT/'.pixi/libraw-install'
 NAMES=('legacy','skip_only','floor_only','both');ROIS={'petals':(3168,6528,300,300),'leaves':(4300,1850,600,600)}
 ORIG='''      const float local_ratio = static_cast<float>(ratio_w > 0.0 ? ratio_sum / ratio_w : 1.0);
       const float desired_g = rb * std::clamp(local_ratio, 0.95f, 1.08f);'''

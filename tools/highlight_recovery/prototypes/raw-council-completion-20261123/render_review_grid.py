@@ -16,7 +16,7 @@ from dia_real_lowwhite import scores
 from dia_bayer_blocks import reconstruct
 P=O.parent/'raw-ratio-propagation-20261117'
 H=Path('/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs/hydrangea-clipped-color')
-D=Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe')
+D=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe')
 TEST=R/'tests/results'
 OUT=Path(sys.argv[1]); OUT.mkdir(parents=True,exist_ok=True)
 FONT=next(p for p in Path('/System/Library/Fonts').glob('*W3.ttc') if '角' in p.name)

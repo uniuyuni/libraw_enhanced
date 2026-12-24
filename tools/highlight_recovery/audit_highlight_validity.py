@@ -12,8 +12,8 @@ from evaluate_highlight_masked_rgb import masked_recovery
 from highlight_gate_trials import retain_green
 import highlight_trial_native as native
 
-BASE = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe')
-OUT = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-validity-audit')
+BASE = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe')
+OUT = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-validity-audit')
 AUDIT_VERSION = 4
 STAGES = ('before', 'ratioonly', 'current', 'weighted', 'source', 'final')
 PAIRS = (('loca', 'current', 'ratioonly'), ('mask', 'weighted', 'current'),

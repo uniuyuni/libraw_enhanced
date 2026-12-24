@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from build_validity_ablation_viewer import replace_once
 
-OUT=Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/IMGP1858-saturation-maps')
+OUT=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/IMGP1858-saturation-maps')
 LABELS={'source':'位置の参考：③の写真','raw-sites':'RAW：実際に飽和した観測点',
         'raw-count':'RAW：飽和した色数（2×2集計）','demosaic-count':'デモザイク直後：上限に達した色数',
         'raw-r':'RAW・Rの観測点','raw-g':'RAW・Gの観測点','raw-b':'RAW・Bの観測点',

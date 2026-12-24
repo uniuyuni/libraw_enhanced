@@ -14,7 +14,7 @@ from evaluate_luminance_detail import encode
 from export_highlight_recovery_gallery import orient
 from evaluate_local_fill_gallery import sha
 VERSION = '0.1.0'
-OLD=Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe')
+OLD=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe')
 SUN=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison')
 MAN=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/inputs/raw-testset.json')
 CACHE=ROOT/'tests/results/highlight_recovery_v3/cache';OUT=ROOT/'tests/results/local-fill-gallery-v2';Y=np.array([.2126,.7152,.0722])

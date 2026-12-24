@@ -22,7 +22,7 @@ from highlight_raw_luminance import reconstruct_luminance
 
 ROOT = _paths.SHADEWAVE
 BASE = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine')
-GREEN = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe')
+GREEN = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe')
 YCOEF = np.array([.2126, .7152, .0722])
 VERSION = '0.1.1'
 

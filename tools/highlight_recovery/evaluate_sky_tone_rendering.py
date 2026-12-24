@@ -15,8 +15,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-SOURCE = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe')
-OUTPUT = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/sky-tone-rendering')
+SOURCE = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe')
+OUTPUT = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/sky-tone-rendering')
 NAMES = ('IMGP1858', '_DSF4124')
 VARIANTS = ('baseline', 'brightness', 'colour', 'combined')
 YCOEF = np.array([.2126, .7152, .0722], np.float32)

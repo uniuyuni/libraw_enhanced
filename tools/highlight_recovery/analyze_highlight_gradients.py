@@ -105,7 +105,7 @@ def evaluate(entry, source, output):
     exposure = record['exposure']
     preview = cv2.imread(str(source/name/'baseline_full_ev0.jpg'))
     preview = orient(preview,{5:6,6:5}.get(meta['flip'],meta['flip']))
-    lr_encoded, lr_transform, gamma, settings = lightroom_export(Path.home()/'Desktop'/f'{name}.png')
+    lr_encoded, lr_transform, gamma, settings = lightroom_export(Path.home()/'ResearchData/libraw_enhanced/highlight-recovery/desktop-exports'/f'{name}.png')
     affine, registration = alignment(preview,clipped.shape,lr_encoded)
     lr = aligned_crop(lr_encoded,lr_transform,gamma,affine,box)
     del lr_encoded

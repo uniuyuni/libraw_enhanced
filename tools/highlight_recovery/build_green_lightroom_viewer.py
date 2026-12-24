@@ -25,7 +25,7 @@ def encode(linear):
 
 
 def lightroom(output,r):
-    source=Path.home()/'Desktop'/f'{r["name"]}.png'
+    source=Path.home()/'ResearchData/libraw_enhanced/highlight-recovery/desktop-exports'/f'{r["name"]}.png'
     registration=json.loads(REGISTRATION.read_text())
     found=next((a for a in registration if a['name']==r['name']),None)
     if not source.exists() or found is None:return False

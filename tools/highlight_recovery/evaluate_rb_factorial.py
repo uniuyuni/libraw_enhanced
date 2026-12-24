@@ -11,7 +11,7 @@ from evaluate_luminance_detail import encode
 from local_highlight_fill import derive_preserve_mask
 from evaluate_sun_no_rb import perimeter
 OUT=ROOT/'tests/results/rb-factorial-v1'; Y=np.array([.2126,.7152,.0722]); V=ROOT/'tests/results/local-fill-gallery-v2'
-FLOWER_META=Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/source.json')
+FLOWER_META=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/source.json')
 S=ROOT/'tests/results/sun-no-rb-comparison/linear.npz'; F=ROOT/'tests/results/no-rb-real-control'; SYN=ROOT/'tests/results/no-rb-synthetic';PROBE=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')
 
 def factor(B,N,coeff,core):

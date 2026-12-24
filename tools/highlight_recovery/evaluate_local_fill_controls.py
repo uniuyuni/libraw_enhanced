@@ -20,7 +20,7 @@ def main():
    meta=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz');hashes[str(meta)]=sha(meta)
    with np.load(meta) as p: transform=p['transform'].copy();flip=int(p['flip']);exposure=float(p['exposure'])
   else:
-   meta=Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe')/sources[case]/'source.json'; hashes[str(meta)]=sha(meta);info=json.loads(meta.read_text());transform=np.array(info['transform']);flip=info['flip'];exposure=info['exposure']
+   meta=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe')/sources[case]/'source.json'; hashes[str(meta)]=sha(meta);info=json.loads(meta.read_text());transform=np.array(info['transform']);flip=info['flip'];exposure=info['exposure']
   coeff=Y@transform
   with np.load(path) as z: base=z['new'].copy(); filled=z['filled'].copy(); colour=z['colour_only'].copy(); affected=z['affected'].copy(); core=z['preserved'].copy(); expanded=z['expanded_invalid'].copy()
   by=base@coeff;fy=filled@coeff; ok=affected & np.isfinite(by)&np.isfinite(fy)&(by>0)&(fy>0)&np.all(np.isfinite(base),axis=-1)&np.all(base>0,axis=-1)

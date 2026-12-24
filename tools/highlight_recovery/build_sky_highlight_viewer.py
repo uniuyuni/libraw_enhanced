@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-OUTPUT=Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/IMGP1858-highlight-display')
+OUTPUT=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/IMGP1858-highlight-display')
 
 def build():
     text=Path(__file__).with_name('highlight_a_viewer.html').read_text()

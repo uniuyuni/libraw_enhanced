@@ -30,7 +30,7 @@ repo 外のデータルート：環境変数 `LRE_HIGHLIGHT_DATA`（既定 `~/Re
 |---|---:|---|
 | `/Users/uniuyuni/PythonProjects/ShadeWave/tests/results/` | 約15GB | 研究の出力全体（ビューア・PNG・線形配列・結果 JSON）。複製しない。使うツールは `SHADEWAVE_ROOT` 経由で読む |
 | `/Users/uniuyuni/Documents/Codex/2026-11-14/raw/` | — | 作業データ共通ルート（入力 RAW のコピー `inputs/`、各出力 `outputs/`）。上の小さな基準だけコピー |
-| `/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/` | 約14GB | 従来③（各画像の `green-linear.npy`・`source.json`・`weight.npy`） |
+| `/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/` | 約14GB | 従来③（各画像の `green-linear.npy`・`source.json`・`weight.npy`） |
 | `/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison/colour-linear.npy` | 481,678,400 bytes | ③相当の全画面色基準（大きいため複製しない） |
 | `/Users/uniuyuni/Prototype/`（raw-council-*・highlight-* など） | 約1.4GB | 試作の出力（画像・npy/npz）。コードと小さな仕様だけ `tools/highlight_recovery/prototypes/` にコピー |
 

@@ -14,7 +14,7 @@ from evaluate_luminance_detail import encode
 from evaluate_highlight_masked_rgb import headroom_weight
 from evaluate_sun_no_rb import perimeter
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
-inputs={}; results={};Y=np.array([.2126,.7152,.0722]);old=Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe');sun=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison'); probe=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')
+inputs={}; results={};Y=np.array([.2126,.7152,.0722]);old=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe');sun=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison'); probe=Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw/outputs/raw-luminance-affine/real-inputs-center/_DSF3426.npz')
 def track(p): inputs[str(p)]=sha(p);return p
 PREFIX=R/'.pixi/libraw-install'
 helper=O/'cfa_color.cpp'

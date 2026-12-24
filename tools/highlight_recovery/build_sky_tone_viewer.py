@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-ROOT = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs')
+ROOT = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs')
 OUT = ROOT / 'sky-tone-rendering'
 LABELS = {'baseline': '③・元の参考表示', 'brightness': '明るさ変更',
           'colour': '色の移行変更', 'combined': '両方変更'}

@@ -4,7 +4,7 @@
 
 2026-11-13追記：ユーザーは③を選好。境界の追加調整を保留し、[選択11枚23地点での影響確認](highlight-recovery-green-regression-2026-11-13.md)を完了した。
 
-[任意位置の400%・露出切り替え比較](/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-gate-three/index.html)
+[任意位置の400%・露出切り替え比較](/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-gate-three/index.html)
 
 ## 三つの独立した変更
 
@@ -30,7 +30,7 @@
 
 ## Lightroomとの追加比較
 
-[同位置3地点の比較](/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-gate-three/lightroom-comparison.png)を追加した。既存ProPhoto書き出しを登録済みaffineで位置合わせし、全5列を基準Aの線形Yへ合わせ、共通の色域調整・露出で表示した色比較。実際の明るさの変化は元の3案ビューアで別に見る。問題の葉はLightroom書き出し範囲外のRAW左端16画素を全列から除いて比較した。
+[同位置3地点の比較](/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-gate-three/lightroom-comparison.png)を追加した。既存ProPhoto書き出しを登録済みaffineで位置合わせし、全5列を基準Aの線形Yへ合わせ、共通の色域調整・露出で表示した色比較。実際の明るさの変化は元の3案ビューアで別に見る。問題の葉はLightroom書き出し範囲外のRAW左端16画素を全列から除いて比較した。
 
 目視評価では、花のピンクの残り方は試作に好ましい面がある一方、問題の葉の境界の自然さ、反射部のピンクかぶりの少なさではLightroomがまだ良い。3案を総合してLightroomを上回ったとは判断しない。③は今回の段差を改善する有望な局所案だが、他のシーンの検証も必要。
 

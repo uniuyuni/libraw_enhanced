@@ -12,7 +12,7 @@ from highlight_gate_trials import retain_green
 import highlight_combo_native as native
 
 VERSION = '0.1.0'
-ROOT = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs')
+ROOT = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs')
 GREEN = ROOT/'highlight-green-fullframe'
 AUDIT = ROOT/'highlight-validity-audit'
 OUTPUT = ROOT/'highlight-combo-packs'

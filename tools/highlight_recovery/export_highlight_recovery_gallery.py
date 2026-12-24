@@ -136,7 +136,7 @@ def save_views(rgb,stage,entry_dir,transform,exposure,flip,regions):
 
 
 def lightroom_reference(name,entry_dir):
-    source=pathlib.Path.home()/"Desktop"/f"{name}.png"
+    source=pathlib.Path.home()/"ResearchData/libraw_enhanced/highlight-recovery/desktop-exports"/f"{name}.png"
     if name not in ("_DSF4124","IMGP1858") or not source.is_file():return False
     with Image.open(source) as original:
         profile=original.info.get("icc_profile")

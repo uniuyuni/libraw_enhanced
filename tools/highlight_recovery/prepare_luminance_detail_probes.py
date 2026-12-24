@@ -16,7 +16,7 @@ import _decode_baseline_helper as H
 
 ROOT = Path('/Users/uniuyuni/Documents/Codex/2026-11-14/raw')
 OUT = ROOT / 'outputs/raw-luminance-detail/probes'
-OLD = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs')
+OLD = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs')
 VERSION = '0.1.1'
 HALO = 96
 COEF = np.array([.2126, .7152, .0722], np.float32)

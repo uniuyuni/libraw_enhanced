@@ -8,7 +8,7 @@
 
 `_DSF4124`、共通露出・400%。表示位置X=4374、Y=7689。実際の表示窓は回転後の0始まり座標 `(x=4333,y=7619,w=81,h=133)`。回転前のRAW可視領域では `(y=4333,x=0,h=81,w=133)`。
 
-[段階比較](/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-a-problem-analysis/pipeline-comparison.png) · [計測](/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-a-problem-analysis/measurements.json)
+[段階比較](/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-a-problem-analysis/pipeline-comparison.png) · [計測](/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-a-problem-analysis/measurements.json)
 
 ## 結論
 
@@ -39,7 +39,7 @@ log色度の隣接差は復元前0.0768 EV、補正後0.4084 EV。これはこ�
 - Bをしきい値−10⁻⁵から＋10⁻⁵へ変化。
 - 出力Gが1.0から約0.72784へ不連続に変化した。
 
-この合成入力の全体色比は実写全体そのものではない。実写の数値の再現ではなく、デモザイク・表示・後段の緑補正なしでもON/OFFが不連続なG変化を生むことを確認する対照である。[診断データ](/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-a-problem-analysis/threshold_probe.json)
+この合成入力の全体色比は実写全体そのものではない。実写の数値の再現ではなく、デモザイク・表示・後段の緑補正なしでもON/OFFが不連続なG変化を生むことを確認する対照である。[診断データ](/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-a-problem-analysis/threshold_probe.json)
 
 ## 中心保持との関係
 

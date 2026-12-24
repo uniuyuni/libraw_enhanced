@@ -16,7 +16,7 @@ from highlight_recovery_simple import demosaic_guide
 from highlight_chroma_field import continuous_colour,single_clip_confidence,TRIAL_VERSION
 
 PREVIOUS=Path('/Users/uniuyuni/Documents/Codex/2026-11-11/raw/outputs')
-BEST=Path('/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs/highlight-guided24-selected')
+BEST=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs/highlight-guided24-selected')
 VARIANTS={'continuity24':('主候補：連続場24px・色比制約なし',24,0.),
           'field12':('連続場12px・残存色比0.35',12,.35),
           'field24':('連続場24px・残存色比0.35',24,.35)}
@@ -36,7 +36,7 @@ def cache_regions(output):
     weight=headroom_weight(raw,cfa,clipped,(meta['white']-data['black_levels'])/data['maximum'])
     sampled=masked_recovery(before[::8,::8],current[::8,::8],weight[::8,::8])
     scale=float(np.quantile(sampled.sum(-1),.95))
-    ref,matrix,gamma,_=lightroom_export(Path.home()/'Desktop'/f'{name}.png')
+    ref,matrix,gamma,_=lightroom_export(Path.home()/'ResearchData/libraw_enhanced/highlight-recovery/desktop-exports'/f'{name}.png')
     registrations=json.loads((PREVIOUS/'highlight-gradient-analysis/registration.json').read_text())
     affine=np.array(next(r for r in registrations if r['name']==name)['alignment']['matrix'])
     exposure=json.loads((BEST/name/'result.json').read_text())['exposure']

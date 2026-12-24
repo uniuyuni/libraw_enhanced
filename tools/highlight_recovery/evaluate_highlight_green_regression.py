@@ -11,7 +11,7 @@ from highlight_chroma_field import continuous_colour
 from highlight_gate_trials import retain_green
 from evaluate_highlight_gate_trials import REGIONS
 
-ROOT=Path('/Users/uniuyuni/Documents/Codex/2026-11-12/raw/outputs')
+ROOT=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-12/raw/outputs')
 OUT=ROOT/'highlight-green-regression'
 VERSION='0.1.0'
 

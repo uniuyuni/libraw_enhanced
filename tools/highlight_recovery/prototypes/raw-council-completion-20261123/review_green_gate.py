@@ -83,7 +83,7 @@ def room():
     valid=~classify_crop(dn,pattern,(dy,dx),peaks,limits,128)
     with np.load(R/'tests/results/highlight_recovery_v3/cache/room.npz') as f:
         maximum,levels,wb=float(f['maximum']),f['black_levels'],f['wb']
-    source=Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/source.json')
+    source=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/X-T5 Room/source.json')
     settings=json.loads(source.read_text())
     tr=np.asarray(settings['transform'])
     roi=np.zeros(dn.shape,bool)

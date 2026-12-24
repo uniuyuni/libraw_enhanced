@@ -198,7 +198,7 @@ def run_real(output):
     valid = sensor < 16377
     q, anchors, distance, _, detail = estimate_colour(mosaic, cfa, valid, cam['coeff'])
     ymap, supported, info = reconstruct_luminance(mosaic, cfa, valid, q, cam['coeff'], radius=3)
-    source = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858')
+    source = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/IMGP1858')
     trial = np.load(source/'green-linear.npy', mmap_mode='r')[y:y+h, x:x+w]
     trial_y = trial @ (YCOEF @ cam['transform'])
     np.savez_compressed(output/'IMGP1858-real-strip.npz', raw=mosaic, cfa=cfa,

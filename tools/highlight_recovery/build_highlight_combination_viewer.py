@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-OUT=Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-combinations')
+OUT=Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-combinations')
 LABELS={'reference':'③・基準','abc100':'A：色差の反転を防ぐ','abc010':'B：色収差補償を同時更新',
         'abc110':'A＋B','abc001':'C：明るさを滑らかに合わせる',
         'abc101':'A＋C','abc011':'B＋C','abc111':'A＋B＋C','abc000':'③・再現確認用'}

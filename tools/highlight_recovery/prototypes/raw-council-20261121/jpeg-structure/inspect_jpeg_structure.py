@@ -154,7 +154,7 @@ def main():
     cache = ROOT / 'tests/results/highlight_recovery_v3/cache/flower_petals.npz'
     result = CASE_DIR / 'flower_petals/result.npz'
     case_json = CASE_DIR / 'results.json'
-    src = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/source.json')
+    src = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe/_DSF4124/source.json')
     paths = [manifest_path, existing[FLOWER], raw[SUN], jpegs[SUN], cache, result, case_json, src]
     flower_bytes, flower_meta = inventory(existing[FLOWER])
     _, sun_meta = inventory(raw[SUN])

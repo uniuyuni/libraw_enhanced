@@ -36,7 +36,7 @@ def main():
         else:
             source = {'sky':'IMGP1858','flower_petals':'_DSF4124',
                       'flower_leaf':'_DSF4124','room':'X-T5 Room'}[case]
-            metadata = Path('/Users/uniuyuni/Documents/Codex/2026-11-13/raw/outputs/highlight-green-fullframe')/source/'source.json'
+            metadata = Path('/Users/uniuyuni/ResearchData/libraw_enhanced/highlight-recovery/codex-2026-11-13/raw/outputs/highlight-green-fullframe')/source/'source.json'
             meta = json.loads(metadata.read_text())
             transform, flip = np.array(meta['transform']), int(meta['flip'])
         coeff = np.array([.2126,.7152,.0722]) @ transform
