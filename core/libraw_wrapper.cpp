@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <future>
 #include <deque>
 #include <unordered_map>
 #include <functional>
@@ -2357,6 +2358,7 @@ public:
     const bool fuji_will_rotate = fuji_rotate_applies();
     LateralCaField lca_field;
     bool lca_estimated = false;
+    std::future<bool> lca_pending;  // with V10L: runs beside finish, which only reads bn until post
     if (params.lateral_ca_correction && !fuji_will_rotate) {
       // Below highlight_mode 3 there is no mask: clipped = any channel at the
       // saturation level.  Demosaic normalises by `maximum`, so a sensor-
@@ -2364,9 +2366,18 @@ public:
       // most 1.0).
       const float clip_level = std::min(1.f, 1.f / std::max(threshold, 1e-6f));
       const float *lca_mask = lca_uses_mask ? highlight_mask : nullptr;
-      lca_estimated = estimate_lateral_ca(rgb_buffer, lca_mask, clip_level, lca_field);
-      _stage("ca_estimate_lateral");
+      if (use_v10l) {
+        lca_pending = std::async(std::launch::async, [&, lca_mask, clip_level] {
+          return estimate_lateral_ca(rgb_buffer, lca_mask, clip_level, lca_field);
+        });
+      } else {
+        lca_estimated = estimate_lateral_ca(rgb_buffer, lca_mask, clip_level, lca_field);
+        _stage("ca_estimate_lateral");
+      }
     }
+    auto lca_join = [&] {
+      if (lca_pending.valid()) lca_estimated = lca_pending.get();
+    };
 
     if (use_v10l) {
       // bn (first demosaic) -> V1.  X-Trans half_size works on the full-size
@@ -2448,7 +2459,9 @@ public:
       // last step that can fail), so the old recovery can run on it as if
       // V10L had been ineligible from the start.
       const bool v10l_ok = !v10l_force_finish_fail() &&
-          v10l_pipe.finish(&rgb_buffer2.image[0][0], &bn.image[0][0], demosaic2, demosaic2_sparse);
+          v10l_pipe.finish(&rgb_buffer2.image[0][0], &bn.image[0][0], demosaic2, demosaic2_sparse,
+                           lca_join);
+      lca_join();  // finish may fail or return before reaching it
       if (half_xtrans) average_2x2(full, rgb_buffer);
       if (v10l_ok) {
         for (const auto &kv : v10l::last_timings())

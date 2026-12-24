@@ -66,7 +66,9 @@ class Pipeline {
   using SparseDemosaicFn = std::function<bool(const uint8_t* changed, const float* own, const uint8_t* label, float* out)>;
   // bn（1 回目のデモザイク）を読み、V1 を同じバッファに書く。sat0 が空なら何もしない（V1＝bn）。
   // sparse があれば demosaic の代わりに使う。
-  bool finish(const float* rgb2, float* bn_to_v1, const DemosaicFn& demosaic, const SparseDemosaicFn& sparse = nullptr);
+  // before_write があれば、bn に書き始める前に 1 回呼ぶ（bn を読んでいる別スレッドとの合流用）。
+  bool finish(const float* rgb2, float* bn_to_v1, const DemosaicFn& demosaic, const SparseDemosaicFn& sparse = nullptr,
+              const std::function<void()>& before_write = nullptr);
 
  private:
   PipelineConfig cfg_;

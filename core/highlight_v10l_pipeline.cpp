@@ -146,7 +146,8 @@ void Pipeline::clamp_rgb2_for_demosaic(float* rgb2) const {
     if (label_[p] == 1 && sat_[p] && rgb2[p * 3 + 1] > lim) rgb2[p * 3 + 1] = lim;
 }
 
-bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic, const SparseDemosaicFn& sparse) {
+bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic, const SparseDemosaicFn& sparse,
+                      const std::function<void()>& before_write) {
   const int H = cfg_.H, W = cfg_.W;
   const size_t N = size_t(H) * W;
   auto t = clk::now();
@@ -201,6 +202,7 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic, 
     std::vector<float>().swap(r.x); std::vector<float>().swap(r.xp);
   }
   // V1 は bn に直接書く（post は bn を案 H の下限に使い終えてから上書きする）。デバッグ以外は P を作らず、下限は V6s の面の上で作る
+  if (before_write) before_write();
   PostResult pr = post(V6s, m_.data(), label_.data(), H, W, lv_, sat_.data(), r.idx, r.idx2, r.l, r.delta, true, true, true, LUMA_MATCH,
                        cfg_.pd ? bn : nullptr, &r.shared, dbg, bn, dbg ? nullptr : V6s);
   timings_.emplace_back("post", since(t));
