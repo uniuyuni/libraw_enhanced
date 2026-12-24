@@ -2367,9 +2367,10 @@ public:
           const float *in1 = &rgb_buffer2.image[0][0], *out1 = &bn.image[0][0];
           const int H = int(rgb_buffer2.height), W = int(rgb_buffer2.width);
 #ifdef __APPLE__
-          // LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST_METAL=0 forces the CPU version
+          // Metal only with LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST_METAL=1: it gives
+          // the same bits but was not faster than the CPU version
           const char *metal_env = std::getenv("LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST_METAL");
-          if (v10l_use_metal() && !(metal_env && metal_env[0] == '0')) {
+          if (v10l_use_metal() && metal_env && metal_env[0] == '1') {
             std::string why;
             if (v10l::demosaic2_xtrans_fast_metal(in1, out1, changed, own, out, H, W, imgdata.idata.xtrans,
                                                   maximum_result.maximum, why)) {

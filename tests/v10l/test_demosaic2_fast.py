@@ -1,5 +1,5 @@
 """LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=1（X-Trans の 2 回目のデモザイクの近似）は、指定した時だけ使う。
-Metal 版と CPU 版は一致する。実 RAW を何度もデコードするので slow。"""
+Metal 版（FAST_METAL=1）は既定の CPU 版と一致する。実 RAW を何度もデコードするので slow。"""
 import os
 from pathlib import Path
 
