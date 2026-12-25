@@ -1,5 +1,5 @@
-"""LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=1・2（X-Trans の 2 回目のデモザイクの近似）は、指定した時だけ使う。
-Metal 版（FAST_METAL=1）は既定の CPU 版と一致する。実 RAW を何度もデコードするので slow。"""
+"""X-Trans の 2 回目のデモザイクの近似（LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST）の切り替え：0＝厳密、1＝近似 1、
+2 と未設定＝緩み低減版（既定）。Metal 版（=1 で FAST_METAL=1）は CPU 版と一致する。実 RAW を何度もデコードするので slow。"""
 import os
 from pathlib import Path
 
@@ -12,16 +12,20 @@ XTRANS_RAW = Path(os.environ.get('V10L_TEST_XTRANS_RAW', str(Path.home() / 'Prot
 pytestmark = [pytest.mark.slow, pytest.mark.skipif(not XTRANS_RAW.exists(), reason=f'saturated X-Trans RAW missing: {XTRANS_RAW}')]
 
 
-def test_demosaic2_fast_only_when_requested(capfd, monkeypatch):
+def test_demosaic2_fast_switch(capfd, monkeypatch):
     monkeypatch.setenv('LIBRAW_ENHANCED_V10L', '1')
-    out = {}
-    for fast in (False, True):
-        if fast: monkeypatch.setenv('LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST', '1')
-        else: monkeypatch.delenv('LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST', raising=False)
+    out, log = {}, {}
+    for mode in (None, '0', '1', '2'):
+        if mode is None: monkeypatch.delenv('LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST', raising=False)
+        else: monkeypatch.setenv('LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST', mode)
         with lre.imread(str(XTRANS_RAW)) as d:
-            out[fast] = np.ascontiguousarray(d.postprocess(**{**KW, 'highlight_mode': 3}))
-        assert ('1-pass approximation' in capfd.readouterr().out) == fast
-    assert np.isfinite(out[True]).all() and not np.array_equal(out[True], out[False])
+            out[mode] = np.ascontiguousarray(d.postprocess(**{**KW, 'highlight_mode': 3}))
+        log[mode] = capfd.readouterr().out
+    assert '1-pass approximation' not in log['0']
+    assert '1-pass approximation (CPU)' in log['1']
+    assert '1-pass approximation with own-colour detail (CPU)' in log[None]
+    np.testing.assert_array_equal(out[None], out['2'])
+    assert np.isfinite(out[None]).all() and not np.array_equal(out[None], out['0'])
 
 
 def test_demosaic2_fast_metal_matches_cpu(capfd, monkeypatch):

@@ -97,3 +97,8 @@ imread（CPU）→ 準備・WB（GPU）→ prepare：ヒストグラムの数え
 - 厳密との差は 24 枚の最終出力で最大 0.231（_DSF6748、同じ写真で 1e-2 超 216 画素）。自色が実測のサイトの V1 は不変。
 - 時間（静かな機械、v95_remeasure の実測）：IMGP1233 は psync 0.61→0.29 秒、現像全体 5.08→4.77 秒。Room は 0.75→0.53 秒、7.60→7.38 秒。
 - 現行の基準の sha は `~/Prototype/highlight-daily-20261202/adopted/site/v99_psync_default/sha/sha24_gpu1.json`・`sha24_gpu0.json`（24 枚、v81_new_ref/sha と同じキー構成）。v81 と違うキーは P・V1・out だけ（20 枚。残り 4 枚は全キー一致）。`=0` では 24 枚の全キーが GPU・CPU とも v81 と一致する。GPU/CPU の合格条件は V10L のデバッグ配列（out 以外の全キー）の一致で、最終出力（out）は後段の GPU と CPU の違いで経路ごとに別の値になるため、基準を経路ごとに持つ。
+
+### 2 回目のデモザイクと高速化（12/25、0.15.0、v96_speedreview・v98_dirinterp・v102_integrate）
+- 厳密な経路は入力が変わったタイルだけをやり直す（Bayer は Metal、X-Trans は CPU。全面の実行とビット一致）。
+- X-Trans 3 パスの 2 回目は、既定で 1-pass の差分に自色の細部を足す近似（CPU）。`LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=0` で厳密、`=1` で近似 1（定義は predemosaic_stage1_design_v10l.md 5.12）。
+- 現行の基準の sha は `~/Prototype/highlight-daily-20261202/adopted/site/v102_integrate/sha/sha24_gpu1.json`・`sha24_gpu0.json`（v99_psync_default と同じキー構成）。`=0` では 24 枚の全キーが v99 と一致し、Bayer は未設定でも v99 と一致する。

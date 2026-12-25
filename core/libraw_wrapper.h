@@ -195,6 +195,14 @@ public:
   py::array_t<float>
   amaze_demosaic_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image,
                        uint32_t filters, const std::array<float, 4> &cam_mul, float maximum_value);
+
+  // Test hook for the V10L second demosaic: (tiles re-run only where `second`
+  // differs from `first`, full run of `second`, full run of `first`).
+  py::tuple
+  demosaic2_tiles_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> first,
+                        py::array_t<float, py::array::c_style | py::array::forcecast> second,
+                        uint32_t filters, const std::array<std::array<int, 6>, 6> &xtrans,
+                        const std::array<float, 4> &cam_mul, float maximum_value);
 #endif
 
 private:

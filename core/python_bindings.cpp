@@ -568,6 +568,11 @@ PYBIND11_MODULE(_core, m) {
            "AMaZE demosaic of a (H,W,3) float32 CFA image (the CFA channel of each "
            "pixel holds the value). Same CPU/GPU selection as the decode. Returns a "
            "new float32 array.")
+      .def("demosaic2_tiles", &LibRawWrapper::demosaic2_tiles_numpy, py::arg("first"),
+           py::arg("second"), py::arg("filters"), py::arg("xtrans"), py::arg("cam_mul"),
+           py::arg("maximum_value"),
+           "Test hook: demosaic `second` by re-running only the tiles where it differs "
+           "from `first`, and in full. Returns (tiles, full, full of first).")
       .def("ca_axial_cleanup",
            &LibRawWrapper::ca_axial_cleanup_numpy, py::arg("image"),
            py::arg("radius") = 6,

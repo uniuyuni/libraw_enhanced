@@ -1971,8 +1971,8 @@ public:
     return true;
   }
 
-  // Approximate second demosaic for X-Trans, only with
-  // LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=1: out1 (the 3-pass of in1) plus the
+  // Approximate second demosaic for X-Trans (LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=1,
+  // or 2 = the default): out1 (the 3-pass of in1) plus the
   // 1-pass (RawTherapee fast_xtrans_interpolate, as run_1pass) of in - in1.
   // The 1-pass is a normalised 3x3 mean, hence linear, so it is applied to the
   // difference directly.  A pixel whose 3x3 input did not change keeps out1,
@@ -1980,7 +1980,7 @@ public:
   // (their own-colour value in `own`).  The Metal version
   // (demosaic2_xtrans_fast_metal) uses the same expressions in the same order.
   //
-  // detail > 0 (LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=2, CPU only): the missing
+  // detail > 0 (=2 and unset, CPU only): the missing
   // colours of a pixel near a change and 2 or more from the border also get
   //   detail * gate * (v - mean of the same colour in the 5x5, weights 1/d^2)
   // where v is the pixel's own-colour value in `in` and gate is the share of
@@ -2435,9 +2435,12 @@ public:
                           (alg != static_cast<int>(DemosaicAlgorithm::AAHD) &&
                            alg != static_cast<int>(DemosaicAlgorithm::DCB)));
       const char *fast_env = std::getenv("LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST");
-      // '1': the 1-pass approximation, '2': the same with own-colour detail
-      const int fast_mode = filters != FILTERS_XTRANS || !fast_env ? 0
-                          : fast_env[0] == '1' ? 1 : fast_env[0] == '2' ? 2 : 0;
+      // X-Trans 3-pass only (Linear, the 1-pass, is always exact).  "0": exact,
+      // "1": the 1-pass approximation of the change, anything else including
+      // unset: the same with own-colour detail (the default).
+      const int fast_mode = filters != FILTERS_XTRANS || !tiled ? 0
+                            : !fast_env ? 2
+                            : fast_env[0] == '0' ? 0 : fast_env[0] == '1' ? 1 : 2;
       const bool fast = fast_mode != 0;
       v10l::Pipeline::SparseDemosaicFn demosaic2_sparse;
       if (tiled && !fast)
@@ -4348,6 +4351,56 @@ py::array_t<float> LibRawWrapper::amaze_demosaic_numpy(
   py::array_t<float> output({height, width, size_t(3)});
   std::memcpy(output.request().ptr, out.data(), n * sizeof(float));
   return output;
+}
+
+py::tuple LibRawWrapper::demosaic2_tiles_numpy(
+    py::array_t<float, py::array::c_style | py::array::forcecast> first,
+    py::array_t<float, py::array::c_style | py::array::forcecast> second,
+    uint32_t filters, const std::array<std::array<int, 6>, 6> &xtrans,
+    const std::array<float, 4> &cam_mul, float maximum_value) {
+  py::buffer_info a = first.request(), b = second.request();
+  if (a.ndim != 3 || a.shape[2] != 3 || b.shape != a.shape) {
+    throw std::invalid_argument(
+        "demosaic2_tiles_numpy: both images must be the same (H, W, 3) float32");
+  }
+  if (!pimpl->accelerator) {
+    throw std::runtime_error("demosaic2_tiles_numpy: accelerator not initialized");
+  }
+  const size_t H = a.shape[0], W = a.shape[1], n = H * W * 3;
+  const float *pa = static_cast<const float *>(a.ptr), *pb = static_cast<const float *>(b.ptr);
+  AlignedFloatVec in1(pa, pa + n), in2(pb, pb + n), out1(n, 0.f), tiled(n, 0.f), full(n, 0.f);
+  std::vector<uint8_t> changed(H * W);
+  for (size_t p = 0; p < H * W; ++p)
+    changed[p] = std::memcmp(pa + p * 3, pb + p * 3, 3 * sizeof(float)) != 0;
+  char cfa[6][6];
+  for (int y = 0; y < 6; ++y)
+    for (int x = 0; x < 6; ++x) cfa[y][x] = char(xtrans[y][x]);
+  const float transform[3][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}};
+  float mul[4] = {cam_mul[0], cam_mul[1], cam_mul[2], cam_mul[3]};
+  auto buffer = [&](AlignedFloatVec &v) {
+    return ImageBufferFloat{reinterpret_cast<float(*)[3]>(v.data()), W, H, 3};
+  };
+  auto run = [&](const ImageBufferFloat &src, ImageBufferFloat &dst) {
+    return pimpl->accelerator->demosaic_compute(
+        src, dst, static_cast<int>(DemosaicAlgorithm::AMaZE), filters, cfa, transform, mul, maximum_value);
+  };
+  auto tiles = [&](const ImageBufferFloat &src, ImageBufferFloat &dst,
+                   const uint8_t *only, int ny, int nx) {
+    return pimpl->accelerator->demosaic_tiles(src, dst, filters, cfa, transform, mul,
+                                              maximum_value, only, ny, nx);
+  };
+  ImageBufferFloat src1 = buffer(in1), dst1 = buffer(out1), src2 = buffer(in2), dst2 = buffer(full);
+  if (!run(src1, dst1) || !run(src2, dst2) ||
+      !pimpl->demosaic_changed_region(in2.data(), changed.data(), out1.data(), tiled.data(),
+                                      int(H), int(W), filters == FILTERS_XTRANS, run, tiles)) {
+    throw std::runtime_error("demosaic2_tiles_numpy: demosaic failed");
+  }
+  auto output = [&](const AlignedFloatVec &v) {
+    py::array_t<float> o({H, W, size_t(3)});
+    std::memcpy(o.request().ptr, v.data(), n * sizeof(float));
+    return o;
+  };
+  return py::make_tuple(output(tiled), output(full), output(out1));
 }
 
 #endif // __arm64__

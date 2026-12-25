@@ -10,10 +10,11 @@ LibRaw Enhanced：LibRaw の Python ラッパー（rawpy 互換 API）。Apple S
 - ハイライト復元の試作は、環境 `-e highlight` を使い、`~/Prototype/highlight-daily-20261202/` で行う。
 
 ## バージョン
-- 正本は `libraw_enhanced/_version.py`。現在 0.14.7（README の 0.14.2 表記は古い）。
+- 正本は `libraw_enhanced/_version.py`。現在 0.15.0（README の 0.14.2 表記は古い）。
 
 ## 全体の決定事項
 - V10L の post の psync は既定で 1/4 の格子で解く（`LIBRAW_ENHANCED_V10L_PSYNC_FAST=0` で厳密。12/25 ユーザー承認）。
+- X-Trans の V10L の 2 回目のデモザイクは既定で緩み低減版の近似（`LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=0` で厳密、`=1` で近似 1、`=2` と未設定は緩み低減版。Bayer は変えない。12/25 ユーザー承認、0.15.0）。
 - ライセンスは GPL-3.0-or-later（RawTherapee 由来のコードを含む）。
 - push はユーザーの指示があるまで行わない。作業ブランチは `claude/project-thread-88mmiy`。
 - Pictures フォルダの中は変更しない。使うファイルはコピーして使う。
