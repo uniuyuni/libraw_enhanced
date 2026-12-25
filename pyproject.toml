@@ -62,7 +62,8 @@ Source = "https://github.com/libraw-enhanced/libraw-enhanced"
 Documentation = "https://libraw-enhanced.readthedocs.io/"
 
 [tool.setuptools]
-packages = ["libraw_enhanced"]
+packages = ["libraw_enhanced", "libraw_enhanced.metal"]
+package-dir = {"libraw_enhanced.metal" = "core/metal"}
 include-package-data = true
 zip-safe = false
 
@@ -71,6 +72,7 @@ version = {attr = "libraw_enhanced._version.__version__"}
 
 [tool.setuptools.package-data]
 libraw_enhanced = ["*.pyi", "py.typed"]
+"libraw_enhanced.metal" = ["*.metal", "*.h"]
 
 # Black formatting configuration
 [tool.black]

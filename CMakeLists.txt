@@ -216,6 +216,9 @@ install(TARGETS libraw_enhanced_core
     LIBRARY DESTINATION .
     ARCHIVE DESTINATION .
 )
+if(APPLE_PLATFORM)
+    install(DIRECTORY core/metal DESTINATION .)   # モジュールの隣の metal/ から読む
+endif()
 
 # テスト設定
 enable_testing()
