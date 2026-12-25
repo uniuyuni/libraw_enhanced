@@ -238,6 +238,7 @@ if info が空（暖色が 1 つも開かない）:
 ## 11. 検証計画
 
 ### 11.1 基準と写真
+- **再現の制限（2026-12-25）**：13e の出力（`adopted/rho/glow/e13/*.npz`）は 12/25 の整理で削除し、作り直さないと決めた。下の基準は 13e との差の画素だけを持つので、全画面には戻せず、この節の数値は全画面では再現できない。残っているもの：作成スクリプト `rho/glow/mk_e13.py`、当時の .so（`legacy_core_20261202/`）、入力キャッシュの手順書（`highlight-daily-20261202/README.md`）。作り直す道筋（未検証）：12/02 の .so で入力キャッシュを別プロセスで作り、`mk_e13.py` を走らせ、`rho/sun/s1` が残る写真で一致を検算する。今の回帰（24 枚の sha）は RAW から作るので影響を受けない。
 - 現行の基準：`adopted/rho/final/<tag>_GUDX6.npz`（13e との差の画素。設定は CORE_MODE='G'、GLOW_SCALE なし）。
 - 暖色 on の基準：`adopted/rho/final/<tag>_GUDX6A.npz`（別の作業で作成中。設定は CORE_MODE='G'、GLOW_SCALE あり＝`hl_sun.run(disc=False, scale=True)`、GLOW_R0＝86）。
 - 段 1 の基準：`adopted/rho/out/<tag>_UDX6.npz`。
