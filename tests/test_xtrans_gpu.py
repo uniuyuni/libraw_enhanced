@@ -48,3 +48,12 @@ def test_tiny_input_falls_back_to_cpu(value, monkeypatch, capfd):
     cpu, gpu = _both(img, XTRANS)
     assert "falling back to CPU" in capfd.readouterr().out
     assert np.array_equal(cpu.view(np.uint32), gpu.view(np.uint32))
+
+
+# XTRANS_RELAX=1（一部のカーネルだけ FMA 融合・結合則を許す）も同じ出力
+def test_relaxed_gpu_matches_cpu(monkeypatch, capfd):
+    monkeypatch.setenv("LIBRAW_ENHANCED_GPU_DEMOSAIC", "1")
+    monkeypatch.setenv("XTRANS_RELAX", "1")
+    cpu, gpu = _both(_cfa(216, 213, XTRANS, 0), XTRANS)
+    assert capfd.readouterr().out.count(DONE) == 1
+    assert np.array_equal(cpu.view(np.uint32), gpu.view(np.uint32))

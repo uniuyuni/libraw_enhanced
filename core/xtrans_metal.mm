@@ -6,8 +6,15 @@
 // run as one thread per pixel: within one loop no pixel reads or writes what another pixel of that loop writes. Only
 // the green min/max stays one thread per tile row (its value depends on where the row loop starts). The scratch is
 // not zeroed: every element is written before it is read.
-// Compiled without fast-math and FMA contraction (setup.py / CMakeLists.txt), unless XTRANS_FASTMATH=1. Metal flushes subnormals to zero and
+// Compiled without fast-math and FMA contraction (setup.py / CMakeLists.txt). Metal flushes subnormals to zero and
 // the CPU does not: inputs that could produce them are refused.
+//
+// Do not turn fast-math on. The CPU's choices are exact float comparisons on nearly-equal values (mostly the
+// homogeneity threshold `p <= 8 * min` in k_homo; likely worst where the smallest derivative is exactly 0), so a one-ulp change
+// moves whole pixels to other directions (differences up to 0.8): FMA contraction in k_green, k_recalc, k_block or
+// k_drv, reassociation in k_green, or x * (1 / maximum) instead of x / maximum in k_init, k_minmax or k_green.
+// XTRANS_RELAX=1 allows contraction/reassociation only in the kernels where the output stayed bit-identical
+// (XT_BOTH, XT_REASSOC). It was not measurably faster.
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
 
@@ -39,8 +46,13 @@ struct Glob { int W; float maximum; int sgrow, sgcol; int right_shift[3]; int xt
 const char* kSource = R"MSL(
 #include <metal_stdlib>
 using namespace metal;
-#ifndef XT_FAST
 #pragma clang fp contract(off)
+#ifdef XT_RELAX
+#define XT_REASSOC _Pragma("clang fp reassociate(on)")
+#define XT_BOTH _Pragma("clang fp contract(fast)") XT_REASSOC
+#else
+#define XT_REASSOC
+#define XT_BOTH
 #endif
 
 constant int TS = 114, GW = 57, DW = 104;
@@ -81,6 +93,7 @@ inline int leftstart_of(constant Glob& g, int row, int start, int end) {
 
 // grid (TS+6, TS+6, tiles): the tile and the 3 pixels around it that the green interpolation reads
 kernel void k_init(ARGS) {
+  XT_BOTH
   TILE(pos.z)
   const int cc = int(pos.x) - 3, rr = int(pos.y) - 3;
   const int row = t.top + rr, col = t.left + cc;
@@ -89,11 +102,7 @@ kernel void k_init(ARGS) {
   const float val = raw[src] / g.maximum;
   // bits, not values: a value that flushes to zero must still be seen
   const uint in_bits = ((const device uint*)raw)[src] & 0x7fffffffu;
-#ifdef XT_FAST
-  if (in_bits >= 0x7f800000u)
-#else
   if (in_bits >= 0x7f800000u || (in_bits != 0 && !(fabs(val) >= 1e-8f && fabs(val) <= 1e15f)))
-#endif
     atomic_fetch_or_explicit(&flags[pos.z], 1, memory_order_relaxed);
   if (rr < 0 || cc < 0 || rr >= TS || cc >= TS) return;
   // planes 0..3: the raw value in its CFA channel, zero elsewhere and outside the tile
@@ -119,6 +128,7 @@ inline void minmax_at(constant Glob& g, const device float* raw, int row, int co
 
 // grid (TS rows, tiles)
 kernel void k_minmax(ARGS) {
+  XT_BOTH
   TILE(pos.y)
   const int row = t.top + int(pos.x), left = t.left, mcol = t.mcol;
   if (row >= t.mrow) return;
@@ -169,6 +179,7 @@ kernel void k_copy(ARGS) {
 
 // passes 2 and 3: recalculate green from interpolated values of closer pixels (planes 4..7). grid (TS, TS, tiles)
 kernel void k_recalc(ARGS) {
+  XT_REASSOC
   TILE(pos.z)
   INSIDE(2)
   if (isgreen(g, row, col)) return;
@@ -186,6 +197,7 @@ kernel void k_recalc(ARGS) {
 
 // red and blue for solitary green pixels. grid (TS/3, TS/3, tiles)
 kernel void k_solitary(ARGS, constant int& base [[buffer(6)]]) {
+  XT_BOTH
   TILE(pos.z)
   const int row = (t.top - g.sgrow + 4) / 3 * 3 + g.sgrow + 3 * int(pos.y);
   const int col = (t.left - g.sgcol + 4) / 3 * 3 + g.sgcol + 3 * int(pos.x);
@@ -214,6 +226,7 @@ kernel void k_solitary(ARGS, constant int& base [[buffer(6)]]) {
 
 // red for blue pixels and vice versa. grid (TS, TS, tiles)
 kernel void k_redblue(ARGS, constant int& base [[buffer(6)]]) {
+  XT_BOTH
   TILE(pos.z)
   INSIDE(3)
   if (isgreen(g, row, col)) return;
@@ -231,6 +244,7 @@ kernel void k_redblue(ARGS, constant int& base [[buffer(6)]]) {
 
 // red and blue for the 2x2 blocks of green. grid (TS, TS, tiles)
 kernel void k_block(ARGS, constant int& base [[buffer(6)]]) {
+  XT_REASSOC
   TILE(pos.z)
   INSIDE(2)
   if (!((row - g.sgrow) % 3) || !((col - g.sgcol) % 3)) return;
@@ -250,6 +264,7 @@ kernel void k_block(ARGS, constant int& base [[buffer(6)]]) {
 
 // YPbPr derivatives. grid (TS, TS, 8 * tiles): z = tile * 8 + direction
 kernel void k_drv(ARGS) {
+  XT_REASSOC
   const int n = pos.z / 8, d = pos.z % 8;
   TILE(n)
   const int cc = pos.x, rr = pos.y;
@@ -268,9 +283,7 @@ kernel void k_drv(ARGS) {
   float sq[3];
   for (int c = 0; c < 3; c++) {
     const float a = 2 * yuv[0][c] - yuv[1][c] - yuv[2][c];
-#ifndef XT_FAST
     if (a != 0.f && fabs(a) < 2e-19f) atomic_fetch_or_explicit(&flags[n], 1, memory_order_relaxed);  // square would be subnormal
-#endif
     sq[c] = SQR(a);
   }
   S[F_DRV + (d * DW + rr - 5) * DW + cc - 5] = sq[0] + sq[1] + sq[2];
@@ -278,6 +291,7 @@ kernel void k_drv(ARGS) {
 
 // homogeneity maps. grid (TS, TS, tiles)
 kernel void k_homo(ARGS) {
+  XT_BOTH
   TILE(pos.z)
   const int cc = pos.x, rr = pos.y;
   if (rr < 6 || rr >= t.mrow - t.top - 6 || cc < 6 || cc >= t.mcol - t.left - 6) return;
@@ -329,6 +343,7 @@ kernel void k_hsum(ARGS) {
 
 // average the most homogeneous directions. grid (TS, TS, tiles)
 kernel void k_out(ARGS, device float* out [[buffer(6)]]) {
+  XT_BOTH
   TILE(pos.z)
   const int cc = pos.x, rr = pos.y;
   if (rr < min(t.top, 8) || rr >= t.mr - 8 || cc < min(t.left, 8) || cc >= t.mc - 8) return;
@@ -371,15 +386,15 @@ struct Ctx {
   std::string err;  // non-empty when initialisation failed
 };
 
-Ctx make_ctx(bool fast) {
+Ctx make_ctx(bool relax) {
   Ctx c;
   @autoreleasepool {
     c.dev = MTLCreateSystemDefaultDevice();
     if (!c.dev) { c.err = "no Metal device"; return c; }
     c.q = [c.dev newCommandQueue];
     MTLCompileOptions* o = [MTLCompileOptions new];
-    o.fastMathEnabled = fast;
-    if (fast) o.preprocessorMacros = @{@"XT_FAST" : @"1"};
+    o.fastMathEnabled = NO;
+    if (relax) o.preprocessorMacros = @{@"XT_RELAX" : @"1"};
     NSError* e = nil;
     id<MTLLibrary> lib = [c.dev newLibraryWithSource:[NSString stringWithUTF8String:kSource] options:o error:&e];
     if (!lib) { c.err = std::string("shader compile failed: ") + e.localizedDescription.UTF8String; return c; }
@@ -392,12 +407,12 @@ Ctx make_ctx(bool fast) {
   return c;
 }
 
-// XTRANS_FASTMATH=1: fast math, FMA contraction and no tiny-value refusal
+// XTRANS_RELAX=1: see the head of this file
 Ctx& ctx() {
-  const char* fm = std::getenv("XTRANS_FASTMATH");
-  if (fm && std::strcmp(fm, "1") == 0) {
-    static Ctx f = make_ctx(true);
-    return f;
+  const char* relax = std::getenv("XTRANS_RELAX");
+  if (relax && std::strcmp(relax, "1") == 0) {
+    static Ctx r = make_ctx(true);
+    return r;
   }
   static Ctx c = make_ctx(false);  // once each; a failure is remembered
   return c;
