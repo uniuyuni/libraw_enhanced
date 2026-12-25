@@ -1,5 +1,6 @@
 """CFA sensor-map behavior without GPU or demosaic."""
 import copy
+import os
 import unittest
 from pathlib import Path
 import numpy as np
@@ -31,7 +32,7 @@ class SensorMaps(unittest.TestCase):
   for region in ((True,0,1,1),(1.,0,1,1),(0,0,0,1),(0,0,1)):
    with self.assertRaises(ValueError):lre.read_sensor_observation('not-a-real-file',region=region)
  def test_real_bayer_roi_matches_cached_observations(self):
-  path=Path.home() / 'ProjectData/shadewave_test_photos/K-70/2026/2026-11-06 Gumyouji/IMGP1858.PEF';cache=Path('tests/results/highlight_recovery_v3/cache/sky.npz')
+  path=Path.home() / 'Prototype/highlight-daily-20261202/inputs/raw_restore/IMGP1858.PEF';root=os.environ.get('SHADEWAVE_ROOT');cache=Path(root or '/nonexistent') / 'tests/results/highlight_recovery_v3/cache/sky.npz'
   if not path.exists() or not cache.exists():self.skipTest('local real RAW and cache unavailable')
   out=lre.read_sensor_observation(str(path),region=(1232,2960,24,24));self.assertEqual(out['metadata']['stage'],'unpack_snapshot');self.assertTrue(out['raw_dn'].flags.owndata)
   with np.load(cache) as f:np.testing.assert_array_equal(out['raw_dn'],f['mosaic'][:24,:24])
