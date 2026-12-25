@@ -7,6 +7,7 @@
 #include "cpu_accelerator.h"
 #include "gpu_accelerator.h"
 #include "amaze_metal.h"
+#include "xtrans_metal.h"
 #include "metal/constants.h"
 #include <iostream>
 #include <memory>
@@ -260,16 +261,18 @@ bool Accelerator::demosaic_xtrans_3pass(const ImageBufferFloat& raw_buffer,
                                         const char (&xtrans)[6][6],
                                         const float (&color_matrix)[3][4],
                                         float maximum_value) {
-    //if (should_use_gpu()) {
-    if (false) {
-        std::cout << "🎯 Trying GPU X-Trans 3-pass demosaic..." << std::endl;
-        if (pimpl_->gpu_accelerator->demosaic_xtrans_3pass(raw_buffer, rgb_buffer, xtrans, color_matrix, maximum_value)) {
+    // Experiment, opt-in: LIBRAW_ENHANCED_GPU_DEMOSAIC=1 runs the Metal 3-pass (other switches in xtrans_metal.mm).
+    const char* xenv = std::getenv("LIBRAW_ENHANCED_GPU_DEMOSAIC");
+    if (should_use_gpu() && xenv && std::strcmp(xenv, "1") == 0) {
+        std::string err;
+        if (xtrans_metal_demosaic(raw_buffer, rgb_buffer, xtrans, maximum_value, err)) {
+            pimpl_->cpu_accelerator->xtrans_border_interpolate(raw_buffer, rgb_buffer, xtrans, color_matrix, maximum_value);
             std::cout << "✅ GPU X-Trans 3-pass demosaic successful" << std::endl;
             return true;
         }
-        std::cout << "⚠️ GPU X-Trans 3-pass demosaic failed, falling back to CPU" << std::endl;
+        std::cout << "⚠️ GPU X-Trans 3-pass demosaic failed (" << err << "), falling back to CPU" << std::endl;
     }
-    
+
     std::cout << "🔧 Using CPU X-Trans 3-pass demosaic" << std::endl;
     if (pimpl_->cpu_accelerator->demosaic_xtrans_3pass(raw_buffer, rgb_buffer, xtrans, color_matrix, maximum_value)) {
         std::cout << "✅ CPU X-Trans 3-pass demosaic successful" << std::endl;

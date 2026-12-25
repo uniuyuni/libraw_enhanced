@@ -1829,6 +1829,7 @@ private:
             }
         }
     }
+public:
     void xtrans_border_interpolate(uint32_t border)
     {
         const float weight[3][3] = {
@@ -2842,6 +2843,11 @@ bool CPUAccelerator::demosaic_xtrans_3pass(const ImageBufferFloat& raw_buffer, I
     XTrans_Processor processor(raw_buffer, rgb_buffer, xtrans, color_matrix, maximum_value);
     processor.run_3pass(only);
     return true;
+}
+
+void CPUAccelerator::xtrans_border_interpolate(const ImageBufferFloat& raw_buffer, ImageBufferFloat& rgb_buffer, const char (&xtrans)[6][6], const float (&color_matrix)[3][4], float maximum_value) {
+    XTrans_Processor processor(raw_buffer, rgb_buffer, xtrans, color_matrix, maximum_value);
+    processor.xtrans_border_interpolate(8);
 }
 
 #pragma STDC FP_CONTRACT DEFAULT

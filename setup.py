@@ -226,8 +226,8 @@ class CustomBuildExt(build_ext):
                         # カーネルが inline されると、その関数の unsafe-fp-math で和が組み替わる（np_sum で確認）
                         patched_postargs += ["-O2", "-fno-fast-math", "-ffp-contract=off"]
                 elif ext == ".mm":
-                    # V10L と AMaZE の Metal 版（highlight_v10l_metal.mm・amaze_metal.mm）も CPU 版とビット一致させるので同じ扱い（FMA 融合・fast-math 無し）
-                    v10l_fp = ["-O2", "-fno-fast-math", "-ffp-contract=off"] if os.path.basename(src) in ("highlight_v10l_metal.mm", "amaze_metal.mm") else []
+                    # V10L・AMaZE・X-Trans の Metal 版（highlight_v10l_metal.mm・amaze_metal.mm・xtrans_metal.mm）も CPU 版とビット一致させるので同じ扱い（FMA 融合・fast-math 無し）
+                    v10l_fp = ["-O2", "-fno-fast-math", "-ffp-contract=off"] if os.path.basename(src) in ("highlight_v10l_metal.mm", "amaze_metal.mm", "xtrans_metal.mm") else []
                     patched_postargs = extra_postargs + v10l_fp + [
                         "-x", "objective-c++",  # Objective-C++として強制
                         "-fobjc-arc",          # ARC有効
@@ -383,6 +383,7 @@ def create_extension():
         sources.append('core/gpu_accelerator.mm')       # True GPU Metal acceleration (Objective-C++)
         sources.append('core/highlight_v10l_metal.mm')  # V10L stage 1 pyramid on Metal (bit-identical to CPU; -ffp-contract=off, see patched_compile)
         sources.append('core/amaze_metal.mm')          # AMaZE demosaic on Metal (bit-identical to CPU; same flags)
+        sources.append('core/xtrans_metal.mm')         # X-Trans 3-pass demosaic on Metal (bit-identical to CPU; same flags)
         print("Added Metal acceleration support: CPU + GPU unified with Metal shaders")
     else:
         print("Skipping Metal accelerator on non-Apple platform")

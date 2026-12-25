@@ -4,41 +4,22 @@ import sys
 import numpy as np
 import pytest
 
-# 先にパッケージを読む（_core を直接読むと、単体で走らせた時に二重登録になる。tests/v10l と同じ）
-lre = pytest.importorskip("libraw_enhanced")
+from gpu_demosaic import MAXIMUM, cfa, wrapper
 
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="Metal is macOS only")
 
-MAXIMUM = 16383.0
 DONE = "GPU AMaZE demosaic completed"
 
 
-def _wrapper(gpu):
-    w = lre._core.LibRawWrapper()
-    if "+" not in w.get_device_info():          # "CPU + GPU" のときだけ Metal がある
-        pytest.skip("no Metal device")
-    w.set_gpu_acceleration(gpu)
-    return w
-
-
 def _cfa(h, w, filters, seed):
-    """乱数、飽和の塊、平坦部、1 画素の縞（Nyquist の経路）を持つ (H,W,3) の CFA。値は CFA の色の ch に置く。"""
-    rng = np.random.default_rng(seed)
     y, x = np.mgrid[0:h, 0:w]
-    v = rng.integers(0, 16384, (h, w)).astype(np.float32)
-    v[(y // 24 + x // 24) % 5 == 0] = MAXIMUM
-    flat = (y // 40 + x // 40) % 4 == 1
-    v[flat] = 500 + rng.integers(0, 3, flat.sum())
-    v[h // 2:, : w // 2] = ((x[h // 2:, : w // 2] & 1) * 9000 + 1000.5)
     ch = (filters >> ((((y << 1) & 14) | (x & 1)) << 1)) & 3
-    img = np.zeros((h, w, 3), np.float32)
-    np.put_along_axis(img, np.where(ch == 3, 1, ch)[..., None], v[..., None], axis=2)
-    return img
+    return cfa(np.where(ch == 3, 1, ch), seed)
 
 
 def _both(img, filters):
     args = (img, filters, [2.1, 1.0, 1.55, 1.0], MAXIMUM)
-    return _wrapper(False).amaze_demosaic(*args), _wrapper(True).amaze_demosaic(*args)
+    return wrapper(False).amaze_demosaic(*args), wrapper(True).amaze_demosaic(*args)
 
 
 # 寸法：最小、タイル (160) より小さい、128 の倍数の前後、64 タイルの束を超える

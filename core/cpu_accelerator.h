@@ -154,6 +154,8 @@ public:
 
     // Also the last step of the Metal AMaZE path (accelerator.cpp).
     void border_interpolate(const ImageBufferFloat& raw_buffer, uint32_t filters, size_t border);
+    // Likewise the last step of the Metal X-Trans 3-pass path.
+    void xtrans_border_interpolate(const ImageBufferFloat& raw_buffer, ImageBufferFloat& rgb_buffer, const char (&xtrans)[6][6], const float (&color_matrix)[3][4], float maximum_value);
 
 private: 
     bool initialized_ = false;

@@ -568,6 +568,11 @@ PYBIND11_MODULE(_core, m) {
            "AMaZE demosaic of a (H,W,3) float32 CFA image (the CFA channel of each "
            "pixel holds the value). Same CPU/GPU selection as the decode. Returns a "
            "new float32 array.")
+      .def("xtrans_demosaic", &LibRawWrapper::xtrans_demosaic_numpy, py::arg("image"),
+           py::arg("xtrans"), py::arg("maximum_value"),
+           "X-Trans 3-pass demosaic of a (H,W,3) float32 CFA image; xtrans is the 6x6 "
+           "pattern (0=R, 1=G, 2=B). Same CPU/GPU selection as the decode. Returns a "
+           "new float32 array.")
       .def("ca_axial_cleanup",
            &LibRawWrapper::ca_axial_cleanup_numpy, py::arg("image"),
            py::arg("radius") = 6,

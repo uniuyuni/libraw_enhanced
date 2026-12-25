@@ -4278,33 +4278,58 @@ LibRawWrapper::ca_axial_cleanup_numpy(
   return output;
 }
 
-py::array_t<float> LibRawWrapper::amaze_demosaic_numpy(
+// Runs a demosaic of a (H,W,3) float32 CFA image on page-aligned copies, like the decode's buffers.
+static py::array_t<float> demosaic_numpy(
+    const std::string &name,
     py::array_t<float, py::array::c_style | py::array::forcecast> image,
-    uint32_t filters, const std::array<float, 4> &cam_mul, float maximum_value) {
+    const std::function<bool(const ImageBufferFloat &, ImageBufferFloat &)> &run) {
   py::buffer_info buf = image.request();
   if (buf.ndim != 3 || buf.shape[2] != 3 || buf.shape[0] < 2 || buf.shape[1] < 2) {
-    throw std::invalid_argument(
-        "amaze_demosaic_numpy: image must be shape (H, W, 3) float32");
-  }
-  if (!pimpl->accelerator) {
-    throw std::runtime_error("amaze_demosaic_numpy: accelerator not initialized");
+    throw std::invalid_argument(name + ": image must be shape (H, W, 3) float32");
   }
   const size_t height = buf.shape[0];
   const size_t width = buf.shape[1];
   const size_t n = height * width * 3;
 
-  // page-aligned copies, like the decode's buffers
   const float *p = static_cast<const float *>(buf.ptr);
   AlignedFloatVec in(p, p + n), out(n, 0.f);
   ImageBufferFloat src = {reinterpret_cast<float(*)[3]>(in.data()), width, height, 3};
   ImageBufferFloat dst = {reinterpret_cast<float(*)[3]>(out.data()), width, height, 3};
-  float mul[4] = {cam_mul[0], cam_mul[1], cam_mul[2], cam_mul[3]};
-  if (!pimpl->accelerator->demosaic_bayer_amaze(src, dst, filters, mul, maximum_value)) {
-    throw std::runtime_error("amaze_demosaic_numpy: demosaic failed");
+  if (!run(src, dst)) {
+    throw std::runtime_error(name + ": demosaic failed");
   }
   py::array_t<float> output({height, width, size_t(3)});
   std::memcpy(output.request().ptr, out.data(), n * sizeof(float));
   return output;
+}
+
+py::array_t<float> LibRawWrapper::amaze_demosaic_numpy(
+    py::array_t<float, py::array::c_style | py::array::forcecast> image,
+    uint32_t filters, const std::array<float, 4> &cam_mul, float maximum_value) {
+  if (!pimpl->accelerator) {
+    throw std::runtime_error("amaze_demosaic_numpy: accelerator not initialized");
+  }
+  float mul[4] = {cam_mul[0], cam_mul[1], cam_mul[2], cam_mul[3]};
+  return demosaic_numpy("amaze_demosaic_numpy", image,
+                        [&](const ImageBufferFloat &src, ImageBufferFloat &dst) {
+                          return pimpl->accelerator->demosaic_bayer_amaze(src, dst, filters, mul, maximum_value);
+                        });
+}
+
+py::array_t<float> LibRawWrapper::xtrans_demosaic_numpy(
+    py::array_t<float, py::array::c_style | py::array::forcecast> image,
+    const std::array<std::array<int, 6>, 6> &xtrans, float maximum_value) {
+  if (!pimpl->accelerator) {
+    throw std::runtime_error("xtrans_demosaic_numpy: accelerator not initialized");
+  }
+  char pattern[6][6];
+  for (int r = 0; r < 6; ++r)
+    for (int c = 0; c < 6; ++c) pattern[r][c] = char(xtrans[r][c]);
+  const float color_matrix[3][4] = {};  // the 3-pass output does not depend on it
+  return demosaic_numpy("xtrans_demosaic_numpy", image,
+                        [&](const ImageBufferFloat &src, ImageBufferFloat &dst) {
+                          return pimpl->accelerator->demosaic_xtrans_3pass(src, dst, pattern, color_matrix, maximum_value);
+                        });
 }
 
 #endif // __arm64__

@@ -195,6 +195,10 @@ public:
   py::array_t<float>
   amaze_demosaic_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image,
                        uint32_t filters, const std::array<float, 4> &cam_mul, float maximum_value);
+  // Likewise the X-Trans 3-pass demosaic; xtrans is the 6x6 CFA pattern (0=R, 1=G, 2=B).
+  py::array_t<float>
+  xtrans_demosaic_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image,
+                        const std::array<std::array<int, 6>, 6> &xtrans, float maximum_value);
 #endif
 
 private:
