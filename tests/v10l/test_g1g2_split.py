@@ -98,7 +98,8 @@ def test_equal_g_levels_ignore_the_split_flag():
     assert np.isfinite(V1).all() and (own >= m * np.float32(1 - 1e-6)).all()
 
 
-def test_metal_stage1_is_bit_identical_with_split():
+def test_metal_stage1_is_bit_identical_with_split(monkeypatch):
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_POST_F32', '0')  # ビット一致を見るので post の点の計算は CPU
     core.v10l_metal_front_stats(True)
     cpu, *_ = _run(0.97, True, use_metal=False)
     core.v10l_metal_front_stats(True)

@@ -108,7 +108,7 @@ def test_psync_fast_switch(kind, shape, density, monkeypatch):
 
 
 @pytest.mark.parametrize('pd', [False, True])
-@pytest.mark.parametrize('kind,shape', [('bayer', (130, 203)), ('xtrans', (133, 251))])
+@pytest.mark.parametrize('kind,shape', [('bayer', (130, 203)), ('xtrans', (133, 251)), ('bayer', (5, 700)), ('bayer', (200, 13))])
 def test_post_gpu_points_close_to_cpu(kind, shape, pd, monkeypatch):
     """post の点の計算を GPU にした既定の経路（P・V1）が CPU（double）版と丸め差の範囲（2e-6）にある。"""
     monkeypatch.delenv('LIBRAW_ENHANCED_V10L_POST_F32', raising=False)
