@@ -42,10 +42,9 @@ inline bool ff_near_mid(FF y) {
   if ((hb & 0x7fffffu) == 0u && (y.l < 0.f) != (y.h < 0.f)) ul *= 0.5f;   // 2 のべきの絶対値が小さい側（h と l の符号が逆）は ulp が半分
   return fabs(y.l) > (0.5f - CR_DELTA) * ul;
 }
-// ---- logf。x が正の正規数でなければ bad（CPU に任せる）
-inline float cr_logf(float x, thread bool& bad) {
+// ---- log の float-float 値（x は正の正規数）
+inline FF ff_logf(float x) {
   const uint b = as_type<uint>(x);
-  if (b - 0x00800000u >= 0x7f000000u) { bad = true; return 0.f; }
   int e = int(b >> 23) - 127;
   float m = as_type<float>((b & 0x7fffffu) | 0x3f800000u);
   if (m > 1.41421354f) { m *= 0.5f; e += 1; }
@@ -62,18 +61,23 @@ inline float cr_logf(float x, thread bool& bad) {
   const float E = float(e);
   FF acc = ff_add(ff_two_sum(E * 0.69140625f, E * 0.001739501953125f), ff_two_prod(E, 1.428606765330187e-06f));
   acc = ff_addf(acc, E * 5.497923018708371e-14f);
-  const FF y = ff_add(acc, lm);
+  return ff_add(acc, lm);
+}
+// ---- logf。x が正の正規数でなければ bad（CPU に任せる）
+inline float cr_logf(float x, thread bool& bad) {
+  if (as_type<uint>(x) - 0x00800000u >= 0x7f000000u) { bad = true; return 0.f; }
+  const FF y = ff_logf(x);
   bad = bad || ff_near_mid(y);
   return y.h;
 }
-// ---- expf。|x|>80（NaN 含む）は bad
-inline float cr_expf(float x, thread bool& bad) {
-  if (!(fabs(x) <= 80.f)) { bad = true; return 0.f; }
-  const float kf = rint(x * 1.4426950216293335f);
-  FF r = ff_two_sum(x, -(kf * 0.69140625f));
+// ---- exp の float-float 値（引数も float-float。|x.h|<=80）
+inline FF ff_expff(FF x) {
+  const float kf = rint(x.h * 1.4426950216293335f);
+  FF r = ff_two_sum(x.h, -(kf * 0.69140625f));
   r = ff_add(r, FF{-(kf * 0.001739501953125f), 0.f});
   r = ff_add(r, ff_two_prod(-kf, 1.428606765330187e-06f));
   r = ff_addf(r, -(kf * 5.497923018708371e-14f));
+  if (x.l != 0.f) r = ff_addf(r, x.l);
   float t = 2.5052107943679403e-08f;            // 1/11!
   t = fma(t, r.h, 2.755731998149713e-07f); t = fma(t, r.h, 2.7557318844628753e-06f); t = fma(t, r.h, 2.4801587642286904e-05f);
   t = fma(t, r.h, 0.00019841270113829523f); t = fma(t, r.h, 0.0013888889225199819f); t = fma(t, r.h, 0.008333333767950535f);   // 1/10!..1/5!
@@ -83,7 +87,12 @@ inline float cr_expf(float x, thread bool& bad) {
   u = ff_addf(ff_mul(r, u), 1.f);
   u = ff_addf(ff_mul(r, u), 1.f);
   const float sc = as_type<float>(uint(int(kf) + 127) << 23);                          // 2^k（|k|≤116、正規数）
-  const FF y = FF{u.h * sc, u.l * sc};
+  return FF{u.h * sc, u.l * sc};
+}
+// ---- expf。|x|>80（NaN 含む）は bad
+inline float cr_expf(float x, thread bool& bad) {
+  if (!(fabs(x) <= 80.f)) { bad = true; return 0.f; }
+  const FF y = ff_expff(FF{x, 0.f});
   bad = bad || ff_near_mid(y);
   return y.h;
 }
