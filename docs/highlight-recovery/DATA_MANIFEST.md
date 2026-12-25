@@ -34,6 +34,22 @@ repo 外のデータルート：環境変数 `LRE_HIGHLIGHT_DATA`（既定 `~/Re
 | `~/Documents/Codex/2026-11-14/raw/outputs/sun-colour-gain-comparison/colour-linear.npy` | 481,678,400 bytes | ③相当の全画面色基準（大きいため複製しない） |
 | `~/Prototype/`（raw-council-*・highlight-* など） | 約1.4GB | 試作の出力（画像・npy/npz）。コードと小さな仕様だけ `tools/highlight_recovery/prototypes/` にコピー |
 
+## inputs_raw/（2026-12-25 集約）
+
+入力 RAW（と `.dop`）の写し。`regress24/`（24 枚の回帰）と `held8/`（留保 8 枚。定数を固定した後の最終判定まで開かない）。索引 `inputs_raw/raw-index.json` は、名前ごとに `path`（`inputs_raw/` からの相対）・`sha256`・`camera`・`role`（`regress24` / `held8`）・`source`（写した元）・`bytes`・`identical_copies`（sha256 が一致した他の写し）・`dop` を持つ。コードからは `tools/highlight_recovery/_paths.py` の `raw(名前)` で引く。写した後、全ファイルを元と SHA-256 で照合した。元は変更・移動していない。
+
+tungsten の 5 枚と sihdr の CR2 は、テストと 24 枚の回帰で使わないので写していない。S5Pro の原本は ShadeWave の研究データにあり、写していない。
+
+## baselines/（2026-12-25 集約）
+
+| パス | 内容 | 元の場所 |
+|---|---|---|
+| `baselines/sha24/sha24_gpu{0,1}.json` | 24 枚・612 キーの sha256 基準（`python -m tools.highlight_recovery.v10l.regress24 --gpu 1 --compare` が読む） | `~/Prototype/highlight-daily-20261202/adopted/site/v102_integrate/sha/` |
+| `baselines/shadewave_results/highlight_recovery_v3/cache/` | `test_sensor_maps`・`test_signal_metadata` が読むキャッシュ | `~/PythonProjects/ShadeWave/tests/results/highlight_recovery_v3/cache/` |
+| `baselines/shadewave_results/sun-no-rb-comparison/linear.npz` | `test_local_highlight_fill` が読む太陽の保護領域 | `~/PythonProjects/ShadeWave/tests/results/sun-no-rb-comparison/linear.npz` |
+
+`docs_assets/` と `legacy/` は今後の整理で使う空のフォルダ。
+
 ## archive/
 
 `archive/` には移管前の ShadeWave 側原本を、スタブに置き換える前にコピーして保存した。

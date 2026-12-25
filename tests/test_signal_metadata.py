@@ -13,7 +13,9 @@ import numpy as np
 import libraw_enhanced as lre
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-sys.path[:0] = [str(ROOT), str(ROOT / "tests"), str(ROOT / "scripts")]
+sys.path[:0] = [str(ROOT), str(ROOT / "tests"), str(ROOT / "scripts"),
+                str(pathlib.Path(__file__).resolve().parents[1] / "tools" / "highlight_recovery")]
+from _paths import SHADEWAVE_BASELINES, raw as raw_path
 import _decode_baseline_helper as H
 from cores import decode_profile as D
 from evaluate_highlight_recovery import sensor_metadata
@@ -37,13 +39,13 @@ class MetadataLifecycleTest(unittest.TestCase):
 @unittest.skipUnless(os.environ.get("SHADEWAVE_RUN_SIGNAL_METADATA")=="1","requires local RAW trial assets")
 class NativeSignalMetadataTest(unittest.TestCase):
     def test_exact_cfa_signal_and_native_pixels_match_saved_crops_in_a_batch(self):
-        folder = ROOT / "tests/results/highlight_recovery_v3/cache"
+        folder = SHADEWAVE_BASELINES / "highlight_recovery_v3/cache"
         records = [("_DSF4124","flower_petals"),("IMGP1858","sky"),("X-T5_Room","room")]
         first_info = None
         for stem,case in records:
             with self.subTest(case=case):
                 meta = json.loads((folder/f"{stem}.json").read_text())
-                path = meta["source"]
+                path = str(raw_path({"X-T5_Room": "X-T5 Room"}.get(stem, stem)))
                 sensor = sensor_metadata(path)
                 with np.load(folder/f"{case}.npz") as z:
                     expected = {k:z[k] for k in ("rgb","current","origin")}

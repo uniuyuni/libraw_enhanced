@@ -5,9 +5,11 @@
   が明示的なエラーで止める。
 - ``LRE_HIGHLIGHT_DATA``: repo 外のデータルート。既定は
   ``~/ResearchData/libraw_enhanced/highlight-recovery/``。
+- 入力 RAW は ``RAW_ROOT``（``inputs_raw/``）に集めてあり、``raw(名前)`` で ``raw-index.json`` を引く。
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -17,6 +19,21 @@ REPO_ROOT = TOOLS_DIR.parents[1]
 DATA_ROOT = Path(os.environ.get(
     'LRE_HIGHLIGHT_DATA',
     str(Path.home() / 'ResearchData' / 'libraw_enhanced' / 'highlight-recovery'))).expanduser()
+RAW_ROOT = DATA_ROOT / 'inputs_raw'
+# テストが読む ShadeWave tests/results の写し
+SHADEWAVE_BASELINES = DATA_ROOT / 'baselines' / 'shadewave_results'
+
+
+def raw_index() -> dict:
+    """``raw-index.json``：名前 → path（RAW_ROOT からの相対）・sha256・camera・role・source。無ければ空。"""
+    index = RAW_ROOT / 'raw-index.json'
+    return json.loads(index.read_text()) if index.exists() else {}
+
+
+def raw(name: str) -> Path:
+    """名前の RAW のパス。索引が無い環境では存在しないパスを返す（テストは skip する）。"""
+    index = raw_index()
+    return RAW_ROOT / (index[name]['path'] if index else name)
 
 
 class ShadeWaveRequired(RuntimeError):

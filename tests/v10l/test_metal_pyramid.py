@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from _paths import raw
 
 lre = pytest.importorskip('libraw_enhanced')
 core = lre._core
@@ -47,10 +48,9 @@ def test_metal_disabled_flag_uses_cpu():
 
 
 # ---- 実 RAW ----
-DAILY = Path.home() / 'Prototype' / 'highlight-daily-20261202'
 RAWS = {  # Bayer（Pentax）と X-Trans（X-T5）
-    'IMGP1233': Path(os.environ.get('V10L_METAL_RAW_BAYER', DAILY / 'bayer_new' / 'raw' / 'IMGP1233.PEF')),
-    'X-T5 Room': Path(os.environ.get('V10L_METAL_RAW_XTRANS', DAILY / 'inputs' / 'raw_restore' / 'DSCF0807.RAF')),
+    'IMGP1233': Path(os.environ.get('V10L_METAL_RAW_BAYER', raw('IMGP1233'))),
+    'X-T5 Room': Path(os.environ.get('V10L_METAL_RAW_XTRANS', raw('X-T5 Room'))),
 }
 
 

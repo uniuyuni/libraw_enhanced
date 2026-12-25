@@ -7,6 +7,8 @@ import os
 import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
+# テストが _paths（研究データの場所）を引けるようにする。
+sys.path.insert(0, os.path.join(_HERE, "..", "tools", "highlight_recovery"))
 _LIBRAW = os.path.realpath(
     os.path.join(_HERE, "..", "third_party", "libraw-install", "lib", "libraw.24.dylib")
 )

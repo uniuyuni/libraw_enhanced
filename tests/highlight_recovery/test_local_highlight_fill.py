@@ -44,7 +44,7 @@ class LocalFill(unittest.TestCase):
   clean=np.ones(shape,bool);self.assertFalse(derive_preserve_mask(clean,cfa,tile_size=10).any())
   edge=np.ones(shape,bool);edge[:20,:20]=False;self.assertFalse(derive_preserve_mask(edge,cfa,tile_size=11).any())
  def test_saved_sun_preserve_matches_exact_core(self):
-  path=(_paths.SHADEWAVE / 'tests/results/sun-no-rb-comparison/linear.npz')
+  path=(_paths.SHADEWAVE_BASELINES / 'sun-no-rb-comparison/linear.npz')
   if not path.exists():self.skipTest('cached sun data unavailable')
   with np.load(path) as z:
    actual=derive_preserve_mask(z['valid'],z['cfa']);np.testing.assert_array_equal(actual,z['core']);self.assertEqual(actual.sum(),9225)
