@@ -1979,10 +1979,39 @@ public:
   // so no region seam is added.  Only the changed pixels of `in` are given
   // (their own-colour value in `own`).  The Metal version
   // (demosaic2_xtrans_fast_metal) uses the same expressions in the same order.
+  //
+  // detail > 0 (LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=2, CPU only): the missing
+  // colours of a pixel near a change and 2 or more from the border also get
+  //   detail * gate * (v - mean of the same colour in the 5x5, weights 1/d^2)
+  // where v is the pixel's own-colour value in `in` and gate is the share of
+  // its green 3x3 neighbours that changed.  Measured: what the 1-pass of the
+  // difference misses is fine structure that the 3-pass carries from the
+  // pixel's own colour once the clipped greens around it are replaced; it
+  // follows (v - local mean) (correlation about 0.4) and no linear 5x5 filter
+  // of the difference finds it.  detail = 0.15 is the least-squares fit on
+  // crops of X-T5 Room and _DSF6748 (fitted on either, tested on the other).
   void demosaic2_xtrans_fast(const uint8_t *changed, const float *own, const float *in1,
                              const float *out1, float *out, int H, int W,
-                             float maximum_value) {
+                             float maximum_value, float detail = 0.f) {
     const char(&xtrans)[6][6] = processor.imgdata.idata.xtrans;
+    // per 6x6 phase: offsets of the green 3x3 neighbours and of the same colour
+    // in the 5x5 (with normalised 1/d^2 weights)
+    struct Phase { int ng = 0, ns = 0; ptrdiff_t g[8], s[24]; float k[24]; };
+    std::vector<Phase> phase(detail > 0.f ? 36 : 0);
+    for (size_t i = 0; i < phase.size(); ++i) {
+      const int a = int(i / 6) + 6, b = int(i % 6) + 6, oc = fcol_xtrans(a, b, xtrans);
+      Phase &ph = phase[i];
+      float ks = 0.f;
+      for (int v = -2; v <= 2; ++v)
+        for (int h = -2; h <= 2; ++h) {
+          if (!v && !h) continue;
+          const int c = fcol_xtrans(a + v, b + h, xtrans);
+          const ptrdiff_t o = ptrdiff_t(v) * W + h;
+          if (std::abs(v) <= 1 && std::abs(h) <= 1 && c == 1) ph.g[ph.ng++] = o;
+          if (c == oc) { ph.k[ph.ns] = 1.f / float(v * v + h * h); ks += ph.k[ph.ns]; ph.s[ph.ns++] = o; }
+        }
+      for (int j = 0; j < ph.ns; ++j) ph.k[j] /= ks;
+    }
     std::vector<uint8_t> row(H);
 #ifdef _OPENMP
 #pragma omp parallel for
@@ -2016,9 +2045,18 @@ public:
             weight[c] += k;
           }
         const int oc = fcol_xtrans(y, x, xtrans);
+        float t = 0.f;
+        if (detail > 0.f && y >= 2 && y < H - 2 && x >= 2 && x < W - 2) {
+          const Phase &ph = phase[(y % 6) * 6 + x % 6];
+          auto value = [&](size_t q) { return changed[q] ? own[q] : in1[q * 3 + oc]; };
+          float gc = 0.f, mean = 0.f;
+          for (int i = 0; i < ph.ng; ++i) gc += float(changed[p + ph.g[i]]);
+          for (int i = 0; i < ph.ns; ++i) mean += ph.k[i] * value(p + ph.s[i]);
+          if (ph.ng > 0) t = detail * (gc / float(ph.ng)) * (value(p) - mean);
+        }
         for (int c = 0; c < 3; ++c) {
           const float d = c == oc ? (changed[p] ? own[p] - in1[p * 3 + c] : 0.f)
-                                  : (weight[c] > 0.f ? sum[c] / weight[c] : 0.f);
+                                  : (weight[c] > 0.f ? sum[c] / weight[c] : 0.f) + t;
           out[p * 3 + c] = std::max(0.f, out1[p * 3 + c] + d / maximum_value);
         }
       }
@@ -2397,7 +2435,10 @@ public:
                           (alg != static_cast<int>(DemosaicAlgorithm::AAHD) &&
                            alg != static_cast<int>(DemosaicAlgorithm::DCB)));
       const char *fast_env = std::getenv("LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST");
-      const bool fast = filters == FILTERS_XTRANS && fast_env && fast_env[0] == '1';
+      // '1': the 1-pass approximation, '2': the same with own-colour detail
+      const int fast_mode = filters != FILTERS_XTRANS || !fast_env ? 0
+                          : fast_env[0] == '1' ? 1 : fast_env[0] == '2' ? 2 : 0;
+      const bool fast = fast_mode != 0;
       v10l::Pipeline::SparseDemosaicFn demosaic2_sparse;
       if (tiled && !fast)
         demosaic2_sparse = [&](const uint8_t *changed, const float *own,
@@ -2433,7 +2474,7 @@ public:
           // Metal only with LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST_METAL=1: it gives
           // the same bits but was not faster than the CPU version
           const char *metal_env = std::getenv("LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST_METAL");
-          if (v10l_use_metal() && metal_env && metal_env[0] == '1') {
+          if (fast_mode == 1 && v10l_use_metal() && metal_env && metal_env[0] == '1') {
             std::string why;
             if (v10l::demosaic2_xtrans_fast_metal(in1, out1, changed, own, out, H, W, imgdata.idata.xtrans,
                                                   maximum_result.maximum, why)) {
@@ -2443,8 +2484,10 @@ public:
             std::cout << "[v10l] demosaic2: Metal failed, using CPU: " << why << std::endl;
           }
 #endif
-          std::cout << "[v10l] demosaic2: X-Trans 1-pass approximation (CPU)" << std::endl;
-          demosaic2_xtrans_fast(changed, own, in1, out1, out, H, W, maximum_result.maximum);
+          std::cout << "[v10l] demosaic2: X-Trans 1-pass approximation"
+                    << (fast_mode == 2 ? " with own-colour detail" : "") << " (CPU)" << std::endl;
+          demosaic2_xtrans_fast(changed, own, in1, out1, out, H, W, maximum_result.maximum,
+                                fast_mode == 2 ? 0.15f : 0.f);
           return true;
         };
       // the other demosaics take the whole second input
