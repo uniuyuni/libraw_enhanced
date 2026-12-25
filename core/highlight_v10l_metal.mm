@@ -483,8 +483,187 @@ kernel void d2_fast(device const float* in1 [[buffer(0)]], device const float* o
     out[p * 3 + c] = v > 0.f ? v : 0.f;
   }
 }
+// ---- post の点の計算（stage1.cpp の post・post_case_a・apply_lattice・blend_luma と同じ式・順序）。CPU が double の所は float-float（約 2^-44）、float の所は float。
+// 配列は idx2 の順の [n2*3]（r*3+k）。sepE の入出力だけ面ごとの並び [k*n2+r]。
+struct PC { float2 eps, w0, w1, w2, e9, e12; float lattice_conf, beta; int n2, pd; };
+inline FF ffc(float a) { return FF{a, 0.f}; }
+inline FF ffv(float2 a) { return FF{a.x, a.y}; }
+inline FF ff_neg(FF a) { return FF{-a.h, -a.l}; }
+inline FF ff_sub(FF a, FF b) { return ff_add(a, ff_neg(b)); }
+inline bool ff_lt(FF a, FF b) { return a.h < b.h || (a.h == b.h && a.l < b.l); }
+inline FF ff_max(FF a, FF b) { return ff_lt(a, b) ? b : a; }   // std::max
+inline FF ff_min(FF a, FF b) { return ff_lt(b, a) ? b : a; }   // std::min
+inline FF ff_log(FF x) { return ff_addf(ff_logf(x.h), x.l / x.h); }
+inline FF ff_exp(FF x) { return fabs(x.h) <= 80.f ? ff_expff(x) : ffc(precise::exp(x.h)); }
+inline FF ff_ld(device const float2* p, size_t i) { return ffv(p[i]); }
+inline void ff_st(device float2* p, size_t i, FF v) { p[i] = float2(v.h, v.l); }
+inline float rk_of(float num, float den) { return den > 1e-8f ? num / smax(den, 1e-8f) : 0.f; }
+inline float conf_of(float den, float dk, float lc) { return smin(smax(den / smax(dk, 1e-8f) / lc, 0.f), 1.f); }
+
+kernel void q_model(device const float* V6 [[buffer(0)]], device const uchar* label [[buffer(1)]], device const uchar* sat [[buffer(2)]],
+                    device const float* pi [[buffer(3)]], device const float* l [[buffer(4)]], device const float* syn [[buffer(5)]],
+                    device const float* den [[buffer(6)]], device const float* num [[buffer(7)]], device float2* ov [[buffer(8)]],
+                    device float* prv [[buffer(9)]], constant PC& C [[buffer(10)]], uint r [[thread_position_in_grid]]) {
+  const uint n2 = uint(C.n2);
+  if (r >= n2) return;
+  const int c = label[r] < 3 ? label[r] : -1;
+  const bool st = sat[r];
+  float pr[3], db[3]; FF ln[3];
+  for (int k = 0; k < 3; k++) {
+    pr[k] = (k == c) ? (st ? 0.f : 1.f) : pi[r * 3 + k];
+    ln[k] = ff_log(ff_max(ffc(V6[r * 3 + k]), ffv(C.eps)));
+    const float d = den[r * 3 + k];
+    db[k] = d > 1e-8f ? num[k * n2 + r] / smax(d, 1e-8f) : 0.f;
+  }
+  FF prod = ffc(1.f);
+  for (int k = 0; k < 3; k++) prod = ff_mul(prod, ff_two_sum(1.f, -pr[k]));
+  const FF psi = ff_sub(ffc(1.f), prod);
+  FF aa[3];
+  for (int k = 0; k < 3; k++) {
+    aa[k] = ff_addf(ln[k], -l[r * 3 + k]);
+    if (C.pd) aa[k] = ff_addf(aa[k], -syn[r * 3 + k]);
+  }
+  const FF ln_ = ff_add(ff_add(ff_mulf(aa[0], pr[0]), ff_mulf(aa[1], pr[1])), ff_mulf(aa[2], pr[2]));
+  const FF ld_ = ff_addf(ff_two_sum(pr[0], pr[1]), pr[2]);
+  const FF lam = ff_div(ln_, ff_max(ld_, ffv(C.e12)));
+  for (int k = 0; k < 3; k++) {
+    const FF t = ff_add(ff_mul(psi, ff_addf(ff_addf(lam, l[r * 3 + k]), db[k])), ff_mul(ff_sub(ffc(1.f), psi), ln[k]));
+    const FF e = ff_add(ff_mulf(ln[k], pr[k]), ff_mul(ff_two_sum(1.f, -pr[k]), t));
+    ff_st(ov, r * 3 + k, ff_exp(e));
+    prv[r * 3 + k] = pr[k];
+  }
+}
+// 自色 sat のサイトの ln max(m,x)−ln x（x は float-float または float）
+inline FF shortfall(float m, FF x, FF eps) {
+  return ff_max(ff_sub(ff_log(ff_max(ff_max(ffc(m), x), eps)), ff_log(ff_max(x, eps))), ffc(0.f));
+}
+#define OWNSAT(r, k) (label[r] == (k) && sat[r])
+kernel void q_short(device const float2* x [[buffer(0)]], device const float* m [[buffer(1)]], device const uchar* label [[buffer(2)]],
+                    device const uchar* sat [[buffer(3)]], device float2* out [[buffer(4)]], constant PC& C [[buffer(5)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(C.n2) * 3) return;
+  const uint r = i / 3;
+  ff_st(out, i, OWNSAT(r, int(i % 3)) ? shortfall(m[r], ff_ld(x, i), ffv(C.eps)) : ffc(0.f));
+}
+kernel void q_short_f(device const float* x [[buffer(0)]], device const float* m [[buffer(1)]], device const uchar* label [[buffer(2)]],
+                      device const uchar* sat [[buffer(3)]], device float2* out [[buffer(4)]], constant PC& C [[buffer(5)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(C.n2) * 3) return;
+  const uint r = i / 3;
+  ff_st(out, i, OWNSAT(r, int(i % 3)) ? shortfall(m[r], ffc(x[i]), ffv(C.eps)) : ffc(0.f));
+}
+// sepE の入力（面ごとの並び）：自色 sat のサイトの float(値)
+kernel void q_rs(device const float2* x [[buffer(0)]], device const uchar* label [[buffer(1)]], device const uchar* sat [[buffer(2)]],
+                 device float* rs [[buffer(3)]], constant PC& C [[buffer(4)]], uint i [[thread_position_in_grid]]) {
+  const uint n2 = uint(C.n2);
+  if (i >= n2 * 3) return;
+  const uint r = i / 3, k = i % 3;
+  rs[k * n2 + r] = OWNSAT(r, int(k)) ? x[i].x : 0.f;
+}
+// lattice の sepE の入力
+kernel void q_lat_in(device const float2* ov [[buffer(0)]], device const float* m [[buffer(1)]], device const uchar* label [[buffer(2)]],
+                     device const uchar* sat [[buffer(3)]], device float* rs [[buffer(4)]], constant PC& C [[buffer(5)]], uint i [[thread_position_in_grid]]) {
+  const uint n2 = uint(C.n2);
+  if (i >= n2 * 3) return;
+  const uint r = i / 3, k = i % 3;
+  float v = 0.f;
+  if (OWNSAT(r, int(k))) v = shortfall(m[r], ff_ld(ov, i), ffv(C.eps)).h;
+  rs[k * n2 + r] = v;
+}
+// 明るさ合わせ前の P0（lattice＋下限）。ov は書き換えない
+kernel void q_p0(device const float2* ov [[buffer(0)]], device const float* prv [[buffer(1)]], device const float* num [[buffer(2)]],
+                 device const float* den [[buffer(3)]], device const float* dk [[buffer(4)]], device const float* m [[buffer(5)]],
+                 device const uchar* label [[buffer(6)]], device const uchar* sat [[buffer(7)]], device const float* V6 [[buffer(8)]],
+                 device float* P0 [[buffer(9)]], constant PC& C [[buffer(10)]], uint i [[thread_position_in_grid]]) {
+  const uint n2 = uint(C.n2);
+  if (i >= n2 * 3) return;
+  const uint r = i / 3, k = i % 3;
+  FF o = ff_ld(ov, i);
+  if (prv[i] < 1.f) {
+    const float c = conf_of(den[i], dk[i], C.lattice_conf);
+    const float R = den[i] > 1e-8f ? num[k * n2 + r] / den[i] : 0.f;
+    o = ff_mul(o, ff_exp(ff_mulf(ff_two_sum(1.f, -prv[i]), c * R)));
+  }
+  if (OWNSAT(r, int(k))) o = ff_max(o, ffc(m[r]));
+  if (prv[i] >= 1.f) o = ffc(V6[i]);
+  P0[i] = o.h;
+}
+kernel void q_init(device float2* ov [[buffer(0)]], device const float* prv [[buffer(1)]], device const float* V6 [[buffer(2)]],
+                   device float2* qv [[buffer(3)]], device float* P [[buffer(4)]], constant PC& C [[buffer(5)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(C.n2) * 3) return;
+  if (prv[i] >= 1.f) ff_st(ov, i, ffc(V6[i]));
+  ff_st(qv, i, ff_two_sum(1.f, -smin(smax(prv[i], 0.f), 1.f)));
+  P[i] = ov[i].x;
+}
+// x を P として L1（own_floor なし）→ v
+kernel void q_l1(device const float2* x [[buffer(0)]], device const float2* qv [[buffer(1)]], device const float* V6 [[buffer(2)]],
+                 device float* v [[buffer(3)]], constant PC& C [[buffer(4)]], uint r [[thread_position_in_grid]]) {
+  if (r >= uint(C.n2)) return;
+  float b[3], pf[3];
+  for (int k = 0; k < 3; k++) { b[k] = V6[r * 3 + k]; pf[k] = x[r * 3 + k].x; }
+  if (b[0] == pf[0] && b[1] == pf[1] && b[2] == pf[2]) { for (int k = 0; k < 3; k++) v[r * 3 + k] = b[k]; return; }
+  const FF W[3] = {ffv(C.w0), ffv(C.w1), ffv(C.w2)};
+  const FF Yb = ff_add(ff_add(ff_mulf(W[0], b[0]), ff_mulf(W[1], b[1])), ff_mulf(W[2], b[2]));
+  const FF Yp = ff_add(ff_add(ff_mulf(W[0], pf[0]), ff_mulf(W[1], pf[1])), ff_mulf(W[2], pf[2]));
+  FF q[3];
+  for (int k = 0; k < 3; k++) q[k] = ff_ld(qv, r * 3 + k);
+  const FF D = ff_max(ff_add(ff_add(ff_mul(ff_mulf(q[0], pf[0]), W[0]), ff_mul(ff_mulf(q[1], pf[1]), W[1])), ff_mul(ff_mulf(q[2], pf[2]), W[2])), ffv(C.e9));
+  const FF u = ff_max(ff_div(ff_sub(Yb, Yp), D), ffc(-1.f));
+  for (int k = 0; k < 3; k++) v[r * 3 + k] = ff_mulf(ff_addf(ff_mul(q[k], u), 1.f), pf[k]).h;
+}
+// R_k = c·(num/den)（float、面ごとの num から [n2*3] へ）
+kernel void q_R(device const float* num [[buffer(0)]], device const float* den [[buffer(1)]], device const float* dk [[buffer(2)]],
+                device float* R [[buffer(3)]], constant PC& C [[buffer(4)]], uint i [[thread_position_in_grid]]) {
+  const uint n2 = uint(C.n2);
+  if (i >= n2 * 3) return;
+  const uint r = i / 3, k = i % 3;
+  const float d = den[i];
+  R[i] = conf_of(d, dk[i], C.lattice_conf) * (d > 1e-8f ? num[k * n2 + r] / d : 0.f);
+}
+kernel void q_pre(device const float2* ov [[buffer(0)]], device const float* prv [[buffer(1)]], device const float* V6 [[buffer(2)]],
+                  device const float* R [[buffer(3)]], device float2* pre [[buffer(4)]], constant PC& C [[buffer(5)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(C.n2) * 3) return;
+  ff_st(pre, i, prv[i] >= 1.f ? ffc(V6[i]) : ff_mul(ff_ld(ov, i), ff_exp(ff_mulf(ff_two_sum(1.f, -prv[i]), R[i]))));
+}
+kernel void q_L(device const float2* r0 [[buffer(0)]], device const float2* r1 [[buffer(1)]], device const float2* rM [[buffer(2)]],
+                device float2* L [[buffer(3)]], constant PC& C [[buffer(4)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(C.n2) * 3) return;
+  const FF a = ff_ld(r0, i), b = ff_ld(r1, i), M = ff_ld(rM, i);
+  FF out = ffc(0.f);
+  if (ff_lt(ffc(0.f), a)) out = ff_min(ff_lt(b, a) ? ff_div(ff_mul(a, a), ff_max(ff_sub(a, b), ffv(C.e12))) : M, M);
+  ff_st(L, i, out);
+}
+// 持ち上げ・下限（自色 sat の max(V,m)）・明るさ合わせ（P0 と β）・案 H の下限
+kernel void q_final(device const float* v [[buffer(0)]], device const float* R [[buffer(1)]], device const float* prv [[buffer(2)]],
+                    device const float* m [[buffer(3)]], device const uchar* label [[buffer(4)]], device const uchar* sat [[buffer(5)]],
+                    device const float* P0 [[buffer(6)]], device const float* V6 [[buffer(7)]], device const float* pi [[buffer(8)]],
+                    device const uchar* Fv [[buffer(9)]], device float* V1 [[buffer(10)]], constant PC& C [[buffer(11)]],
+                    constant int& blend [[buffer(12)]], uint i [[thread_position_in_grid]]) {
+  if (i >= uint(C.n2) * 3) return;
+  const uint r = i / 3, k = i % 3;
+  const bool own = OWNSAT(r, int(k));
+  FF o2 = ff_mulf(ff_exp(ff_mulf(prv[i] < 1.f ? ff_two_sum(1.f, -prv[i]) : ffc(0.f), R[i])), v[i]);
+  if (own) o2 = ff_max(o2, ffc(m[r]));
+  if (prv[i] >= 1.f) o2 = ffc(v[i]);
+  float o = o2.h;
+  if (blend) {
+    const float onem = 1.f - C.beta;
+    float bl = C.beta;
+    if (C.pd) {
+      const float c = smin(smax(((pi[r * 3] + pi[r * 3 + 1]) + pi[r * 3 + 2]) - 1.f, 0.f), 1.f);
+      bl = 1.f - onem * c;
+    }
+    const float a = P0[i], d = o - a, t = bl * d;
+    o = a + t;
+  }
+  if (C.pd) {
+    if (Fv[i]) o = smax(o, V6[i]);
+    if (own) o = smax(o, m[r]);
+  }
+  V1[i] = o;
+}
+#undef OWNSAT
 )MSL";
 
+struct PC { float eps[2], w0[2], w1[2], w2[2], e9[2], e12[2]; float lattice_conf, beta; int n2, pd; };
 struct P8 { int a, b, c, d, e, f, g, h; };
 struct PP { int a, b, c, d, e, f, g, h; };
 struct F8 { int a, b, c, d; float e, f, g, h; };
@@ -493,11 +672,13 @@ struct SP { int n, h0, h1, h2; float s0, s1, s2, lnfl; float ratio; uint32_t cap
 enum { K_PREMUL, K_BLUR_ROW, K_BLUR_COL, K_AREA_INT, K_AREA_GEN, K_LIN_UP, K_COMBINE, K_SS_ROW, K_SS_COL,
        K_P_ZERO, K_P_SCATTER, K_P_SCATTER1, K_P_B2F, K_P_MUL, K_P_HH, K_P_SQ, K_P_WDIV, K_P_GATHER, K_P_MEAN, K_P_OUT, K_P_SITES, K_P_GATHER_DS, K_P_UP,
        K_F_SHARE_IN, K_F_SHARE_OUT, K_F_VAR_PROD,
-       K_G_POW4, K_G_OWN_IN, K_G_OWN_M, K_G_DIL_ROW, K_G_DIL_COL, K_G_SOURCE, K_G_VAR_OUT, K_G_SCALE, K_G_CRCHECK, K_G_GATHER, K_D2_FAST, K_COUNT };
+       K_G_POW4, K_G_OWN_IN, K_G_OWN_M, K_G_DIL_ROW, K_G_DIL_COL, K_G_SOURCE, K_G_VAR_OUT, K_G_SCALE, K_G_CRCHECK, K_G_GATHER, K_D2_FAST,
+       K_Q_MODEL, K_Q_SHORT, K_Q_SHORT_F, K_Q_RS, K_Q_LAT_IN, K_Q_P0, K_Q_INIT, K_Q_L1, K_Q_R, K_Q_PRE, K_Q_L, K_Q_FINAL, K_COUNT };
 const char* const kNames[K_COUNT] = {"premul", "blur_row", "blur_col", "area_int", "area_gen", "lin_up", "combine", "ss_row", "ss_col",
        "p_zero", "p_scatter", "p_scatter1", "p_b2f", "p_mul", "p_hh", "p_sq", "p_wdiv", "p_gather", "p_mean", "p_out", "p_sites", "p_gather_ds", "p_up",
        "f_share_in", "f_share_out", "f_var_prod",
-       "g_pow4", "g_own_in", "g_own_m", "g_dil_row", "g_dil_col", "g_source", "g_var_out", "g_scale", "g_crcheck", "g_gather", "d2_fast"};
+       "g_pow4", "g_own_in", "g_own_m", "g_dil_row", "g_dil_col", "g_source", "g_var_out", "g_scale", "g_crcheck", "g_gather", "d2_fast",
+       "q_model", "q_short", "q_short_f", "q_rs", "q_lat_in", "q_p0", "q_init", "q_l1", "q_R", "q_pre", "q_L", "q_final"};
 
 struct Ctx {
   id<MTLDevice> dev = nil;
@@ -1194,6 +1375,119 @@ bool sepe_sparse_metal(int nplanes, int H, int W, const std::vector<int64_t>& ga
     [e endEncoding];
     if (!finish_cb(cb, why, 1)) return false;
     pcopy(out, OUT.contents, size_t(nplanes) * n2 * 4);
+  }
+  front_done(1, t0);
+  return true;
+}
+
+bool post_f32_metal(const PostF32In& in, float* P, float* V1, std::string& why) {
+  Ctx& g = ctx();
+  if (!front_prep(g, in.H, in.W, why)) return false;
+  const size_t N = size_t(in.H) * in.W, n2 = in.idx2->size(), n3 = n2 * 3;
+  if (3 * N >= (size_t(1) << 32)) { why = "unsupported size"; return false; }
+  const auto t0 = std::chrono::steady_clock::now();
+  std::lock_guard<std::mutex> lk(g_mu);
+  size_t ns = 0;
+  for (int k = 0; k < 3; k++) ns += in.delta[k].pos.size();
+  @autoreleasepool {
+    // 面（20・21）と dummy（26）は sepe_sparse_metal と同じ g_pool を使い回す。idx2 の配列は呼び出しごとに確保して終われば手放す
+    auto pooled = [&](int slot, size_t bytes) -> id<MTLBuffer> {
+      bytes = std::max<size_t>(bytes, 16);
+      if (!g_pool[slot] || g_pool[slot].length < bytes) g_pool[slot] = [g.dev newBufferWithLength:bytes options:MTLResourceStorageModeShared];
+      return g_pool[slot];
+    };
+    bool alloc_ok = true;
+    auto make = [&](size_t bytes) -> id<MTLBuffer> {
+      id<MTLBuffer> b = [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared];
+      alloc_ok = alloc_ok && b;
+      return b;
+    };
+    auto up = [&](const void* src, size_t bytes) { id<MTLBuffer> b = make(bytes); if (b && src) pcopy(b.contents, src, bytes); else if (b) std::memset(b.contents, 0, b.length); return b; };
+    id<MTLBuffer> X = pooled(20, 3 * N * 4), T = pooled(21, 3 * N * 4), DM = pooled(26, 16);
+    id<MTLBuffer> IDX = make(n2 * 4), SI = make(ns * 4), SV = make(ns * 4), V6 = up(in.v6s, n3 * 4), M = up(in.m, n2 * 4), LB = up(in.label, n2),
+                  ST = up(in.sat, n2), PI = up(in.pi, n3 * 4), L_ = up(in.l, n3 * 4), SYN = up(in.syn, n3 * 4), DEN = up(in.den, n3 * 4),
+                  DK = up(in.dk, n3 * 4), FV = up(in.Fv, n3), NUM = make(n3 * 4), RS = make(n3 * 4), OV = make(n3 * 8), PRE = make(n3 * 8),
+                  QV = make(n3 * 8), RM = make(n3 * 8), R0 = make(n3 * 8), R1 = make(n3 * 8), LL = make(n3 * 8), PRV = make(n3 * 4),
+                  VV = make(n3 * 4), RR = make(n3 * 4), P0 = make(n3 * 4), PO = make(n3 * 4), VO = make(n3 * 4);
+    if (!X || !T || !DM || !alloc_ok) { why = "Metal buffer allocation failed"; return false; }
+    to_u32(IDX, *in.idx2);
+    {
+      uint32_t* ip = static_cast<uint32_t*>(SI.contents); float* vp = static_cast<float*>(SV.contents);
+      for (int k = 0; k < 3; k++) {
+        const SparseSites& s = in.delta[k];
+        const int64_t n = int64_t(s.pos.size());
+#pragma omp parallel for schedule(static)
+        for (int64_t j = 0; j < n; j++) { ip[j] = uint32_t(s.pos[j]); vp[j] = s.val[j]; }
+        ip += n; vp += n;
+      }
+    }
+    PC C{};
+    auto split = [](double v, float* o) { o[0] = float(v); o[1] = float(v - double(o[0])); };
+    split(in.eps, C.eps); split(0.2126, C.w0); split(0.7152, C.w1); split(0.0722, C.w2); split(1e-9, C.e9); split(1e-12, C.e12);
+    C.lattice_conf = in.lattice_conf; C.beta = in.beta; C.n2 = int(n2); C.pd = in.pd;
+    const int blend = in.blend;
+    static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
+    id<MTLCommandBuffer> cb = [g.q commandBuffer];
+    id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];   // 直列（積んだ順に実行される）
+    // カーネル 1 本：bufs を 0 番から順に置き、次の番号に C（extra があればその次）
+    auto run = [&](int k, std::initializer_list<id<MTLBuffer>> bufs, size_t n, const void* extra = nullptr) {
+      [e setComputePipelineState:g.pso[k]];
+      int i = 0;
+      for (id<MTLBuffer> b : bufs) [e setBuffer:b offset:0 atIndex:i++];
+      [e setBytes:&C length:sizeof C atIndex:i++];
+      if (extra) [e setBytes:extra length:4 atIndex:i];
+      run_n(e, n);
+    };
+    // sepE（3 面）：vals（面ごとに off[k] から count[k] 個）を pos に置いてぼかし、idx2 の位置を NUM[k*n2+r] に
+    auto sepe_gather = [&](id<MTLBuffer> pos, id<MTLBuffer> vals, const size_t* count, bool shared_pos) {
+      const uint32_t nz = uint32_t(3 * N);
+      [e setComputePipelineState:g.pso[K_P_ZERO]]; [e setBuffer:X offset:0 atIndex:0]; [e setBytes:&nz length:4 atIndex:1]; run_n(e, nz);
+      size_t off = 0;
+      for (int k = 0; k < 3; k++) {
+        const uint32_t nn = uint32_t(count[k]);
+        if (nn) {
+          [e setComputePipelineState:g.pso[K_P_SCATTER]]; [e setBuffer:X offset:size_t(k) * N * 4 atIndex:0];
+          [e setBuffer:pos offset:shared_pos ? 0 : off * 4 atIndex:1]; [e setBuffer:vals offset:off * 4 atIndex:2]; [e setBytes:&nn length:4 atIndex:3]; run_n(e, nn);
+        }
+        off += nn;
+      }
+      enc_blur(e, g, X, T, X, in.W, in.H, 0, ge, ge, 3, N, DM);
+      enc_gather(e, g, X, IDX, NUM, N, n2, 3);
+    };
+    const size_t dcount[3] = {in.delta[0].pos.size(), in.delta[1].pos.size(), in.delta[2].pos.size()}, all[3] = {n2, n2, n2};
+    auto spread = [&](id<MTLBuffer> x) {   // x（自色 sat の値）を sepE で広げて c をかけ RR に
+      run(K_Q_RS, {x, LB, ST, RS}, n3);
+      sepe_gather(IDX, RS, all, true);
+      run(K_Q_R, {NUM, DEN, DK, RR}, n3);
+    };
+    if (n2) {
+      sepe_gather(SI, SV, dcount, false);   // delta_bar
+      run(K_Q_MODEL, {V6, LB, ST, PI, L_, SYN, DEN, NUM, OV, PRV}, n2);
+      if (blend) {
+        run(K_Q_LAT_IN, {OV, M, LB, ST, RS}, n3);
+        sepe_gather(IDX, RS, all, true);
+        run(K_Q_P0, {OV, PRV, NUM, DEN, DK, M, LB, ST, V6, P0}, n3);
+      }
+      run(K_Q_INIT, {OV, PRV, V6, QV, PO}, n3);
+      run(K_Q_SHORT, {OV, M, LB, ST, RM}, n3);
+      run(K_Q_L1, {OV, QV, V6, VV}, n2);
+      run(K_Q_SHORT_F, {VV, M, LB, ST, R0}, n3);
+      spread(R0);
+      run(K_Q_PRE, {OV, PRV, V6, RR, PRE}, n3);
+      run(K_Q_L1, {PRE, QV, V6, VV}, n2);
+      run(K_Q_SHORT_F, {VV, M, LB, ST, R1}, n3);
+      run(K_Q_L, {R0, R1, RM, LL}, n3);
+      spread(LL);
+      run(K_Q_PRE, {OV, PRV, V6, RR, PRE}, n3);
+      run(K_Q_L1, {PRE, QV, V6, VV}, n2);
+      run(K_Q_SHORT_F, {VV, M, LB, ST, R0}, n3);
+      spread(R0);
+      run(K_Q_FINAL, {VV, RR, PRV, M, LB, ST, P0, V6, PI, FV, VO}, n3, &blend);
+    }
+    [e endEncoding];
+    if (!finish_cb(cb, why, 1)) return false;
+    pcopy(P, PO.contents, n3 * 4);
+    pcopy(V1, VO.contents, n3 * 4);
   }
   front_done(1, t0);
   return true;

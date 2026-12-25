@@ -1,4 +1,5 @@
-"""V10L post の sepE（delta_bar・lattice・spread の 3 色まとめ）の Metal 版が CPU 版とビット一致すること。
+"""V10L post の sepE（delta_bar・lattice・spread の 3 色まとめ）の Metal 版が CPU 版とビット一致すること（点の計算は LIBRAW_ENHANCED_V10L_POST_F32=0 で CPU）。
+点の計算も GPU（float-float）でする既定の経路は、CPU 版との差が丸め程度であること。
 post は sepE の入力・出力を共有メモリで直接やり取りするだけで、ぼかしは f32 の和（段 1 前半と同じ核）なので CPU とビット一致する。
 v10l_post を use_metal=False / True で走らせ、P・V1 が同じビット。Bayer・X-Trans 風、小さい面・細い帯、PD（bn あり＝案 H と局所 β）も。
 Metal が無い環境では skip。"""
@@ -40,7 +41,8 @@ def _both(kind, H, W, density, seed, pd):
 @pytest.mark.parametrize('kind,shape', [('bayer', (64, 96)), ('bayer', (130, 203)), ('xtrans', (72, 108)), ('xtrans', (133, 251)),
                                         ('bayer', (33, 9)), ('bayer', (9, 33)), ('bayer', (5, 700)), ('xtrans', (200, 13))])
 @pytest.mark.parametrize('density', [0.2, 1.0])
-def test_post_metal_bit_identical(kind, shape, density, pd):
+def test_post_metal_bit_identical(kind, shape, density, pd, monkeypatch):
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_POST_F32', '0')
     H, W = shape
     c, g, calls = _both(kind, H, W, density, H * 1000 + W, pd)
     if calls[1] == 0:
@@ -87,7 +89,8 @@ def test_pd_fill_sparse_sepe_matches_cpu(kind, shape, monkeypatch):
 
 @pytest.mark.parametrize('kind,shape,density', [('bayer', (130, 203), 0.05), ('xtrans', (133, 251), 0.5), ('bayer', (301, 499), 0.002)])
 def test_psync_fast_switch(kind, shape, density, monkeypatch):
-    """post の同期除去は既定で近似（未設定と 1 は同じ出力）、LIBRAW_ENHANCED_V10L_PSYNC_FAST=0 で厳密。どちらも CPU と Metal はビット一致。"""
+    """post の同期除去は既定で近似（未設定と 1 は同じ出力）、LIBRAW_ENHANCED_V10L_PSYNC_FAST=0 で厳密。どちらも CPU と Metal はビット一致（点の計算は CPU）。"""
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_POST_F32', '0')
     H, W = shape
     m, label, s, sat, bn, r, V6s = _inputs(kind, H, W, density, H * 1000 + W)
     args = (V6s, m, label, s, sat, r['idx'], r['idx2'], r['l'], r['delta'])
@@ -102,3 +105,18 @@ def test_psync_fast_switch(kind, shape, density, monkeypatch):
     exact = run(False)
     assert not same(default, exact)
     assert same(exact, run(True))
+
+
+@pytest.mark.parametrize('pd', [False, True])
+@pytest.mark.parametrize('kind,shape', [('bayer', (130, 203)), ('xtrans', (133, 251)), ('bayer', (5, 700)), ('bayer', (200, 13))])
+def test_post_gpu_points_close_to_cpu(kind, shape, pd, monkeypatch):
+    """post の点の計算を GPU にした既定の経路（P・V1）が CPU（double）版と丸め差の範囲（2e-6）にある。"""
+    monkeypatch.delenv('LIBRAW_ENHANCED_V10L_POST_F32', raising=False)
+    monkeypatch.delenv('LIBRAW_ENHANCED_V10L_POST_METAL', raising=False)
+    H, W = shape
+    c, g, calls = _both(kind, H, W, 1.0, H * 1000 + W, pd)
+    if calls[1] == 0:
+        pytest.skip('Metal is not available')
+    assert 'gpu_f32' in g[2] and 'gpu_f32' not in c[2]
+    for i in (0, 1):
+        assert np.abs(np.asarray(c[i]) - np.asarray(g[i])).max() <= 2e-6, 'PV'[i]

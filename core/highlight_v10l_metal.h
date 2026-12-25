@@ -44,6 +44,20 @@ struct NoInit : std::allocator<T> {
 template <class T> using RawVec = std::vector<T, NoInit<T>>;
 struct SparseSites { RawVec<int64_t> pos; RawVec<float> val; };
 bool sepe_sparse_metal(int nplanes, int H, int W, const std::vector<int64_t>& gather, const std::vector<SparseSites>& in, float* out, std::string& why);
+
+// post の案 A の経路（delta_bar・模型・lattice の P0・案 A・明るさ合わせ・下限）を 1 つのコマンドバッファで。CPU が double の所は float-float なので CPU 版とは丸め差がある。
+// 配列は idx2 の順（[n2] か [n2*3]）。syn・Fv は PD でなければ null。delta＝delta_bar の sepE の入力（色ごと）。P＝案 A の模型、V1＝最終の値（[n2*3]）。
+struct PostF32In {
+  int H, W;
+  const std::vector<int64_t>* idx2;
+  const float *v6s, *m, *pi, *l, *syn, *den, *dk;   // den＝Ssat、dk＝Slab
+  const uint8_t *label, *sat, *Fv;
+  const SparseSites* delta;
+  double eps;
+  float lattice_conf, beta;
+  int pd, blend;
+};
+bool post_f32_metal(const PostF32In& in, float* P, float* V1, std::string& why);
 // 計測用の GPU 時間（GPUStartTime/GPUEndTime）・壁時計・回数。[0]＝front_gpu_start の cb1a（own_place・share）、[1]＝post の sepE、[2]＝cb1b（源・分散）、
 // [3]＝ピラミッド F・M、[4]＝ピラミッド K。壁時計は [0]＝start の呼び出し、[2]＝wait_var、[3]・[4]＝その関数全体。
 void front_metal_stats(double gpu_sec[5], double wall_sec[5], int calls[5], bool reset);
