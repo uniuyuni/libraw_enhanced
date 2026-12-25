@@ -1,6 +1,9 @@
 #include "libraw_wrapper.h"
 #include "lateral_ca_estimator.h"
 #include "highlight_v10l_pipeline.h"
+#ifdef __APPLE__
+#include "highlight_v10l_metal.h"
+#endif
 #include "metal/constants.h"
 #include <algorithm>
 #include <chrono>
@@ -8,6 +11,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <future>
 #include <deque>
 #include <unordered_map>
 #include <functional>
@@ -454,6 +458,9 @@ public:
       std::cout << "📋 Using position-dependent black level correction"
                 << std::endl;
 
+#ifdef _OPENMP
+#pragma omp parallel for reduction(max : dmax)
+#endif
       for (size_t q = 0; q < total_pixels; q++) {
         for (int c = 0; c < 4; c++) {
           int val = raw_buffer.image[q][c];
@@ -488,6 +495,9 @@ public:
                 << "," << cblack[1] << "," << cblack[2] << "," << cblack[3]
                 << std::endl;
 
+#ifdef _OPENMP
+#pragma omp parallel for reduction(max : dmax)
+#endif
       for (size_t q = 0; q < total_pixels; q++) {
         for (int c = 0; c < 4; c++) {
           int val = raw_buffer.image[q][c];
@@ -509,6 +519,9 @@ public:
       std::cout << "📋 Using global black level: "
                 << processor.imgdata.color.black << std::endl;
 
+#ifdef _OPENMP
+#pragma omp parallel for reduction(max : dmax)
+#endif
       for (size_t q = 0; q < total_pixels; q++) {
         for (int c = 0; c < 4; c++) {
           int val = raw_buffer.image[q][c];
@@ -1822,9 +1835,13 @@ public:
     const char *pd_env = std::getenv("LIBRAW_ENHANCED_V10L_PD");
     cfg.pd = !(pd_env && pd_env[0] == '0');
     // 段 1 のピラミッドの Metal 版：use_gpu_acceleration に従う。LIBRAW_ENHANCED_V10L_METAL=0 で強制 CPU
-    const char *metal_env = std::getenv("LIBRAW_ENHANCED_V10L_METAL");
-    cfg.use_metal = accelerator && accelerator->should_use_gpu() && !(metal_env && metal_env[0] == '0');
+    cfg.use_metal = v10l_use_metal();
     return cfg;
+  }
+
+  bool v10l_use_metal() const {
+    const char *metal_env = std::getenv("LIBRAW_ENHANCED_V10L_METAL");
+    return accelerator && accelerator->should_use_gpu() && !(metal_env && metal_env[0] == '0');
   }
 
   //===============================================================
@@ -1834,13 +1851,18 @@ public:
   // tile's output depends only on its own input window.  Where no window
   // pixel changed, the second demosaic equals the first one (out1), so only
   // the other tiles are re-run, as crops aligned to that grid.  Bit-identical
-  // to a full run.  The grid constants mirror cpu_accelerator.cpp (AMaZE:
+  // to a full run.  `changed` (H*W, 0/1) marks the input pixels that differ from
+  // the first pass.  `tiles` computes just the flagged tiles into an `out`
+  // prefilled with out1; where it cannot (Bayer without Metal) the flagged tiles
+  // are covered with rectangular crops run by `run`.  The grid constants mirror cpu_accelerator.cpp (AMaZE:
   // TS=160, start -16, step TS-32; X-Trans: ts=114, start 3, step ts-16,
   // top < height-19); change them together.
   bool demosaic_changed_region(
-      const float *in, const float *in1, const float *out1, float *out,
+      const float *in, const uint8_t *changed, const float *out1, float *out,
       int H, int W, bool xtrans_cfa,
-      const std::function<bool(const ImageBufferFloat &, ImageBufferFloat &)> &run) {
+      const std::function<bool(const ImageBufferFloat &, ImageBufferFloat &)> &run,
+      const std::function<bool(const ImageBufferFloat &, ImageBufferFloat &,
+                               const uint8_t *, int, int)> &tiles) {
     const int step = xtrans_cfa ? 98 : 128;
     const int first = xtrans_cfa ? 3 : -16;     // top of tile 0
     const int size = xtrans_cfa ? 114 : 160;
@@ -1850,13 +1872,6 @@ public:
     const int align = xtrans_cfa ? 3 : 1;       // crop origin in tiles: 3*98 is also a multiple of the CFA period 6
     const int ny = xtrans_cfa ? (H - 19 - first + step - 1) / step : (H + step - 1) / step;
     const int nx = xtrans_cfa ? (W - 19 - first + step - 1) / step : (W + step - 1) / step;
-
-    std::vector<uint8_t> changed(size_t(H) * W);
-#ifdef _OPENMP
-#pragma omp parallel for
-#endif
-    for (size_t p = 0; p < changed.size(); ++p)
-      changed[p] = std::memcmp(in + p * 3, in1 + p * 3, 3 * sizeof(float)) != 0;
 
     std::vector<uint8_t> dirty(size_t(ny) * nx, 0);
 #ifdef _OPENMP
@@ -1874,6 +1889,20 @@ public:
           if (std::memchr(&changed[size_t(y) * W + x0], 1, size_t(x1 - x0)))
             dirty[size_t(j) * nx + i] = 1;
       }
+
+    ImageBufferFloat full_in = {reinterpret_cast<float(*)[3]>(const_cast<float *>(in)), size_t(W), size_t(H), 3};
+    ImageBufferFloat full_out = {reinterpret_cast<float(*)[3]>(out), size_t(W), size_t(H), 3};
+    auto copy_out1 = [&] {
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+      for (int y = 0; y < H; ++y)
+        std::memcpy(out + size_t(y) * W * 3, out1 + size_t(y) * W * 3, size_t(W) * 3 * sizeof(float));
+    };
+    copy_out1();
+    std::cout << "[v10l] demosaic2: " << std::count(dirty.begin(), dirty.end(), 1)
+              << "/" << dirty.size() << " tiles changed" << std::endl;
+    if (tiles(full_in, full_out, dirty.data(), ny, nx)) return true;
 
     // Cover the dirty tiles with rectangles, cutting while that lowers the
     // number of tiles the crops have to compute (lead and trailing tiles).
@@ -1914,11 +1943,9 @@ public:
 
     int total = 0;
     for (const Box &b : boxes) total += cost(b);
-    ImageBufferFloat full_in = {reinterpret_cast<float(*)[3]>(const_cast<float *>(in)), size_t(W), size_t(H), 3};
-    ImageBufferFloat full_out = {reinterpret_cast<float(*)[3]>(out), size_t(W), size_t(H), 3};
     if (total >= ny * nx) return run(full_in, full_out);
 
-    std::memcpy(out, out1, size_t(H) * W * 3 * sizeof(float));
+    copy_out1();  // a failed tile path may have written part of out
     for (const Box &b : boxes) {
       // crop [y0, y1) x [x0, x1); paste back rows [py0, py1) x cols [px0, px1)
       auto span = [&](int j0, int j1, int n, int len, int &c0, int &c1, int &p0, int &p1) {
@@ -1942,6 +1969,60 @@ public:
                     size_t(px1 - px0) * 3 * sizeof(float));
     }
     return true;
+  }
+
+  // Approximate second demosaic for X-Trans, only with
+  // LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=1: out1 (the 3-pass of in1) plus the
+  // 1-pass (RawTherapee fast_xtrans_interpolate, as run_1pass) of in - in1.
+  // The 1-pass is a normalised 3x3 mean, hence linear, so it is applied to the
+  // difference directly.  A pixel whose 3x3 input did not change keeps out1,
+  // so no region seam is added.  Only the changed pixels of `in` are given
+  // (their own-colour value in `own`).  The Metal version
+  // (demosaic2_xtrans_fast_metal) uses the same expressions in the same order.
+  void demosaic2_xtrans_fast(const uint8_t *changed, const float *own, const float *in1,
+                             const float *out1, float *out, int H, int W,
+                             float maximum_value) {
+    const char(&xtrans)[6][6] = processor.imgdata.idata.xtrans;
+    std::vector<uint8_t> row(H);
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+    for (int y = 0; y < H; ++y)
+      row[y] = std::memchr(changed + size_t(y) * W, 1, W) != nullptr;
+#ifdef _OPENMP
+#pragma omp parallel for schedule(dynamic, 16)
+#endif
+    for (int y = 0; y < H; ++y) {
+      const int y0 = std::max(y - 1, 0), y1 = std::min(y + 2, H);
+      const size_t r = size_t(y) * W * 3;
+      std::memcpy(out + r, out1 + r, size_t(W) * 3 * sizeof(float));
+      if (!row[y0] && !row[y] && !row[y1 - 1]) continue;
+      for (int x = 0; x < W; ++x) {
+        const size_t p = size_t(y) * W + x;
+        const int x0 = std::max(x - 1, 0), x1 = std::min(x + 2, W);
+        bool near = false;
+        for (int v = y0; v < y1 && !near; ++v)
+          for (int h = x0; h < x1; ++h) near |= changed[size_t(v) * W + h] != 0;
+        if (!near) continue;
+        float sum[3] = {0.f, 0.f, 0.f}, weight[3] = {0.f, 0.f, 0.f};
+        for (int v = y0; v < y1; ++v)
+          for (int h = x0; h < x1; ++h) {
+            if (v == y && h == x) continue;
+            const int c = fcol_xtrans(v, h, xtrans);
+            const float k = (v == y || h == x) ? 0.5f : 0.25f;
+            const size_t q = size_t(v) * W + h;
+            const float diff = changed[q] ? own[q] - in1[q * 3 + c] : 0.f;
+            sum[c] += k * diff;
+            weight[c] += k;
+          }
+        const int oc = fcol_xtrans(y, x, xtrans);
+        for (int c = 0; c < 3; ++c) {
+          const float d = c == oc ? (changed[p] ? own[p] - in1[p * 3 + c] : 0.f)
+                                  : (weight[c] > 0.f ? sum[c] / weight[c] : 0.f);
+          out[p * 3 + c] = std::max(0.f, out1[p * 3 + c] + d / maximum_value);
+        }
+      }
+    }
   }
 
   //===============================================================
@@ -2029,9 +2110,16 @@ public:
     }
 
     // rgb_buffer2 is temporary buffer
-    AlignedFloatVec rgb_buffer2_data(raw_buffer.width * raw_buffer.height * 3);
+    const size_t rgb2_values = raw_buffer.width * raw_buffer.height * 3;
+    std::unique_ptr<float, void (*)(void *)> rgb_buffer2_data(
+        PageAlignedAllocator<float>().allocate(rgb2_values), &std::free);
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+    for (size_t i = 0; i < rgb2_values; ++i)  // zero, first touched in parallel
+      rgb_buffer2_data.get()[i] = 0.f;
     ImageBufferFloat rgb_buffer2 = {
-        reinterpret_cast<float(*)[3]>(rgb_buffer2_data.data()),
+        reinterpret_cast<float(*)[3]>(rgb_buffer2_data.get()),
         raw_buffer.width, raw_buffer.height, 3};
 
     // Calculate white balance multipliers (same logic as original)
@@ -2270,6 +2358,7 @@ public:
     const bool fuji_will_rotate = fuji_rotate_applies();
     LateralCaField lca_field;
     bool lca_estimated = false;
+    std::future<bool> lca_pending;  // with V10L: runs beside finish, which only reads bn until post
     if (params.lateral_ca_correction && !fuji_will_rotate) {
       // Below highlight_mode 3 there is no mask: clipped = any channel at the
       // saturation level.  Demosaic normalises by `maximum`, so a sensor-
@@ -2277,9 +2366,18 @@ public:
       // most 1.0).
       const float clip_level = std::min(1.f, 1.f / std::max(threshold, 1e-6f));
       const float *lca_mask = lca_uses_mask ? highlight_mask : nullptr;
-      lca_estimated = estimate_lateral_ca(rgb_buffer, lca_mask, clip_level, lca_field);
-      _stage("ca_estimate_lateral");
+      if (use_v10l) {
+        lca_pending = std::async(std::launch::async, [&, lca_mask, clip_level] {
+          return estimate_lateral_ca(rgb_buffer, lca_mask, clip_level, lca_field);
+        });
+      } else {
+        lca_estimated = estimate_lateral_ca(rgb_buffer, lca_mask, clip_level, lca_field);
+        _stage("ca_estimate_lateral");
+      }
     }
+    auto lca_join = [&] {
+      if (lca_pending.valid()) lca_estimated = lca_pending.get();
+    };
 
     if (use_v10l) {
       // bn (first demosaic) -> V1.  X-Trans half_size works on the full-size
@@ -2298,11 +2396,59 @@ public:
                          (filters == FILTERS_XTRANS ||
                           (alg != static_cast<int>(DemosaicAlgorithm::AAHD) &&
                            alg != static_cast<int>(DemosaicAlgorithm::DCB)));
-      auto demosaic2 = [&](const float *in, float *out) {
-        if (tiled)
-          return demosaic_changed_region(in, &rgb_buffer2.image[0][0], &bn.image[0][0], out,
+      const char *fast_env = std::getenv("LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST");
+      const bool fast = filters == FILTERS_XTRANS && fast_env && fast_env[0] == '1';
+      v10l::Pipeline::SparseDemosaicFn demosaic2_sparse;
+      if (tiled && !fast)
+        demosaic2_sparse = [&](const uint8_t *changed, const float *own,
+                               const uint8_t *label, float *out) {
+          // The second input is rgb_buffer2 with the changed pixels replaced, in
+          // place: nothing reads the first input after this.
+          float *in = &rgb_buffer2.image[0][0];
+          const size_t n = rgb_buffer2.width * rgb_buffer2.height;
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+          for (size_t p = 0; p < n; ++p) {
+            if (!changed[p]) continue;
+            in[p * 3] = in[p * 3 + 1] = in[p * 3 + 2] = 0.f;
+            in[p * 3 + label[p]] = own[p];
+          }
+          auto tiles = [&](const ImageBufferFloat &src, ImageBufferFloat &dst,
+                           const uint8_t *only, int ny, int nx) {
+            return accelerator->demosaic_tiles(
+                src, dst, filters, xtrans, camera_matrix.transform,
+                imgdata.color.cam_mul, maximum_result.maximum, only, ny, nx);
+          };
+          return demosaic_changed_region(in, changed, &bn.image[0][0], out,
                                          int(rgb_buffer2.height), int(rgb_buffer2.width),
-                                         filters == FILTERS_XTRANS, run_demosaic);
+                                         filters == FILTERS_XTRANS, run_demosaic, tiles);
+        };
+      if (fast)
+        demosaic2_sparse = [&](const uint8_t *changed, const float *own,
+                               const uint8_t *, float *out) {
+          const float *in1 = &rgb_buffer2.image[0][0], *out1 = &bn.image[0][0];
+          const int H = int(rgb_buffer2.height), W = int(rgb_buffer2.width);
+#ifdef __APPLE__
+          // Metal only with LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST_METAL=1: it gives
+          // the same bits but was not faster than the CPU version
+          const char *metal_env = std::getenv("LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST_METAL");
+          if (v10l_use_metal() && metal_env && metal_env[0] == '1') {
+            std::string why;
+            if (v10l::demosaic2_xtrans_fast_metal(in1, out1, changed, own, out, H, W, imgdata.idata.xtrans,
+                                                  maximum_result.maximum, why)) {
+              std::cout << "[v10l] demosaic2: X-Trans 1-pass approximation (Metal)" << std::endl;
+              return true;
+            }
+            std::cout << "[v10l] demosaic2: Metal failed, using CPU: " << why << std::endl;
+          }
+#endif
+          std::cout << "[v10l] demosaic2: X-Trans 1-pass approximation (CPU)" << std::endl;
+          demosaic2_xtrans_fast(changed, own, in1, out1, out, H, W, maximum_result.maximum);
+          return true;
+        };
+      // the other demosaics take the whole second input
+      auto demosaic2 = [&](const float *in, float *out) {
         ImageBufferFloat src = {reinterpret_cast<float(*)[3]>(const_cast<float *>(in)),
                                 rgb_buffer2.width, rgb_buffer2.height, 3};
         ImageBufferFloat dst = {reinterpret_cast<float(*)[3]>(out),
@@ -2313,7 +2459,9 @@ public:
       // last step that can fail), so the old recovery can run on it as if
       // V10L had been ineligible from the start.
       const bool v10l_ok = !v10l_force_finish_fail() &&
-          v10l_pipe.finish(&rgb_buffer2.image[0][0], &bn.image[0][0], demosaic2);
+          v10l_pipe.finish(&rgb_buffer2.image[0][0], &bn.image[0][0], demosaic2, demosaic2_sparse,
+                           lca_join);
+      lca_join();  // finish may fail or return before reaching it
       if (half_xtrans) average_2x2(full, rgb_buffer);
       if (v10l_ok) {
         for (const auto &kv : v10l::last_timings())
@@ -2983,10 +3131,12 @@ public:
       return true;
     }
 
-    // Standard Bayer processing.
-    for (int row = 0;
-         row < sizes.height && row < sizes.raw_height - sizes.top_margin;
-         row++) {
+    // Standard Bayer processing.  Rows write disjoint pixels.
+    const int rows = std::min<int>(sizes.height, sizes.raw_height - sizes.top_margin);
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+    for (int row = 0; row < rows; row++) {
       for (int col = 0;
            col < sizes.width && col < sizes.raw_width - sizes.left_margin;
            col++) {

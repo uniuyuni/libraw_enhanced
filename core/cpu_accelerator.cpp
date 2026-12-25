@@ -1715,10 +1715,10 @@ private:
         return static_cast<float>(raw_buffer_.image[row * width_ + col][f]) / maximum_value_;
     }
 
+    // own colour of every pixel / maximum, built once by run_3pass
+    std::unique_ptr<float[]> norm_;
     inline float raw_buffer_hex(int row, int col, short hex) const {
-        int pos = row * width_ + col + hex;
-        int f = fcol_xtrans_(pos / width_, pos % width_);
-        return static_cast<float>(raw_buffer_.image[pos][f]) / maximum_value_;
+        return norm_[row * width_ + col + hex];
     }
     
     void cielab2(const float (*rgb)[3], float* l, float* a, float* b, 
@@ -1838,13 +1838,14 @@ private:
         };
 
 #ifdef _OPENMP
-        #pragma omp parallel for collapse(2)
+        #pragma omp parallel for
 #endif
         for (uint32_t row = 0; row < height_; row++) {
             for (uint32_t col = 0; col < width_; col++) {
-                if (col >= border && col < width_ - border &&
-                    row >= border && row < height_ - border) {
-                    continue;
+                // interior rows: only the left and right edges
+                if (col == border && row >= border && row < height_ - border && width_ > 2 * border) {
+                    col = width_ - border;
+                    if (col >= width_) break;
                 }
 
                 float sum[6] = {0.f};
@@ -1893,7 +1894,15 @@ public:
             width_(raw.width), height_(raw.height), maximum_value_(max_val){
     }
 
-    void run_3pass() {
+    // With `only` (flags over the tile loop below, row-major) just those tiles are computed.
+    void run_3pass(const uint8_t* only = nullptr) {
+        norm_.reset(new float[size_t(width_) * height_]);
+#ifdef _OPENMP
+        #pragma omp parallel for
+#endif
+        for (int row = 0; row < (int)height_; row++)
+            for (int col = 0; col < (int)width_; col++)
+                norm_[size_t(row) * width_ + col] = raw_buffer(row, col);
         constexpr int ts = 114;
         
         constexpr short orth[12] = { 1, 0, 0, 1, -1, 0, 0, -1, 1, 0, 0, 1 };
@@ -1988,11 +1997,16 @@ public:
             auto greenminmaxtile = reinterpret_cast<s_minmaxgreen(*)[ts / 2]>(greenminmax_buffer_tile.data());
 
 #ifdef _OPENMP
-            #pragma omp for collapse(2)
+            // dynamic: tiles are independent, and static chunks wait for the efficiency cores
+            #pragma omp for collapse(2) schedule(dynamic, 1)
 #endif
             //std::cout << "[DEBUG] X-Trans tile loop begin" << std::endl;
             for (int top = 3; top < (int)height_ - 19; top += ts - 16) {
                 for (int left = 3; left < (int)width_ - 19; left += ts - 16) {
+                    if (only) {
+                        const int nx = ((int)width_ - 19 - 3 + ts - 17) / (ts - 16);
+                        if (!only[size_t((top - 3) / (ts - 16)) * nx + (left - 3) / (ts - 16)]) continue;
+                    }
                     int mrow = std::min (top + ts, (int)height_ - 3);
                     int mcol = std::min (left + ts, (int)width_ - 3);
                     // same start state for every tile, whatever the thread ran before
@@ -2821,12 +2835,12 @@ bool CPUAccelerator::demosaic_xtrans_1pass(const ImageBufferFloat& raw_buffer, I
     return true;
 }
 
-bool CPUAccelerator::demosaic_xtrans_3pass(const ImageBufferFloat& raw_buffer, ImageBufferFloat& rgb_buffer, const char (&xtrans)[6][6], const float (&color_matrix)[3][4], float maximum_value) {
+bool CPUAccelerator::demosaic_xtrans_3pass(const ImageBufferFloat& raw_buffer, ImageBufferFloat& rgb_buffer, const char (&xtrans)[6][6], const float (&color_matrix)[3][4], float maximum_value, const uint8_t* only) {
     if (!raw_buffer.is_valid() || !rgb_buffer.is_valid()) {
         return false;
     }
     XTrans_Processor processor(raw_buffer, rgb_buffer, xtrans, color_matrix, maximum_value);
-    processor.run_3pass();
+    processor.run_3pass(only);
     return true;
 }
 
@@ -3041,14 +3055,14 @@ void CPUAccelerator::border_interpolate(const ImageBufferFloat& rgb_buffer, uint
 
     // ✨LibRaw完全移植✨: 元のLibRaw border_interpolate を正確に再現
 #ifdef _OPENMP
-    #pragma omp parallel for collapse(2)
+    #pragma omp parallel for
 #endif
     for (size_t row = 0; row < height; row++) {
         for (size_t col = 0; col < width; col++) {
-            // LibRawの最適化: 境界領域のみ処理、内部は早期スキップ
-            if (col >= border && col < (width - border) &&
-                row >= border && row < (height - border)) {
-                continue;
+            // 内側の行は左右の縁だけを回る
+            if (col == border && row >= border && row < (height - border) && width > 2 * border) {
+                col = width - border;
+                if (col >= width) break;
             }
             
             // sum配列: [R, G, B, G2, R_count, G_count, B_count, G2_count]
@@ -3427,13 +3441,13 @@ bool CPUAccelerator::ca_apply_lateral(const ImageBufferFloat& rgb_input,
     float (*dst)[3]       = rgb_output.image;
 
     // Planar copies of the input first, so in-place (output == input) is safe.
-    std::vector<float> R0(N0), G0(N0), B0(N0);
+    // Uninitialised (every element is written below); G stays where it is.
+    std::unique_ptr<float[]> R0(new float[N0]), B0(new float[N0]);
 #ifdef _OPENMP
     #pragma omp parallel for
 #endif
     for (size_t i = 0; i < N0; i++) {
         R0[i] = src[i][0];
-        G0[i] = src[i][1];
         B0[i] = src[i][2];
     }
 
@@ -3489,13 +3503,13 @@ bool CPUAccelerator::ca_apply_lateral(const ImageBufferFloat& rgb_input,
             sample_shift(dx_b, dy_b, static_cast<float>(x),
                          static_cast<float>(y), dbx, dby);
             const float r_new = bilinear_sample_plane(
-                R0.data(), W0, H0,
+                R0.get(), W0, H0,
                 static_cast<float>(x) + drx, static_cast<float>(y) + dry);
             const float b_new = bilinear_sample_plane(
-                B0.data(), W0, H0,
+                B0.get(), W0, H0,
                 static_cast<float>(x) + dbx, static_cast<float>(y) + dby);
             dst[i][0] = r_new;
-            dst[i][1] = G0[i];
+            dst[i][1] = src[i][1];
             dst[i][2] = b_new;
         }
     }

@@ -572,7 +572,8 @@ Ctx& ctx() {
 }  // namespace
 
 bool amaze_metal_demosaic(const ImageBufferFloat& raw, ImageBufferFloat& rgb, uint32_t filters,
-                          const float (&cam_mul)[4], float maximum_value, std::string& err) {
+                          const float (&cam_mul)[4], float maximum_value, std::string& err,
+                          const uint8_t* only, int ny, int nx) {
   if (!raw.is_valid() || !rgb.is_valid() || raw.width != rgb.width || raw.height != rgb.height) { err = "invalid buffers"; return false; }
   Ctx& c = ctx();
   if (!c.err.empty()) { err = c.err; return false; }
@@ -594,11 +595,15 @@ bool amaze_metal_demosaic(const ImageBufferFloat& raw, ImageBufferFloat& rgb, ui
   std::vector<Tile> tiles;
   for (int top = -16; top < H; top += STEP)
     for (int left = -16; left < W; left += STEP) {
+      // tile (j, i) writes [j*STEP, (j+1)*STEP); a tile past the last flag writes nothing inside the image
+      const int j = (top + 16) / STEP, i = (left + 16) / STEP;
+      if (only && (j >= ny || i >= nx || !only[size_t(j) * nx + i])) continue;
       const int bottom = std::min(top + TS, H + 16), right = std::min(left + TS, W + 16);
       const int rr1 = bottom - top, cc1 = right - left;
       tiles.push_back({top, left, rr1, cc1, top < 0 ? 16 : 0, bottom > H ? H - top : rr1, left < 0 ? 16 : 0, right > W ? W - left : cc1});
     }
   const int nt = int(tiles.size());
+  if (!nt) return true;
 
   @autoreleasepool {
     const size_t bytes = size_t(W) * H * 3 * sizeof(float), page = size_t(getpagesize());

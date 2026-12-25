@@ -76,5 +76,10 @@ bool front_gpu_pyr_fm(FrontGpu& f, float v0, const std::vector<int64_t>& idx, co
 // ピラミッド K（in＝kvals の 2 面＝wf・cfp、各 idx.size() 個）。qK は 2 行（最後が確信度）。pyr_fm の後。
 bool front_gpu_pyr_k(FrontGpu& f, const float* kvals, std::vector<std::vector<double>>& qK, std::string& why);
 
+// X-Trans の 2 回目のデモザイクの 1-pass 近似（libraw_wrapper.cpp の demosaic2_xtrans_fast と同じ式・順序。ビット一致）。
+// in1・out1＝1 回目の入力と出力（[H*W][3]）、changed・own は Pipeline::SparseDemosaicFn の通り、out は [H*W][3]（先頭がページ境界で長さがページの倍数）。
+bool demosaic2_xtrans_fast_metal(const float* in1, const float* out1, const uint8_t* changed, const float* own, float* out,
+                                 int H, int W, const char xtrans[6][6], float maximum, std::string& why);
+
 }  // namespace v10l
 }  // namespace libraw_enhanced

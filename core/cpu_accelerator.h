@@ -53,7 +53,8 @@ public:
                                 ImageBufferFloat& rgb_buffer,
                                 const char (&xtrans)[6][6],
                                 const float (&color_matrix)[3][4],
-                                float maximum_value);
+                                float maximum_value,
+                               const uint8_t* only = nullptr);
                            
     bool demosaic_xtrans_1pass(const ImageBufferFloat& raw_buffer,
                                 ImageBufferFloat& rgb_buffer,

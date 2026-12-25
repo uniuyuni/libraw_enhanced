@@ -10,6 +10,10 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <memory>
+#include <unistd.h>
+
+#include "accelerator.h"   // PageAlignedAllocator
 
 #include "highlight_v10l_ops.h"
 #include "highlight_v10l_stage1.h"
@@ -26,6 +30,12 @@ double since(clk::time_point& t) {
   double s = std::chrono::duration<double>(n - t).count();
   t = n;
   return s;
+}
+// 中身を初期化しないページ境界の面（長さもページの倍数。Metal にコピー無しで渡せる）
+template <class T>
+std::unique_ptr<T, void (*)(void*)> page_plane(size_t n) {
+  const size_t page = size_t(getpagesize());
+  return {PageAlignedAllocator<T, 16384>().allocate((n * sizeof(T) + page - 1) / page * page / sizeof(T)), &std::free};
 }
 }  // namespace
 
@@ -136,7 +146,8 @@ void Pipeline::clamp_rgb2_for_demosaic(float* rgb2) const {
     if (label_[p] == 1 && sat_[p] && rgb2[p * 3 + 1] > lim) rgb2[p * 3 + 1] = lim;
 }
 
-bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) {
+bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic, const SparseDemosaicFn& sparse,
+                      const std::function<void()>& before_write) {
   const int H = cfg_.H, W = cfg_.W;
   const size_t N = size_t(H) * W;
   auto t = clk::now();
@@ -158,15 +169,32 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) 
   }
   const std::vector<float>& xfill = cfg_.pd ? pdf.xd : r.xp;
   // 2 回目のデモザイクの入力：x を使うサイト（sat、PD は sat|moved）の自色の欄だけ f32(x·maximum)、他の 2 欄は 0、他は rgb_buffer2 と同じ
-  std::vector<float> V6s(N * 3);
-  {
+  // sparse は out の全画素を書くので、V6s はゼロ埋めしない
+  auto V6s_plane = page_plane<float>(sparse ? N * 3 : 1);
+  std::vector<float> V6s_full(sparse ? 0 : N * 3);
+  float* const V6s = sparse ? V6s_plane.get() : V6s_full.data();
+  if (sparse) {
+    auto changed = page_plane<uint8_t>(N);
+    auto own = page_plane<float>(N);
+    uint8_t* const ch = changed.get();
+    float* const ow = own.get();
+#pragma omp parallel for schedule(static)
+    for (size_t p = 0; p < N; p++) {
+      ch[p] = 0;
+      if (!sat_[p] && !(cfg_.pd && pdf.moved[p])) continue;
+      float in2[3] = {0.f, 0.f, 0.f};
+      in2[label_[p]] = ow[p] = float(xfill[p] * cfg_.maximum);
+      ch[p] = std::memcmp(in2, rgb2 + p * 3, sizeof(in2)) != 0;
+    }
+    if (!sparse(ch, ow, label_.data(), V6s)) return false;
+  } else {
     std::vector<float> in2(rgb2, rgb2 + N * 3);
     for (size_t p = 0; p < N; p++) {
       if (!sat_[p] && !(cfg_.pd && pdf.moved[p])) continue;
       const int c = label_[p];
       for (int k = 0; k < 3; k++) in2[p * 3 + k] = (k == c) ? float(xfill[p] * cfg_.maximum) : 0.f;
     }
-    if (!demosaic(in2.data(), V6s.data())) return false;
+    if (!demosaic(in2.data(), V6s)) return false;
   }
   timings_.emplace_back("demosaic2", since(t));
   if (!dbg) {   // post が読まない面を先に返す
@@ -174,8 +202,9 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) 
     std::vector<float>().swap(r.x); std::vector<float>().swap(r.xp);
   }
   // V1 は bn に直接書く（post は bn を案 H の下限に使い終えてから上書きする）。デバッグ以外は P を作らず、下限は V6s の面の上で作る
-  PostResult pr = post(V6s.data(), m_.data(), label_.data(), H, W, lv_, sat_.data(), r.idx, r.idx2, r.l, r.delta, true, true, true, LUMA_MATCH,
-                       cfg_.pd ? bn : nullptr, &r.shared, dbg, bn, dbg ? nullptr : V6s.data());
+  if (before_write) before_write();
+  PostResult pr = post(V6s, m_.data(), label_.data(), H, W, lv_, sat_.data(), r.idx, r.idx2, r.l, r.delta, true, true, true, LUMA_MATCH,
+                       cfg_.pd ? bn : nullptr, &r.shared, dbg, bn, dbg ? nullptr : V6s);
   timings_.emplace_back("post", since(t));
   if (!m_real_.empty())   // G の sat サイトの自色は実測の m 以上（解析は s_G で頭打ちにしていた）
     for (size_t p = 0; p < N; p++) if (label_[p] == 1 && sat_[p] && bn[p * 3 + 1] < m_real_[p]) bn[p * 3 + 1] = m_real_[p];
@@ -185,7 +214,7 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic) 
   if (dbg) {
     DebugStore& d = g_debug;
     d.idx = std::move(r.idx); d.idx2 = std::move(r.idx2); d.phi = std::move(r.phi); d.l = std::move(r.l); d.delta = std::move(r.delta);
-    d.x = std::move(r.x); d.xp = cfg_.pd ? std::move(pdf.xd) : std::move(r.xp); d.V6s = std::move(V6s); d.P = std::move(pr.P); d.V1.assign(bn, bn + N * 3);
+    d.x = std::move(r.x); d.xp = cfg_.pd ? std::move(pdf.xd) : std::move(r.xp); if (sparse) d.V6s.assign(V6s, V6s + N * 3); else d.V6s = std::move(V6s_full); d.P = std::move(pr.P); d.V1.assign(bn, bn + N * 3);
   }
   std::vector<uint8_t>().swap(label_); std::vector<uint8_t>().swap(sat_);   // 現像の残りの段の間は抱えない
   std::vector<float>().swap(m_); std::vector<float>().swap(m_real_);

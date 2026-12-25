@@ -350,6 +350,17 @@ public:
                         const float (&color_matrix)[3][4],
                         const float (&cam_mul)[4], float maximum_value);
 
+  // Recompute only the flagged tiles of an AMaZE / X-Trans 3-pass demosaic into
+  // rgb_buffer, which already holds the result for the unflagged ones.  Returns
+  // false when there is no tile path (Bayer without Metal); rgb_buffer is then
+  // to be rewritten by the caller.
+  bool demosaic_tiles(const ImageBufferFloat &raw_buffer,
+                      ImageBufferFloat &rgb_buffer, uint32_t filters,
+                      const char (&xtrans)[6][6],
+                      const float (&color_matrix)[3][4],
+                      const float (&cam_mul)[4], float maximum_value,
+                      const uint8_t *only, int ny, int nx);
+
   // X-Trans demosaicing methods
   bool demosaic_xtrans_3pass(const ImageBufferFloat &raw_buffer,
                              ImageBufferFloat &rgb_buffer,
