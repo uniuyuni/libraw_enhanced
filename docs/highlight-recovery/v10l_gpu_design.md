@@ -100,5 +100,5 @@ imread（CPU）→ 準備・WB（GPU）→ prepare：ヒストグラムの数え
 
 ### 2 回目のデモザイクと高速化（12/25、0.15.0、v96_speedreview・v98_dirinterp・v102_integrate）
 - 厳密な経路は入力が変わったタイルだけをやり直す（Bayer は Metal、X-Trans は CPU。全面の実行とビット一致）。
-- X-Trans 3 パスの 2 回目は、既定で 1-pass の差分に自色の細部を足す近似（CPU）。`LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=0` で厳密、`=1` で近似 1（定義は predemosaic_stage1_design_v10l.md 5.12）。
+- X-Trans 3 パスの 2 回目は、既定で 1-pass の差分に自色の細部を足す近似（CPU）。`LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=0` で厳密、`=1` で近似 1（値は前後の空白を除いた完全一致。定義は predemosaic_stage1_design_v10l.md 5.12）。
 - 現行の基準の sha は `~/Prototype/highlight-daily-20261202/adopted/site/v102_integrate/sha/sha24_gpu1.json`・`sha24_gpu0.json`（v99_psync_default と同じキー構成）。`=0` では 24 枚の全キーが v99 と一致し、Bayer は未設定でも v99 と一致する。

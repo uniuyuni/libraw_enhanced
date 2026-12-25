@@ -14,6 +14,16 @@
 
 namespace libraw_enhanced {
 
+// Tile grid of the X-Trans 3-pass demosaic, shared with the changed-tile re-run:
+// tile k starts at kFirst + k * kStep, while that is below length - kMargin.
+constexpr int kXTrans3passTile = 114;
+constexpr int kXTrans3passFirst = 3;
+constexpr int kXTrans3passStep = kXTrans3passTile - 16;
+constexpr int kXTrans3passMargin = 19;
+inline int xtrans_3pass_tiles(int length) {
+    return (length - kXTrans3passMargin - kXTrans3passFirst + kXTrans3passStep - 1) / kXTrans3passStep;
+}
+
 class CPUAccelerator {
 public:
     CPUAccelerator();

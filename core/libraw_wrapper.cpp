@@ -19,6 +19,7 @@
 #include <limits>
 #include <memory>
 #include <random>
+#include <sstream>
 #include <vector>
 
 // LibRaw ヘッダー
@@ -27,6 +28,7 @@
 #ifdef __arm64__
 #include "accelerator.h"
 #include "camera_matrices.h"
+#include "cpu_accelerator.h"
 #endif
 #include "metal/shader_common.h"
 #include <pybind11/numpy.h>
@@ -1555,9 +1557,10 @@ public:
   // LCA2 lateral CA estimate on `buf` (camera RGB).  `mask` is the soft
   // highlight mask or null; when null, `clip_level` > 0 marks pixels with any
   // channel at/above it as clipped.  Fills `field` (zero field when no
-  // correction is warranted) and logs one summary line.
+  // correction is warranted) and writes one summary line to `log`.
   bool estimate_lateral_ca(const ImageBufferFloat &buf, const float *mask,
-                           float clip_level, LateralCaField &field) {
+                           float clip_level, LateralCaField &field,
+                           std::ostream &log = std::cout) {
     Lca2Source src;
     src.rgb = buf.image;
     src.width = buf.width;
@@ -1565,14 +1568,14 @@ public:
     src.highlight_mask = mask;
     src.clip_level = clip_level;
     if (!lca2_estimate(src, field)) {
-      std::cout << "❌ Lateral CA estimation failed (invalid input)" << std::endl;
+      log << "❌ Lateral CA estimation failed (invalid input)" << std::endl;
       return false;
     }
     const LateralCaInfo &i = field.info;
-    std::cout << "📷 LCA2 " << i.status << " cells=" << i.n_cells
-              << " residual=" << i.robust_residual << "px";
-    if (!i.reason.empty()) std::cout << " (" << i.reason << ")";
-    std::cout << std::endl;
+    log << "📷 LCA2 " << i.status << " cells=" << i.n_cells
+        << " residual=" << i.robust_residual << "px";
+    if (!i.reason.empty()) log << " (" << i.reason << ")";
+    log << std::endl;
     return true;
   }
 
@@ -1854,24 +1857,24 @@ public:
   // to a full run.  `changed` (H*W, 0/1) marks the input pixels that differ from
   // the first pass.  `tiles` computes just the flagged tiles into an `out`
   // prefilled with out1; where it cannot (Bayer without Metal) the flagged tiles
-  // are covered with rectangular crops run by `run`.  The grid constants mirror cpu_accelerator.cpp (AMaZE:
-  // TS=160, start -16, step TS-32; X-Trans: ts=114, start 3, step ts-16,
-  // top < height-19); change them together.
+  // are covered with rectangular crops run by `run`.  The X-Trans grid comes from
+  // cpu_accelerator.h; the AMaZE constants mirror cpu_accelerator.cpp (TS=160,
+  // start -16, step TS-32); change them together.
   bool demosaic_changed_region(
       const float *in, const uint8_t *changed, const float *out1, float *out,
       int H, int W, bool xtrans_cfa,
       const std::function<bool(const ImageBufferFloat &, ImageBufferFloat &)> &run,
       const std::function<bool(const ImageBufferFloat &, ImageBufferFloat &,
                                const uint8_t *, int, int)> &tiles) {
-    const int step = xtrans_cfa ? 98 : 128;
-    const int first = xtrans_cfa ? 3 : -16;     // top of tile 0
-    const int size = xtrans_cfa ? 114 : 160;
+    const int step = xtrans_cfa ? kXTrans3passStep : 128;
+    const int first = xtrans_cfa ? kXTrans3passFirst : -16;  // top of tile 0
+    const int size = xtrans_cfa ? kXTrans3passTile : 160;
     const int pad = xtrans_cfa ? 8 : 16;        // reads beyond the tile (hex offsets, mirrored border)
     const int shift = xtrans_cfa ? 11 : 0;      // tile j writes [j*step+shift, (j+1)*step+shift)
     const int extra = xtrans_cfa ? 32 : 16;     // crop size past the last wanted tile
     const int align = xtrans_cfa ? 3 : 1;       // crop origin in tiles: 3*98 is also a multiple of the CFA period 6
-    const int ny = xtrans_cfa ? (H - 19 - first + step - 1) / step : (H + step - 1) / step;
-    const int nx = xtrans_cfa ? (W - 19 - first + step - 1) / step : (W + step - 1) / step;
+    const int ny = xtrans_cfa ? xtrans_3pass_tiles(H) : (H + step - 1) / step;
+    const int nx = xtrans_cfa ? xtrans_3pass_tiles(W) : (W + step - 1) / step;
 
     std::vector<uint8_t> dirty(size_t(ny) * nx, 0);
 #ifdef _OPENMP
@@ -2397,6 +2400,7 @@ public:
     LateralCaField lca_field;
     bool lca_estimated = false;
     std::future<bool> lca_pending;  // with V10L: runs beside finish, which only reads bn until post
+    std::ostringstream lca_log;     // its messages; printed at the join so they do not split other lines
     if (params.lateral_ca_correction && !fuji_will_rotate) {
       // Below highlight_mode 3 there is no mask: clipped = any channel at the
       // saturation level.  Demosaic normalises by `maximum`, so a sensor-
@@ -2406,7 +2410,13 @@ public:
       const float *lca_mask = lca_uses_mask ? highlight_mask : nullptr;
       if (use_v10l) {
         lca_pending = std::async(std::launch::async, [&, lca_mask, clip_level] {
-          return estimate_lateral_ca(rgb_buffer, lca_mask, clip_level, lca_field);
+          const auto t0 = _clk::now();
+          const bool ok = estimate_lateral_ca(rgb_buffer, lca_mask, clip_level, lca_field, lca_log);
+          // own duration (overlaps V10L), so _stage's clock is left alone
+          lca_log << "[T] ca_estimate_lateral " << std::fixed << std::setprecision(1)
+                  << std::chrono::duration<double, std::milli>(_clk::now() - t0).count()
+                  << " ms" << std::endl;
+          return ok;
         });
       } else {
         lca_estimated = estimate_lateral_ca(rgb_buffer, lca_mask, clip_level, lca_field);
@@ -2414,7 +2424,9 @@ public:
       }
     }
     auto lca_join = [&] {
-      if (lca_pending.valid()) lca_estimated = lca_pending.get();
+      if (!lca_pending.valid()) return;
+      lca_estimated = lca_pending.get();
+      std::cout << lca_log.str() << std::flush;
     };
 
     if (use_v10l) {
@@ -2437,10 +2449,13 @@ public:
       const char *fast_env = std::getenv("LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST");
       // X-Trans 3-pass only (Linear, the 1-pass, is always exact).  "0": exact,
       // "1": the 1-pass approximation of the change, anything else including
-      // unset: the same with own-colour detail (the default).
+      // unset: the same with own-colour detail (the default).  The whole value
+      // is compared, ignoring surrounding whitespace.
+      std::string mode = fast_env ? fast_env : "";
+      mode.erase(0, mode.find_first_not_of(" \t\r\n"));
+      mode.erase(mode.find_last_not_of(" \t\r\n") + 1);
       const int fast_mode = filters != FILTERS_XTRANS || !tiled ? 0
-                            : !fast_env ? 2
-                            : fast_env[0] == '0' ? 0 : fast_env[0] == '1' ? 1 : 2;
+                            : mode == "0" ? 0 : mode == "1" ? 1 : 2;
       const bool fast = fast_mode != 0;
       v10l::Pipeline::SparseDemosaicFn demosaic2_sparse;
       if (tiled && !fast)

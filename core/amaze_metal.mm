@@ -617,7 +617,9 @@ bool amaze_metal_demosaic(const ImageBufferFloat& raw, ImageBufferFloat& rgb, ui
     if (!in) in = [c.dev newBufferWithBytes:raw.image length:bytes options:MTLResourceStorageModeShared];
     id<MTLBuffer> out = wrap(rgb.image);
     const bool out_in_place = out != nil;
-    if (!out) out = [c.dev newBufferWithLength:bytes options:MTLResourceStorageModeShared];
+    // the copy of rgb is written back whole, so with `only` it must start with rgb's contents
+    if (!out) out = only ? [c.dev newBufferWithBytes:rgb.image length:bytes options:MTLResourceStorageModeShared]
+                         : [c.dev newBufferWithLength:bytes options:MTLResourceStorageModeShared];
     id<MTLBuffer> tileBuf = [c.dev newBufferWithBytes:tiles.data() length:nt * sizeof(Tile) options:MTLResourceStorageModeShared];
     id<MTLBuffer> flags = [c.dev newBufferWithLength:nt * sizeof(int) options:MTLResourceStorageModeShared];
     id<MTLBuffer> work = [c.dev newBufferWithLength:size_t(std::min(BATCH, nt)) * STRIDE * sizeof(float)

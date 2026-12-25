@@ -14,7 +14,7 @@ LibRaw Enhanced：LibRaw の Python ラッパー（rawpy 互換 API）。Apple S
 
 ## 全体の決定事項
 - V10L の post の psync は既定で 1/4 の格子で解く（`LIBRAW_ENHANCED_V10L_PSYNC_FAST=0` で厳密。12/25 ユーザー承認）。
-- X-Trans の V10L の 2 回目のデモザイクは既定で緩み低減版の近似（`LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=0` で厳密、`=1` で近似 1、`=2` と未設定は緩み低減版。Bayer は変えない。12/25 ユーザー承認、0.15.0）。
+- X-Trans の V10L の 2 回目のデモザイクは既定で緩み低減版の近似（`LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=0` で厳密、`=1` で近似 1、`=2`・その他の値・未設定は緩み低減版。値は前後の空白を除いた完全一致で判定。Bayer は変えない。12/25 ユーザー承認、0.15.0）。
 - ライセンスは GPL-3.0-or-later（RawTherapee 由来のコードを含む）。
 - push はユーザーの指示があるまで行わない。作業ブランチは `claude/project-thread-88mmiy`。
 - Pictures フォルダの中は変更しない。使うファイルはコピーして使う。

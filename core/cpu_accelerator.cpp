@@ -1903,7 +1903,7 @@ public:
         for (int row = 0; row < (int)height_; row++)
             for (int col = 0; col < (int)width_; col++)
                 norm_[size_t(row) * width_ + col] = raw_buffer(row, col);
-        constexpr int ts = 114;
+        constexpr int ts = kXTrans3passTile;
         
         constexpr short orth[12] = { 1, 0, 0, 1, -1, 0, 0, -1, 1, 0, 0, 1 };
         constexpr short patt[2][16] = {
@@ -2001,11 +2001,12 @@ public:
             #pragma omp for collapse(2) schedule(dynamic, 1)
 #endif
             //std::cout << "[DEBUG] X-Trans tile loop begin" << std::endl;
-            for (int top = 3; top < (int)height_ - 19; top += ts - 16) {
-                for (int left = 3; left < (int)width_ - 19; left += ts - 16) {
+            for (int top = kXTrans3passFirst; top < (int)height_ - kXTrans3passMargin; top += kXTrans3passStep) {
+                for (int left = kXTrans3passFirst; left < (int)width_ - kXTrans3passMargin; left += kXTrans3passStep) {
                     if (only) {
-                        const int nx = ((int)width_ - 19 - 3 + ts - 17) / (ts - 16);
-                        if (!only[size_t((top - 3) / (ts - 16)) * nx + (left - 3) / (ts - 16)]) continue;
+                        const size_t j = (top - kXTrans3passFirst) / kXTrans3passStep;
+                        const size_t i = (left - kXTrans3passFirst) / kXTrans3passStep;
+                        if (!only[j * xtrans_3pass_tiles((int)width_) + i]) continue;
                     }
                     int mrow = std::min (top + ts, (int)height_ - 3);
                     int mcol = std::min (left + ts, (int)width_ - 3);
