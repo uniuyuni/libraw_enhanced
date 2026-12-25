@@ -1,4 +1,4 @@
-"""LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=1（X-Trans の 2 回目のデモザイクの近似）は、指定した時だけ使う。
+"""LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=1・2（X-Trans の 2 回目のデモザイクの近似）は、指定した時だけ使う。
 Metal 版（FAST_METAL=1）は既定の CPU 版と一致する。実 RAW を何度もデコードするので slow。"""
 import os
 from pathlib import Path
@@ -36,3 +36,18 @@ def test_demosaic2_fast_metal_matches_cpu(capfd, monkeypatch):
     assert '1-pass approximation (CPU)' in log['0']
     if '1-pass approximation (Metal)' not in log['1']: pytest.skip('Metal unavailable')
     np.testing.assert_array_equal(out['1'], out['0'])
+
+
+def test_demosaic2_fast2_adds_detail_on_cpu(capfd, monkeypatch):
+    """=2 は =1 に自色の細部を足した CPU 版（FAST_METAL=1 でも CPU）。"""
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L', '1')
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST_METAL', '1')
+    out, log = {}, {}
+    for mode in ('1', '2'):
+        monkeypatch.setenv('LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST', mode)
+        with lre.imread(str(XTRANS_RAW)) as d:
+            out[mode] = np.ascontiguousarray(d.postprocess(**{**KW, 'highlight_mode': 3, 'use_gpu_acceleration': True}))
+        log[mode] = capfd.readouterr().out
+    assert '1-pass approximation with own-colour detail (CPU)' in log['2']
+    assert 'own-colour detail' not in log['1']
+    assert np.isfinite(out['2']).all() and not np.array_equal(out['2'], out['1'])
