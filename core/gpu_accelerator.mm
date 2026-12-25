@@ -1133,6 +1133,15 @@ bool GPUAccelerator::apply_detail_preserving_tonemap(const ImageBufferFloat& rgb
         std::cerr << "❌ detail_tonemap pipeline(s) missing" << std::endl;
         return false;
     }
+    // MPSImageBox は画像の外を 0 として平均するので、縁 約 2*radius px で圧縮が効かない。
+    // LIBRAW_ENHANCED_DT_EDGEFIX=1 の時だけ、CPU と同じく窓内の実画素数で割る (軸上色収差と同じ補正)。
+    const char* edgefix_env = std::getenv("LIBRAW_ENHANCED_DT_EDGEFIX");
+    const bool edgefix = edgefix_env && std::string(edgefix_env) == "1";
+    id<MTLComputePipelineState> p_box_fix = nil;
+    if (edgefix) {
+        p_box_fix = get_pipeline("axial_ca", "axial_ca_box_border_fix");
+        if (!p_box_fix) return false;
+    }
 
     @autoreleasepool {
         id<MTLDevice>       device = pimpl_->device;
@@ -1248,9 +1257,22 @@ bool GPUAccelerator::apply_detail_preserving_tonemap(const ImageBufferFloat& rgb
             [e endEncoding];
         }
 
+        vector_uint3 box_p = {static_cast<uint32_t>(W), static_cast<uint32_t>(H),
+                              static_cast<uint32_t>(radius)};
+        auto box_mean = [&](id<MTLTexture> srcT, id<MTLTexture> dstT) {
+            [box encodeToCommandBuffer:cb sourceTexture:srcT destinationTexture:dstT];
+            if (!edgefix) return;
+            id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+            [e setComputePipelineState:p_box_fix];
+            [e setTexture:dstT atIndex:0];
+            [e setBytes:&box_p length:sizeof(box_p) atIndex:0];
+            [e dispatchThreads:grid threadsPerThreadgroup:threadgroup];
+            [e endEncoding];
+        };
+
         // Stage 2: box filters on guide and work.
-        [box encodeToCommandBuffer:cb sourceTexture:tx_guide destinationTexture:tx_mean];
-        [box encodeToCommandBuffer:cb sourceTexture:tx_work  destinationTexture:tx_mean_sq];
+        box_mean(tx_guide, tx_mean);
+        box_mean(tx_work, tx_mean_sq);
 
         // Stage 3: regression a, b.
         {
@@ -1266,8 +1288,8 @@ bool GPUAccelerator::apply_detail_preserving_tonemap(const ImageBufferFloat& rgb
         }
 
         // Stage 4: box filters on a, b.
-        [box encodeToCommandBuffer:cb sourceTexture:tx_a destinationTexture:tx_a_smooth];
-        [box encodeToCommandBuffer:cb sourceTexture:tx_b destinationTexture:tx_b_smooth];
+        box_mean(tx_a, tx_a_smooth);
+        box_mean(tx_b, tx_b_smooth);
 
         // Stage 5: ACES tone-mapped gain application.
         {
