@@ -69,6 +69,7 @@ def _v1(path, use_gpu, metal, monkeypatch):
 @pytest.mark.slow
 @pytest.mark.parametrize('name', list(RAWS))
 def test_metal_v1_matches_cpu_on_real_raw(name, monkeypatch, capfd):
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_POST_F32', '0')   # post の点の計算が GPU だと丸め差が出る（test_metal_post.py が上限を見る）
     path = RAWS[name]
     if not path.exists():
         pytest.skip(f'RAW missing: {path}')

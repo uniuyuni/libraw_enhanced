@@ -81,6 +81,11 @@ bool post_metal_on() {
   const char* e = std::getenv("LIBRAW_ENHANCED_V10L_POST_METAL");
   return !(e && e[0] == '0');
 }
+// post の点の計算（案 A の経路）も GPU（float-float）にするか。LIBRAW_ENHANCED_V10L_POST_F32=0 で CPU（double）に戻す。POST_METAL=0 でも戻る
+bool post_f32_on() {
+  const char* e = std::getenv("LIBRAW_ENHANCED_V10L_POST_F32");
+  return post_metal_on() && !(e && e[0] == '0');
+}
 // テスト用：LIBRAW_ENHANCED_V10L_POST_FAIL=1 で post の Metal 処理を失敗させ、CPU 版に戻った結果が CPU 版とビット一致することを確かめる（tests/v10l/test_metal_post.py）
 bool post_force_fail() {
   const char* e = std::getenv("LIBRAW_ENHANCED_V10L_POST_FAIL");
@@ -1001,6 +1006,49 @@ void blend_luma(const std::vector<int64_t>& idx2, const RawVec<float>& P0, float
   }
 }
 
+#ifdef __APPLE__
+// post の案 A の経路の GPU 版の入力を idx2 の順に集めて流し、P（null 可）・V1 の idx2 の位置に書く。syn が空なら PD でない。
+bool post_f32(const SharedPlanes& S, const float* V6s, const float* m, const uint8_t* label, const uint8_t* sat, int H, int W,
+              const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l, const std::vector<float>& delta,
+              const RawVec<float>& syn, const std::vector<uint8_t>& Fv, float luma_match, float* P, float* V1) {
+  const size_t n2 = idx2.size(), n3 = n2 * 3;
+  const bool pd = !Fv.empty();
+  std::string why;
+  bool ok = false;
+  if (post_force_fail()) why = "forced failure";
+  else {
+    RawVec<float> v6(n3), mm(n2), pi(n3), den(n3), dk(n3), p_out(n3), v_out(n3);
+    RawVec<uint8_t> lb(n2), st(n2);
+#pragma omp parallel for schedule(static)
+    for (int64_t r = 0; r < int64_t(n2); r++) {
+      const int64_t p = idx2[r];
+      mm[r] = m[p]; lb[r] = label[p]; st[r] = sat[p];
+      for (int k = 0; k < 3; k++) {
+        v6[r * 3 + k] = V6s[p * 3 + k]; pi[r * 3 + k] = S.Pf[k][p]; den[r * 3 + k] = S.Ssat[k][p]; dk[r * 3 + k] = S.Slab[k][p];
+      }
+    }
+    SparseSites dm[3];
+    for (int k = 0; k < 3; k++) {
+      dm[k].pos.resize(idx.size()); dm[k].val.resize(idx.size());
+#pragma omp parallel for schedule(static)
+      for (int64_t r = 0; r < int64_t(idx.size()); r++) { const int64_t p = idx[r]; dm[k].pos[r] = p; dm[k].val[r] = delta[r] * float(sat[p] && label[p] == k); }
+    }
+    PostF32In in{H, W, &idx2, v6.data(), mm.data(), pi.data(), l.data(), pd ? syn.data() : nullptr, den.data(), dk.data(),
+                 lb.data(), st.data(), pd ? Fv.data() : nullptr, dm, EPS, LATTICE_CONF, luma_match, pd, pd || luma_match != 1.f};
+    ok = post_f32_metal(in, p_out.data(), v_out.data(), why);
+    if (ok) {
+#pragma omp parallel for schedule(static)
+      for (int64_t r = 0; r < int64_t(n2); r++) {
+        const int64_t p = idx2[r];
+        for (int k = 0; k < 3; k++) { if (P) P[p * 3 + k] = p_out[r * 3 + k]; V1[p * 3 + k] = v_out[r * 3 + k]; }
+      }
+    }
+  }
+  if (!ok) log_front_unavailable("post", why);
+  return ok;
+}
+#endif
+
 // ---------------------------------------------------------------- post（5.13、5.14）
 PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat,
                 const std::vector<int64_t>& idx, const std::vector<int64_t>& idx2, const std::vector<float>& l,
@@ -1055,21 +1103,6 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
       for (int k = 0; k < 3; k++) pi[r * 3 + k] = double(Pf[k][idx2[r]]);
   }
   tm.lap("share");
-  RawVec<double> db(n2 * 3);
-  sepe3(H, W, idx2, [&](int k, SparseSites& dm) {   // dq（idx の位置に delta、ほかは 0）× 自色 k の sat のサイト
-    dm.pos.resize(idx.size()); dm.val.resize(idx.size());
-#pragma omp parallel for schedule(static)
-    for (int64_t r = 0; r < int64_t(idx.size()); r++) { const int64_t p = idx[r]; dm.pos[r] = p; dm.val[r] = delta[r] * float(sat[p] && label[p] == k); }
-  }, [&](int k, const float* num) {
-    const PlaneView& den = sh->Ssat[k];
-#pragma omp parallel for schedule(static)
-    for (int64_t r = 0; r < int64_t(n2); r++) {
-      const int64_t p = idx2[r];
-      db[r * 3 + k] = (den[p] > 1e-8f) ? double(num[r] / std::max(den[p], 1e-8f)) : 0.0;
-    }
-  });
-  tm.lap("delta_bar");
-  const double W3[3] = {0.2126, 0.7152, 0.0722};
   // PD：模型の λ の材料 a_k から、色ごとの位相の同期成分 psync(a_k の高域, π_k) を引く（ref._post_model(sync=True)）
   RawVec<float> syn;
   if (pd) {
@@ -1098,6 +1131,27 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
     }
     tm.lap("pd_psync_model");
   }
+#ifdef __APPLE__
+  // 案 A の経路は、ここから下（delta_bar〜下限）をまとめて GPU で。失敗したら P・V1 に触らずに下の CPU 版で続ける
+  if (a_path && metal_enabled() && post_f32_on()) {
+    if (post_f32(*sh, V6s, m, label, sat, H, W, idx, idx2, l, delta, syn, Fv, luma_match, P, V1)) { tm.lap("gpu_f32"); return R; }
+  }
+#endif
+  const double W3[3] = {0.2126, 0.7152, 0.0722};
+  RawVec<double> db(n2 * 3);
+  sepe3(H, W, idx2, [&](int k, SparseSites& dm) {   // dq（idx の位置に delta、ほかは 0）× 自色 k の sat のサイト
+    dm.pos.resize(idx.size()); dm.val.resize(idx.size());
+#pragma omp parallel for schedule(static)
+    for (int64_t r = 0; r < int64_t(idx.size()); r++) { const int64_t p = idx[r]; dm.pos[r] = p; dm.val[r] = delta[r] * float(sat[p] && label[p] == k); }
+  }, [&](int k, const float* num) {
+    const PlaneView& den = sh->Ssat[k];
+#pragma omp parallel for schedule(static)
+    for (int64_t r = 0; r < int64_t(n2); r++) {
+      const int64_t p = idx2[r];
+      db[r * 3 + k] = (den[p] > 1e-8f) ? double(num[r] / std::max(den[p], 1e-8f)) : 0.0;
+    }
+  });
+  tm.lap("delta_bar");
   RawVec<double> ov(n2 * 3), prv(n2 * 3);
 #pragma omp parallel for schedule(static)
   for (int64_t r = 0; r < int64_t(n2); r++) {

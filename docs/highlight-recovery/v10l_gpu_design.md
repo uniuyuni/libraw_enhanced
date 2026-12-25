@@ -102,3 +102,9 @@ imread（CPU）→ 準備・WB（GPU）→ prepare：ヒストグラムの数え
 - 厳密な経路は入力が変わったタイルだけをやり直す（Bayer は Metal、X-Trans は CPU。全面の実行とビット一致）。
 - X-Trans 3 パスの 2 回目は、既定で 1-pass の差分に自色の細部を足す近似（CPU）。`LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=0` で厳密、`=1` で近似 1（値は前後の空白を除いた完全一致。定義は predemosaic_stage1_design_v10l.md 5.12）。
 - 現行の基準の sha は `~/Prototype/highlight-daily-20261202/adopted/site/v102_integrate/sha/sha24_gpu1.json`・`sha24_gpu0.json`（v99_psync_default と同じキー構成）。`=0` では 24 枚の全キーが v99 と一致し、Bayer は未設定でも v99 と一致する。
+
+### post の点の計算を GPU に（v103_post_f32）
+- GPU 設定では案 A の経路（delta_bar の sepE・模型・lattice の P0・案 A の L1 と持ち上げ・明るさ合わせ・下限）を 1 つのコマンドバッファで回す。CPU との同期は psync と合わせて 2 回（以前は sepE ごとに 5 回と psync）。psync は先に済ませる（delta_bar と互いに読まない）。
+- CPU が double で計算する所は float-float（約 2^-44、`metal_cr.h` の log・exp の本体）で同じ式・同じ順序。float の所は float。CPU 版（double）は基準として残し、GPU 版との差は丸め程度。
+- 二択の判定：l1 の `b==pf` は両側が同じ式なので連続（差があっても出力は丸め程度）。L の `r0>0`・`r0>r1` は float の v と m から決まる shortfall を使い、log の差が 1 ulp の差を保つ精度（float-float）で CPU と同じ向きになる。
+- `LIBRAW_ENHANCED_V10L_POST_F32=0`（または `POST_METAL=0`）で CPU の点の計算に戻る。GPU が失敗したら P・V1 に触らず CPU 版で続ける。非 GPU と `lattice_fix=false`・`case_a=false` の経路は CPU のまま。
