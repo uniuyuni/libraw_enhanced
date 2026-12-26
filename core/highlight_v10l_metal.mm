@@ -1004,7 +1004,7 @@ void enc_gather(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> Q, id<MTLB
 // 疎な sepE：面ごとに、作業面 X（全面 0）の pos に vals を置いてぼかし、GI の位置を out[k*n2+r] に集める。面は独立なので X・T は 1 面で足りる
 void enc_sepe_sparse(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> X, id<MTLBuffer> T, id<MTLBuffer> pos, id<MTLBuffer> vals,
                      const size_t* count, int nplanes, bool shared_pos, id<MTLBuffer> GI, size_t n2, id<MTLBuffer> out, int W, int H, id<MTLBuffer> DM) {
-  static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
+  const std::vector<float>& ge = sep_e_kernel();
   const size_t N = size_t(H) * W;
   const uint32_t nz = uint32_t(N);
   size_t off = 0;
@@ -1116,7 +1116,7 @@ FrontGpuPtr front_gpu_start(const float* m, const uint8_t* label, const uint8_t*
     for (int k = 0; k < 3; k++) f.R(k) = mk(3 * N * 4);
     if (!f.MB || !f.LB || !f.SB || !f.DIL || !f.HD || !f.X || !f.T || !f.T3 || !f.DM || !f.LST || !f.R0 || !f.R1 || !f.R2) { why = "Metal buffer allocation failed"; return nullptr; }
     pcopy(f.MB.contents, m, N * 4); pcopy(f.LB.contents, label, N); pcopy(f.SB.contents, sat, N);
-    static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
+    const std::vector<float>& ge = sep_e_kernel();
     // cb0：vq＝pow(max(m,0),4) を 1 面だけ（R2 の 3 面目に置く。share の出力で上書きされるのは own_place が済んでから）。bad は CPU の powf で上書き
     list_reset(f);
     {
