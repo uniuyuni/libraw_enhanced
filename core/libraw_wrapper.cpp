@@ -2612,6 +2612,14 @@ public:
       _stage("bright_exp_shift");
     }
 
+    // Rebuild の整数出力だけ、ガンマの前（線形）で [.., 1] に収める。
+    // float 出力は白より明るい値をそのまま渡す
+    if (params.output_tonemap && params.highlight_mode > 2 &&
+        (params.output_bps == 8 || params.output_bps == 16)) {
+      accelerator->output_tonemap(rgb_buffer);
+      _stage("output_tonemap");
+    }
+
     // Gamma correction with color space awareness
     if (!accelerator->gamma_correct(rgb_buffer, rgb_buffer, params.gamma_power,
                                     params.gamma_slope,
@@ -3822,6 +3830,8 @@ ProcessedImageData LibRawWrapper::process_with_dict(
       params.use_gpu_acceleration = p.second;
     else if (p.first == "preprocess")
       params.preprocess = p.second;
+    else if (p.first == "output_tonemap")
+      params.output_tonemap = p.second;
     else if (p.first == "defringe")
       params.defringe = p.second;
     else if (p.first == "defringe_green")
@@ -4180,6 +4190,34 @@ LibRawWrapper::ca_axial_cleanup_numpy(
   pimpl->accelerator->ca_axial_cleanup(rgb_buffer, rgb_buffer,
                                        radius, epsilon, strength,
                                        reference_level);
+  return output;
+}
+
+py::array_t<float> LibRawWrapper::output_tonemap_numpy(
+    py::array_t<float, py::array::c_style | py::array::forcecast> image) {
+  py::buffer_info buf = image.request();
+  if (buf.ndim != 3 || buf.shape[2] != 3 || buf.shape[0] < 1 || buf.shape[1] < 1) {
+    throw std::invalid_argument(
+        "output_tonemap_numpy: image must be shape (H, W, 3) float32");
+  }
+  if (!pimpl->accelerator) {
+    throw std::runtime_error("output_tonemap_numpy: accelerator not initialized");
+  }
+  const size_t height = buf.shape[0];
+  const size_t width = buf.shape[1];
+  const size_t n = height * width * 3;
+  // Page-aligned like the decode buffer, which the Metal path wraps without a copy
+  AlignedFloatVec work(static_cast<const float *>(buf.ptr),
+                       static_cast<const float *>(buf.ptr) + n);
+  ImageBufferFloat rgb_buffer;
+  rgb_buffer.image = reinterpret_cast<float(*)[3]>(work.data());
+  rgb_buffer.width = width;
+  rgb_buffer.height = height;
+  rgb_buffer.channels = 3;
+  pimpl->accelerator->output_tonemap(rgb_buffer);
+
+  py::array_t<float> output({height, width, size_t(3)});
+  std::memcpy(output.request().ptr, work.data(), n * sizeof(float));
   return output;
 }
 

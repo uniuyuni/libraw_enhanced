@@ -144,6 +144,8 @@ struct ProcessingParams {
 
   // Highlight processing
   int highlight_mode = 0; // 0: clip, 1: unclip, 2: blend, 3+: rebuild (4 and above behaves like 3)
+  // Highlight shoulder for 8/16-bit output of Rebuild (output_tonemap.h)
+  bool output_tonemap = true;
 
   // Exposure correction (new rawpy-compatible parameters)
   float exp_shift = 1.0f; // Linear exposure shift (0.25-8.0 range)
@@ -391,6 +393,9 @@ public:
                      float gamma_power = 0.f,     // 2.2f,
                      float gamma_slope = 0.f,     // 4.5f,
                      int output_color_space = 1); // 1=sRGB, 2=Adobe RGB, etc.
+
+  // Highlight shoulder for 8/16-bit output (output_tonemap.h), in place.
+  void output_tonemap(ImageBufferFloat &rgb);
 
   // Detail-preserving tone map (GPU path only).  Returns true on
   // success; returns false when GPU is unavailable so the caller can

@@ -73,6 +73,9 @@ public:
                             float gamma_slope = 0.f, // 4.5f,
                             int output_color_space = 1);
 
+    // Highlight shoulder for 8/16-bit output (output_tonemap.h), in place.
+    bool output_tonemap(ImageBufferFloat& rgb);
+
     // Detail-preserving tone map (guided-filter + ACES gain).
     bool apply_detail_preserving_tonemap(const ImageBufferFloat& rgb_input,
                                           ImageBufferFloat& rgb_output);

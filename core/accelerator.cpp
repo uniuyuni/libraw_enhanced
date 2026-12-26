@@ -7,6 +7,7 @@
 #include "cpu_accelerator.h"
 #include "gpu_accelerator.h"
 #include "amaze_metal.h"
+#include "output_tonemap.h"
 #include "metal/constants.h"
 #include <iostream>
 #include <memory>
@@ -412,6 +413,18 @@ bool Accelerator::defringe(const ImageBufferFloat& rgb_input,
     }
     std::cout << "❌ Defringe failed" << std::endl;
     return false;
+}
+
+void Accelerator::output_tonemap(ImageBufferFloat& rgb) {
+    if (should_use_gpu()) {
+        if (pimpl_->gpu_accelerator->output_tonemap(rgb)) {
+            std::cout << "✅ GPU output tone map completed" << std::endl;
+            return;
+        }
+        std::cout << "⚠️  GPU output tone map failed, falling back to CPU" << std::endl;
+    }
+    std::cout << "🔧 Running output tone map (CPU)" << std::endl;
+    output_tonemap_cpu(rgb);
 }
 
 bool Accelerator::apply_detail_preserving_tonemap_gpu(

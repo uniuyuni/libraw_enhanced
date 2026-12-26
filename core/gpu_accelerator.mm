@@ -7,6 +7,7 @@
 #include "accelerator.h"
 #include "metal/shader_types.h"
 #include "metal/shader_common.h"
+#include "output_tonemap.h"
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -884,6 +885,77 @@ bool GPUAccelerator::gamma_correct(const ImageBufferFloat& rgb_input,
         if (command_buffer.status != MTLCommandBufferStatusCompleted) return false;
         
         return true;
+    }
+#else
+    return false;
+#endif
+}
+
+//===================================================================
+// Output highlight shoulder (GPU port of output_tonemap.cpp)
+//===================================================================
+
+bool GPUAccelerator::output_tonemap(ImageBufferFloat& rgb) {
+#ifdef __OBJC__
+    if (!pimpl_->initialized) return false;
+
+    id<MTLComputePipelineState> p_down  = get_pipeline("output_tonemap", "output_tonemap_down");
+    id<MTLComputePipelineState> p_box   = get_pipeline("output_tonemap", "output_tonemap_box");
+    id<MTLComputePipelineState> p_ab    = get_pipeline("output_tonemap", "output_tonemap_ab");
+    id<MTLComputePipelineState> p_apply = get_pipeline("output_tonemap", "output_tonemap_apply");
+    if (!p_down || !p_box || !p_ab || !p_apply) {
+        shader_err() << "❌ output_tonemap pipeline(s) missing" << std::endl;
+        return false;
+    }
+
+    @autoreleasepool {
+        using C = OutputTonemapConstants;
+        const uint32_t width = static_cast<uint32_t>(rgb.width);
+        const uint32_t height = static_cast<uint32_t>(rgb.height);
+        const OutputTonemapParams params = {
+            width, height, (width + C::down - 1) / C::down, (height + C::down - 1) / C::down,
+            static_cast<uint32_t>(output_tonemap_radius(rgb.width, rgb.height)), C::down,
+            C::k, C::white, C::alpha, C::ceil, C::eps,
+        };
+        const size_t small_bytes = size_t(params.small_width) * params.small_height * 2 * sizeof(float);
+
+        id<MTLBuffer> image = [pimpl_->device newBufferWithBytesNoCopy:&rgb.image[0][0]
+                                                      length:rgb.width * rgb.height * 3 * sizeof(float)
+                                                      options:MTLResourceStorageModeShared
+                                                      deallocator:nil];
+        id<MTLBuffer> plane = [pimpl_->device newBufferWithLength:small_bytes options:MTLResourceStorageModePrivate];
+        id<MTLBuffer> work  = [pimpl_->device newBufferWithLength:small_bytes options:MTLResourceStorageModePrivate];
+        if (!image || !plane || !work) return false;
+
+        id<MTLCommandBuffer> command_buffer = [pimpl_->command_queue commandBuffer];
+        id<MTLComputeCommandEncoder> encoder = [command_buffer computeCommandEncoder];
+        const MTLSize group = MTLSizeMake(16, 16, 1);
+        const MTLSize small_grid = MTLSizeMake(params.small_width, params.small_height, 1);
+        auto run = [&](id<MTLComputePipelineState> pipeline, id<MTLBuffer> src, id<MTLBuffer> dst, MTLSize grid) {
+            [encoder setComputePipelineState:pipeline];
+            [encoder setBuffer:src offset:0 atIndex:0];
+            [encoder setBuffer:dst offset:0 atIndex:1];
+            [encoder setBytes:&params length:sizeof(params) atIndex:2];
+            [encoder dispatchThreads:grid threadsPerThreadgroup:group];
+        };
+        // 箱 2 回（縦、横）。結果は plane に戻る
+        auto tent = [&]() {
+            for (int i = 0; i < 4; ++i) {
+                const uint32_t vertical = (i % 2 == 0);
+                [encoder setBytes:&vertical length:sizeof(vertical) atIndex:3];
+                run(p_box, vertical ? plane : work, vertical ? work : plane, small_grid);
+            }
+        };
+        run(p_down, image, plane, small_grid);
+        tent();
+        run(p_ab, plane, plane, small_grid);
+        tent();
+        run(p_apply, plane, image, MTLSizeMake(width, height, 1));
+        [encoder endEncoding];
+
+        [command_buffer commit];
+        [command_buffer waitUntilCompleted];
+        return command_buffer.status == MTLCommandBufferStatusCompleted;
     }
 #else
     return false;
@@ -2107,7 +2179,8 @@ id<MTLLibrary> GPUAccelerator::compile_and_cache_shader(const std::string& shade
         }
         
         // 最適化オプション設定
-        options.fastMathEnabled = YES;  // 高速数学演算
+        // 非有限値の扱いと暗部のビット一致が要る output_tonemap は fast-math を切る
+        options.fastMathEnabled = shader_name != "output_tonemap";  // 高速数学演算
         
         // プリプロセッサ定義で最適化マクロを追加
         NSMutableDictionary* preprocessorMacros = [[NSMutableDictionary alloc] init];
