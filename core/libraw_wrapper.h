@@ -158,21 +158,13 @@ public:
   // Standalone image processing methods (accept numpy float32 array, return new
   // array)
   float get_threshold() const;
-  // Saturation level after the highlight detail stages of `highlight_mode`
-  // (the fixed reference the in-decode axial CA cleanup / defringe use).
-  float highlight_stage_saturation_level(int highlight_mode) const;
+  // Sensor saturation level: the fixed reference the in-decode axial CA
+  // cleanup / defringe use.
+  float highlight_stage_saturation_level() const;
   py::array_t<float> recover_highlights_numpy(py::array_t<float> image,
                                               float threshold = -1.f);
-  py::array_t<float> tone_mapping_numpy(py::array_t<float> image,
-                                        float after_scale = 1.f);
   py::array_t<float>
   detail_preserving_tonemap_numpy(py::array_t<float> image);
-  py::array_t<float>
-  enhance_micro_contrast_numpy(py::array_t<float> image, float threshold = -1.f,
-                               float strength = 8.f,
-                               float target_contrast = 0.06f,
-                               py::object mask = py::none());
-
   py::array_t<float>
   defringe_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image,
                  float radius           = 10.0f,

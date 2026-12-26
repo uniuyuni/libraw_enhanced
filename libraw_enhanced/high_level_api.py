@@ -568,7 +568,7 @@ class RawImage:
         """
         if not self._is_loaded:
             raise RuntimeError("No RAW file loaded. Call load_file() first.")
-        return self._wrapper.highlight_stage_saturation_level(int(highlight_mode))
+        return self._wrapper.highlight_stage_saturation_level()
 
     def get_output_geometry(self, half_size: bool = False) -> Dict[str, Any]:
         """

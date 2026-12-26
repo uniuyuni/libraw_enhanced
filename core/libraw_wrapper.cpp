@@ -1495,57 +1495,17 @@ public:
               << mapped_pixels << " pixels." << std::endl;
   }
 
-  // Highlight detail stages:
-  //   4: RebuildAndMicroContrast
-  //   5: RebuildAndDetailToneMap
-  //   6: RebuildAndToneMap
-  void apply_highlight_detail_stages(
-      ImageBufferFloat &buf, int highlight_mode, float threshold,
-      const float *highlight_mask,
-      const std::function<void(const char *)> &_stage) {
-    float target_contrast = 0.04f;
-    if (highlight_mode > 5) {
-      accelerator->tone_mapping(buf, buf, 1.f);
-      _stage("tone_mapping");
-    } else if (highlight_mode > 4) {
-      if (!accelerator->apply_detail_preserving_tonemap_gpu(buf, buf)) {
-        apply_detail_preserving_tonemap(buf);
-      }
-      _stage("detail_preserving_tonemap");
-    }
-
-    if (highlight_mode > 3) {
-      // `threshold` arg is unused when a mask is supplied; pass the old
-      // value for safety in case the call ever falls back.
-      accelerator->enhance_micro_contrast(buf, buf, threshold + 0.3f, 8.f,
-                                          target_contrast, highlight_mask);
-      _stage("enhance_micro_contrast");
-    }
-  }
-
   // Fixed normalisation reference of the in-decode axial CA cleanup and
-  // defringe: the sensor saturation level of the camera-RGB signal after the
-  // highlight detail stages of `highlight_mode`.  Never derived from the image.
+  // defringe: the sensor saturation level of the camera-RGB signal.  Never
+  // derived from the image.
   //
   // The decoder divides the signal by `maximum`, so the nominal saturation is
   // 1.0.  When LibRaw found clipped pixels (threshold = maximum /
   // data_maximum < 1) they sit at ~1 / threshold.  With threshold >= 1 there
   // are no clipped pixels and 1 / threshold is merely the image's own maximum,
-  // so it is not used.  The level is run through the very stages the decode
-  // applies (a uniform patch, so tone map and micro-contrast see no image
-  // content) and the G value is returned.  Same definition as ShadeWave's
-  // sensor_saturation_level_after_highlight_stage (cores/decode_profile.py).
-  float highlight_stage_saturation_level(int highlight_mode, float threshold) {
-    constexpr size_t kPatch = 128;
-    const float saturated = std::max(1.f, 1.f / std::max(threshold, 1e-6f));
-    AlignedFloatVec patch_data(kPatch * kPatch * 3, saturated);
-    ImageBufferFloat patch = {reinterpret_cast<float(*)[3]>(patch_data.data()),
-                              kPatch, kPatch, 3};
-    // In the decode a saturated region has a dense highlight mask.
-    AlignedFloatVec mask(kPatch * kPatch, 1.f);
-    apply_highlight_detail_stages(patch, highlight_mode, threshold, mask.data(),
-                                  [](const char *) {});
-    return patch.image[(kPatch / 2) * kPatch + kPatch / 2][1];
+  // so it is not used.
+  float highlight_stage_saturation_level(float threshold) {
+    return std::max(1.f, 1.f / std::max(threshold, 1e-6f));
   }
 
   // True when apply_fuji_rotate() will change the image geometry.
@@ -2347,16 +2307,11 @@ public:
         v10l_white_incl_black, maximum_result, effective_wb);
     last_decode_sat_levels = sat_levels;
 
-    // Soft highlight mask shared between recover_highlights and
-    // enhance_micro_contrast, also used to keep clipped pixels out of the
-    // lateral CA estimate and returned to the caller on request.  Only
-    // allocated when one of those can use it: highlight_mode > 3 (the enhance
-    // stage gate), when requested by the caller, or when recovery and
-    // lateral CA are both enabled.  The mask is built from the *pre-recovery* pixel
-    // values so it captures the original highlight extent regardless of any
-    // later tone-mapping compression; since it is indexed by pixel position
-    // the mapping stays valid even when tone_mapping is applied between the
-    // two stages.
+    // Soft highlight mask, used to keep clipped pixels out of the lateral CA
+    // estimate and returned to the caller on request.  Only allocated when one
+    // of those can use it: when requested by the caller, or when recovery and
+    // lateral CA are both enabled.  The mask is built from the *pre-recovery*
+    // pixel values so it captures the original highlight extent.
     AlignedFloatVec highlight_mask_data;
     float *highlight_mask = nullptr;
     // lateral_ca_highlight_mask makes the mask independent of highlight_mode:
@@ -2364,8 +2319,7 @@ public:
     const bool lca_uses_mask =
         params.lateral_ca_correction &&
         (params.highlight_mode > 2 || params.lateral_ca_highlight_mask);
-    if (params.return_highlight_mask || params.highlight_mode > 3 ||
-        lca_uses_mask) {
+    if (params.return_highlight_mask || lca_uses_mask) {
       highlight_mask_data.assign(rgb_buffer.width * rgb_buffer.height, 0.f);
       highlight_mask = highlight_mask_data.data();
     }
@@ -2386,9 +2340,7 @@ public:
     }
 
     // Lateral CA estimation (LCA2).  It runs here, on the camera-RGB signal
-    // after highlight reconstruction and BEFORE the highlight tone-map /
-    // micro-contrast stages, so that every decode mode (PV1 and PV2) measures
-    // the same signal and gets the same shift field.  Clipped pixels are
+    // after highlight reconstruction.  Clipped pixels are
     // excluded: with highlight_mode >= 3 by the soft highlight mask, below
     // that by the saturation level (`threshold`) the decoder already knows.
     // The field is applied further down, at the old lateral CA position.
@@ -2543,10 +2495,6 @@ public:
       }
     }
 
-    // Highlight detail stages (see apply_highlight_detail_stages).
-    apply_highlight_detail_stages(rgb_buffer, params.highlight_mode, threshold,
-                                  highlight_mask, _stage);
-
     // Fuji SuperCCD honeycomb sensors require an additional geometric
     // rotation/stretch step after demosaic to match the final orientation.
     const bool fuji_rotated = apply_fuji_rotate(rgb_buffer_image, rgb_buffer);
@@ -2588,8 +2536,7 @@ public:
     // halo-tightened channels.
     float chroma_reference_level = 0.f;
     if (params.axial_ca_correction || params.defringe) {
-      chroma_reference_level =
-          highlight_stage_saturation_level(params.highlight_mode, threshold);
+      chroma_reference_level = highlight_stage_saturation_level(threshold);
       last_chroma_reference_level = chroma_reference_level;
     }
     if (params.axial_ca_correction) {
@@ -4015,11 +3962,11 @@ float LibRawWrapper::get_threshold() const {
   return compute_default_threshold(pimpl->processor);
 }
 
-float LibRawWrapper::highlight_stage_saturation_level(int highlight_mode) const {
+float LibRawWrapper::highlight_stage_saturation_level() const {
   const float threshold = pimpl->last_decode_threshold > 0.f
                               ? pimpl->last_decode_threshold
                               : compute_default_threshold(pimpl->processor);
-  return pimpl->highlight_stage_saturation_level(highlight_mode, threshold);
+  return pimpl->highlight_stage_saturation_level(threshold);
 }
 
 py::dict LibRawWrapper::get_output_geometry_dict(bool half_size) const {
@@ -4116,41 +4063,6 @@ LibRawWrapper::recover_highlights_numpy(py::array_t<float> image,
   return output;
 }
 
-py::array_t<float> LibRawWrapper::tone_mapping_numpy(py::array_t<float> image,
-                                                     float after_scale) {
-  py::buffer_info buf = image.request();
-  if (buf.ndim != 3 || buf.shape[2] != 3) {
-    throw std::invalid_argument(
-        "tone_mapping_numpy: image must be shape (H, W, 3) float32");
-  }
-
-  const size_t height = buf.shape[0];
-  const size_t width = buf.shape[1];
-  const size_t channels = 3;
-  const size_t num_pixels = height * width;
-
-  // Allocate output array
-  py::array_t<float> output({height, width, channels});
-  py::buffer_info out_buf = output.request();
-
-  // Copy input to output
-  std::memcpy(out_buf.ptr, buf.ptr, num_pixels * channels * sizeof(float));
-
-  // Wrap as ImageBufferFloat
-  ImageBufferFloat rgb_buffer;
-  rgb_buffer.image = reinterpret_cast<float(*)[3]>(out_buf.ptr);
-  rgb_buffer.width = width;
-  rgb_buffer.height = height;
-  rgb_buffer.channels = channels;
-
-  if (!pimpl->accelerator) {
-    throw std::runtime_error("tone_mapping_numpy: accelerator not initialized");
-  }
-  pimpl->accelerator->tone_mapping(rgb_buffer, rgb_buffer, after_scale);
-
-  return output;
-}
-
 py::array_t<float>
 LibRawWrapper::detail_preserving_tonemap_numpy(py::array_t<float> image) {
   py::buffer_info buf = image.request();
@@ -4182,75 +4094,6 @@ LibRawWrapper::detail_preserving_tonemap_numpy(py::array_t<float> image) {
                                                                rgb_buffer)) {
     pimpl->apply_detail_preserving_tonemap(rgb_buffer);
   }
-
-  return output;
-}
-
-py::array_t<float>
-LibRawWrapper::enhance_micro_contrast_numpy(py::array_t<float> image,
-                                            float threshold, float strength,
-                                            float target_contrast,
-                                            py::object mask) {
-  py::buffer_info buf = image.request();
-  if (buf.ndim != 3 || buf.shape[2] != 3) {
-    throw std::invalid_argument(
-        "enhance_micro_contrast_numpy: image must be shape (H, W, 3) float32");
-  }
-  if (threshold < 0.f) {
-    threshold = compute_default_threshold(pimpl->processor);
-  }
-
-  const size_t height = buf.shape[0];
-  const size_t width = buf.shape[1];
-  const size_t channels = 3;
-  const size_t num_pixels = height * width;
-
-  // Optional soft mask: C-contiguous float32 (H, W).  When given, the kernel
-  // blends by the mask instead of the hard threshold gate.
-  py::array mask_in;
-  const float *mask_ptr = nullptr;
-  if (!mask.is_none()) {
-    if (!py::isinstance<py::array>(mask)) {
-      throw std::invalid_argument(
-          "enhance_micro_contrast_numpy: mask must be a float32 numpy array");
-    }
-    mask_in = py::reinterpret_borrow<py::array>(mask);
-    if (!(mask_in.dtype().is(py::dtype::of<float>())) ||
-        !(mask_in.flags() & py::array::c_style)) {
-      throw std::invalid_argument(
-          "enhance_micro_contrast_numpy: mask must be C-contiguous float32");
-    }
-    py::buffer_info mb = mask_in.request();
-    if (mb.ndim != 2 || static_cast<size_t>(mb.shape[0]) != height ||
-        static_cast<size_t>(mb.shape[1]) != width) {
-      throw std::invalid_argument(
-          "enhance_micro_contrast_numpy: mask must have shape (H, W) matching "
-          "the image");
-    }
-    mask_ptr = static_cast<const float *>(mb.ptr);
-  }
-
-  // Allocate output array
-  py::array_t<float> output({height, width, channels});
-  py::buffer_info out_buf = output.request();
-
-  // Copy input to output
-  std::memcpy(out_buf.ptr, buf.ptr, num_pixels * channels * sizeof(float));
-
-  // Wrap as ImageBufferFloat
-  ImageBufferFloat rgb_buffer;
-  rgb_buffer.image = reinterpret_cast<float(*)[3]>(out_buf.ptr);
-  rgb_buffer.width = width;
-  rgb_buffer.height = height;
-  rgb_buffer.channels = channels;
-
-  if (!pimpl->accelerator) {
-    throw std::runtime_error(
-        "enhance_micro_contrast_numpy: accelerator not initialized");
-  }
-  pimpl->accelerator->enhance_micro_contrast(rgb_buffer, rgb_buffer, threshold,
-                                             strength, target_contrast,
-                                             mask_ptr);
 
   return output;
 }

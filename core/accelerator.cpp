@@ -376,60 +376,6 @@ bool Accelerator::gamma_correct(const ImageBufferFloat& rgb_input,
 }
 
 //===================================================================
-// Tone Mapping
-//===================================================================
-
-bool Accelerator::tone_mapping(const ImageBufferFloat& rgb_input,
-                               ImageBufferFloat& rgb_output,
-                               float after_scale) {
-
-    if (should_use_gpu()) {
-        std::cout << "🎯 Trying GPU tone mapping..." << std::endl;
-        if (pimpl_->gpu_accelerator->tone_mapping(rgb_input, rgb_output, after_scale)) {
-            std::cout << "✅ GPU tone mapping completed successfully" << std::endl;
-            return true;
-        }
-        std::cout << "⚠️ GPU tone mapping failed, falling back to CPU" << std::endl;
-    }
-    
-    std::cout << "🔧 Using CPU tone mapping" << std::endl;
-    if (pimpl_->cpu_accelerator->tone_mapping(rgb_input, rgb_output, after_scale)) {
-        std::cout << "✅ CPU tone mapping completed successfully" << std::endl;
-        return true;
-    }
-    std::cout << "❌ CPU tone mapping failed" << std::endl;
-    return false;
-}
-
-//===================================================================
-// Enhance Micro Contrast
-//===================================================================
-
-bool Accelerator::enhance_micro_contrast(const ImageBufferFloat& rgb_input,
-                                    ImageBufferFloat& rgb_output,
-                                    float threshold,
-                                    float strength,
-                                    float target_contrast,
-                                    const float* mask) {
-    if (should_use_gpu()) {
-        std::cout << "🎯 Trying GPU enhance micro contrast..." << std::endl;
-        if (pimpl_->gpu_accelerator->enhance_micro_contrast(rgb_input, rgb_output, threshold, strength, target_contrast, mask)) {
-            std::cout << "✅ GPU enhance micro contrast completed successfully" << std::endl;
-            return true;
-        }
-        std::cout << "⚠️ GPU enhance micro contrast failed, falling back to CPU" << std::endl;
-    }
-
-    std::cout << "🔧 Using CPU enhance micro contrast" << std::endl;
-    if (pimpl_->cpu_accelerator->enhance_micro_contrast(rgb_input, rgb_output, threshold, strength, target_contrast, mask)) {
-        std::cout << "✅ CPU enhance micro contrast completed successfully" << std::endl;
-        return true;
-    }
-    std::cout << "❌ CPU enhance micro contrast failed" << std::endl;
-    return false;
-}
-
-//===================================================================
 // Defringe
 //===================================================================
 

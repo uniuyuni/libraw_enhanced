@@ -91,20 +91,6 @@ public:
                             float gamma_slope = 0.f, // 4.5f,
                             int output_color_space = 1);
 
-    // Tone Mapping method
-    bool tone_mapping(const ImageBufferFloat& rgb_input,
-                            ImageBufferFloat& rgb_output,
-                            float after_scale);
-
-    // Enhance Micro Contrast method.  `mask` (optional) is a width*height
-    // float plane in [0,1] selecting where to apply enhancement.
-    bool enhance_micro_contrast(const ImageBufferFloat& rgb_input,
-                        ImageBufferFloat& rgb_output,
-                        float threshold,
-                        float strength,
-                        float target_contrast,
-                        const float* mask = nullptr);
-
     // Defringe: linear RGB, guide-green chroma-ratio suppression.
     // Designed to run before output color-space conversion and gamma.
     bool defringe(const ImageBufferFloat& rgb_input,
