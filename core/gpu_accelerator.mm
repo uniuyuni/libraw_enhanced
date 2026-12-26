@@ -1713,34 +1713,27 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
         id<MTLTexture> tx_b_solo_r   = make_plane();
         id<MTLTexture> tx_b_solo_b   = make_plane();
 
-        // Source / intermediate / destination as RGBA32Float textures
-        // over 4-channel staging buffers (Metal has no RGB32Float pixel
-        // format; same pattern as axial_ca).
-        id<MTLBuffer> buf_src4 = [device newBufferWithLength:N * 4 * sizeof(float)
-                                                      options:MTLResourceStorageModeShared];
-        id<MTLBuffer> buf_mid4 = [device newBufferWithLength:N * 4 * sizeof(float)
-                                                      options:MTLResourceStorageModeShared];
-        id<MTLBuffer> buf_dst4 = [device newBufferWithLength:N * 4 * sizeof(float)
-                                                      options:MTLResourceStorageModeShared];
-        if (!buf_src4 || !buf_mid4 || !buf_dst4) return false;
+        if (plane_buffers.count != 22) return false;
+
+        // The input goes straight into three planes that stay unused until after
+        // setup (edge, edge_raw, edge_norm), so no RGBA staging buffer is needed.
         {
-            vector_float3* d = (vector_float3*)[buf_src4 contents];
+            float* r = (float*)[[plane_buffers objectAtIndex:7] contents];
+            float* g = (float*)[[plane_buffers objectAtIndex:8] contents];
+            float* b = (float*)[[plane_buffers objectAtIndex:9] contents];
             const float (*src)[3] = rgb_input.image;
+            const size_t stride = row_bytes / sizeof(float);
 #ifdef _OPENMP
             #pragma omp parallel for
 #endif
-            for (size_t i = 0; i < N; i++) {
-                d[i] = {src[i][0], src[i][1], src[i][2]};
+            for (size_t y = 0; y < H; y++) {
+                for (size_t x = 0; x < W; x++) {
+                    r[y * stride + x] = src[y * W + x][0];
+                    g[y * stride + x] = src[y * W + x][1];
+                    b[y * stride + x] = src[y * W + x][2];
+                }
             }
         }
-        MTLTextureDescriptor* texDesc4 = [MTLTextureDescriptor
-            texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA32Float
-                                          width:W height:H mipmapped:NO];
-        texDesc4.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
-        const NSUInteger bpr4 = W * 4 * sizeof(float);
-        id<MTLTexture> tx_src = [buf_src4 newTextureWithDescriptor:texDesc4 offset:0 bytesPerRow:bpr4];
-        id<MTLTexture> tx_mid = [buf_mid4 newTextureWithDescriptor:texDesc4 offset:0 bytesPerRow:bpr4];
-        id<MTLTexture> tx_dst = [buf_dst4 newTextureWithDescriptor:texDesc4 offset:0 bytesPerRow:bpr4];
 
         // MPS instances.
         const float sigma = std::max(radius / 3.f, 0.5f);
@@ -1799,7 +1792,9 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
         {
             id<MTLComputeCommandEncoder> e = [cb1 computeCommandEncoder];
             [e setComputePipelineState:p_setup];
-            [e setTexture:tx_src        atIndex:0];
+            [e setTexture:tx_edge       atIndex:0];
+            [e setTexture:tx_edge_raw   atIndex:8];
+            [e setTexture:tx_edge_norm  atIndex:9];
             [e setTexture:tx_R          atIndex:1];
             [e setTexture:tx_G          atIndex:2];
             [e setTexture:tx_B          atIndex:3];
@@ -1971,11 +1966,11 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
             [e endEncoding];
         }
 
-        // Main correction kernel → writes to tx_mid (intermediate).
+        // Main correction kernel → writes to four planes that are dead by now
+        // (the three box planes and guide_dir).
         {
             id<MTLComputeCommandEncoder> e = [cb2 computeCommandEncoder];
             [e setComputePipelineState:p_main];
-            [e setTexture:tx_src         atIndex:0];
             [e setTexture:tx_R           atIndex:1];
             [e setTexture:tx_G           atIndex:2];
             [e setTexture:tx_B           atIndex:3];
@@ -1988,7 +1983,10 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
             [e setTexture:tx_b_edge_raw  atIndex:10];
             [e setTexture:tx_b_fringe    atIndex:11];
             [e setTexture:tx_line        atIndex:12];
-            [e setTexture:tx_mid         atIndex:13];
+            [e setTexture:tx_box_r       atIndex:13];
+            [e setTexture:tx_box_g       atIndex:0];
+            [e setTexture:tx_box_b       atIndex:17];
+            [e setTexture:tx_guide_dir   atIndex:18];
             [e setTexture:tx_d_rg        atIndex:14];
             [e setTexture:tx_d_bg        atIndex:15];
             [e setTexture:tx_d_g         atIndex:16];
@@ -1997,19 +1995,24 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
             [e endEncoding];
         }
 
-        // Solo cleanup: reads tx_mid + solo masks, writes tx_dst.
+        // Solo cleanup: reads the main result + solo masks, writes R, G, B into
+        // the planes of R, B and log_rg, which nothing reads any more.
         {
             id<MTLComputeCommandEncoder> e = [cb2 computeCommandEncoder];
             [e setComputePipelineState:p_solo];
-            [e setTexture:tx_src        atIndex:0];
-            [e setTexture:tx_mid        atIndex:1];
+            [e setTexture:tx_box_r      atIndex:1];
+            [e setTexture:tx_box_g      atIndex:11];
+            [e setTexture:tx_box_b      atIndex:12];
+            [e setTexture:tx_guide_dir  atIndex:13];
             [e setTexture:tx_G          atIndex:2];
             [e setTexture:tx_b_log_rg   atIndex:3];
             [e setTexture:tx_b_log_bg   atIndex:4];
             [e setTexture:tx_b_guide    atIndex:5];
             [e setTexture:tx_b_solo_r   atIndex:6];
             [e setTexture:tx_b_solo_b   atIndex:7];
-            [e setTexture:tx_dst        atIndex:8];
+            [e setTexture:tx_R          atIndex:8];
+            [e setTexture:tx_B          atIndex:0];
+            [e setTexture:tx_log_rg     atIndex:14];
             [e setTexture:tx_d_rg       atIndex:9];
             [e setTexture:tx_d_bg       atIndex:10];
             [e setBytes:&params length:sizeof(params) atIndex:0];
@@ -2024,17 +2027,22 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
             return false;
         }
 
-        // Copy 4-channel result back to caller's 3-channel buffer.
+        // Interleave the three result planes into the caller's buffer.
         {
-            const vector_float3* srcv = (const vector_float3*)[buf_dst4 contents];
+            const float* r = (const float*)[[plane_buffers objectAtIndex:0] contents];
+            const float* g = (const float*)[[plane_buffers objectAtIndex:2] contents];
+            const float* b = (const float*)[[plane_buffers objectAtIndex:5] contents];
             float (*dst)[3] = rgb_output.image;
+            const size_t stride = row_bytes / sizeof(float);
 #ifdef _OPENMP
             #pragma omp parallel for
 #endif
-            for (size_t i = 0; i < N; i++) {
-                dst[i][0] = srcv[i].x;
-                dst[i][1] = srcv[i].y;
-                dst[i][2] = srcv[i].z;
+            for (size_t y = 0; y < H; y++) {
+                for (size_t x = 0; x < W; x++) {
+                    dst[y * W + x][0] = r[y * stride + x];
+                    dst[y * W + x][1] = g[y * stride + x];
+                    dst[y * W + x][2] = b[y * stride + x];
+                }
             }
         }
         std::cout << "✅ [GPU] defringe (radius=" << radius

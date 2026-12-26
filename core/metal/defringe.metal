@@ -53,7 +53,9 @@ inline float ss(float lo, float hi, float x) {
 //   guide_signal = sqrt(clamp(G/max_guide, 0, 1)),
 //   log_rg, log_bg = log ratios used for chroma analysis.
 kernel void defringe_setup(
-    texture2d<float, access::read>  src             [[texture(0)]],
+    texture2d<float, access::read>  src_r           [[texture(0)]],
+    texture2d<float, access::read>  src_g           [[texture(8)]],
+    texture2d<float, access::read>  src_b           [[texture(9)]],
     texture2d<float, access::write> R_plane         [[texture(1)]],
     texture2d<float, access::write> G_plane         [[texture(2)]],
     texture2d<float, access::write> B_plane         [[texture(3)]],
@@ -65,7 +67,7 @@ kernel void defringe_setup(
     uint2 gid                                       [[thread_position_in_grid]])
 {
     if (gid.x >= p.width || gid.y >= p.height) return;
-    float4 c = src.read(gid);
+    const float3 c = float3(src_r.read(gid).r, src_g.read(gid).r, src_b.read(gid).r);
     float r = max(c.r, 0.0f);
     float g = max(c.g, 0.0f);
     float b = max(c.b, 0.0f);
@@ -610,7 +612,6 @@ inline float tgt_shifted(float v, float d_log, float eps) {
 // the CPU code closely.  Writes the corrected RGB into the dst
 // RGBA32Float texture (G/A pass-through where applicable).
 kernel void defringe_main(
-    texture2d<float, access::read>  src                 [[texture(0)]],
     texture2d<float, access::read>  R_plane             [[texture(1)]],
     texture2d<float, access::read>  G_plane             [[texture(2)]],
     texture2d<float, access::read>  B_plane             [[texture(3)]],
@@ -623,7 +624,10 @@ kernel void defringe_main(
     texture2d<float, access::read>  blur_edge_raw       [[texture(10)]],
     texture2d<float, access::read>  blur_fringe_support [[texture(11)]],
     texture2d<float, access::read>  line_fringe_support [[texture(12)]],
-    texture2d<float, access::write> dst                 [[texture(13)]],
+    texture2d<float, access::write> dst_r               [[texture(13)]],
+    texture2d<float, access::write> dst_g               [[texture(0)]],
+    texture2d<float, access::write> dst_b               [[texture(17)]],
+    texture2d<float, access::write> dst_skip            [[texture(18)]],
     texture2d<float, access::read>  tgt_d_rg            [[texture(14)]],
     texture2d<float, access::read>  tgt_d_bg            [[texture(15)]],
     texture2d<float, access::read>  tgt_delta           [[texture(16)]],
@@ -1022,7 +1026,10 @@ kernel void defringe_main(
         }
     }
 
-    dst.write(float4(out_r, out_g, out_b, skip_solo), gid);
+    dst_r.write(out_r, gid);
+    dst_g.write(out_g, gid);
+    dst_b.write(out_b, gid);
+    dst_skip.write(skip_solo, gid);
 }
 
 // --------------------------------------------------------------------
@@ -1031,15 +1038,19 @@ kernel void defringe_main(
 // did not cover.  Reads the just-written `dst` colours as input
 // (caller-provided ping-pong target).
 kernel void defringe_solo(
-    texture2d<float, access::read>  src                 [[texture(0)]],
-    texture2d<float, access::read>  prev                [[texture(1)]],
+    texture2d<float, access::read>  prev_r              [[texture(1)]],
+    texture2d<float, access::read>  prev_g              [[texture(11)]],
+    texture2d<float, access::read>  prev_b              [[texture(12)]],
+    texture2d<float, access::read>  prev_skip           [[texture(13)]],
     texture2d<float, access::read>  G_plane             [[texture(2)]],
     texture2d<float, access::read>  blur_log_rg         [[texture(3)]],
     texture2d<float, access::read>  blur_log_bg         [[texture(4)]],
     texture2d<float, access::read>  blur_guide          [[texture(5)]],
     texture2d<float, access::read>  solo_r_mask_blur    [[texture(6)]],
     texture2d<float, access::read>  solo_b_mask_blur    [[texture(7)]],
-    texture2d<float, access::write> dst                 [[texture(8)]],
+    texture2d<float, access::write> dst_r               [[texture(8)]],
+    texture2d<float, access::write> dst_g               [[texture(0)]],
+    texture2d<float, access::write> dst_b               [[texture(14)]],
     texture2d<float, access::read>  tgt_d_rg            [[texture(9)]],
     texture2d<float, access::read>  tgt_d_bg            [[texture(10)]],
     constant DefringeParams& p                          [[buffer(0)]],
@@ -1047,7 +1058,7 @@ kernel void defringe_solo(
 {
     if (gid.x >= p.width || gid.y >= p.height) return;
     const float solo_enable = ss(1.25f, 3.0f, p.strength);
-    const float4 cur = prev.read(gid);
+    const float4 cur = float4(prev_r.read(gid).r, prev_g.read(gid).r, prev_b.read(gid).r, prev_skip.read(gid).r);
     float r_out = cur.r;
     float b_out = cur.b;
 
@@ -1093,5 +1104,7 @@ kernel void defringe_solo(
                           tgt_shifted(b_src, tgt_d_bg.read(gid).r, p.ratio_eps) * amt, 0.0f, b_out);
         }
     }
-    dst.write(float4(r_out, cur.g, b_out, 0.0f), gid);
+    dst_r.write(r_out, gid);
+    dst_g.write(cur.g, gid);
+    dst_b.write(b_out, gid);
 }

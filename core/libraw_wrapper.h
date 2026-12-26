@@ -178,7 +178,8 @@ public:
                  float chroma_threshold = 0.15f,
                  float green_strength   = 0.3f,
                  float reference_level  = 0.f,
-                 float edge_reference   = 0.f);
+                 float edge_reference   = 0.f,
+                 py::object color_matrix = py::none());
 
   py::array_t<float>
   ca_axial_cleanup_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image,

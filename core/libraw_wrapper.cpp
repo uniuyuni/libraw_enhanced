@@ -4137,7 +4137,8 @@ LibRawWrapper::defringe_numpy(py::array_t<float, py::array::c_style | py::array:
                               float chroma_threshold,
                               float green_strength,
                               float reference_level,
-                              float edge_reference) {
+                              float edge_reference,
+                              py::object color_matrix) {
   py::buffer_info buf = image.request();
   if (buf.ndim != 3 || buf.shape[2] != 3) {
     throw std::invalid_argument(
@@ -4148,6 +4149,19 @@ LibRawWrapper::defringe_numpy(py::array_t<float, py::array::c_style | py::array:
   const size_t width    = buf.shape[1];
   const size_t channels = 3;
   const size_t N        = height * width;
+
+  // Optional camera -> output matrix (3x3, or 3x4 whose last column is added)
+  float m[3][4] = {};
+  size_t cols = 0;
+  if (!color_matrix.is_none()) {
+    auto a = py::array_t<float, py::array::c_style | py::array::forcecast>::ensure(color_matrix);
+    if (!a || a.ndim() != 2 || a.shape(0) != 3 || (a.shape(1) != 3 && a.shape(1) != 4)) {
+      throw std::invalid_argument("defringe_numpy: color_matrix must be 3x3 or 3x4");
+    }
+    cols = a.shape(1);
+    for (size_t c = 0; c < 3; c++)
+      for (size_t k = 0; k < cols; k++) m[c][k] = a.at(c, k);
+  }
 
   // Allocate output and copy input
   py::array_t<float> output({height, width, channels});
@@ -4173,6 +4187,21 @@ LibRawWrapper::defringe_numpy(py::array_t<float, py::array::c_style | py::array:
                                 radius, edge_threshold, chroma_threshold,
                                 strength, defringe_green, green_strength,
                                 reference_level, edge_reference);
+  if (cols) {
+    // Same operation order as NumPy's float32 matmul (FMA chain), then the
+    // offset column, so the result equals `out @ M[:, :3].T + M[:, 3]`.
+    float (*px)[3] = rgb_out.image;
+#ifdef _OPENMP
+    #pragma omp parallel for
+#endif
+    for (size_t i = 0; i < N; i++) {
+      const float r = px[i][0], g = px[i][1], b = px[i][2];
+      for (size_t c = 0; c < 3; c++) {
+        const float v = std::fma(b, m[c][2], std::fma(g, m[c][1], r * m[c][0]));
+        px[i][c] = cols == 4 ? v + m[c][3] : v;
+      }
+    }
+  }
   return output;
 }
 
