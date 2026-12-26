@@ -13,9 +13,9 @@ pytestmark = [pytest.mark.slow, pytest.mark.skipif(not SAT_RAW.exists(), reason=
 
 
 def _decode(gate, fail, capfd, monkeypatch):
-    for k, v in (('LIBRAW_ENHANCED_V10L', gate), ('LIBRAW_ENHANCED_V10L_FINISH_FAIL', fail)):
-        if v: monkeypatch.setenv(k, '1')
-        else: monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L', '1' if gate else '0')
+    if fail: monkeypatch.setenv('LIBRAW_ENHANCED_V10L_FINISH_FAIL', '1')
+    else: monkeypatch.delenv('LIBRAW_ENHANCED_V10L_FINISH_FAIL', raising=False)
     with lre.imread(str(SAT_RAW)) as d:
         a = np.ascontiguousarray(d.postprocess(**{**KW, 'highlight_mode': 3}))
     return a, [l for l in capfd.readouterr().out.splitlines() if '[v10l]' in l]

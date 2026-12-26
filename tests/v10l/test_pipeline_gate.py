@@ -1,7 +1,8 @@
 """設計 3.2・10：highlight_mode の分岐（V10L のゲート）。実 RAW を使うので slow（test-full 側）。CPU のみ。
 - 変更前（B1）のビルドの出力 sha256（baseline_gr_dng_b1.json、GR IIIx Plant.DNG、PV1 の引数で GPU だけ切ったもの）と比べる：
   ゲート off の mode 0,1,3,4,5,6 と、ゲート on の mode 0,1 はバイト一致。
-- ゲート on（環境変数 LIBRAW_ENHANCED_V10L=1）で mode 3〜6 は V10L を通る（飽和のある Bayer RAW。IMGP1299、無ければ skip）／
+- ゲートは既定で on。off は環境変数 LIBRAW_ENHANCED_V10L=0。
+- ゲート on（環境変数なし）で mode 3〜6 は V10L を通る（飽和のある Bayer RAW。IMGP1299、無ければ skip）／
   対象外（Bayer の half_size）では復元だけ従来の recover_highlights に退避する（ログの [v10l] 行）。"""
 import hashlib
 import json
@@ -27,8 +28,8 @@ pytestmark = [pytest.mark.slow, pytest.mark.skipif(not GR.exists(), reason=f'fix
 
 
 def _decode(path, mode, gate, capfd, **kw):
-    if gate: os.environ['LIBRAW_ENHANCED_V10L'] = '1'
-    else: os.environ.pop('LIBRAW_ENHANCED_V10L', None)
+    if gate: os.environ.pop('LIBRAW_ENHANCED_V10L', None)
+    else: os.environ['LIBRAW_ENHANCED_V10L'] = '0'
     try:
         with lre.imread(str(path)) as d:
             a = np.ascontiguousarray(d.postprocess(**{**KW, **kw, 'highlight_mode': mode}))

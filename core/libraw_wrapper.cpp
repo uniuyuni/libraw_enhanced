@@ -1771,9 +1771,8 @@ public:
   // V10L highlight recovery (highlight_mode 3..6): eligibility, design 10
   //===============================================================
 
-  // TODO(ShadeWave integration): temporary development gate.  ShadeWave's
-  // default decode (PV1, highlight_mode 5) must not change until the user
-  // approves V10L; remove this env check when V10L is adopted.
+  // V10L is the default recovery for highlight_mode 3..6.  Emergency switch and
+  // comparison hook: LIBRAW_ENHANCED_V10L=0 forces the old recover_highlights.
   // Test hook: LIBRAW_ENHANCED_V10L_FINISH_FAIL=1 makes V10L's main pass fail,
   // to exercise the fallback to recover_highlights.
   static bool v10l_force_finish_fail() {
@@ -1783,7 +1782,7 @@ public:
 
   static bool v10l_gate_open() {
     const char *e = std::getenv("LIBRAW_ENHANCED_V10L");
-    return e && e[0] == '1';
+    return !(e && e[0] == '0');
   }
 
   // Empty string = eligible; otherwise the reason for falling back to the old
@@ -2276,7 +2275,7 @@ public:
       return true;
     }
 
-    // V10L (highlight_mode 3..6, gated): decide before the demosaic.  The
+    // V10L (highlight_mode 3..6): decide before the demosaic.  The
     // preparation (labels, plateau, site saturation) only needs rgb_buffer2.
     v10l::Pipeline v10l_pipe;
     bool use_v10l = false;

@@ -12,6 +12,7 @@ from __future__ import annotations
 import _paths  # 移管: ShadeWave とデータの場所 (tools/highlight_recovery/_paths.py)
 import argparse
 import json
+import os
 import pathlib
 import sys
 import time
@@ -78,6 +79,7 @@ def load_native(stem):
         matrix=raw.color_matrix_prophoto
     if info is None or info["black_levels"] is None or info["spatial_black_levels"]:
         raise RuntimeError("Trial requires exact scalar/per-channel decode metadata; spatial black tables are unsupported")
+    os.environ["LIBRAW_ENHANCED_V10L"] = "0"  # v3 is the old recover_highlights
     with H.suppress_native_output(),lre.imread(str(path)) as raw:
         v3=raw.postprocess(**{**kw,"highlight_mode":3})
     black=np.asarray(info["black_levels"][:3],np.float32)
