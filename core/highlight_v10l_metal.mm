@@ -970,7 +970,7 @@ void FrontGpuDeleter::operator()(FrontGpu* p) const {
     if (p->cb1b) [p->cb1b waitUntilCompleted];
     // GPU の面を明示的に手放す
     p->MB = p->LB = p->SB = p->DIL = p->HD = p->X = p->T = p->T3 = p->DM = p->S = p->IDX = p->IDX2 = p->VM = p->LST = nil;
-    for (id<MTLBuffer> b : {p->R0, p->R1, p->R2}) [b setPurgeableState:MTLPurgeableStateEmpty];   // SharedOwner の注を参照
+    for (id<MTLBuffer> b : {p->R0, p->R1, p->R2}) [b setPurgeableState:MTLPurgeableStateEmpty];   // 途中で失敗した時の残り。中身を先に返す
     p->R0 = p->R1 = p->R2 = nil;
     p->cb1a = p->cb1b = nil;
     p->tab = PyrTab();
@@ -1203,25 +1203,24 @@ bool front_gpu_wait_share(FrontGpu& f, const float* Pf[3], std::string& why) {
   return true;
 }
 
-namespace {
-// 3 つのバッファを束ねた持ち主（C 配列・vector の要素は nil の代入で手放されず漏れたので、個別のメンバーにする）
-// 共有の面のバッファの持ち主。手放すときに中身（メモリ）を purgeable で先に返す
-struct SharedOwner {
-  id<MTLBuffer> R0, R1, R2;
-  ~SharedOwner() { for (id<MTLBuffer> b : {R0, R1, R2}) [b setPurgeableState:MTLPurgeableStateEmpty]; }
-};
-}
-std::shared_ptr<const void> front_gpu_take_shared(FrontGpu& f, const float* out[9]) {
-  auto o = std::make_shared<SharedOwner>();
-  @autoreleasepool {
-  for (int k = 0; k < 3; k++) {
-    (k == 0 ? o->R0 : (k == 1 ? o->R1 : o->R2)) = f.R(k);
-    const float* b = static_cast<const float*>(f.R(k).contents);
-    out[k] = b; out[3 + k] = b + f.N; out[6 + k] = b + 2 * f.N;   // Ssat、Slab、Pf
-    f.R(k) = nil;
+void front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& idx2, std::vector<float> ssat[3], std::vector<float> slab[3],
+                           std::vector<float> pf[3]) {
+  const int64_t n2 = int64_t(idx2.size());
+  for (int k = 0; k < 3; k++) {   // 1 色ずつ「写す→返す」
+    // contents は内部ポインタを返すので、プールで囲まないとバッファが残る
+    @autoreleasepool {
+      const float* b = static_cast<const float*>(f.R(k).contents);   // Ssat、Slab、Pf の順の 3 面
+      std::vector<float>* const out[3] = {&ssat[k], &slab[k], &pf[k]};
+      for (int j = 0; j < 3; j++) {
+        out[j]->resize(n2);
+        const float* src = b + size_t(j) * f.N; float* dst = out[j]->data();
+#pragma omp parallel for schedule(static)
+        for (int64_t r = 0; r < n2; r++) dst[r] = src[idx2[r]];
+      }
+      [f.R(k) setPurgeableState:MTLPurgeableStateEmpty];
+      f.R(k) = nil;
+    }
   }
-  }
-  return o;
 }
 
 bool front_gpu_wait_var(FrontGpu& f, const float** a, const float** lvar, std::string& why) {

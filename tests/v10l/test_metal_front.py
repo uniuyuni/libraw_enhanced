@@ -89,6 +89,20 @@ def test_front_bit_identical(kind, shape, density):
     _same(c, g)
 
 
+@pytest.mark.parametrize('use_metal', [False, True])
+def test_shared_planes_at_idx2(use_metal):
+    """stage1 の共有の面（idx2 の順の一覧）は、全面の idx2 の位置の値とビット一致（GPU 版は色ごとのバッファから集める）。"""
+    m, label, s, sat, bn = _scene(130, 203, 'bayer', 0.5, 11)
+    assert sat.sum()
+    r = core.v10l_stage1(m, label, s, sat, bn, use_metal)
+    full = core.v10l_shared_planes(m, label, s, sat)
+    idx2 = np.asarray(r['idx2'])
+    assert 0 < len(idx2) < m.size
+    for k in ('ssat', 'slab', 'pf'):
+        a, b = np.ascontiguousarray(r[k]), np.ascontiguousarray(full[k].reshape(3, -1)[:, idx2])
+        assert np.array_equal(a.view(np.uint32), b.view(np.uint32)), k
+
+
 @pytest.mark.parametrize('s', [(np.nan, 1.0, np.nan), (0.9, np.nan, 0.8), (0.95, 1.0, 0.8)])
 def test_front_has_levels_and_negative_m(s):
     m, label, s, sat, bn = _scene(97, 131, 'bayer', 0.6, 3, s=s, neg=True)

@@ -79,8 +79,9 @@ FrontGpuPtr front_gpu_start(const float* m, const uint8_t* label, const uint8_t*
                             float lnfl, float ratio, float lo, std::string& why);
 // share の完了を待ち、Pf[3]（各 H*W、GPU の共有メモリ。take_shared まで有効）を返す。
 bool front_gpu_wait_share(FrontGpu& f, const float* Pf[3], std::string& why);
-// share の 9 面（out[0..2]＝Ssat、3..5＝Slab、6..8＝Pf、各 H*W）の GPU 共有メモリへのポインタを返し、バッファの持ち主（これが生きている間バッファが残る）を返す。コピー無し。
-std::shared_ptr<const void> front_gpu_take_shared(FrontGpu& f, const float* out[9]);
+// share の 9 面（Ssat・Slab・Pf を 3 色ずつ）の idx2 の位置の値を idx2 の順に写し、GPU の全面を 1 色ずつ返す。wait_share の後に 1 回だけ呼ぶ
+void front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& idx2, std::vector<float> ssat[3], std::vector<float> slab[3],
+                           std::vector<float> pf[3]);
 // 分散の完了を待ち、a（H*W）と log var（a>0 の画素だけ、他は 0。H*W）を返す（GPU の共有メモリ）。
 bool front_gpu_wait_var(FrontGpu& f, const float** a, const float** lvar, std::string& why);
 // a *= min(1, v0/var) のあと、ピラミッド F（in＝a・u・v）と M（in＝mvals の 3 面＝wM・a1・a2、各 idx.size() 個を idx の位置に置く）を 1 つのコマンドバッファで回し、
