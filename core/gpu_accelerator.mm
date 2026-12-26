@@ -11,7 +11,8 @@
 #include <fstream>
 #include <sstream>
 #include <unordered_map>
-#include <sys/stat.h>
+#include <dlfcn.h>
+#include <stdlib.h>
 #include <unistd.h>
 #include <vector>
 #include <chrono>
@@ -27,6 +28,50 @@ using namespace simd;
 #endif
 
 namespace libraw_enhanced {
+
+namespace {
+
+// Directory holding the Metal shader sources, as an absolute path (empty if not found).
+// Resolved once per process: relative to this binary first, so the cwd does not matter.
+const std::string& shader_dir() {
+    static const std::string dir = [] {
+        std::vector<std::string> candidates;
+        Dl_info info;
+        if (dladdr(reinterpret_cast<const void*>(&shader_dir), &info) && info.dli_fname) {
+            const std::string binary = info.dli_fname;
+            const std::string here = binary.substr(0, binary.find_last_of('/'));
+            candidates = {here + "/metal",            // installed package
+                          here + "/../core/metal"};   // in-tree build
+        }
+        // Last resort: the old cwd-relative search.
+        for (const char* p : {"metal", "core/metal", "../core/metal", "../../core/metal"}) {
+            candidates.push_back(p);
+        }
+        for (const auto& c : candidates) {
+            char resolved[PATH_MAX];
+            if (::realpath(c.c_str(), resolved) &&
+                ::access((std::string(resolved) + "/shader_types.h").c_str(), R_OK) == 0) {
+                return std::string(resolved);
+            }
+        }
+        char cwd[1024] = {0};
+        if (!getcwd(cwd, sizeof(cwd))) std::strcpy(cwd, "<unknown>");
+        std::cerr << "[SHADER] WARNING: Metal shader sources not found. GPU stages that need them "
+                     "run on CPU and results may differ. (cwd=" << cwd << ") searched:";
+        for (const auto& c : candidates) std::cerr << " " << c;
+        std::cerr << std::endl;
+        return std::string();
+    }();
+    return dir;
+}
+
+// Per-stage shader errors: silent when the single warning above already explains them.
+std::ostream& shader_err() {
+    static std::ostream null_stream(nullptr);
+    return shader_dir().empty() ? null_stream : std::cerr;
+}
+
+} // namespace
 
 class GPUAccelerator::Impl {
 public:
@@ -80,20 +125,9 @@ bool GPUAccelerator::initialize() {
                       << " recommendedMaxWorkingSet_MB=" << (recSet >> 20)
                       << std::endl;
             std::cout << "[GPU INIT] cwd=" << cwd << std::endl;
-            // Probe each shader search path so we can see which one
-            // (if any) the runtime can actually read from in prod.
-            const char* probes[] = {
-                "metal/shader_types.h",
-                "core/metal/shader_types.h",
-                "../core/metal/shader_types.h",
-                "../../core/metal/shader_types.h",
-            };
-            for (auto* p : probes) {
-                struct stat st;
-                std::cout << "[GPU INIT] shader_probe " << p << " => "
-                          << (::stat(p, &st) == 0 ? "OK" : "MISSING")
-                          << std::endl;
-            }
+            const std::string& dir_found = shader_dir();
+            std::cout << "[GPU INIT] shader_dir="
+                      << (dir_found.empty() ? "NOT FOUND" : dir_found) << std::endl;
         }
 
         pimpl_->initialized = true;
@@ -125,7 +159,7 @@ bool GPUAccelerator::demosaic_bayer_linear(const ImageBufferFloat& raw_buffer, I
     id<MTLComputePipelineState> bayer_linear_pipeline = get_pipeline("demosaic_bayer_linear");
     id<MTLComputePipelineState> bayer_border_pipeline = get_pipeline("demosaic_bayer_border");
     if (!bayer_linear_pipeline || !bayer_border_pipeline) {
-        std::cerr << "❌ Failed to get bayer linear pipelines" << std::endl;
+        shader_err() << "❌ Failed to get bayer linear pipelines" << std::endl;
         return false;
     }
     
@@ -209,7 +243,7 @@ bool GPUAccelerator::demosaic_bayer_amaze(const ImageBufferFloat& raw_buffer, Im
     id<MTLComputePipelineState> bayer_amaze_pipeline = get_pipeline("demosaic_bayer_amaze");
     id<MTLComputePipelineState> bayer_border_pipeline = get_pipeline("demosaic_bayer_border");
     if (!bayer_amaze_pipeline || !bayer_border_pipeline) {
-        std::cerr << "❌ Failed to get bayer amaze pipelines" << std::endl;
+        shader_err() << "❌ Failed to get bayer amaze pipelines" << std::endl;
         return false;
     }
     
@@ -372,7 +406,7 @@ bool GPUAccelerator::demosaic_xtrans_1pass(const ImageBufferFloat& raw_buffer, I
     id<MTLComputePipelineState> xtrans_1pass_pipeline = get_pipeline("demosaic_xtrans_1pass");
     id<MTLComputePipelineState> xtrans_border_pipeline = get_pipeline("demosaic_xtrans_border");
     if (!xtrans_1pass_pipeline || !xtrans_border_pipeline) {
-        std::cerr << "❌ Failed to get X-Trans 1pass pipelines" << std::endl;
+        shader_err() << "❌ Failed to get X-Trans 1pass pipelines" << std::endl;
         return false;
     }
     
@@ -465,7 +499,7 @@ bool GPUAccelerator::demosaic_xtrans_3pass(const ImageBufferFloat& raw_buffer,
     id<MTLComputePipelineState> xtrans_3pass_pipeline = get_pipeline("demosaic_xtrans_3pass");
     id<MTLComputePipelineState> xtrans_border_pipeline = get_pipeline("demosaic_xtrans_border");
     if (!xtrans_3pass_pipeline || !xtrans_border_pipeline) {
-        std::cerr << "❌ Failed to get X-Trans 3pass pipelines" << std::endl;
+        shader_err() << "❌ Failed to get X-Trans 3pass pipelines" << std::endl;
         return false;
     }
     
@@ -662,7 +696,7 @@ bool GPUAccelerator::apply_white_balance(const ImageBuffer& raw_buffer,
     // 遅延ローディングでパイプライン取得
     id<MTLComputePipelineState> apply_white_balance_pipeline = get_pipeline((filters == FILTERS_XTRANS)? "apply_white_balance_xtrans" : "apply_white_balance_bayer");
     if (!apply_white_balance_pipeline) {
-        std::cerr << "❌ Failed to get apply white balance pipeline" << std::endl;
+        shader_err() << "❌ Failed to get apply white balance pipeline" << std::endl;
         return false;
     }
     
@@ -728,7 +762,7 @@ bool GPUAccelerator::convert_color_space(const ImageBufferFloat& rgb_input,
     // 遅延ローディングでパイプライン取得
     id<MTLComputePipelineState> convert_color_space_pipeline = get_pipeline("convert_color_space");
     if (!convert_color_space_pipeline) {
-        std::cerr << "❌ Failed to get convert color space pipeline" << std::endl;
+        shader_err() << "❌ Failed to get convert color space pipeline" << std::endl;
         return false;
     }
      
@@ -799,7 +833,7 @@ bool GPUAccelerator::gamma_correct(const ImageBufferFloat& rgb_input,
     // 遅延ローディングでパイプライン取得
     id<MTLComputePipelineState> gamma_correct_pipeline = get_pipeline("gamma_correct");
     if (!gamma_correct_pipeline) {
-        std::cerr << "❌ Failed to get gamma correct pipeline" << std::endl;
+        shader_err() << "❌ Failed to get gamma correct pipeline" << std::endl;
         return false;
     }
     
@@ -869,7 +903,7 @@ bool GPUAccelerator::tone_mapping(const ImageBufferFloat& rgb_input,
     // 遅延ローディングでパイプライン取得
     id<MTLComputePipelineState> tone_mapping_pipeline = get_pipeline("tone_mapping");
     if (!tone_mapping_pipeline) {
-        std::cerr << "❌ Failed to get tone mapping pipeline" << std::endl;
+        shader_err() << "❌ Failed to get tone mapping pipeline" << std::endl;
         return false;
     }
     
@@ -942,7 +976,7 @@ bool GPUAccelerator::enhance_micro_contrast(const ImageBufferFloat& rgb_input,
     id<MTLComputePipelineState> blur_v_pipeline    = get_pipeline("enhance_micro_contrast", "emc_blur_v");
     id<MTLComputePipelineState> enhance_micro_contrast_pipeline = get_pipeline("enhance_micro_contrast");
     if (!blur_h_pipeline || !blur_h_sq_pipeline || !blur_v_pipeline || !enhance_micro_contrast_pipeline) {
-        std::cerr << "❌ Failed to get enhance micro contrast pipelines" << std::endl;
+        shader_err() << "❌ Failed to get enhance micro contrast pipelines" << std::endl;
         return false;
     }
 
@@ -1130,7 +1164,7 @@ bool GPUAccelerator::apply_detail_preserving_tonemap(const ImageBufferFloat& rgb
     id<MTLComputePipelineState> p_apply = get_pipeline("detail_tonemap",
                                                        "detail_tonemap_apply");
     if (!p_setup || !p_ab || !p_apply) {
-        std::cerr << "❌ detail_tonemap pipeline(s) missing" << std::endl;
+        shader_err() << "❌ detail_tonemap pipeline(s) missing" << std::endl;
         return false;
     }
 
@@ -1368,7 +1402,7 @@ bool GPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
     id<MTLComputePipelineState> p_grad_g     = get_pipeline("axial_ca", "axial_ca_grad_g");
     id<MTLComputePipelineState> p_box_fix    = get_pipeline("axial_ca", "axial_ca_box_border_fix");
     if (!p_box_fix || !p_prepare || !p_compute_ab || !p_apply || !p_blend || !p_grad_g) {
-        std::cerr << "❌ axial_ca pipeline(s) missing" << std::endl;
+        shader_err() << "❌ axial_ca pipeline(s) missing" << std::endl;
         return false;
     }
 
@@ -1761,12 +1795,12 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
     id<MTLComputePipelineState> p_tgt_box      = get_pipeline("defringe", "defringe_target_box");
     id<MTLComputePipelineState> p_tgt          = get_pipeline("defringe", "defringe_target");
     if (!p_gauss_h || !p_gauss_v || !p_gauss_ht || !p_gauss_vt || !p_tgt_box || !p_tgt) {
-        std::cerr << "❌ defringe target / gaussian pipeline(s) missing" << std::endl;
+        shader_err() << "❌ defringe target / gaussian pipeline(s) missing" << std::endl;
         return false;
     }
     if (!p_setup || !p_sobel || !p_edge_norm || !p_support_seed ||
         !p_line_link || !p_solo_seed || !p_main || !p_solo) {
-        std::cerr << "❌ defringe pipeline(s) missing" << std::endl;
+        shader_err() << "❌ defringe pipeline(s) missing" << std::endl;
         return false;
     }
 
@@ -2204,7 +2238,7 @@ id<MTLComputePipelineState> GPUAccelerator::get_pipeline(const std::string& shad
         id<MTLLibrary> library = compile_and_cache_shader(shader_name);
         
         if (!library) {
-            std::cerr << "[ERROR] Failed to compile shader: " << shader_name << std::endl;
+            shader_err() << "[ERROR] Failed to compile shader: " << shader_name << std::endl;
             return nil;
         }
         
@@ -2254,6 +2288,8 @@ id<MTLLibrary> GPUAccelerator::compile_and_cache_shader(const std::string& shade
         if (lit != library_cache.end() && lit->second != nil) {
             return lit->second;
         }
+
+        if (shader_dir().empty()) return nil;   // 警告は shader_dir() が 1 回だけ出す
 
         // 1. シェーダーファイル読み込み
         std::string shader_source = load_shader_file(shader_name + ".metal");
@@ -2336,35 +2372,15 @@ id<MTLLibrary> GPUAccelerator::compile_and_cache_shader(const std::string& shade
 }
 
 std::string GPUAccelerator::load_shader_file(const std::string& filename) {
-    std::vector<std::string> possible_paths = {
-        std::string("metal/") + filename,
-        std::string("core/metal/") + filename,
-        std::string("../core/metal/") + filename,
-        std::string("../../core/metal/") + filename,
-    };
-    
-    for (const auto& full_path : possible_paths) {
-        std::ifstream file(full_path);
-        if (file.is_open()) {
-            std::stringstream buffer;
-            buffer << file.rdbuf();
-            return buffer.str();
-        }
+    const std::string path = shader_dir() + "/" + filename;
+    std::ifstream file(path);
+    if (shader_dir().empty() || !file.is_open()) {
+        shader_err() << "[SHADER] NOT FOUND: " << path << std::endl;
+        return "";
     }
-
-    // Production diagnostic: the shader could not be located on any of
-    // the relative search paths.  Print the failed query + cwd so we
-    // can tell from logs whether the package was installed somewhere
-    // the search heuristic doesn't reach.
-    {
-        char cwd[1024] = {0};
-        if (!getcwd(cwd, sizeof(cwd))) std::strcpy(cwd, "<unknown>");
-        std::cerr << "[SHADER] NOT FOUND: " << filename
-                  << " (cwd=" << cwd << ") tried:";
-        for (const auto& p : possible_paths) std::cerr << " " << p;
-        std::cerr << std::endl;
-    }
-    return "";
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+    return buffer.str();
 }
 
 #endif // __OBJC__
