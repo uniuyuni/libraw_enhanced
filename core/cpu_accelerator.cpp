@@ -3806,6 +3806,13 @@ bool CPUAccelerator::defringe(
     const float (*src)[3] = rgb_input.image;
     float (*dst)[3]       = rgb_output.image;
 
+    // Always run in place like the decode (and the GPU kernel): the solo pass
+    // must see the main pass's result, not the original input.
+    if (src != dst) {
+        std::copy_n(&src[0][0], N * 3, &dst[0][0]);
+        src = dst;
+    }
+
     // ----------------------------------------------------------------
     // Step 1: Guide-green intensity and log chroma ratios.
     // ----------------------------------------------------------------
