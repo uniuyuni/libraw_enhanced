@@ -416,6 +416,13 @@ bool Accelerator::defringe(const ImageBufferFloat& rgb_input,
 }
 
 void Accelerator::output_tonemap(ImageBufferFloat& rgb) {
+    if (should_use_gpu()) {
+        if (pimpl_->gpu_accelerator->output_tonemap(rgb)) {
+            std::cout << "✅ GPU output tone map completed" << std::endl;
+            return;
+        }
+        std::cout << "⚠️  GPU output tone map failed, falling back to CPU" << std::endl;
+    }
     std::cout << "🔧 Running output tone map (CPU)" << std::endl;
     output_tonemap_cpu(rgb);
 }

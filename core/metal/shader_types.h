@@ -88,6 +88,15 @@ typedef struct {
     uint32_t output_color_space; // Color space identifier
 } GammaCorrectParams;
 
+// Output highlight shoulder (output_tonemap.metal); values from
+// OutputTonemapConstants in output_tonemap.h.
+typedef struct {
+    uint32_t width, height;
+    uint32_t small_width, small_height;
+    uint32_t radius, down;
+    float k, white, alpha, ceil, eps;
+} OutputTonemapParams;
+
 // Axial-CA: image preparation (normalise by max(G), split planes, compute G²,
 // R·G, B·G in one pass).
 typedef struct {

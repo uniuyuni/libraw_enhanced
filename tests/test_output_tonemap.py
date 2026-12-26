@@ -18,9 +18,9 @@ import otm  # noqa: E402
 B = dict(k=0.6, ceil=0.95)
 
 
-def tonemap(image):
+def tonemap(image, gpu=False):
     wrapper = lre._core.LibRawWrapper()
-    wrapper.set_gpu_acceleration(False)
+    wrapper.set_gpu_acceleration(gpu)
     return wrapper.output_tonemap(np.asarray(image, np.float32))
 
 
@@ -70,3 +70,33 @@ def test_dark_is_bit_identical():
     bright[:, 500:] = 3.0
     # 明部から十分離れた暗部もそのまま
     assert np.array_equal(tonemap(bright)[:, :400], x[:, :400])
+
+
+@pytest.mark.parametrize("shape", [(1, 1), (3, 5), (257, 403), (64, 2500), (3700, 61)])
+def test_gpu_matches_cpu_including_edges(shape, capfd):
+    if not lre.is_apple_silicon():
+        pytest.skip("Metal が無い")
+    x = synthetic(*shape, seed=3)
+    x[0, :] = 20.0  # 縁の窓（個数の正規化）が効く値
+    x[:, -1] = 3.0
+    gpu = tonemap(x, gpu=True)
+    assert "GPU output tone map completed" in capfd.readouterr().out
+    diff = np.abs(gpu - tonemap(x))
+    assert diff.max() <= 1e-4
+    edges = np.concatenate([diff[0].ravel(), diff[-1].ravel(), diff[:, 0].ravel(), diff[:, -1].ravel()])
+    assert edges.max() <= 1e-4
+
+
+def test_gpu_dark_identity_and_nonfinite():
+    if not lre.is_apple_silicon():
+        pytest.skip("Metal が無い")
+    rng = np.random.default_rng(2)
+    x = rng.uniform(0.0, 0.6, (131, 203, 3)).astype(np.float32)
+    assert np.array_equal(tonemap(x, gpu=True), x)
+    y = x.copy()
+    y[::5, ::3] = np.nan
+    y[1::7, ::2] = np.inf
+    y[2::11, 1::4] = -np.inf
+    out = tonemap(y, gpu=True)
+    assert np.isfinite(out).all() and out.max() <= 1.0
+    assert np.abs(out - tonemap(y)).max() <= 1e-4
