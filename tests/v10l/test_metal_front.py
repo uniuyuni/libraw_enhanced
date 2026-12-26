@@ -103,6 +103,39 @@ def test_shared_planes_at_idx2(use_metal):
         assert np.array_equal(a.view(np.uint32), b.view(np.uint32)), k
 
 
+def _sat_sites(H, W, where):
+    """sat の置き方：四隅と辺・1 画素・全画素。"""
+    sat = np.zeros((H, W), np.uint8)
+    if where == 'corners':
+        sat[[0, 0, H - 1, H - 1], [0, W - 1, 0, W - 1]] = 1
+        sat[0, W // 2] = sat[H - 1, W // 2] = sat[H // 2, 0] = sat[H // 2, W - 1] = 1
+    elif where == 'one':
+        sat[H // 2, W // 2] = 1
+    else:
+        sat[:] = 1
+    return sat
+
+
+@pytest.mark.parametrize('kind', ['bayer', 'xtrans'])
+@pytest.mark.parametrize('shape,where', [((64, 96), 'corners'), ((130, 203), 'corners'), ((64, 96), 'one'), ((9, 33), 'one'),
+                                         ((64, 96), 'all'), ((1, 1), 'all'), ((1, 40), 'one'), ((3, 5), 'one'), ((3, 5), 'corners')])
+def test_front_listed_and_full_paths(monkeypatch, kind, shape, where):
+    """共有の面を sat の膨張の一覧だけで持つ経路と全面の経路（LIBRAW_ENHANCED_V10L_FRONT_FULL）が、CPU 版とビット一致。m に −0 を混ぜる。"""
+    H, W = shape
+    m, label, s, _, bn = _scene(H, W, kind, 0.5, 7)
+    m = m.copy(); m.flat[1::5] = -0.0
+    sat = _sat_sites(H, W, where)
+    args = (m, label, s, sat, bn)
+    c = core.v10l_stage1(*args, False)
+    for full in ('0', '1'):
+        monkeypatch.setenv('LIBRAW_ENHANCED_V10L_FRONT_FULL', full)
+        core.v10l_metal_front_stats(True)
+        g = core.v10l_stage1(*args, True)
+        calls = core.v10l_metal_front_stats(True)[2]
+        _require_gpu(calls)
+        _same(c, g)
+
+
 @pytest.mark.parametrize('s', [(np.nan, 1.0, np.nan), (0.9, np.nan, 0.8), (0.95, 1.0, 0.8)])
 def test_front_has_levels_and_negative_m(s):
     m, label, s, sat, bn = _scene(97, 131, 'bayer', 0.6, 3, s=s, neg=True)

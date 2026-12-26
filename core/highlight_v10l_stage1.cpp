@@ -393,6 +393,45 @@ SharedPlanes gather_shared(FullPlanes&& F, const std::vector<int64_t>& idx2) {
 
 // ---------------------------------------------------------------- 段 1
 namespace {
+#ifdef __APPLE__
+// sat を半径 r の箱（行→列、端は切る）で膨らませた画素の一覧（昇順）。limit 個を超えるなら空（呼び出し側は全面の経路を使う）
+std::vector<uint32_t> dilated_sites(const uint8_t* sat, int H, int W, int r, size_t limit) {
+  const size_t N = size_t(H) * W;
+  std::vector<uint8_t> dil(N, 0);
+  {
+    std::vector<uint8_t> hd(N, 0);
+#pragma omp parallel for schedule(static)
+    for (int y = 0; y < H; y++)
+      for (int x = 0; x < W; x++)
+        for (int xx = std::max(x - r, 0); xx <= std::min(x + r, W - 1); xx++)
+          if (sat[size_t(y) * W + xx]) { hd[size_t(y) * W + x] = 1; break; }
+#pragma omp parallel for schedule(static)
+    for (int y = 0; y < H; y++)
+      for (int x = 0; x < W; x++)
+        for (int yy = std::max(y - r, 0); yy <= std::min(y + r, H - 1); yy++)
+          if (hd[size_t(yy) * W + x]) { dil[size_t(y) * W + x] = 1; break; }
+  }
+  const int64_t BL = 1 << 16, nb = (int64_t(N) + BL - 1) / BL;
+  std::vector<int64_t> off(nb + 1, 0);
+#pragma omp parallel for schedule(static)
+  for (int64_t b = 0; b < nb; b++) {
+    int64_t c = 0;
+    for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) c += dil[i];
+    off[b + 1] = c;
+  }
+  for (int64_t b = 0; b < nb; b++) off[b + 1] += off[b];
+  std::vector<uint32_t> u;
+  if (size_t(off[nb]) > limit) return u;
+  u.resize(off[nb]);
+#pragma omp parallel for schedule(static)
+  for (int64_t b = 0; b < nb; b++) {
+    int64_t o = off[b];
+    for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) if (dil[i]) u[o++] = uint32_t(i);
+  }
+  return u;
+}
+#endif
+
 // GPU 版の途中の失敗（stage1 が最初から CPU 版で流し直す）
 struct GpuFail { std::string why; };
 
@@ -475,11 +514,16 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
 
 #ifdef __APPLE__
   FrontGpuPtr fg;
+  std::vector<uint32_t> U;   // GPU 版が共有の面を作る画素（空なら全面）
   if (gpu_front) {
     std::string why;
     if (front_force_fail("start")) throw GpuFail{"forced (LIBRAW_ENHANCED_V10L_FRONT_FAIL)"};
     fg = front_gpu_start(m, label, sat, H, W, lv.s, lv.has, lnfl, ratio, float(std::pow(EPS, double(Q_E))), why);
     if (!fg) throw GpuFail{why};
+    // own_place が GPU で走る間に、共有の面が要る画素を決める。半分を超える時は一覧にしても得が無いので全面（テスト用に環境変数で全面を強制できる）
+    const char* full = std::getenv("LIBRAW_ENHANCED_V10L_FRONT_FULL");
+    if (!(full && full[0] == '1')) U = dilated_sites(sat, H, W, int(sep_e_kernel().size() / 2), N / 2);
+    if (!front_gpu_share(*fg, U, why)) throw GpuFail{why};
   }
 #else
   const bool fg = false;
@@ -489,30 +533,46 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
   if (!fg) own_place(m, label, H, W, sat, Mf);
   tm.lap("own_place");
 
-  // φ と idx2
-  auto build_idx2 = [&](const float* Pf0, const float* Pf1, const float* Pf2) {
+  // φ と idx2。Pf は画素の一覧 u の順（u が null なら全画素）。at[r]＝idx2[r] の画素が Pf の何番目か（u が null なら空のまま＝idx2 そのもの）
+  std::vector<int64_t> at;
+  std::vector<size_t> pos(n);  // idx の idx2 での位置
+  auto build_idx2 = [&](const float* Pf0, const float* Pf1, const float* Pf2, const uint32_t* u, size_t len) {
     const float* Pf[3] = {Pf0, Pf1, Pf2};
-    R.phi.resize(n * 3);
-#pragma omp parallel for schedule(static)
-    for (size_t r = 0; r < n; r++)
-      for (int k = 0; k < 3; k++) R.phi[r * 3 + k] = double(Pf[k][R.idx[r]]);
     // idx2：昇順（ブロックごとに数えて前置和）
-    const int64_t BL = 1 << 16, nb = (int64_t(N) + BL - 1) / BL;
-    auto in2 = [&](size_t i) { return sat[i] || Pf0[i] < 1.f || Pf1[i] < 1.f || Pf2[i] < 1.f; };
+    const int64_t BL = 1 << 16, nb = (int64_t(len) + BL - 1) / BL;
+    auto pix = [&](size_t i) { return u ? size_t(u[i]) : i; };
+    auto in2 = [&](size_t i) { return sat[pix(i)] || Pf0[i] < 1.f || Pf1[i] < 1.f || Pf2[i] < 1.f; };
     std::vector<int64_t> off(nb + 1, 0);
 #pragma omp parallel for schedule(static)
     for (int64_t b = 0; b < nb; b++) {
       int64_t c = 0;
-      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) c += in2(size_t(i));
+      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(len), (b + 1) * BL); i++) c += in2(size_t(i));
       off[b + 1] = c;
     }
     for (int64_t b = 0; b < nb; b++) off[b + 1] += off[b];
     R.idx2.resize(off[nb]);
+    if (u) at.resize(off[nb]);
 #pragma omp parallel for schedule(static)
     for (int64_t b = 0; b < nb; b++) {
       int64_t o = off[b];
-      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) if (in2(size_t(i))) R.idx2[o++] = i;
+      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(len), (b + 1) * BL); i++)
+        if (in2(size_t(i))) {
+          if (u) at[o] = i;
+          R.idx2[o++] = int64_t(pix(size_t(i)));
+        }
     }
+    {
+      size_t j = 0;
+      for (size_t r = 0; r < n; r++) {
+        while (R.idx2[j] < R.idx[r]) j++;
+        pos[r] = j;
+      }
+    }
+    R.phi.resize(n * 3);
+    const std::vector<int64_t>& where = u ? at : R.idx2;
+#pragma omp parallel for schedule(static)
+    for (size_t r = 0; r < n; r++)
+      for (int k = 0; k < 3; k++) R.phi[r * 3 + k] = double(Pf[k][where[pos[r]]]);
   };
 #ifdef __APPLE__
   if (fg) {
@@ -520,25 +580,18 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
     const float* Pg[3];
     if (front_force_fail("share")) throw GpuFail{"forced (LIBRAW_ENHANCED_V10L_FRONT_FAIL)"};
     if (!front_gpu_wait_share(*fg, Pg, why)) throw GpuFail{why};
-    build_idx2(Pg[0], Pg[1], Pg[2]);
-    // 共有の面は idx2 の位置だけ写して、GPU の全面はここで返す
-    front_gpu_take_shared(*fg, R.idx2, R.shared.ssat2, R.shared.slab2, R.shared.pf2);
+    build_idx2(Pg[0], Pg[1], Pg[2], U.empty() ? nullptr : U.data(), U.empty() ? N : U.size());
+    // 共有の面は idx2 の位置だけ写して、GPU のバッファはここで返す
+    front_gpu_take_shared(*fg, U.empty() ? R.idx2 : at, R.shared.ssat2, R.shared.slab2, R.shared.pf2);
+    std::vector<uint32_t>().swap(U); std::vector<int64_t>().swap(at);
   } else
 #endif
   {
     FullPlanes full = make_shared_planes(m, label, H, W, lv, sat);
-    build_idx2(full.Pf[0].data(), full.Pf[1].data(), full.Pf[2].data());
+    build_idx2(full.Pf[0].data(), full.Pf[1].data(), full.Pf[2].data(), nullptr, N);
     R.shared = gather_shared(std::move(full), R.idx2);
   }
   const size_t n2 = R.idx2.size();
-  std::vector<size_t> pos(n);  // idx の idx2 での位置
-  {
-    size_t j = 0;
-    for (size_t r = 0; r < n; r++) {
-      while (R.idx2[j] < R.idx[r]) j++;
-      pos[r] = j;
-    }
-  }
   tm.lap("share");
 
   // ℓ_M（5.8）の入力（sat のサイトの値。F・K の結果に依らないので先に作る）：wM、a1、a2

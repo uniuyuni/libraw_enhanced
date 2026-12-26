@@ -954,9 +954,11 @@ void front_metal_stats(double gpu_sec[5], double wall_sec[5], int calls[5], bool
 struct FrontGpu {
   int H = 0, W = 0; size_t N = 0;
   id<MTLBuffer> MB, LB, SB, DIL, HD, X, T, T3, DM, S, IDX, IDX2, VM, LST;   // LST＝bad の要素のリスト（段ごとに使い回す）
-  id<MTLBuffer> R0, R1, R2;   // share の 3 色ぶん（Ssat・Slab・Pf を 3 面ずつ）。配列・vector で持つと nil の代入で手放されず漏れた（実測）ので個別のメンバーにする
+  size_t stride = 0;          // R の 1 面の要素数（u の個数、全面なら N）
+  id<MTLBuffer> UIDX;         // 共有の面を作る画素の一覧 u
+  id<MTLBuffer> R0, R1, R2;   // share の 3 色ぶん（Ssat・Slab・Pf を stride 要素ずつ）。配列・vector で持つと nil の代入で手放されず漏れた（実測）ので個別のメンバーにする
   __strong id<MTLBuffer>& R(int k) { return k == 0 ? R0 : (k == 1 ? R1 : R2); }
-  id<MTLCommandBuffer> cb1a, cb1b;
+  id<MTLCommandBuffer> cb1a, cbs, cb1b;
   PyrTab tab;
   size_t n = 0, n2 = 0;
   float s[3] = {}, lnfl = 0, ratio = 0;   // 源の定数（bad の画素を CPU で作り直すのに使う）
@@ -965,14 +967,15 @@ struct FrontGpu {
 };
 void FrontGpuDeleter::operator()(FrontGpu* p) const {
   @autoreleasepool {
-    // 走っている GPU の処理（cb1a・cb1b）が握るバッファを手放す前に終わらせる
+    // 走っている GPU の処理（cb1a・cbs・cb1b）が握るバッファを手放す前に終わらせる
     if (p->cb1a) [p->cb1a waitUntilCompleted];
+    if (p->cbs) [p->cbs waitUntilCompleted];
     if (p->cb1b) [p->cb1b waitUntilCompleted];
     // GPU の面を明示的に手放す
-    p->MB = p->LB = p->SB = p->DIL = p->HD = p->X = p->T = p->T3 = p->DM = p->S = p->IDX = p->IDX2 = p->VM = p->LST = nil;
+    p->MB = p->LB = p->SB = p->DIL = p->HD = p->X = p->T = p->T3 = p->DM = p->S = p->IDX = p->IDX2 = p->VM = p->LST = p->UIDX = nil;
     for (id<MTLBuffer> b : {p->R0, p->R1, p->R2}) [b setPurgeableState:MTLPurgeableStateEmpty];   // 途中で失敗した時の残り。中身を先に返す
     p->R0 = p->R1 = p->R2 = nil;
-    p->cb1a = p->cb1b = nil;
+    p->cb1a = p->cbs = p->cb1b = nil;
     p->tab = PyrTab();
     delete p;
   }
@@ -1113,17 +1116,16 @@ FrontGpuPtr front_gpu_start(const float* m, const uint8_t* label, const uint8_t*
     auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
     f.MB = mk(N * 4); f.LB = mk(N); f.SB = mk(N); f.DIL = mk(N); f.HD = mk(N); f.X = mk(4 * N * 4); f.T = mk(4 * N * 4); f.T3 = mk(3 * N * 4); f.DM = mk(16);
     f.LST = mk((1 + 2 * size_t(f.cap)) * 4);
-    for (int k = 0; k < 3; k++) f.R(k) = mk(3 * N * 4);
-    if (!f.MB || !f.LB || !f.SB || !f.DIL || !f.HD || !f.X || !f.T || !f.T3 || !f.DM || !f.LST || !f.R0 || !f.R1 || !f.R2) { why = "Metal buffer allocation failed"; return nullptr; }
+    if (!f.MB || !f.LB || !f.SB || !f.DIL || !f.HD || !f.X || !f.T || !f.T3 || !f.DM || !f.LST) { why = "Metal buffer allocation failed"; return nullptr; }
     pcopy(f.MB.contents, m, N * 4); pcopy(f.LB.contents, label, N); pcopy(f.SB.contents, sat, N);
     const std::vector<float>& ge = sep_e_kernel();
-    // cb0：vq＝pow(max(m,0),4) を 1 面だけ（R2 の 3 面目に置く。share の出力で上書きされるのは own_place が済んでから）。bad は CPU の powf で上書き
+    // cb0：vq＝pow(max(m,0),4) を 1 面だけ（X の 4 面目に置く。own_place は X の 1・2 面目しか使わない）。bad は CPU の powf で上書き
     list_reset(f);
     {
       id<MTLCommandBuffer> cb0 = [g.q commandBuffer];
       id<MTLComputeCommandEncoder> e = [cb0 computeCommandEncoder];
       F8 d{int(N), 0, int(f.cap), 0, 0, 0, 0, 0};
-      [e setComputePipelineState:g.pso[K_G_POW4]]; [e setBuffer:f.MB offset:0 atIndex:0]; [e setBuffer:f.R2 offset:2 * N * 4 atIndex:1]; [e setBuffer:f.LST offset:0 atIndex:2];
+      [e setComputePipelineState:g.pso[K_G_POW4]]; [e setBuffer:f.MB offset:0 atIndex:0]; [e setBuffer:f.X offset:3 * N * 4 atIndex:1]; [e setBuffer:f.LST offset:0 atIndex:2];
       [e setBytes:&d length:sizeof d atIndex:3]; run_n(e, N);
       [e endEncoding]; [cb0 commit];
       if (!wait_cb(cb0, why, 0)) return nullptr;
@@ -1131,32 +1133,24 @@ FrontGpuPtr front_gpu_start(const float* m, const uint8_t* label, const uint8_t*
     {
       size_t c; if (!list_take(f, c, why)) return nullptr;
       const uint32_t* L = static_cast<const uint32_t*>(f.LST.contents) + 1;
-      const float* mm = static_cast<const float*>(f.MB.contents); float* VQ = static_cast<float*>(f.R2.contents) + 2 * N;
+      const float* mm = static_cast<const float*>(f.MB.contents); float* VQ = static_cast<float*>(f.X.contents) + 3 * N;
 #pragma omp parallel for schedule(static)
       for (int64_t j = 0; j < int64_t(c); j++) VQ[L[j]] = std::pow(std::max(mm[L[j]], 0.f), Q_E_F);   // stage1.cpp の own_place と同じ式
       g_front_bad[0] += c;
     }
     list_reset(f);
-    // cb1a：own_place（M＝log(Q)/4）と share（Ssat・Slab・Pf）
+    // cb1a：own_place（M＝log(Q)/4）
     const float Mlo = std::log(lo) / Q_E_F;
     f.cb1a = [g.q commandBuffer];
     {
       id<MTLComputeCommandEncoder> e = [f.cb1a computeCommandEncoder];
       for (int k = 0; k < 3; k++) {
         F8 d{int(N), k, int(f.cap), 0, lo, Mlo, 0, 0};
-        [e setComputePipelineState:g.pso[K_G_OWN_IN]]; [e setBuffer:f.R2 offset:2 * N * 4 atIndex:0]; [e setBuffer:f.LB offset:0 atIndex:1]; [e setBuffer:f.SB offset:0 atIndex:2];
+        [e setComputePipelineState:g.pso[K_G_OWN_IN]]; [e setBuffer:f.X offset:3 * N * 4 atIndex:0]; [e setBuffer:f.LB offset:0 atIndex:1]; [e setBuffer:f.SB offset:0 atIndex:2];
         [e setBuffer:f.X offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4]; run_n(e, N);
         enc_blur(e, g, f.X, f.T, f.X, W, H, 0, ge, ge, 2, N, f.DM);
         [e setComputePipelineState:g.pso[K_G_OWN_M]]; [e setBuffer:f.X offset:0 atIndex:0]; [e setBuffer:f.T3 offset:size_t(k) * N * 4 atIndex:1];
         [e setBytes:&d length:sizeof d atIndex:2]; [e setBuffer:f.LST offset:0 atIndex:3]; run_n(e, N);
-      }
-      for (int k = 0; k < 3; k++) {
-        F8 d{int(N), k, 0, 0, 0, 0, 0, 0};
-        [e setComputePipelineState:g.pso[K_F_SHARE_IN]]; [e setBuffer:f.MB offset:0 atIndex:0]; [e setBuffer:f.LB offset:0 atIndex:1]; [e setBuffer:f.SB offset:0 atIndex:2];
-        [e setBuffer:f.X offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4]; run_n(e, N);
-        enc_blur(e, g, f.X, f.T, f.R(k), W, H, 0, ge, ge, 3, N, f.DM);
-        F8 d2{int(N), has3[k] ? 1 : 0, 0, 0, s3[k], 0, 0, 0};
-        [e setComputePipelineState:g.pso[K_F_SHARE_OUT]]; [e setBuffer:f.R(k) offset:0 atIndex:0]; [e setBytes:&d2 length:sizeof d2 atIndex:1]; run_n(e, N);
       }
       [e endEncoding];
     }
@@ -1165,6 +1159,35 @@ FrontGpuPtr front_gpu_start(const float* m, const uint8_t* label, const uint8_t*
   }
   front_done(0, t0);
   return up;
+}
+
+bool front_gpu_share(FrontGpu& f, const std::vector<uint32_t>& u, std::string& why) {
+  Ctx& g = ctx();
+  const size_t N = f.N;
+  f.stride = u.empty() ? N : u.size();
+  @autoreleasepool {
+    auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
+    for (int k = 0; k < 3; k++) f.R(k) = mk(3 * f.stride * 4);
+    if (!u.empty()) f.UIDX = mk(u.size() * 4);
+    if (!f.R0 || !f.R1 || !f.R2 || (!u.empty() && !f.UIDX)) { why = "Metal buffer allocation failed"; return false; }
+    if (!u.empty()) pcopy(f.UIDX.contents, u.data(), u.size() * 4);
+    const std::vector<float>& ge = sep_e_kernel();
+    f.cbs = [g.q commandBuffer];
+    id<MTLComputeCommandEncoder> e = [f.cbs computeCommandEncoder];
+    for (int k = 0; k < 3; k++) {
+      // 全面なら R(k) に直接ぼかす。一覧なら X の上で作って u の位置だけ R(k) に集める（X は次の色で使い回す）
+      id<MTLBuffer> out = u.empty() ? f.R(k) : f.X;
+      F8 d{int(N), k, 0, 0, 0, 0, 0, 0};
+      [e setComputePipelineState:g.pso[K_F_SHARE_IN]]; [e setBuffer:f.MB offset:0 atIndex:0]; [e setBuffer:f.LB offset:0 atIndex:1]; [e setBuffer:f.SB offset:0 atIndex:2];
+      [e setBuffer:f.X offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4]; run_n(e, N);
+      enc_blur(e, g, f.X, f.T, out, f.W, f.H, 0, ge, ge, 3, N, f.DM);
+      F8 d2{int(N), f.has[k] ? 1 : 0, 0, 0, f.s[k], 0, 0, 0};
+      [e setComputePipelineState:g.pso[K_F_SHARE_OUT]]; [e setBuffer:out offset:0 atIndex:0]; [e setBytes:&d2 length:sizeof d2 atIndex:1]; run_n(e, N);
+      if (!u.empty()) enc_gather(e, g, f.X, f.UIDX, f.R(k), N, u.size(), 3);
+    }
+    [e endEncoding]; [f.cbs commit];
+  }
+  return true;
 }
 
 bool front_gpu_wait_share(FrontGpu& f, const float* Pf[3], std::string& why) {
@@ -1196,16 +1219,18 @@ bool front_gpu_wait_share(FrontGpu& f, const float* Pf[3], std::string& why) {
     [e setBytes:&sp length:sizeof sp atIndex:2]; [e setBuffer:f.LST offset:0 atIndex:3]; run_n(e, N);
     [e endEncoding]; [f.cb1b commit];
   }
+  if (!wait_cb(f.cbs, why, 0)) return false;
+  f.cbs = nil; f.UIDX = nil;
   // contents は内部ポインタを返すので ARC が retain＋autorelease を入れる。Python のスレッドにはプールが無く、プールで囲まないと面が残る
   @autoreleasepool {
-    for (int k = 0; k < 3; k++) Pf[k] = static_cast<const float*>(f.R(k).contents) + 2 * f.N;
+    for (int k = 0; k < 3; k++) Pf[k] = static_cast<const float*>(f.R(k).contents) + 2 * f.stride;
   }
   return true;
 }
 
-void front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& idx2, std::vector<float> ssat[3], std::vector<float> slab[3],
+void front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& at, std::vector<float> ssat[3], std::vector<float> slab[3],
                            std::vector<float> pf[3]) {
-  const int64_t n2 = int64_t(idx2.size());
+  const int64_t n2 = int64_t(at.size());
   for (int k = 0; k < 3; k++) {   // 1 色ずつ「写す→返す」
     // contents は内部ポインタを返すので、プールで囲まないとバッファが残る
     @autoreleasepool {
@@ -1213,9 +1238,9 @@ void front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& idx2, std::v
       std::vector<float>* const out[3] = {&ssat[k], &slab[k], &pf[k]};
       for (int j = 0; j < 3; j++) {
         out[j]->resize(n2);
-        const float* src = b + size_t(j) * f.N; float* dst = out[j]->data();
+        const float* src = b + size_t(j) * f.stride; float* dst = out[j]->data();
 #pragma omp parallel for schedule(static)
-        for (int64_t r = 0; r < n2; r++) dst[r] = src[idx2[r]];
+        for (int64_t r = 0; r < n2; r++) dst[r] = src[at[r]];
       }
       [f.R(k) setPurgeableState:MTLPurgeableStateEmpty];
       f.R(k) = nil;
