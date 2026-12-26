@@ -1681,3 +1681,12 @@
 - 12/27 現像段の内訳調査（mem-lre 955c230: V10L の GPU 作業面を 2 回目のデモザイク前に手放す、ビット一致・556 passed）。Room 最大 5445→5235 MiB（load 約 10 の参考値）。山は stage1 に移った: Metal 3698（X 612・T 612・ピラミッド S 613・共有面 R0〜R2 1377・T3 459）＋malloc 1380（rgb_buffer2 459・出力 bn 459・CFA m_ 153・mask 153・rawdata 78 など）。合計は phys_footprint と一致。
 - 残る候補: 項目 4 内＝stage1 の作り替え（共有面 R を疎な一覧に・最大約 1.3GB、T を 3N に・約 153MiB、X/T/S の生存区間を詰める）。範囲外＝rgb_buffer2・finish の作業面・R.x・mask・rawdata の早期解放（post 段に効く、山には効かない）。mmap 置き換え案は効果小で不採用（差分 logs/instage_compaction.diff）。
 - 4〜4.5GB には stage1 の作り替えが必要。進めるかユーザー判断待ち。
+
+### 12/27 レンズ補正の GPU 化 c・g・Subpixel（ShadeWave lens-gpu、起点 714b386、未マージ）
+- worktree `~/Prototype/highlight-daily-20261202/adopted/site/v146_lens_gpu/wt`。12a3b1b(c: cores/lens_correction.py・effect_backends/lens_correction_metal.mm ほか)・fbd8e2b(g)・e620d2c(Subpixel)。
+- 係数は lensfun、Metal 1 パス。liblensfun 0.3.4 以外・照合不一致・Metal 無しは lensfunpy+cv2 に戻る。式は公開ドキュメントから。
+- スイープ 3967 条件: Metal 対 倍精度式 最大 0.0065px。lensfun の行出力とは 42 条件で 0.25px 超（最大 0.298、幅 6000/7728 の行の右端、lensfun の float 累積誤差）。同じ画素を 1 画素問い合わせると 0.0006px。円周魚眼の隅の 1.1% は丸め（式の違いではない）。
+- 時間（load 9〜10 の参考値）Room 1.08→0.24 s（Subpixel ON 2.93→0.28）、山の増分 1216→457 MiB（ON 1976→457）。1233 0.29→0.04 s。
+- Subpixel: 推定 ok の写真は lensfun TCA を掛けない。1233 の二重の赤紫・緑の縁が消えるのを自分で確認。Room・6748 のレンズは lensfun に TCA 較正なしで影響なし。
+- テスト: 関連 35 OK、全体は既知以外の 2 件がリンク不足と負荷によるもので単独 OK。
+- 残: (1) 既存不具合 LensModifierEffect.self.mod が作り直されず、前の写真のレンズ・寸法が次の写真に使われる恐れ（コード読み、未再現）→直すかユーザー判断。(2) 0.25px の基準を 1 画素問い合わせで判定してよいか確認。(3) マージ後 `pixi run install-effect-backends` が必要。(4) GUI・.app 同梱・macOS 以外は未確認。
