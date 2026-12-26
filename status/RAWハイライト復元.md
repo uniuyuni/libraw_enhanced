@@ -1594,3 +1594,10 @@
 - regress24（mode 3）は gpu0・gpu1 とも基準 sha24 と差 0（612 キー）。基準の置き直しなし。test_signal_metadata を除く tests（test_raw_to_jpg・test_defringe も除外）543 passed / 32 skipped / 1 xfailed、9 分 52 秒。
 - 未: mode 5/6 の実写の sha 照合、SHADEWAVE_ROOT が要るテストと test_signal_metadata の実 RAW 版、in-tree .so の置き換え。成果物 ~/Prototype/highlight-daily-20261202/adopted/site/v122_pv3_lib/。
 - 次: ShadeWave の PV3 化（docs/highlight-recovery/shadewave_v10l_enable_memo.md §8・§9）。
+
+### 2026-12-26 普段使いを PV3 に切り替え（ユーザーのカード「切り替える」07:36）
+- libraw main: ce55bb8（状態）→ e36acb7 Merge drop-mode456（pv3-integration＋mode 4〜6 削除、0.16.0）。status の衝突は両側を残した。drop-mode456 との差は status だけ。トーンマップ B（output-tonemap）と lca-fix は入れていない。
+- ShadeWave main: 5abb0a0 → 5eb95ca（pv3-fixes を早送り。pv3-only の 8 コミット＋自動露出の高速化・レンズの直し、別コミットのまま）。
+- in-tree .so: 旧（sha256 d70cd10c…、12/25 22:37 ビルド）を ~/Prototype/highlight-daily-20261202/adopted/so_backup/20261226_before_pv3_00acb8d/ へ mv。新は v126_mode456/wt の 11:28 ビルド（sha256 0e9d7012…、enhance_micro_contrast の記号なしを確認、8724cf9 以降 C++ 変更なし）を cp → add_rpath ShadeWave/.pixi/libraw-install/lib → codesign → import 確認（0.16.0）。起動前に ShadeWave が動いていないことを確認。
+- 戻し方: ShadeWave は git -C ShadeWave reset --hard 5abb0a0（または pv3 の 9 コミットを revert）、libraw は main を ce55bb8 に、.so は so_backup/20261226_before_pv3_00acb8d/ から戻して codesign。
+- 残り: 基準 JSON（decode_baseline）の作り直し、全テスト、regress24、普段の環境での起動確認（設定の控えを先に）、X-Pro2 の書き出しの形。
