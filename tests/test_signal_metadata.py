@@ -23,7 +23,7 @@ from evaluate_highlight_recovery import sensor_metadata
 
 
 def kwargs(mode):
-    kw = D.postprocess_kwargs(D.get_profile(D.PV1),lre)
+    kw = D.postprocess_kwargs(lre)
     kw.update(output_color=lre.ColorSpace.Raw, highlight_mode=mode,
               defringe=False,defringe_green=False,axial_ca_correction=False,lateral_ca_correction=False)
     return kw

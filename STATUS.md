@@ -16,7 +16,7 @@ LibRaw Enhanced：LibRaw の Python ラッパー（rawpy 互換 API）。Apple S
 - V10L の post の psync は既定で 1/4 の格子で解く（`LIBRAW_ENHANCED_V10L_PSYNC_FAST=0` で厳密。12/25 ユーザー承認）。
 - X-Trans の V10L の 2 回目のデモザイクは既定で緩み低減版の近似（`LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=0` で厳密、`=1` で近似 1、`=2`・その他の値・未設定は緩み低減版。値は前後の空白を除いた完全一致で判定。Bayer は変えない。12/25 ユーザー承認、0.15.0）。
 - V10L の post の点の計算は GPU 設定の時に Metal（double の所は float-float）で行う（`LIBRAW_ENHANCED_V10L_POST_F32=0` で CPU。CPU との差は丸め程度。12/25 採用、0.15.1）。
-- `highlight_mode` 3〜6 の復元は V10L が既定（`LIBRAW_ENHANCED_V10L=0` で旧 `recover_highlights`。対象外の写真と失敗時は自動で旧復元）。mode 5/6 の GPU 版詳細保持トーンマップは CPU と同じく縁を補正する（12/26 承認、0.16.0。ブランチ `pv3-integration`、main へは未マージ）。
+- `highlight_mode` 3 の復元は V10L が既定（12/26：4〜6 の後段は削除し、4 以上は 3 と同じ。Python は 1 回だけ警告）（`LIBRAW_ENHANCED_V10L=0` で旧 `recover_highlights`。対象外の写真と失敗時は自動で旧復元）。GPU 版詳細保持トーンマップ（`lre.detail_preserving_tonemap`）は CPU と同じく縁を補正する（12/26 承認、0.16.0。ブランチ `pv3-integration`、main へは未マージ）。
 - ライセンスは GPL-3.0-or-later（RawTherapee 由来のコードを含む）。
 - push はユーザーの指示があるまで行わない。作業ブランチは `claude/project-thread-88mmiy`。
 - Pictures フォルダの中は変更しない。使うファイルはコピーして使う。

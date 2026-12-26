@@ -33,18 +33,12 @@ Use `defringe_green=True` only when green fringing is visible. If color texture 
 The relevant post-demosaic order is:
 
 1. Highlight recovery
-2. Tone mapping / detail-preserving tone map
-3. Micro-contrast
-4. Lateral CA registration
-5. Axial CA cleanup
-6. Defringe
-7. Output color conversion
-8. Gamma correction
-9. Integer-output clamp for `output_bps=8` or `16`
-
-`HighlightMode.RebuildAndMicroContrast` enables steps 1 and 3.
-`HighlightMode.RebuildAndDetailToneMap` enables steps 1, 2 using the detail-preserving tone map, and 3.
-`HighlightMode.RebuildAndToneMap` enables steps 1, 2 using the standard tone map, and 3.
+2. Lateral CA registration
+3. Axial CA cleanup
+4. Defringe
+5. Output color conversion
+6. Gamma correction
+7. Integer-output clamp for `output_bps=8` or `16`
 
 `output_bps=32` skips the final integer clamp and can preserve HDR/superwhite float values.
 
