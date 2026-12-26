@@ -15,6 +15,9 @@
 
 #include "accelerator.h"   // PageAlignedAllocator
 
+#ifdef __APPLE__
+#include "highlight_v10l_metal.h"
+#endif
 #include "highlight_v10l_ops.h"
 #include "highlight_v10l_stage1.h"
 
@@ -168,6 +171,9 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic, 
     for (auto& kv : pdf.timings) timings_.emplace_back("pdf_" + kv.first, kv.second);
   }
   const std::vector<float>& xfill = cfg_.pd ? pdf.xd : r.xp;
+#ifdef __APPLE__
+  metal_release_buffers();   // psync・sepE の GPU 作業面は 2 回目のデモザイクの間は使わない（post が取り直す）
+#endif
   // 2 回目のデモザイクの入力：x を使うサイト（sat、PD は sat|moved）の自色の欄だけ f32(x·maximum)、他の 2 欄は 0、他は rgb_buffer2 と同じ
   // sparse は out の全画素を書くので、V6s はゼロ埋めしない
   auto V6s_plane = page_plane<float>(sparse ? N * 3 : 1);
