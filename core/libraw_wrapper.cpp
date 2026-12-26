@@ -2612,6 +2612,14 @@ public:
       _stage("bright_exp_shift");
     }
 
+    // Rebuild の整数出力だけ、ガンマの前（線形）で [.., 1] に収める。
+    // float 出力は白より明るい値をそのまま渡す
+    if (params.output_tonemap && params.highlight_mode > 2 &&
+        (params.output_bps == 8 || params.output_bps == 16)) {
+      accelerator->output_tonemap(rgb_buffer);
+      _stage("output_tonemap");
+    }
+
     // Gamma correction with color space awareness
     if (!accelerator->gamma_correct(rgb_buffer, rgb_buffer, params.gamma_power,
                                     params.gamma_slope,
@@ -3822,6 +3830,8 @@ ProcessedImageData LibRawWrapper::process_with_dict(
       params.use_gpu_acceleration = p.second;
     else if (p.first == "preprocess")
       params.preprocess = p.second;
+    else if (p.first == "output_tonemap")
+      params.output_tonemap = p.second;
     else if (p.first == "defringe")
       params.defringe = p.second;
     else if (p.first == "defringe_green")

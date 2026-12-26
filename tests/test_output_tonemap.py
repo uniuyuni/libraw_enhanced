@@ -17,6 +17,8 @@ import otm  # noqa: E402
 
 B = dict(k=0.6, ceil=0.95)
 
+RAW = Path(__file__).resolve().parent / "fixtures" / "temp" / "GR IIIx Plant.DNG"
+
 
 def tonemap(image, gpu=False):
     wrapper = lre._core.LibRawWrapper()
@@ -100,3 +102,42 @@ def test_gpu_dark_identity_and_nonfinite():
     out = tonemap(y, gpu=True)
     assert np.isfinite(out).all() and out.max() <= 1.0
     assert np.abs(out - tonemap(y)).max() <= 1e-4
+
+
+def srgb16(linear):
+    """ライブラリの 16bit 出力と同じ順（sRGB ガンマ -> [0,1] -> 丸め）。"""
+    v = np.where(linear <= 0.0031308, 12.92 * linear,
+                 1.055 * np.power(np.maximum(linear, 0.0031308), 1 / 2.4) - 0.055)
+    return np.round(np.clip(v, 0, 1) * 65535).astype(np.int32)
+
+
+@pytest.mark.skipif(not RAW.exists(), reason=f"fixture missing: {RAW}")
+def test_postprocess_applies_to_integer_rebuild_only():
+    with lre.imread(str(RAW)) as raw:
+        def develop(mode=3, bps=16, gamma=(1.0, 1.0), **kw):
+            return raw.postprocess(half_size=True, use_camera_wb=True, use_gpu_acceleration=False,
+                                   demosaic_algorithm=lre.DemosaicAlgorithm.Linear,
+                                   highlight_mode=mode, output_bps=bps, gamma=gamma,
+                                   exp_shift=2.0, **kw)
+
+        linear = develop(bps=32)
+        assert linear.max() > 1.0
+        # float 出力は引数によらず同じ
+        assert np.array_equal(develop(bps=32, output_tonemap=False), linear)
+        # 切ると float を [0,1] に切って量子化しただけ
+        off = develop(output_tonemap=False)
+        assert np.array_equal(off, (np.clip(linear, 0, 1) * 65535 + 0.5).astype(np.uint16))
+        # 既定は float の結果に肩を掛けて量子化したもの
+        on = develop()
+        assert np.array_equal(on, (np.clip(tonemap(linear), 0, 1) * 65535 + 0.5).astype(np.uint16))
+        assert not np.array_equal(on, off)
+        # 8bit にも掛かる。ガンマの前に掛かるので、sRGB の出力は参照実装と一致する
+        assert not np.array_equal(develop(bps=8), develop(bps=8, output_tonemap=False))
+        encoded = develop(gamma=(0.0, 0.0)).astype(np.int32)
+        assert np.abs(encoded - srgb16(otm.apply(linear, **B))).max() <= 8
+        # 4 以上は 3 と同じ。mode 0/1 には掛けない
+        with pytest.warns(UserWarning):
+            lre.high_level_api._warned_highlight_mode = False
+            assert np.array_equal(develop(mode=4), on)
+        for mode in (0, 1):
+            assert np.array_equal(develop(mode=mode), develop(mode=mode, output_tonemap=False))

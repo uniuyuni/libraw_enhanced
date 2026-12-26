@@ -144,6 +144,8 @@ struct ProcessingParams {
 
   // Highlight processing
   int highlight_mode = 0; // 0: clip, 1: unclip, 2: blend, 3+: rebuild (4 and above behaves like 3)
+  // Highlight shoulder for 8/16-bit output of Rebuild (output_tonemap.h)
+  bool output_tonemap = true;
 
   // Exposure correction (new rawpy-compatible parameters)
   float exp_shift = 1.0f; // Linear exposure shift (0.25-8.0 range)

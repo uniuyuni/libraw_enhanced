@@ -239,7 +239,8 @@ class RawImage:
                    axial_ca_epsilon: float = 1e-4,
                    axial_ca_strength: float = 0.3,
                    # 末尾に追加（位置引数で呼ぶ既存コードをずらさないため）
-                   lateral_ca_highlight_mask: bool = False) -> np.ndarray:
+                   lateral_ca_highlight_mask: bool = False,
+                   output_tonemap: bool = True) -> np.ndarray:
         """
         Develop a RAW image using rawpy-compatible parameters plus
         LibRaw Enhanced corrections.
@@ -291,6 +292,11 @@ class RawImage:
                 values; Blend (2) is not implemented and raises LibRawError;
                 Rebuild (3) reconstructs highlights. 4 and above (rawpy's
                 stronger Rebuild levels) behave like 3 and warn once.
+            output_tonemap: Highlight shoulder for 8/16-bit output of Rebuild,
+                applied in linear light before gamma: values up to 0.6 are
+                unchanged, a flat white becomes 0.95 and nothing exceeds 1.
+                output_bps=32 is never changed. False disables it (integer
+                output then clips at 1).
             
             # Exposure correction
             exp_shift: Exposure shift in linear scale (0.25-8.0), applied like
@@ -410,6 +416,7 @@ class RawImage:
             
             # Highlight processing
             'highlight_mode': int(highlight_mode),
+            'output_tonemap': bool(output_tonemap),
             
             # Exposure correction parameters
             'exp_shift': float(exp_shift) if exp_shift is not None else 1.0,

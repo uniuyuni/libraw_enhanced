@@ -129,6 +129,7 @@ PYBIND11_MODULE(_core, m) {
 
       // Highlight processing
       .def_readwrite("highlight_mode", &ProcessingParams::highlight_mode)
+      .def_readwrite("output_tonemap", &ProcessingParams::output_tonemap)
 
       // Exposure correction parameters
       .def_readwrite("exp_shift", &ProcessingParams::exp_shift)
