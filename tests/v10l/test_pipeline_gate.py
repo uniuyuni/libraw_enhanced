@@ -1,8 +1,8 @@
 """設計 3.2・10：highlight_mode の分岐（V10L のゲート）。実 RAW を使うので slow（test-full 側）。CPU のみ。
 - 変更前（B1）のビルドの出力 sha256（baseline_gr_dng_b1.json、GR IIIx Plant.DNG、PV1 の引数で GPU だけ切ったもの）と比べる：
-  ゲート off の mode 0,1,3,4,5,6 と、ゲート on の mode 0,1 はバイト一致。
+  ゲート off の mode 0,1,3 と、ゲート on の mode 0,1 はバイト一致。
 - ゲートは既定で on。off は環境変数 LIBRAW_ENHANCED_V10L=0。
-- ゲート on（環境変数なし）で mode 3〜6 は V10L を通る（飽和のある Bayer RAW。IMGP1299、無ければ skip）／
+- ゲート on（環境変数なし）で mode 3（4 以上も同じ）は V10L を通る（飽和のある Bayer RAW。IMGP1299、無ければ skip）／
   対象外（Bayer の half_size）では復元だけ従来の recover_highlights に退避する（ログの [v10l] 行）。"""
 import hashlib
 import json
@@ -46,7 +46,7 @@ def test_baseline_kw_matches_recorded():
     assert BASE['kw']['demosaic_algorithm'] == '10' and BASE['kw']['output_color'] == '4' and BASE['kw']['gamma'] == '(1.0, 1.0)'
 
 
-@pytest.mark.parametrize('mode', [0, 1, 3, 4, 5, 6])
+@pytest.mark.parametrize('mode', [0, 1, 3])
 def test_gate_off_is_bit_identical_to_b1(mode, capfd):
     a, log = _decode(GR, mode, False, capfd)
     assert log == []
@@ -61,18 +61,20 @@ def test_gate_on_modes_0_1_bit_identical_to_b1(mode, capfd):
 
 
 def test_gate_on_ineligible_falls_back_to_recover_highlights(capfd):
-    a, log = _decode(GR, 5, True, capfd, half_size=True)
+    a, log = _decode(GR, 3, True, capfd, half_size=True)
     assert any('falling back to recover_highlights' in l and 'half_size' in l for l in log), log
 
 
 @pytest.mark.skipif(not SAT_RAW.exists(), reason=f'saturated Bayer RAW missing: {SAT_RAW}')
-def test_gate_on_mode5_goes_through_v10l_and_off_does_not(capfd):
-    on, log = _decode(SAT_RAW, 5, True, capfd)
+def test_gate_on_mode3_goes_through_v10l_and_off_does_not(capfd):
+    on, log = _decode(SAT_RAW, 3, True, capfd)
     assert log[0] == '[v10l] V10L highlight recovery enabled' and len(log) == 2, log
     assert log[1].startswith('[v10l] demosaic2: ') and log[1].endswith(' tiles changed'), log
-    off, log0 = _decode(SAT_RAW, 5, False, capfd)
+    off, log0 = _decode(SAT_RAW, 3, False, capfd)
     assert log0 == []
     assert _sha(on) != _sha(off) and np.isfinite(on).all()
+    above, _ = _decode(SAT_RAW, 5, True, capfd)  # 4 以上は 3 と同じ
+    assert _sha(above) == _sha(on)
 
 
 @pytest.mark.skipif(not SAT_RAW.exists(), reason=f'saturated Bayer RAW missing: {SAT_RAW}')

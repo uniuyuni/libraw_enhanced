@@ -4,6 +4,7 @@ rawpy互換のユーザーフレンドリーなAPIを提供
 """
 
 import os
+import warnings
 import numpy as np
 from typing import Optional, Union, Tuple, Any, Dict
 from pathlib import Path
@@ -18,7 +19,6 @@ try:
 except ImportError as e:
     _CORE_AVAILABLE = False
     from ._version import __version__
-    import warnings
     warnings.warn(f"Core module not available: {e}")
     
     # Create dummy classes for type annotations when core not available
@@ -32,6 +32,9 @@ from .constants import (
     DemosaicAlgorithm,
     get_default_params,
 )
+
+# The highlight_mode >= 4 warning is issued once per process.
+_warned_highlight_mode = False
 
 
 class RawImage:
@@ -365,6 +368,12 @@ class RawImage:
         # Build processing parameters from all rawpy-compatible parameters
         from .constants import DemosaicAlgorithm
         
+        global _warned_highlight_mode
+        if int(highlight_mode) > 3 and not _warned_highlight_mode:
+            _warned_highlight_mode = True
+            warnings.warn("highlight_mode 4 and above behaves like 3 (Rebuild)",
+                          UserWarning, stacklevel=2)
+
         # Forward extension flags to the C++ processing layer.
         gpu_acceleration = use_gpu_acceleration
         

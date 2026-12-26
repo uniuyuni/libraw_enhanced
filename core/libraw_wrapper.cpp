@@ -3502,6 +3502,8 @@ public:
 #ifdef __arm64__
   void set_processing_params(const ProcessingParams &params) {
     current_params = params;
+    // 4 and above (rawpy's stronger Rebuild levels) behave like 3.
+    current_params.highlight_mode = std::min(current_params.highlight_mode, 3);
     params_applied = true;
 
     // Map all parameters to LibRaw
@@ -3541,7 +3543,7 @@ public:
     processor.imgdata.params.adjust_maximum_thr = params.adjust_maximum_thr;
 
     // Highlight processing
-    processor.imgdata.params.highlight = params.highlight_mode;
+    processor.imgdata.params.highlight = current_params.highlight_mode;
 
     // Exposure correction parameters
     processor.imgdata.params.exp_shift = params.exp_shift;
