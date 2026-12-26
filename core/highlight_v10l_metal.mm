@@ -994,11 +994,31 @@ void enc_sparse_planes(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> A, 
     [e setBuffer:VM offset:size_t(j) * n * 4 atIndex:2]; [e setBytes:&nn length:4 atIndex:3]; run_n(e, n);
   }
 }
-void enc_gather(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> Q, id<MTLBuffer> IDX2, id<MTLBuffer> out, size_t N, size_t n2, int np) {
+void enc_gather(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> Q, id<MTLBuffer> IDX2, id<MTLBuffer> out, size_t N, size_t n2, int np,
+                size_t out_off = 0) {
   F8 d{int(N), int(n2), 0, 0, 0, 0, 0, 0};
-  [e setComputePipelineState:g.pso[K_G_GATHER]]; [e setBuffer:Q offset:0 atIndex:0]; [e setBuffer:IDX2 offset:0 atIndex:1]; [e setBuffer:out offset:0 atIndex:2];
+  [e setComputePipelineState:g.pso[K_G_GATHER]]; [e setBuffer:Q offset:0 atIndex:0]; [e setBuffer:IDX2 offset:0 atIndex:1]; [e setBuffer:out offset:out_off atIndex:2];
   [e setBytes:&d length:sizeof d atIndex:3];
   [e dispatchThreads:MTLSizeMake(n2, np, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
+}
+// 疎な sepE：面ごとに、作業面 X（全面 0）の pos に vals を置いてぼかし、GI の位置を out[k*n2+r] に集める。面は独立なので X・T は 1 面で足りる
+void enc_sepe_sparse(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> X, id<MTLBuffer> T, id<MTLBuffer> pos, id<MTLBuffer> vals,
+                     const size_t* count, int nplanes, bool shared_pos, id<MTLBuffer> GI, size_t n2, id<MTLBuffer> out, int W, int H, id<MTLBuffer> DM) {
+  static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
+  const size_t N = size_t(H) * W;
+  const uint32_t nz = uint32_t(N);
+  size_t off = 0;
+  for (int k = 0; k < nplanes; k++) {
+    const uint32_t nn = uint32_t(count[k]);
+    [e setComputePipelineState:g.pso[K_P_ZERO]]; [e setBuffer:X offset:0 atIndex:0]; [e setBytes:&nz length:4 atIndex:1]; run_n(e, N);
+    if (nn) {
+      [e setComputePipelineState:g.pso[K_P_SCATTER]]; [e setBuffer:X offset:0 atIndex:0]; [e setBuffer:pos offset:shared_pos ? 0 : off * 4 atIndex:1];
+      [e setBuffer:vals offset:off * 4 atIndex:2]; [e setBytes:&nn length:4 atIndex:3]; run_n(e, nn);
+    }
+    off += nn;
+    enc_blur(e, g, X, T, X, W, H, 0, ge, ge, 1, N, DM);
+    if (n2) enc_gather(e, g, X, GI, out, N, n2, 1, size_t(k) * n2 * 4);
+  }
 }
 void read_gathered(const float* G, size_t n2, int np, std::vector<std::vector<double>>& q) {
   q.assign(np, std::vector<double>(n2));
@@ -1343,7 +1363,7 @@ bool sepe_sparse_metal(int nplanes, int H, int W, const std::vector<int64_t>& ga
       if (!g_pool[slot] || g_pool[slot].length < bytes) g_pool[slot] = [g.dev newBufferWithLength:bytes options:MTLResourceStorageModeShared];
       return g_pool[slot];
     };
-    id<MTLBuffer> X = buf(20, size_t(nplanes) * N * 4), T = buf(21, size_t(nplanes) * N * 4), GI = buf(22, n2 * 4), SI = buf(23, ns * 4), SV = buf(24, ns * 4),
+    id<MTLBuffer> X = buf(20, N * 4), T = buf(21, N * 4), GI = buf(22, n2 * 4), SI = buf(23, ns * 4), SV = buf(24, ns * 4),
                   OUT = buf(25, size_t(nplanes) * n2 * 4), DM = buf(26, 16);
     if (!X || !T || !GI || !SI || !SV || !OUT || !DM) { why = "Metal buffer allocation failed"; return false; }
     to_u32(GI, gather);
@@ -1356,22 +1376,11 @@ bool sepe_sparse_metal(int nplanes, int H, int W, const std::vector<int64_t>& ga
         ip += n; vp += n;
       }
     }
-    static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
     id<MTLCommandBuffer> cb = [g.q commandBuffer];
     id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
-    uint32_t nz = uint32_t(size_t(nplanes) * N);
-    [e setComputePipelineState:g.pso[K_P_ZERO]]; [e setBuffer:X offset:0 atIndex:0]; [e setBytes:&nz length:4 atIndex:1]; run_n(e, nz);
-    size_t off = 0;
-    for (int k = 0; k < nplanes; k++) {
-      const uint32_t nn = uint32_t(in[k].pos.size());
-      if (nn) {
-        [e setComputePipelineState:g.pso[K_P_SCATTER]]; [e setBuffer:X offset:size_t(k) * N * 4 atIndex:0]; [e setBuffer:SI offset:off * 4 atIndex:1];
-        [e setBuffer:SV offset:off * 4 atIndex:2]; [e setBytes:&nn length:4 atIndex:3]; run_n(e, nn);
-      }
-      off += nn;
-    }
-    enc_blur(e, g, X, T, X, W, H, 0, ge, ge, nplanes, N, DM);
-    if (n2) enc_gather(e, g, X, GI, OUT, N, n2, nplanes);
+    std::vector<size_t> count(nplanes);
+    for (int k = 0; k < nplanes; k++) count[k] = in[k].pos.size();
+    enc_sepe_sparse(e, g, X, T, SI, SV, count.data(), nplanes, false, GI, n2, OUT, W, H, DM);
     [e endEncoding];
     if (!finish_cb(cb, why, 1)) return false;
     pcopy(out, OUT.contents, size_t(nplanes) * n2 * 4);
@@ -1390,7 +1399,9 @@ bool post_f32_metal(const PostF32In& in, float* P, float* V1, std::string& why) 
   size_t ns = 0;
   for (int k = 0; k < 3; k++) ns += in.delta[k].pos.size();
   @autoreleasepool {
-    // 面（20・21）と dummy（26）は sepe_sparse_metal と同じ g_pool を使い回す。idx2 の配列は呼び出しごとに確保して終われば手放す
+    // 面（20・21）と dummy（26）は sepe_sparse_metal と同じ g_pool を使い回す。idx2 の配列は呼び出しごとに確保して終われば手放す。
+    // psync と pd_fill が残した面はここから先で使わないので、先に手放す（現像の中で post が最後の Metal の利用者）
+    for (auto& b : g_pool) b = nil;
     auto pooled = [&](int slot, size_t bytes) -> id<MTLBuffer> {
       bytes = std::max<size_t>(bytes, 16);
       if (!g_pool[slot] || g_pool[slot].length < bytes) g_pool[slot] = [g.dev newBufferWithLength:bytes options:MTLResourceStorageModeShared];
@@ -1403,7 +1414,7 @@ bool post_f32_metal(const PostF32In& in, float* P, float* V1, std::string& why) 
       return b;
     };
     auto up = [&](const void* src, size_t bytes) { id<MTLBuffer> b = make(bytes); if (b && src) pcopy(b.contents, src, bytes); else if (b) std::memset(b.contents, 0, b.length); return b; };
-    id<MTLBuffer> X = pooled(20, 3 * N * 4), T = pooled(21, 3 * N * 4), DM = pooled(26, 16);
+    id<MTLBuffer> X = pooled(20, N * 4), T = pooled(21, N * 4), DM = pooled(26, 16);
     id<MTLBuffer> IDX = make(n2 * 4), SI = make(ns * 4), SV = make(ns * 4), V6 = up(in.v6s, n3 * 4), M = up(in.m, n2 * 4), LB = up(in.label, n2),
                   ST = up(in.sat, n2), PI = up(in.pi, n3 * 4), L_ = up(in.l, n3 * 4), SYN = up(in.syn, n3 * 4), DEN = up(in.den, n3 * 4),
                   DK = up(in.dk, n3 * 4), FV = up(in.Fv, n3), NUM = make(n3 * 4), RS = make(n3 * 4), OV = make(n3 * 8), PRE = make(n3 * 8),
@@ -1426,7 +1437,6 @@ bool post_f32_metal(const PostF32In& in, float* P, float* V1, std::string& why) 
     split(in.eps, C.eps); split(0.2126, C.w0); split(0.7152, C.w1); split(0.0722, C.w2); split(1e-9, C.e9); split(1e-12, C.e12);
     C.lattice_conf = in.lattice_conf; C.beta = in.beta; C.n2 = int(n2); C.pd = in.pd;
     const int blend = in.blend;
-    static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
     id<MTLCommandBuffer> cb = [g.q commandBuffer];
     id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];   // 直列（積んだ順に実行される）
     // カーネル 1 本：bufs を 0 番から順に置き、次の番号に C（extra があればその次）
@@ -1440,19 +1450,7 @@ bool post_f32_metal(const PostF32In& in, float* P, float* V1, std::string& why) 
     };
     // sepE（3 面）：vals（面ごとに off[k] から count[k] 個）を pos に置いてぼかし、idx2 の位置を NUM[k*n2+r] に
     auto sepe_gather = [&](id<MTLBuffer> pos, id<MTLBuffer> vals, const size_t* count, bool shared_pos) {
-      const uint32_t nz = uint32_t(3 * N);
-      [e setComputePipelineState:g.pso[K_P_ZERO]]; [e setBuffer:X offset:0 atIndex:0]; [e setBytes:&nz length:4 atIndex:1]; run_n(e, nz);
-      size_t off = 0;
-      for (int k = 0; k < 3; k++) {
-        const uint32_t nn = uint32_t(count[k]);
-        if (nn) {
-          [e setComputePipelineState:g.pso[K_P_SCATTER]]; [e setBuffer:X offset:size_t(k) * N * 4 atIndex:0];
-          [e setBuffer:pos offset:shared_pos ? 0 : off * 4 atIndex:1]; [e setBuffer:vals offset:off * 4 atIndex:2]; [e setBytes:&nn length:4 atIndex:3]; run_n(e, nn);
-        }
-        off += nn;
-      }
-      enc_blur(e, g, X, T, X, in.W, in.H, 0, ge, ge, 3, N, DM);
-      enc_gather(e, g, X, IDX, NUM, N, n2, 3);
+      enc_sepe_sparse(e, g, X, T, pos, vals, count, 3, shared_pos, IDX, n2, NUM, in.W, in.H, DM);
     };
     const size_t dcount[3] = {in.delta[0].pos.size(), in.delta[1].pos.size(), in.delta[2].pos.size()}, all[3] = {n2, n2, n2};
     auto spread = [&](id<MTLBuffer> x) {   // x（自色 sat の値）を sepE で広げて c をかけ RR に
