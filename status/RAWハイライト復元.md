@@ -1515,3 +1515,9 @@
 - k=0.6 で中間調の mode3 との差 平均 −0.003 段。細部を強める案（α=1、β>1、eps、上限 c）は明部の高域 RMS を α=0 比 0.92〜1.04 倍しか変えず効かない。
 - 候補 A: k=0.6 曲線のみ（白べた 1ch 0.011%、ハロー 0.002 段、hf mode5 比 0.98）。候補 B: k=0.6 α=0.7 上限 0.95（白べた 0.002%、hf 0.996、平らな白が 249 の灰色になる）。合成テスト 53 件通過。ページ素材は 505 ファイル（未公開）。
 - 次: コーディネーター指示で、4 方式を全部 V10L を通した絵にそろえて差し替え（旧復元の mode5 は別名で 1 つ）、数値を測り直してから公開。PV1 が昔よりひどいか（v120・v121）の調査が先。
+
+### 2026-12-26 統合ブランチ pv3-integration（親 97f3536、0.16.0、main 未マージ・未 push）
+- shader-path・defringe-alias・dt-edgefix を取り込み（衝突なし）。縁の補正は既定（`LIBRAW_ENHANCED_DT_EDGEFIX` は廃止）。V10L は mode 3〜6 の既定（`LIBRAW_ENHANCED_V10L=0` で旧復元。比較テストと研究ツールがそれを使う）。
+- regress24（mode 3）は gpu0・gpu1 とも基準 sha24 と差 0（612 キー）。基準の置き直しなし。test_signal_metadata を除く tests（test_raw_to_jpg・test_defringe も除外）543 passed / 32 skipped / 1 xfailed、9 分 52 秒。
+- 未: mode 5/6 の実写の sha 照合、SHADEWAVE_ROOT が要るテストと test_signal_metadata の実 RAW 版、in-tree .so の置き換え。成果物 ~/Prototype/highlight-daily-20261202/adopted/site/v122_pv3_lib/。
+- 次: ShadeWave の PV3 化（docs/highlight-recovery/shadewave_v10l_enable_memo.md §8・§9）。
