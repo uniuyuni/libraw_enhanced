@@ -98,6 +98,7 @@ Develops the RAW image and returns an `(H, W, 3)` NumPy array.
 | `auto_bright_thr` | float | `None` | Auto-brightness clip threshold |
 | `adjust_maximum_thr` | float | `0.75` | Maximum adjustment threshold |
 | `highlight_mode` | HighlightMode | `Clip` | Highlight mode. `Clip` (0) clips at the white level after white balance and before demosaic, like LibRaw; `Unclip` (1) keeps superwhite values; `Blend` (2) is not implemented and raises an error. `Rebuild` (3) reconstructs highlights. 4 and above are accepted for rawpy compatibility, behave like 3 and emit a `UserWarning` once per process (the 4–6 tone-map / micro-contrast stages were removed in 0.16.0) |
+| `output_tonemap` | bool | `True` | Highlight shoulder for 8/16-bit output of `Rebuild` (see [HDR / clipping notes](#hdr--clipping-notes)). Never changes `output_bps=32` |
 | `exp_shift` | float | `1.0` | Exposure shift in linear scale (0.25–8.0) |
 | `exp_preserve_highlights` | float | `0.0` | Highlight preservation (0.0–1.0) |
 | `gamma` | tuple[float,float] | `(0.0, 0.0)` | Gamma curve (power, slope) |
@@ -178,6 +179,7 @@ with lre.imread('image.CR2') as raw:
 
 - `output_bps=32` returns float32 without the final integer-output clamp, so HDR/superwhite values can remain above `1.0`.
 - `output_bps=8` and `output_bps=16` are clamped to `[0, 1]` at the end of the pipeline before integer conversion.
+- With `highlight_mode >= Rebuild` and 8/16-bit output, a local highlight shoulder runs in linear light before gamma (`output_tonemap=True`): pixels up to 0.6 (in an area up to 0.6) are unchanged, a flat white becomes 0.95 and nothing exceeds 1, keeping local detail in the highlights. It is a per-pixel gain on the largest channel, so channel ratios are kept. `output_tonemap=False` gives plain clipping. See `docs/highlight-recovery/output_tonemap_design.md`.
 - `output_color=ColorSpace.Raw` skips color-space matrix conversion. Use it when you want camera/linear RGB for analysis or your own downstream transform.
 - `gamma=(1.0, 1.0)` disables output gamma correction. This is the usual choice for linear HDR workflows.
 
