@@ -1725,3 +1725,8 @@
 - 飽和が多い画像（合成 40MP DNG）: 95% 飽和で全体 23 GiB、45% で 12 GiB。山は post（後段の確保、飽和画素数に比例と推定、未調査）で、変更前から同じ。今回の範囲外。95% の cb1a は全面の経路で段階 1 より約 400 MiB 高い（vq を X の 4 面目に移した +153 ほか未解明、全体の山ではない）。
 - review_planB.md との違い: U 順→idx2 順の詰め直しは std::vector 経由、膨張の作業面 1 枚（約 38 MiB）が一覧作成中も残る、任意の安全策「U の外で Pf<1 なら CPU に戻す」は入れていない（実写 3 枚で idx2 一致を確認）。
 - 未: load 4 未満の測定、アプリ上での動作、飽和が多い画像の post のメモリ（報告してユーザー判断）。測定道具は v139_mem_lre/ の phases.py・real_paths.py・mkdng.py・time_s.sh・time_sum.py。
+
+### 12/27 統合の準備（未マージ・未 push）
+- libraw mem-lre 3f30d9d: バージョン 0.18.0（STATUS.md も更新）。
+- ShadeWave 統合 worktree `v149_integ/wt`（branch integ）: 469f5c9（skip-noop 先端）から作り、e-d-int をマージ、1514778 で decode_profile.decode をデフリンジ＋色の行列の 1 回呼び（defringe(color_matrix=)）に。MIN_LIBRAW_ENHANCED を 0.18.0 に。
+- 進行中: 回帰・全テスト・全体計測・厳密キーの影響（sonnet）、libraw と ShadeWave の差分レビュー（opus 2 本）。GUI 確認はこの後（python.plist を先に控える）。
