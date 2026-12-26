@@ -3205,6 +3205,10 @@ bool CPUAccelerator::ca_apply_lateral(const ImageBufferFloat& rgb_input,
                          static_cast<float>(y), drx, dry);
             sample_shift(dx_b, dy_b, static_cast<float>(x),
                          static_cast<float>(y), dbx, dby);
+            if (!field.weight.empty()) {
+                const float k = field.weight[i];
+                drx *= k; dry *= k; dbx *= k; dby *= k;
+            }
             const float r_new = bilinear_sample_plane(
                 R0.get(), W0, H0,
                 static_cast<float>(x) + drx, static_cast<float>(y) + dry);

@@ -89,6 +89,7 @@ struct LateralCaField {
   size_t map_w = 0, map_h = 0;
   float  clamp_shift = 0.f;
   std::vector<float> dx_r, dy_r, dx_b, dy_b;
+  std::vector<float> weight;      // optional width*height factor on the shift (empty = 1)
   LateralCaInfo info;             // status and diagnostics of the estimate
   bool valid() const {
     return width > 0 && map_w >= 2 && map_h >= 2 && dx_r.size() == map_w * map_h;

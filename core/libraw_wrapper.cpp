@@ -1539,6 +1539,99 @@ public:
     return true;
   }
 
+  // Factor on the LCA shift around small sensor-saturated spots
+  // (LIBRAW_ENHANCED_LCA_SMALLSAT=1).  Point-like clipped blobs (sun glints on
+  // water) get too much correction from the lens field and turn coloured.
+  // Sites >= CLIP_RATIO*white are grouped (8-connected, sensor sites); a group
+  // of at most MAX_SITES is "small".  Near a small group the factor is FLOOR up
+  // to NEAR px, then smoothstep to 1 at FAR.  Within FAR of a large group it
+  // stays 1, so edges of large clipped areas keep the full correction.
+  // W, H: size of the image the field is applied to (the visible mosaic, or
+  // half of it).
+  std::vector<float> lca_small_sat_weight(size_t W, size_t H, double white_incl_black) {
+    constexpr float NEAR = 2.f, FAR = 7.f, DIAG = 1.41421356f;
+    constexpr double CLIP_RATIO = 0.98;  // X-T5 clips in steps up to 0.8 % below white
+    constexpr size_t MAX_SITES = 500;
+    constexpr float FLOOR = 0.f;
+    const auto &sz = processor.imgdata.sizes;
+    const uint16_t *raw = processor.imgdata.rawdata.raw_image;
+    if (!raw) return {};
+    const size_t stride = processor.imgdata.idata.filters == FILTERS_XTRANS
+                              ? size_t(sz.raw_width) : size_t(sz.raw_pitch) / 2;
+    raw += size_t(sz.top_margin) * stride + sz.left_margin;
+    const size_t RW = sz.width, RH = sz.height;
+    const size_t step = (RW + W - 1) / W;  // 2 for half_size output
+    const double level = CLIP_RATIO * white_incl_black;
+
+    // distance maps (output pixels) to small and large groups, capped where the
+    // ramp below no longer changes
+    std::vector<float> small(W * H, FAR), large(W * H, FAR + (FAR - NEAR));
+    std::vector<uint8_t> seen(RW * RH, 0);
+    std::vector<uint32_t> group;  // flood fill queue = members of the group
+    auto clipped = [&](size_t p) { return raw[p / RW * stride + p % RW] >= level; };
+    bool any_small = false;
+    for (size_t p0 = 0; p0 < RW * RH; ++p0) {
+      if (seen[p0] || !clipped(p0)) continue;
+      group.assign(1, uint32_t(p0));
+      seen[p0] = 1;
+      for (size_t n = 0; n < group.size(); ++n) {
+        const size_t x = group[n] % RW, y = group[n] / RW;
+        for (size_t j = y ? y - 1 : 0; j <= std::min(y + 1, RH - 1); ++j)
+          for (size_t i = x ? x - 1 : 0; i <= std::min(x + 1, RW - 1); ++i) {
+            const size_t p = j * RW + i;
+            if (!seen[p] && clipped(p)) { seen[p] = 1; group.push_back(uint32_t(p)); }
+          }
+      }
+      const bool is_small = group.size() <= MAX_SITES;
+      any_small |= is_small;
+      std::vector<float> &d = is_small ? small : large;
+      for (uint32_t p : group) {
+        const size_t x = p % RW / step, y = p / RW / step;
+        if (x < W && y < H) d[y * W + x] = 0.f;
+      }
+    }
+    if (!any_small) return {};
+
+    // distance to the nearest member: two-pass chamfer
+    auto chamfer = [&](std::vector<float> &d) {
+      auto relax = [&](size_t p, ptrdiff_t x, ptrdiff_t y, float len) {
+        if (x >= 0 && y >= 0 && x < ptrdiff_t(W) && y < ptrdiff_t(H))
+          d[p] = std::min(d[p], d[size_t(y) * W + size_t(x)] + len);
+      };
+      for (ptrdiff_t y = 0; y < ptrdiff_t(H); ++y)
+        for (ptrdiff_t x = 0; x < ptrdiff_t(W); ++x) {
+          const size_t p = size_t(y) * W + size_t(x);
+          relax(p, x - 1, y, 1.f);
+          relax(p, x, y - 1, 1.f);
+          relax(p, x - 1, y - 1, DIAG);
+          relax(p, x + 1, y - 1, DIAG);
+        }
+      for (ptrdiff_t y = ptrdiff_t(H) - 1; y >= 0; --y)
+        for (ptrdiff_t x = ptrdiff_t(W) - 1; x >= 0; --x) {
+          const size_t p = size_t(y) * W + size_t(x);
+          relax(p, x + 1, y, 1.f);
+          relax(p, x, y + 1, 1.f);
+          relax(p, x + 1, y + 1, DIAG);
+          relax(p, x - 1, y + 1, DIAG);
+        }
+    };
+    chamfer(small);
+    chamfer(large);
+    auto ramp = [&](float d) {  // 0 up to NEAR, 1 from FAR
+      const float t = std::clamp((d - NEAR) / (FAR - NEAR), 0.f, 1.f);
+      return t * t * (3.f - 2.f * t);
+    };
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+    for (size_t p = 0; p < small.size(); ++p) {
+      const float w = FLOOR + (1.f - FLOOR) * ramp(small[p]);
+      // large groups win: full correction within FAR, blended out over FAR-NEAR
+      small[p] = std::max(w, 1.f - ramp(large[p] - (FAR - NEAR)));
+    }
+    return small;
+  }
+
   // Fuji SuperCCD honeycomb sensors require an additional geometric
   // rotation/stretch step after demosaic to match the final orientation.
   // Rotates `buf` (backed by `storage`) in place; returns true if a rotation
@@ -2509,6 +2602,10 @@ public:
       }
       if (lca_estimated) {
         if (lca_field.info.status == "ok") {
+          const char *ss = std::getenv("LIBRAW_ENHANCED_LCA_SMALLSAT");
+          if (ss && ss[0] == '1' && !fuji_rotated)
+            lca_field.weight = lca_small_sat_weight(rgb_buffer.width, rgb_buffer.height,
+                                                    v10l_white_incl_black);
           accelerator->ca_apply_lateral(rgb_buffer, rgb_buffer, lca_field);
         }
         last_lateral_ca_field = std::move(lca_field);
