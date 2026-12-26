@@ -1334,3 +1334,179 @@
    - 12/24 夕（コーディネーター経由）候補 6 に着手：pd_fill の fill_sync（「同期成分を引く」段。当初スレッド同期待ちと書いたのは読み違いで訂正済み）をビット一致のまま速くする。site/v89_pdfill/（Sonnet 実行中、63df244 基点）。照合基準：sha24_gpu1/gpu0、v88_xborder/sha/raf_fix.json。近似（1〜5、7）はユーザーの回答待ち。
    - 12/24 夜 **commit ddfc47f**「V10L の pd_fill を出力を変えずに速くする」（stage1.cpp/.h、pipeline.cpp、metal.mm。site/v89_pdfill/pdfill.patch と cmp 一致）：lift・N1L の縁・fill_sync の log/exp・mix を OpenMP 化（要素ごとに独立、縮約なし）、全面複製 4 つ削除（x は move で受けて上で書く）、sat サイト一覧を idx2（in2＝sat||Pf<1 で sat を含む・昇順）から絞る、psync の変換・コピーを並列版に。照合：24 枚 GPU1/0 全キー、OMP1/3 各 6 枚、RAF 94 枚（デバッグなし経路）すべて一致、全テスト 479／1 cmake。私のレビュー：別名書き込み・move 後の r.x の使用・idx2 の順と包含を確認。時間（混んだ機械の参考値、load 8〜28）pd_fill 1233 0.634→0.439、Room 0.732→0.518、1299 0.493→0.323。内訳：fill_sync の大半は Metal psync（GPU 0.18〜0.27 秒＋新規バッファ割り付け約 60〜90ms）。ShadeWave .so を ddfc47f 版に置き換え（旧 63df244 版は so_backup/20261224_63df244/）、5 枚 sha 一致。近似（1〜5、7）はユーザーの回答待ち。
    - 12/24 19:24 JST ユーザー指示「ブランチを main にマージしてコミット＆push、その後ブランチを切って近似の高速化」：claude/libraw-port-fixes を main に fast-forward（3bb0eb1→ddfc47f）、origin/main へ push 済み。push 前確認：>1MB の blob なし、RAW/npy/.so なし、秘密なし、public リポジトリ。ShadeWave では external/libraw_enhanced は .gitignore 対象（サブモジュールではない）。未 commit の他人の変更（docs/highlight-recovery 14＋DATA_MANIFEST、tools 5、未追跡 2、この status）は入れず、commit するかユーザーに質問中。nagi/set-raw-image は未マージ（別作業）。新ブランチ approx-speedup（ddfc47f）。近似 1（X-Trans demosaic2 を 1-pass、LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=1）を site/v90_approx1/ で試作中（Sonnet）。続いて 5（stage1 を 1/2 解像度から）、4（post の反復減）。どれも既定にせず、比較ページ（全体/等倍/4倍/8倍、+2/0/−2/−4EV）と実測、自分で目視してから報告。新ブランチのビルドは ShadeWave に置かない。
+   - 12/24 夜（ユーザー「全部コミットしていいよ。パスは直そう」「食い違ってるのだけは避けたい」）：未 commit 分を cc1128a で commit、個人の絶対パスを 372 ファイル書き直し（019ed9c コード＝Path.home()、785a121 文書＝~/ と相対、git grep 0 件、py_compile 全通過、パス式 479 個を評価して元と一致、全テスト前後とも 520 passed／1 cmake）、LibraryProjects だけの文書 2 つを取り込み（9c617c3、e214b21、24b422d でパス修正。0.12.0 の版上げは main 0.14.6 なので入れない）。origin/main = 24b422d に push。過去の履歴には main の 33 commit にパスが残る（書き換えはしない）。記録 JSON の sha のうち書き直した 121 ファイル分は今の中身と一致しない。~/LibraryProjects/libraw_enhanced：旧 main（b9e21a6・039a8bf の 2 commit が先行、内容は取り込み済み）を main-before-20261224 に改名して残し、main を origin/main（24b422d）から作り直した。2 つの clone の main は同じ 24b422d。未 commit の CLAUDE.md の削除は持ち越し、AGENTS.md の削除は切り替えで main の新しい AGENTS.md に置き換わった（旧内容は main-before-20261224 にある）。ブランチ claude/project-thread-nagw83 は残す。以後の文書ではパスを ~/ で書く。
+   - 12/24 夜 近似 1（approx-speedup、88a61d8＋main を 08b18fa で取り込み、74ea524 でテストのパス修正、push なし）：LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=1 で X-Trans の demosaic2 を「1 回目の 3-pass ＋ 入力差分の 1-pass（3x3 正規化平均、線形）」に。既定は 24 枚 sha 一致、全テスト 480／1 cmake。最終出力の差：6748 最大 0.66・>1e-2 が 976,776 px（2.4%）、Room 0.62・221,382、他は小。時間（混んだ時の参考値）demosaic2 Room 1.49→0.61、4124 1.64→0.68、6748 2.68→0.69 秒、現像全体 Room 12.65→12.16、6748 15.71→13.83。比較ページ https://claude.ai/artifact/QwZzNoVgyPZJM5YTAzfZ9Z（~/Prototype/highlight-daily-20261202/adopted/site/v90_approx1/view/page）。私の目視：6748 と Room の差が最大の場所を 0/−2 EV・4 倍で並べ、見分けられる違いなし（mycheck/）。次：近似 2（stage1 を 1/2 解像度から）。
+   - 12/24 20:41 JST ユーザー「カーテンの模様がごく僅かに緩くなってるけど、1-pass を GPU に載せてもっと早くなるなら許容」→ 近似 1 の GPU 版（CPU 1-pass 差分とビット一致）と内訳を site/v90_approx1/wt で試作中（Sonnet）。静かな時に CPU 3-pass／CPU 1-pass 差分／GPU 1-pass 差分を実測、カーテンの緩みの原因も。近似 2（site/v92_approx2、STAGE1_HALF）は実装を続け、計測は近似 1 の後。
+   - 12/24 22:00 近似 2 の途中報告（branch approx2・f444172、push なし、worktree site/v92_approx2/wt）：LIBRAW_ENHANCED_V10L_STAGE1_HALF=1 で段 1 のピラミッド F・M・K の最も細かい段を「INTER_AREA で 1/2 → σ1（核 17）→ 1/2 で混合 → 双一次で戻す」。飽和判定・m・φ・idx2・源 a は元解像度（s1_share は近似せず）。CPU と Metal はビット一致。既定は 24 枚 612 キー sha 一致、全テスト 485 passed／1 cmake。差：最大 0.70（IMGP1503）、6748 は >1e-2 が 163,582 px（近似 1 の 1/6）、非飽和の実測も V10L の持ち上げサイトだけ変わる。私の差分レビュー：pyramid() の half 分岐（段 0 を飛ばして S[0]=1/2 解像度、混合後に戻す）に問題なし。私の目視：6748・Room・1503 の差最大の場所を 0/−2 EV・4 倍で並べ、見分けられる違いなし（v92_approx2/mycheck/）。比較ページ v92_approx2/view/page（177MB、未公開）。時間は未測定：近似 1 の後に V/scripts/run.sh V/scripts/timing.py 5 IMGP1233 "X-T5 Room" IMGP1299 _DSF6748 → make_page.py で表を埋める。
+   - 12/25 近似 1 の高速化と GPU 版（approx-speedup、dea0431・905fe5f、push なし、site/v90_approx1/wt、根拠 site/v93_approx1_gpu/）：前回の近似の 0.3〜0.47 秒の内訳は in2（482MB）の全面コピー・V6s のゼロ埋め・直列書き換えが大半。近似の時は in2 を作らずマスクと自色値だけ渡し、変化の近くだけ計算（CPU）。Metal 版 d2_fast（fast-math なし）も作りビット一致したが CPU より約 40 ms 遅く、近似の既定は CPU 版、Metal は LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST_METAL=1。私の照合：近似 18 枚の sha（new_cpu/new_gpu）が前回の近似（base_fast）と 68/68 一致、デバッグなし 18/18 一致、既定 24 枚 420/420 一致。時間（load 5〜10、5 回中央値、静かな時は 2 時間待っても来ず）demosaic2：Room 0.761（既定 3-pass）→0.385（前回近似）→0.106（CPU）/0.143（GPU）、4124 0.872→0.297→0.087/0.129、6748 1.388→0.467→0.131/0.170。現像全体：Room 8.85→8.33、4124 8.73→7.99、6748 10.44→9.36。メモリピーク約 7.10GB で増えず。カーテンの緩みの原因：1-pass の 3x3 平均で細部が鈍る（誤差の 94% が飽和サイトとその 2 画素以内）。変わった範囲の広さではない。重み・変調は効かず、方向付き補間は未試算。私の目視：curtain_left.png で差はカーテン越しの飽和した空に集中。全テスト 482 passed／1 cmake。→ ユーザーに近似 1（CPU）を採るか確認中。次：近似 2 の計測。
+   - 12/25 近似 2 の実測（load 3.8 開始・測定中 5.6〜10、5 回交互・中央値、Swapouts 増えず）：stage1 IMGP1233 1.304→1.142、Room 1.709→1.463、1299 1.044→0.883、6748 1.839→1.594。速くなるのは s1_pyramid_F（0.37→0.25 など）と s1_pyramid_K だけ、s1_share（0.33〜0.56）は不変。現像全体 1233 5.48→5.31、Room 8.33→8.20（ばらつき内）、1299 4.58→4.41、6748 9.54→9.32。メモリピーク Room 約 7.10GB で増加 3MB 以内。比較ページ https://claude.ai/artifact/TXfvwiFMjuiy3aqcwdjWKD（slug d6d5e8e6-0272-485f-b739-2c1f8814e184、3 回に分けて作成、v92_approx2/view/page）。→ ユーザーに採否を確認中。次：近似 3（post／psync の反復を減らす）。消してよいもの（未承認）：v92 の metal_keep.mm・page_script_check.js・build_wt.log・measure*.log・bench.log・sha/run_gpu1.log・wt/build/、v93 の old/・sha/*.decode.log・timing_worker_*.log・curtain_*.png。
+   - 12/25 コーディネーター経由：近似 2 は見送り（approx2 ブランチに残すだけ、main に入れない）。近似 1 の採否はユーザーの回答待ち。近似 3（LIBRAW_ENHANCED_V10L_PSYNC_FAST=1、post の psync モデルの反復を減らす／1/2 解像度で解く）を branch approx3（main から）・site/v94_approx3/wt で試作中（Sonnet）。内訳 → 案を選ぶ → 差の表・実測・比較ページ。私の目視とページの作成は報告後。
+   - 12/25 近似 3（branch approx3・4707d2d、main から、push なし、site/v94_approx3/wt）：psync は反復なしの 1 回通しのぼかし（Metal、Bayer σ32・257 タップ×4 位相、X-Trans σ10.7・87 タップ×36 位相）。案 A（核の打ち切り）より案 B（位相の格子を縮めて解く）が良く、1/2 では効果が小さいため 1/4（4×4 箱平均 → σ/4 → 平均・引き算 → 双一次で戻す）。fill_sync と全解像度の 17 タップ部は不変。LIBRAW_ENHANCED_V10L_PSYNC_FAST=1。CPU と Metal はビット一致。差は小さい：最大 0.23（6748、>1e-2 は 216 px）、Room 0.093・34 px、1233 0.116・15 px、実測値の変化 0。時間（load 10〜12、5 回中央値）post_pd_psync_model 1233 0.67→0.34、Room 0.85→0.60、1299 0.55→0.25、6748 1.11→0.71。現像全体 1233 6.38→5.95、Room 9.52→9.36、1299 5.14→5.02、6748 10.75→10.48。メモリ不変。既定 sha 一致（私の照合 420/420）、全テスト 523 passed／1 cmake。私の差分レビュー：ds=1 経路は psync_cells への切り出しのみで不変、ds>1 は 1 格子広げて双一次、問題なし。私の目視（v94_approx3/mycheck_lead/）：5630・1233 などの差最大の場所を 4 倍で並べ、違い見えず。比較ページ https://claude.ai/artifact/4eQALoNC9ZCFyiXXevKbft（slug 1d84357f-a867-485f-8b60-f46df5ded257、4 回に分けて作成）。未：CPU 経路の 24 枚 sha。→ 採否をユーザーに確認。
+   - 12/25 05:36 静かな時の再計測（ユーザー指示、再起動直後）：site/v95_remeasure（branch approx13 = approx-speedup ＋ approx3 のマージ、push なし。既定の sha 4 枚一致、近似 1 の出力も Room・6748 で元と一致）。scripts/remeasure.py で 6 版 × 5 枚を 1 本ずつ巡回、捨て 1＋5 回、GPU on。開始 load 2.9、計測中 2.8〜6.6（自分の現像の並列分が主）。現像全体（postprocess、imread 0.3〜0.43 秒は別）中央値：1233 main 5.08 / a3 4.77 / 旧版 1.90 / 復元なし 1.69。Room main 7.60 / a1 7.10 / a3 7.38 / a1+3 6.91 / 旧 3.42 / なし 3.25。6748 main 8.78 / a1 7.78 / a3 8.35 / a1+3 7.39 / 旧 3.39 / なし 3.22。4124 main 7.27 / a1 6.79 / a3 7.02 / a1+3 6.60 / 旧 3.18 / なし 3.04。1299 main 4.37 / a3 4.06 / 旧 1.68 / なし 1.77。目標（1233 4〜5、Room 7〜9）：Room は main で達成、1233 は a3 で 4.77。表は remeasure.json と scripts/summary.py。計測プロセスは残っていない。
+   - 12/25 05:45 ユーザー「回答は B」（コーディネーターの読み：近似 1 は「緩みを減らす案を試す」）、「近似 3 も採る」。並行で 5 本：(1) 近似 1 の向き付き補間の試作 site/v98_dirinterp（branch approx1-dir、FAST=2、Opus）、(2) ほかの段の高速化見直し site/v96_speedreview（出力不変は branch speedup-exact に commit 可、Sonnet）、(3a) デモザイク GPU の見直し（AMaZE GPU の内訳計測と X-Trans の分析、site/v97_gpu_demosaic_review、Opus）、(3b) X-Trans GPU の独立設計（Fable、結論を伝えずに）、(4) 近似 3 を既定に site/v99_psync_default（branch psync-default、PSYNC_FAST=0 で元に戻す、CPU 経路の sha 確認・基準更新・設計書、Sonnet）。計測は lockf -k site/measure.lock で順番待ち。近似 3 の −4EV・8 倍の目視（6748・5630・Room・1233 の見どころ各 3 か所、v94_approx3/mycheck_lead/*_x8_evm4.png）で違い見えず。
+   - 12/25 X-Trans GPU の独立設計（Fable、机上、計測なし）：前回の Metal が遅い主因は中間データの往復で M1 の帯域（公称 68GB/s）を使い切っていること（重い段が 52〜58GB/s に横並び、1 タイル読み 9.9MB・書き 5.1MB、計 63GB）。SoA に疎に書くためライン量が実バイトの 2〜3 倍。threadgroup に載せる案・全融合は不可（状態 0.8MB/タイル、依存半径約 30 画素）。案 A：タイルを CPU と GPU で同時実行 0.52〜0.6 秒（手間小）、案 B：中間の圧縮とカーネル融合 0.4〜0.5 秒（手間大、全 sha 再検証）、A+B 0.3 秒前後。ビット一致を外すと 0.2〜0.25 秒（half、全画面、2 パス）。推奨は BATCH 64→16/4/1 の実験 → A。CPU 版も zero/rawcopy/passcopy 12%・minmax/green 22%（raw_hex の除算・剰余）で 1〜2 割縮む可能性 → 高速化見直しの候補に追加。
+   - 12/25 デモザイク GPU の見直し（Opus、v97_gpu_demosaic_review）：機械は素の M1（帯域 68GB/s）なので X-Trans Metal の帯域律速は筋が通る（作業域 125MB が SLC 8MB に載らず全段が主記憶往復、Room 63GB）。threadgroup タイル化の見送りは今も妥当。AMaZE GPU 1 回目はカーネル 284〜331ms（CPU 487〜550）、pipeline は 1 回だけ作る・NoCopy 成立、一致のための負担は直列ループ約 59ms とゼロ埋め blit 62〜66ms。大きな発見：Bayer の demosaic2 は矩形で覆って切り出す方式で dirty の 1.5〜3.7 倍を計算し、全面コピー等で約 0.16 秒の無駄 → 案 B1（dirty タイル一覧を GPU に直接、ビット一致）で −0.2〜0.33 秒/回。X-Trans の demosaic2 も厳密に dirty タイルだけやり直せれば近似 1 なしで近い速さの可能性（要計測）→ 高速化見直しのエージェントに最優先で渡した。X1（BATCH 64→16/8/4）の実験を同エージェントに依頼。
+   - 12/25 X1（X-Trans Metal の BATCH、v97_gpu_demosaic_review/wt_x1、未 commit）：BATCH 64/16/8/4 すべて CPU とビット一致（FNV ハッシュ 25 回同じ）。混んだ時（load 10〜22）の Room 中央値 CPU 2.16、g64 2.45、g16 2.47、g8 1.50、g4 1.58 秒、最小 1.86/1.91/1.66/1.03/0.96。BATCH 4〜8 で g64 の 0.5〜0.65 倍 → 静かな時の見積り 0.63〜0.80 秒（CPU 0.77〜0.85 と同程度）。案 A（CPU+GPU 分担）の机上見積り 0.45〜0.55 秒、BATCH 4 なら追加メモリ約 8MB。次：ほかのエージェントの作業が終わった静かな時に x1_batch.py を再計測（BATCH 2/4/6/8/12）→ 0.7 秒を切れば案 A を試作、切らなければ X-Trans GPU は止める。
+   - 12/25 近似 1 の緩みを減らす試作（v98_dirinterp、branch approx1-dir、未 commit、途中で止まった）：線形補間・5x5 最小二乗・方向選択はどれも効かず（正解を見た選択でも上限 −36%）。残差は自色の高周波と相関。採用案 C（=2）：変わった画素の近くで欠けた 2 色に 0.15×gate×(自色 − 5x5 同色平均) を足す。V6s 誤差 Room 0.0322→0.0295（−8%）、6748 0.0501→0.0466（−7%）、緑 HF 比 0.77→0.83、最終出力 0.1 超の画素 −36〜39%。既定 24 枚 sha 一致、=1 の 18 枚一致。残り：18 枚の差の表、全テスト、時間、比較ページ、commit、私の目視。→ X-Trans の demosaic2 を厳密に dirty タイルだけやり直す案（高速化見直しで確認中）が成り立てば近似 1 自体が不要になるので、その結果を見てから続ける。エージェントが自作の一時ファイル 3 つを os.remove した（規則違反、元データではない）。
+   - 12/25 **main を 666b2c3 へ早送り（ローカル、push なし、0.14.7）**：近似 3 を既定に（LIBRAW_ENHANCED_V10L_PSYNC_FAST=0 で厳密）。4707d2d（近似の追加）＋666b2c3（既定化、厳密な Python ref と比べる test_cpp_pd・test_pipeline_gate の 2 テストは =0 を設定、設計書 5.13d と GPU 設計書、STATUS.md）。合格条件の訂正：最終出力 out は v81 でも GPU と CPU で違う（後段の経路差）ので、V10L のデバッグ配列が GPU/CPU で一致・out は経路ごとの基準。新しい基準 site/v99_psync_default/sha/sha24_gpu1.json・sha24_gpu0.json（v81 との差は 20 枚の P・V1・out だけ、私の照合）。=0 は GPU/CPU とも v81 と全キー一致。全テスト 523 passed／1 cmake。私のレビュー：切り替えの向きとテストの期待値、ref 比較の 2 テストの =0。ShadeWave の .so は未置き換え（指示待ち）。今後の照合基準は v99（近似 3 込み）。speedup-exact・approx1-dir は approx13（近似 3 が既定 off）基点なので、main に入れる時は v99 基準で照合し直す。
+   - 12/25 ユーザーのカード「今回だけ push する」→ main を push（24b422d..666b2c3、force なし、事前に絶対パス・秘密情報・大きなファイルなしを確認）。~/LibraryProjects/libraw_enhanced の main も 666b2c3 へ早送り（CLAUDE.md の削除は残したまま）。2 つの main と origin/main が 666b2c3 で一致。今後の push はまた聞く。
+
+### GPU と CPU の最終出力差（24枚、v99 psync既定、site/v100_gpu_cpu_diff/res）
+- 段を順に足して比較：色収差補正なし・倍率色収差まで → 24枚とも完全一致。軸上色収差を足す → 最大 1.6e-4、0.001 を超える画素は 0（丸め誤差だけ）。defringe を足す → 0.01 超が 0〜63 画素（6748 で 63、最大 0.173）。
+- 0.01 超が出る写真：1233 18 / 1792 19 / 1503 9 / 1858 6 / 6101 2 / Room 1 / 5630 1 / 6748 63。残りの 16 枚は 0。
+- defringe 自身の GPU 差なのか、軸上の丸め差を defringe のしきい値が増幅しているのかは切り分けていない（未検証）。
+
+### 出力不変の高速化（branch speedup-exact、site/v96_speedreview/wt、起点 ba0b6b2 = approx13、未 push）
+- b8b3ac4: 2 回目のデモザイクを汚れタイルだけで実行（Bayer は Metal、X-Trans は CPU）。7129db8: [T] の外の直列処理を並列化。9cdc954: stage1 を並列化。4ea954c: X-Trans 3-pass で正規化した面を 1 回だけ作る。04f8c70: LCA 推定を V10L の finish と並行して実行（効果が未確認。静かな状態で測って、効果がなければ revert）。
+- 照合（エージェント実施、ログは自分で確認）：sha24 は 612 キーで不一致 0（v81 基準。approx13 は近似 3 が off）。X-Trans 18 枚で差 0。テスト 485 passed（既知の cmake の 1 件だけ失敗）。
+- 2 回目のデモザイク（高負荷下）：1233 0.34-0.41→0.15-0.19、Room 1.34→0.59、6748 1.98→0.93 s。近似 1（0.15-0.18）より厳密版はまだ遅い → 近似 1 は引き続き必要。
+- 残り：静かな状態での前後計測、厳密タイル経路のテストを 1 本追加、main（v99 基準）へのマージ時に再照合。
+
+### 方針変更（ユーザー 12/25 9:02）：GPU と CPU のビット一致は不要。差が丸め誤差程度ならよい。アルゴリズムの精度と速さを優先する
+- 回帰の形：CPU 版は sha 一致を保つ。GPU 版は CPU 版との差の上限（最大差と 0.01 を超える画素数）で見る。下流で広がり、0.01 超の画素がまとまって出る場合は、比較ページを付けて報告する。
+- defringe の切り分けは中止（site/v100_gpu_cpu_diff/isolate.py と res_iso の途中結果。iso.log に 6748 と 1233 の 2 枚分）。差は「軸上補正の丸め差が広がる分」と「GPU と CPU の defringe 自身の違い」の両方。
+- 見つかった問題（未修正）：CPU の defringe を現像中に in-place で呼ぶと、後半の solo 段（cpu_accelerator.cpp 4949 行付近）が src として補正後の値を読む。単体呼び出し（入力と出力が別バッファ）とは、0.01 超の画素が 6748 で約 17,500、最大 0.28 違う。GPU の単体呼び出しは現像中と完全に一致する。どちらが本来の設計か要確認。
+- 次：一致の制約を外した場合に縮む見込みを、段ごとに表にする（Opus のエージェントに依頼中）→ 見込みの大きい順に実装 → 静かな状態で実測。
+- 一致制約を外したときの見込み（Opus が机上で見積もり。根拠の行は確認済み）：X-Trans の 1 回目のデモザイクの GPU 化 1.1〜1.4 s、2 回目 0.4〜0.8 s。post の f32 化 0.15〜0.4。stage1 の float-float などを外す 0.05〜0.2（★★：過去に 0.207 / 116 画素が出た）。AMaZE のゼロ埋め 0.02〜0.04。v0 0.04〜0.08。axial / defringe の受け渡し 0.05〜0.1。psync の fast-math 0.03〜0.1。LCA の GPU 化 0.03〜0.08。AMaZE の直列ループはアルゴリズムの定義なので外さない。今ある X-Trans GPU 版（accelerator.cpp:264 で if(false)）は作り直しが要る。
+- ユーザーに確認中：repo の CLAUDE.md「カラーデモザイクは変更しない」に対して、X-Trans デモザイクの GPU 化を進めてよいか。どちらの場合も、まず speedup-exact を静かな状態で計測する。
+- コーディネーターより：X-Trans デモザイクの GPU 化は進めてよい（ユーザーの発言を根拠に、repo の「デモザイクは変更しない」より優先）。条件は、同じ 3-pass で変わるのは丸めだけ、CPU 版は残して切り替え可能、別ブランチ、24 枚で CPU との差を出す、静かな時に実測、main に入れる前に報告。机上の見込み 1.1〜1.4 s は誤り（Room の CPU の 1 回目のデモザイクは 1 s 未満）なので撤回。
+- 実行中：Sonnet のエージェント（site/v101_quiet_xtrans）。静かになるまで待ち、①speedup-exact の前後とコミット 5 の有無を計測、②wt_x1 を元に branch xtrans-gpu（wt_x2）を作り、BATCH 2〜12 と fastMath 版を CPU と比較。GPU が CPU より 0.2 s 以上速くならなければ打ち切り、3・6・7・8 に進む。stage1 の一致の仕組み（4）は後回し。
+- 12/25 13:48：9 時から 4 時間半、静かになるのを待つだけで報告が途切れた（反省）。以後は待たない：同じ回の中で版を交互に回す相対比較で計測する（秒は参考値、版どうしの差を使う）。fastMath 版の X-Trans GPU は CPU と大差（6748 の 1 回目のデモザイクで最大 0.82、0.01 超が 16 万画素。v101/diff18.json）。一致版は 18 枚で完全一致。
+- 並行で実行中：①計測（v101、相対比較）②近似 1 の緩み低減版の比較ページ（v98_dirinterp/view、branch approx1-dir）③fastMath の差の原因を緩和ごとに特定（v101/wt_x3、branch xtrans-gpu-relax）。後で：post の f32 GPU 版、speedup-exact の main への取り込み準備。
+- 近似 1 の緩み低減版（=2）は完成：branch approx1-dir 7659ffd（v98_dirinterp/wt）、ページ https://claude.ai/artifact/JG2CTXMGkfjTx2wKgu5jkv 。飽和のある 14 枚で、近似 1 と比べて 0.01 超が −7%、0.1 超が −38%。5630 と 0890 は一部悪化。速さは同じ。私が 8 倍で目視した範囲（v98_dirinterp/mycheck_lead）では区別がつかない。526 passed。既定をどれにするかはユーザーの判断待ち（A：=2 / B：=1 / C：保留）。
+- ユーザーが緩み低減版（=2）を選んだ（12/25 16:23 のカード）。統合を実行中：branch integrate-0.15（site/v102_integrate/wt）で、speedup-exact を merge → approx1-dir を merge して =2 を既定にする → 0.15.0。main への fast-forward は私が確認してから行い、その後 .so を 1 回置き換える。push は聞いてから。
+- 5630 と 0890 の悪化箇所を私が 8 倍・−2/−4 EV で目視（v98_dirinterp/mycheck_lead/5630_*, 0890_*）。5630 の最大差は光源の青いにじみの量の違いで、=2 はわずかに青が少ない。0890 は区別がつかない。気になる見え方は無し。
+- ストレージ整理：棚卸しのエージェントが実行中（読むだけ）。一覧をユーザーに見せて承認を取ってから、ゴミ箱へ移す。
+- 計測の結果（v101_quiet_xtrans、task1/task1p/task2p.json）：speedup-exact は静かな時（各 3 回、load 1.8〜4）に、1233 4.76→4.39、Room 6.61→6.11、6748 7.13→6.63 s。コミット 5 も X-Trans で −0.23〜0.25 s 効くので残す。
+- X-Trans GPU（branch xtrans-gpu bbb00df、既定は CPU、LIBRAW_ENHANCED_GPU_DEMOSAIC=1 で GPU）：静かな時の CPU が 0.66〜0.69 s なのに対し、GPU 区間は 0.85〜0.9 s（BATCH 4 が最速）。fast8 も速くならない。→ X-Trans の GPU 化は打ち切る方向。一致版は 18 枚で完全一致。fastMath の差の原因調査（wt_x3）はまとめに入らせた。
+- 次：統合 0.15.0 → main → .so の置き換え → 見込み一覧の 3・6・7・8。ストレージ整理はユーザーの判断待ち（実測した合計：A 34.5、A+B2〜4 約 93、A+B1〜4 約 126、B5 76.7 GiB）。
+- fastMath の差の原因（branch xtrans-gpu-relax d014539、v101/relax1.json・relax18.json）：FMA の融合だけで最大 0.67、0.01 超が 13.7 万画素。主に k_drv の積和で起きる。微分がわずかに変わると、k_homo の二択の票（p <= 8*min）が入れ替わり、k_out で平均する方向が変わって大きな差になる。出力を変えない範囲の緩和は、速さが一致版と変わらない。→ X-Trans の GPU 化は打ち切りを確定。
+- ストレージ整理を実行（ユーザーのカード「A と B の 1〜4」）：A・B2・B3 と古い作業木 61 本を /usr/bin/trash でゴミ箱へ移した。合計 93.0 GiB。一覧は ~/Prototype/highlight-daily-20261202/cleanup_20261225_lists/、作業木の差分は adopted/site/wt_patches_20261225/。ゴミ箱は空にしていない（空き 29 GiB → 空にすれば約 122 GiB）。
+- B1（day12・day3 のキャッシュ 33 GB）は移していない：今の libraw_enhanced では作り直した結果が一致しない（当時の _core.orig.so なら一致）。当時の .so を使うようにして移すか、残すかはユーザーの判断待ち。day3_fullframe.py は RAW を inputs/raw_restore から探すように直した（元の版は scratchpad の .orig）。
+- B1 も移した：当時の .so を ~/Prototype/highlight-daily-20261202/legacy_core_20261202/ に置き、day3_fullframe.py が use_legacy_core() でそれを読むように直した。3 枚を作り直して完全一致。32.9 GiB を移し、合計 125.9 GiB。空き 24 GiB → ゴミ箱を空にすれば約 150 GiB。作り直し方は同じ場所の README.md に書いた。確認で書き込んだ 4.0 GB（day3・day12 の cache_regen_test）が 3 GB の上限を超えたので、ゴミ箱へ移してよいかユーザーに確認中。
+- 0.15.0 を main に入れた（c60e9ce、integrate-0.15 からの fast-forward、未 push）。中身は speedup-exact、approx1-dir（=2 を既定。=0 で厳密、=1 で近似 1。X-Trans Linear は常に厳密）、レビュー指摘の修正。新しい基準は site/v102_integrate/sha/sha24_gpu{1,0}.json。全テスト 529 passed（cmake の 1 件だけ失敗）。
+- ShadeWave の .so を c60e9ce のビルドに置き換えた。前の .so は so_backup/20261225_before_c60e9ce。import 0.15.0 を確認し、sha5 の 5 枚が試験済みビルドと一致した（v81_new_ref/sha/so_*.json）。
+- 未対応のレビュー指摘：LCA のスレッドの OpenMP のスレッド数（計測が要る）、テスト用の口 demosaic2_tiles の名前。
+- 次：追加の棚卸し（実行中、読むだけ）→ 見込み一覧の 3（post の f32）、6（v0）、7（受け渡し）、8（fast-math）。push はユーザーに確認中。~/LibraryProjects/libraw_enhanced の同期は push の後に行う。
+- 追加の整理：ShadeWave の tests/results から highlight_recovery_v4 の native と source、v4_observed、v4_final、highlight_research_2026-11-11 をゴミ箱へ移した（6.5 GiB、ユーザーのカードで承認）。v3、highlight_impact、参照のあるもの（evidence、grid、local-fill、simple）は残した。rb-order と y-preserving-rb の中間配列（0.06 GiB）はユーザーの返事待ちで、まだ移していない。test_sensor_maps のパスを直した（054dd77、未 push）。
+- 実行中：post の GPU 単精度版の試作（site/v103_post_f32、branch post-f32）。
+- 完全整理（ユーザー 12/25 19:05：「参照は文章にして削除、基準は jpg に圧縮、資料として 1 か所へ。完了へ向けて完全整理」）。計画は ~/Prototype/highlight-daily-20261202/consolidation_plan_20261225.md（対象 23.3 GiB → 減らせる 17.8〜21.4）。ユーザーに 8 点を確認中。
+- 実行中：①最初の整理（126 GiB）の参照を /usr/bin/grep で調べ直す監査（site/v104_audit）②整理の準備（RAW の写しと raw-index、repo の branch data-consolidation に regress24.py とテストのパスの書き換え、site/v105_consolidate）③post の f32 版（v103）。
+- 注意：Bash の grep はシェル関数で、-r の検索が空になることがある。参照の確認は /usr/bin/grep で行う。
+- ユーザーが整理の方針を承認（カード「おすすめどおり進める」）：1. 大きな参照配列は作り直しの手順と sha に置き換えて削除。2. desktop-exports は高画質の jpg に。3. IMGP1858 の PL_a/b は PNG のまま。4. RAW は 24 枚と留保の 8 枚を残す。S5Pro の写しは消す（原本は別にある）。sihdr と tungsten は、使っていなければ消す。5. 古いツール約 40 本は凍結した記録とし、Codex 12・13 は jpg と json の要約に減らす。6. ShadeWave のテスト用キャッシュ 2 つは集約先に写し、テストの読み先を切り替える。7. webp は判断に使った場所の jpg だけ残す。8. 消すのはゴミ箱へ。ゴミ箱へ移す前に、一覧を見せて OK をもらう。
+
+### 12/25 最初の整理（約126 GiB）の参照の再監査（`site/v104_audit`）
+- 採用版への影響なし：全テスト 530 passed・34 skipped・1 xfailed（skip の理由は前回と同じ）、24 枚 sha（GPU=1）612 キーすべて一致（基準 v102 sha24_gpu1）。
+- 判断の誤り：`adopted/rho/glow/e13/*.npz`（24 個）。残した差分基準（rho/final GUDZ6S・GUDX6・GUDX6A、rho/out UDX6、field/final GF8S）は e13 との差しか持たず、e13 が無いと全画面に戻せない。参照元は e13lib.load_e13、sitelib.ref_full、field/rootcause/sunopt ほか。設計書の predemosaic_stage1_design.md:263、sun_option_design.md:241-243 が指す。
+- 入力キャッシュ（day3・day12・cache17・cache_tungsten）：hl_io.load_inputs は 12/02 の .so が要り、今の libraw_enhanced を読んだ後だと RuntimeError。day3・day12 は README の手順（別プロセス）で作れる。K-70 new・tungsten は手順が無く未確認。
+- 以前わざと残した `v31_room/tmp/m3_on.npy` も消えていた（旧試作だけが読む）。
+- ゴミ箱は空にされた後なので戻せない。e13 は mk_e13.py で作り直せる見込み（入力キャッシュが先、未確認）。
+- 意図しない書き込み：ShadeWave `tests/results/highlight_simple/native_bridge/ba08d8d6dfb76019/trial.cpp`（11 KB、テストの試験用ビルド出力）。未削除。
+- 未決：e13 と入力キャッシュを作り直すか、13e 基準の数値は全画面では再現できないと記録するか（ユーザー判断待ち）。
+- 決定（ユーザー、12/25 カード「作り直さない」）：e13 と入力キャッシュは作り直さない。設計書 2 本の 10.1／11.1 に再現の制限を追記した。e13 との差分だけを持つ基準（rho/final GUDZ6S・GUDX6・GUDX6A、rho/out UDX6、field/final GF8S）は単体で使えないため、完全整理の削除候補一覧に載せる（文章と要所の jpg に置き換えるかは一覧で判断）。今の回帰が読む基準（v102 sha など）は残す。
+
+### 12/25 完全整理の準備（branch data-consolidation 2c02186、`site/v105_consolidate/wt`、main 未マージ）
+- DATA=`~/ResearchData/libraw_enhanced/highlight-recovery/` に inputs_raw（regress24 の RAW 24＋.dop 8、held8 の 8）、raw-index.json（32 項目）、baselines/sha24、baselines/shadewave_results（highlight_recovery_v3/cache、sun-no-rb-comparison/linear.npz）を写した。sha256 全一致。S5Pro・tungsten・sihdr は写さず（テストで未使用）。書き込み約 1.6 GiB（clone 写し）。
+- コード：_paths.raw()/RAW_ROOT/SHADEWAVE_BASELINES、tools/highlight_recovery/v10l/regress24.py（repo 内で完結）、テスト 6 本の読み先を DATA へ、DATA_MANIFEST 追記。
+- 検証（自分で確認）：regress24 gpu1/gpu0 とも decode ログに 24 枚、json が基準と完全一致（612 キー）。sandbox-exec で旧置き場（daily・raw-council・Prototype/ShadeWave/photos・ShadeWave tests/results）を読めなくしても 24 枚一致。全テスト 531 passed・32 skipped・1 failed（cmake 既知）・1 xfailed。
+- 残り：test_local_highlight_fill の旧版比較と test_joint_boundary_v2 は ShadeWave tests/results を読む。古いツール・設計書のパスは未変更。
+
+### 12/25 post の GPU 化（branch post-f32 bd06d5f・2e0ea06、`site/v103_post_f32/wt`、main 未マージ）
+- post の点の計算（delta_bar sepE・模型・lattice P0・case_a・明るさ合わせ・下限）を Metal 1 コマンドバッファへ。double 部は float-float。GPU 設定時の既定、`LIBRAW_ENHANCED_V10L_POST_F32=0`（または POST_METAL=0）で元の経路。同期は psync 込みで 2 回。
+- 差：段では P・V1 だけ最大 2.4e-7。最終出力の既定対 =0 は 1233 で 0.01 超 3 要素（最大 0.072、孤立画素）、6748 で 1（0.059）、他は 2e-4 以下。gpu0 と gpu1(=0) は基準 sha と全一致。
+- 時間（load 11〜36 の混雑下、交互 7 回の差のみ有効）：全体 1233 −0.41 s、Room −0.28 s（ばらつき大）、6748 は +0.07〜−0.09 で判定不能。GPU 実行は約 0.3 s、完了待ちが長い。
+- 全テスト 533 passed・34 skipped・1 failed（cmake）・1 xfailed。ビット一致を見る既存テストには POST_F32=0 を指定。新テスト test_post_gpu_points_close_to_cpu。
+- 未：静かな時の計測、差の画素の目視、レビュー（依頼中）。
+- レビュー（別エージェント）：必須の修正なし。勧告どおり test_g1g2_split のビット一致テストを POST_F32=0 に固定、近さのテストに (5,700)・(200,13) を追加、設計書の基準 sha に条件を追記（1fd6112）。該当 2 ファイル 52 passed。
+- 目視（自分で 8 倍、−2/−4 EV）：1233 (1743,728)・(1807,3235)、6748 (3181,6207) とも孤立 1 画素で見分けられない。切り出しは `v103_post_f32/crops/`。
+- 残り：静かな時の計測、採用の可否をユーザーに。
+
+### 12/25 完全整理の第 2 段（資料化と削除候補一覧、まだ何も消していない）
+- DATA に README.md、docs_assets/（約 1.4 GiB：desktop-exports の q95 jpg 10、PL_a/b の PNG、引用図、比較ページの要所の切り出し、Codex 12/13 の要約、LOSSES.md・manifest.tsv）、legacy/（so 2 版・core_20261202・ShadeWave_proto・patches・prototype_code.tar.xz 9,993 ファイル・approved_sun_targets）、baselines/REBUILD.md・rebuild_sha256.tsv。手順の作り直しは未実行。
+- 削除候補：`~/Prototype/highlight-daily-20261202/cleanup_20261225_lists/final_candidates.md`／`.txt`（3,577 行、du 実測 20.72 GiB）。site の v94〜v105、テストが読む RAW、作業木は対象外。
+- 私の判断：v68 の `S5PRO Town.RAF` は ShadeWave の原本と sha256 一致（写し）→ 削除候補に入れてよい。K-70 の追加 6 枚（IMGP1301・1439・1623・1654・1984・2041、sun_option_design の検証写真）は DATA/inputs_raw/bayer_extra6 に写し、raw-index.json に role=design_extra6 で追加（38 項目）。
+- main を data-consolidation に早送り（2c02186、push なし）。候補の根をすべて読めなくした sandbox で regress24 gpu1 と全テストを実行中（`site/v106_final_check`）。
+- sandbox 最終確認（main 2c02186、候補の根を全部拒否：daily・raw-council・y-preserving・rb-order・raw-ratio・stage0-mask・DATA の codex-12/13・desktop-exports）：regress24 gpu1 24 枚 612 キー差 0、全テスト 533 passed・33 skipped・1 xfailed・失敗 0。skip は全部環境の理由（SHADEWAVE_ROOT 未設定・fixture 無し・heavy）で候補のデータ欠落によるものは無い。
+- 次：削除候補一覧をユーザーに送って承認待ち。
+- 測り直し（22:30頃、load 11〜16、1 プロセスで =0 と =1 を交互 9 回、`v103_post_f32/quiet_*.json`）：post 区間のペア差の中央値 1233 −0.28 s（9/9 短縮）、Room −0.18 s（8/9）、6748 −0.43 s（9/9）。全体は 1233 −0.18、Room −0.04、6748 −0.59（ばらつき ±1 s で判定は弱い）。gpu_f32 区間 0.40〜0.66 s。
+- 次：採否をユーザーに。採るなら main にマージ、0.15.1、in-tree ビルド、gpu1 の新基準 sha、ShadeWave の .so 置き換え。
+
+### 12/25 post の GPU 化を採用（0.15.1、main 7c5b9c8＝merge ad6122f＋版上げ、push なし）
+- コーディネーター経由の採用（ユーザーの 12/25 方針「誤差の範囲なら一致不要、精度と速度が重要」の範囲）。
+- 検証（`site/v107_0151`、in-tree ビルド）：regress24 gpu0 612 キー差 0、gpu1＋POST_F32=0 差 0、gpu1 既定は 12 枚の P・V1（・out）だけ変化。全テスト 541 passed・33 skipped・1 xfailed・失敗 0。
+- 新基準：DATA/baselines/sha24/sha24_gpu1.json を 0.15.1 の出力に更新、旧は sha24_gpu1_post_f32_off.json。
+- ShadeWave：in-tree でビルドしたので .so は 0.15.1 になった（import OK、版 0.15.1）。手順違反：退避せずに in-tree でビルドしたため c60e9ce の .so の保管は無い（commit c60e9ce から作り直せる）。
+
+### 12/25 夜 コーディネーターの 3 件
+1. .so 保管の回復：c60e9ce を worktree（site/v108_rebuild_c60e9ce/wt）で再ビルドし `so_backup/20261225_c60e9ce_rebuilt/` に保管（README 付き）。ShadeWave の pixi 環境から in-tree の .so で 5 枚（6694・1233・Room・6748・1299）を回し、0.15.1 の新基準と 135 キーすべて一致（site/v107_0151/sw5_gpu1.json）。in-tree の .so は commit 7c5b9c8 と同じコード（版の文字列を含む）からのビルド。
+2. CPU defringe の不一致（調査のみ、site/v109_defringe_alias）：
+   - コード（cpu_accelerator.cpp）：Step 1（3841）で dst=src をコピー、主ループ（4393 から、画素ごと）は src[i] を読み 4920/4946-4951 で dst[i] に書く。solo（4960-5015）は同じ i で src[i] と dst[i] を読む。現像中は `defringe(rgb_buffer, rgb_buffer)`（libraw_wrapper.cpp:2619）で src と dst が同じなので、solo は主処理の後の値で判定・目標を計算する。単独 `raw.defringe`（4298、別の出力バッファ）は元の値で計算する。→ 以前の報告「現像中は補正済みの値、単独は元の値」が正しい。summary にあった「単独版が書き込んだ後の値を読む」は誤り。
+   - GPU 版（defringe.metal:1033-1100 `defringe_solo`）は prev（主処理の結果）を読む＝現像中の CPU と同じ。コメントにも明記。3 枚で GPU の単独と現像中は差 0（v100）。
+   - どちらが本来か：コードは src/dst を分けて書かれており、solo は「元の値で判定し、主処理後の値に掛ける」意図に読める（推測）。ただし実際に使われる経路（CPU 現像中・GPU 全部）は in-place の挙動で揃っている。
+   - 24 枚の差（CPU 現像中 vs CPU 単独、同じ入力）：max 0〜0.329、>1e-2 は 0〜17,813 画素（6748 17,813、4124 3,460、1503 8,984、1299 2,713、1233 1,995、ほか ≤1,021）。7 枚は差 0。
+   - ShadeWave：PV1 は現像中（影響なし）。PV2 は単独 `raw.defringe` だが、postprocess が accelerator を GPU にする（libraw_wrapper.cpp:2088）ので Metal がある Mac では GPU 版＝現像中と同じ。違うのは Metal の無い環境か GPU を切った時の PV2 だけ。
+   - 直し方の案：(a) CPU の単独を現像中に合わせる（入力を出力へ写して in-place で実行）→ PV1・GPU・現像中の出力は不変、CPU 単独だけ上の差の分変わる。(b) 全経路を out-of-place に → CPU 現像中と GPU の出力が上の差の分変わり、基準の取り直し。おすすめ (a)。実装は報告後。
+3. ShadeWave の有効化の設計メモ：`docs/highlight-recovery/shadewave_v10l_enable_memo.md`。
+- defringe (a) 実装（branch defringe-alias 929498b、`site/v110_defringe_fix/wt`、main 未マージ・.so 未置き換え）：CPUAccelerator::defringe の先頭で src!=dst なら入力を出力へ写して in-place に。24 枚で現像中と単独が max 0（私も res を確認）、regress24 gpu0/gpu1 612 キー差 0、GPU 単独 4 枚 sha 不変。新テスト tests/test_defringe_in_place.py（GR IIIx の実 RAW、half_size、CPU。直す前は FAIL）。全テスト 541 passed・1 failed（作業木では cmake が LibRaw を見つけない、PKG_CONFIG_PATH で通過）。
+
+### 2026-12-26 PV3 比較ページ・2 枚同時メモリ（site/v111_pv3_page）
+- ページ: `~/Prototype/highlight-daily-20261202/adopted/site/v111_pv3_page/index.html`（6 枚 × PV1/PV2/PV3 × 4EV、72 jpg、約 580MB）。私が拡大確認: Room 白壁の PV1/2 ピンク斑が PV3 で消える、1233 の空の PV1/2 ベージュ斑が PV3 で滑らかな青灰、6748 の空は PV3 がやや青い（D65 白未除算の可能性は未切り分け）。
+- 要判断: 指定どおりの PV3 自動露出は PV1 より 0.32〜0.58 段暗い。原因は GPU 版詳細保持トーンマップの出力 max（1.29〜1.62）で `normalize_image` が min/max 正規化するため、PV1 の明るさは max 1 画素に依存。v33 の「差が小さい」は CPU 落ち PV1 との比較だった。
+- 注意: libraw_enhanced の Metal シェーダーは cwd 相対 (`metal/`) 読み込み。ShadeWave 根以外で起動すると各段が CPU に落ち絵と露出が変わる。配布 .app は未確認。
+- メモリ（M1 16GB、負荷あり）: 単独 PV3 は PV1 比フットプリント +1.2〜1.3GB、時間 約1.8倍。40MP 2 枚同時は PV1 でもスワップ、PV3 で圧縮量約 2 倍・時間 1.6〜1.9 倍。詳細 `mem_table.md`。
+- 次: 自動露出の扱いとシェーダー読み込みの扱いをユーザー判断に。既存編集カード・削除カードの答え待ち。
+
+### 2026-12-26 整理の削除（ユーザー カード「RAW 8 枚だけ残して移す」）
+- タングステン X-T5 5 枚・SI-HDR 5D3 3 枚（＋sources.json などの小物）を `DATA/inputs_raw/tungsten5/`・`sihdr3/` へ `cp -c`、sha 一致。raw-index.json に 46 件（旧版は `cleanup_20261225_lists/raw-index.before_tungsten_sihdr.json`）、README 更新。
+- `final_candidates.txt` の 3,577 パス（20.72 GiB）を `/usr/bin/trash` でゴミ箱へ（ログ `cleanup_20261225_lists/trash_20261226.log`）。直前の確認: 全パス存在・一覧作成後の更新なし・開いているプロセスなし・Pictures/test_photos/sources/DATA 本体/worktree/v94 以降を含まない・v94/v111/v113 のスクリプトが読むファイル（v53 list.txt、v73 page、v81 sha、v21〜23 の .py、bld.sh）は一覧外。ゴミ箱は空にしていない（空き容量はまだ増えない）。
+- 移動後（site/v114_after_trash）: regress24 gpu1 24 枚 612 キー 0 差、全テスト 541 passed / 33 skipped / 1 xfailed（15 分、skip は従来どおり環境由来）。
+- 注意: held8 は「留保・開かない」。PV3 自動露出の評価に使わないよう訂正済み（評価は regress24 の 19 枚＋bayer_extra6＋tungsten5）。
+
+### 2026-12-26 既存編集の決定（ユーザー カード「全部新方式に切り替える」）
+- .pmck に処理 id を保存しない。既定 PV3、既存編集も PV3。config.json は "pv1"・"pv2" とも 1 回だけ移行（印＋退避）、移行後の利用者の PV1/PV2 選択は尊重。設計メモ §4・§5・§7 に反映。ShadeWave のコード変更は比較ページの OK 後。
+
+### 2026-12-26 シェーダーの読み込み場所を .so 基準に（branch shader-path 80462ba、未マージ）
+- `core/gpu_accelerator.mm` に `shader_dir()`（dladdr → `<so>/metal`、`<so>/../core/metal`、最後に従来の cwd 相対。1 プロセス 1 回解決、見つからなければ `[SHADER] WARNING` を 1 回）。pyproject で wheel に `libraw_enhanced/metal` 同梱、CMake install にも追加。`tests/test_shader_path.py`（cwd を一時フォルダにして GPU 段、旧ビルド FAIL／新 PASS）。
+- 検証（worktree `site/v112_shader_path/wt`）: 全テスト 542 passed / 33 skipped / 1 xfailed、regress24 gpu1・gpu0 とも 612 キー 0 差、ログで CPU 落ち 0。
+- 過去の実行: 基準 sha と計測はすべて Metal で動いていた（regress24 は chdir(REPO_ROOT)、計測は wt か repo 根で実行）。CPU 落ちの実例は v111 の初回描画（logs/cpu_fallback、作り直し済み）だけ。修正で sha は変わらない。
+- 未: .app の実ビルド確認（手順はエージェント報告: .app 内の metal/ の有無、`cd /` から起動して `[GPU INIT] shader_dir=` と警告なしを確認）、/ponytail-review、main へのマージ（PV3 の変更と一緒に）。単一テストファイル指定で `ProcessingTimes is already registered` になる既存の問題あり。
+
+### 2026-12-26 PV3 比較ページ第 2 版（site/v113_pv3_page2、アーティファクト https://claude.ai/artifact/QDK7RwjSwmY4S4S98yr7CW）
+- 6 枚 × PV1 / PV3(B) / PV2 / PV3(今) × +2/0/−2/−4 EV、全体 2048px＋要所の等倍切り出し、webp 337 ファイル 41.8MB。サーバーの sha と手元 337 件一致。Room の白壁の切り出し位置を (3450,3300) に直して作り直し（元は暗い天井）。
+- 6748 の空: 白の補正の問題ではない（現行行列の行の和 1.0000）。青く見えた主因は PV3 の露出が 0.57EV 暗いこと。同じ露出では非飽和の空は 3 方式一致。飽和 3ch 域は PV1/PV2 が暖色（B/G 0.94、h 78）、PV3 は B/G 1.10 で非飽和の空（1.32〜1.39）に近い。PV1/PV2 は細い枝に紫の縁が出る（私が等倍で確認）。
+- 自動露出 B（旧曲線写し、P99.5 正規化＋0.556）: 学習 6 枚 平均 0.080/最大 0.146EV、評価 29 枚（regress24 残り 18＋bayer_extra6＋tungsten5）平均 0.505/最大 2.768EV で失敗。小さく非常に明るい部分を持つ写真（_DSF3249 −2.77 など）で PV1 自体が max で +3.5EV 明るくなるため、「PV1 に合わせる」と「max に左右されない」は両立しない。今の式＋0.484 定数なら評価 0.313/0.559。→ 方針をユーザーに相談。
+- 順に読む vs 同時（混雑下、各 2 回）: 同時の方が遅いとは言えない（1233+Room は同時が速い、Room+6748 はほぼ同じ）。同時は圧縮・swapout が大きく増える。
+- held8: エージェントの誤実行（scratchpad の copy.py が標準モジュール名と衝突）で、held8 を含む RAW のハッシュ計算と exiftool -Model が走った。画素は読んでいない・評価に未使用。
+
+### 2026-12-26 改良トーンマップの設計案（docs/highlight-recovery/output_tonemap_design.md、未承認）
+- ガンマ直前の出力 RGB に置く局所ハイライト肩（対数のガイデッドフィルタ＋肩、スカラーゲイン、max≤1 を構造で保証）。切り替えは独立引数 output_tonemap を推奨。ユーザーに 3 点確認中（引数か mode 7 か／別段として作るか／GPU 縁の不具合を直すか）。
+- 確認済みの不具合: mode 5 の GPU 版詳細保持トーンマップは MPSImageBox を縁補正なしで使う（gpu_accelerator.mm 1230 付近。軸上色収差 1505 付近には p_box_fix あり）。一様 2.0 で CPU 0.915 全面、GPU 内部 0.915・辺 1.562・角 2.0。PV1/PV2 の縁約 24px が明るい帯、GPU 版の最大 1.29〜1.62 の原因。PV1 の自動露出への影響は明るさ比較の担当が記録中。
+
+### 2026-12-26 mode5 縁修正（branch dt-edgefix d1b7d9e、環境変数 LIBRAW_ENHANCED_DT_EDGEFIX=1 の時だけ、未マージ）と自動露出の切り分け（site/v115_dt_edgefix）
+- GPU 詳細保持トーンマップの箱平均 4 回に既存の axial_ca_box_border_fix を掛ける。一様 2.0 で GPU=CPU 0.914855、環境変数なしは今とビット一致、regress24 gpu1 0 差。1792 の左端の帯は修正で消える（私が画像で確認、端 0px 120.4→109.6）。
+- 縁修正の PV1 は元より 学習 6 で平均 −0.368EV、評価 29 で −0.143EV、最大 −0.831EV。修正の影響は縁の外にも出る（enhance_micro_contrast が全体の max_local_std で正規化しているためと推定）。
+- 縁修正 PV1 基準: 今の PV3（定数なし）は 学習 6 平均 −0.116、評価 29 平均 −0.080・平均絶対 0.090（範囲 −0.27〜+0.08）。案2（+0.484）は常に +0.21〜+0.56 明るすぎ。案1 は暗い場面で最大 2.768 外れる（_DSF3249 など、縁と無関係、小さな灯りと暗い背景で P99.5 が低い）。_DSF4161・_DSF0770 は孤立 1 画素（ホット画素・ゴミと推定）が PV1 の max を決めている。
+- 結論（私の提案）: 案1 は不採用、案2 の +0.48 の大部分は縁の不具合の打ち消し。縁を直す場合は今の PV3 の計算に定数なしでほぼ合う。孤立画素で max が決まる問題は別に残る。
+- ページ: PV3 比較ページに「PV1（縁を直した版）」を追加、ファイル数上限 512 のため PV2（PV1 とほぼ同じ）を外した。サーバー 433 件一致。
+
+### 2026-12-26 出力の肩（output_tonemap）参照実装（site/v116_output_tonemap、Python のみ）と比較ページ https://claude.ai/artifact/QFasBakuYNLL39FRx8wbwB
+- otm.py（設計 §2 どおり、eps=0.25 と解釈）、合成テスト 17 件通過（max≤1、恒等、単調、ハロー p99 最悪 0.035 段、格子 2.5e-6 段、ノイズ ≤1.000）。
+- 実写 6 枚（16bit）: 白べた 3ch は 改良版 0%、mode3 0.25〜12.6%、今の mode5 0〜0.069%。白べた 1ch 改良版 0.009〜0.43%。張り付き域の色相ずれ 改良版 0°。
+- 気になる点: 中間調（k<N≤1）が mode3 より 0.05〜0.14 段暗い（k=0.35 の肩の性質）。α=0.7 の細部保持の効果は小さい（α=0 の 1.02〜1.07 倍）。明部の局所コントラストは mode5 より弱い。1233 の太陽まわりは薄い青紫の面、海面に色点が見える（復元側の色が見えるようになったと推定）。
+- ページ 337 ファイル 35.6MB、サーバー一致。私が Room のカーテンと 1233 の太陽を拡大確認（今の mode5 は 1233 の左端に帯、縁修正で消える）。
+- 未: 既定値（k・W・α）未決、C++/Metal 未実装、data/*_mode3_linear.npy 2.2GB は作り直せる（削除候補）。
+- 縁修正で縁の外が変わる理由を確定: enhance_micro_contrast が全体の max_local_std で正規化（gpu_accelerator.mm 1050-1079、metal 131 付近、cpu 3275-3306）。合成実験でトーンマップ内側差 1.0e-6 に対し micro contrast 内側差 1.5e-3（窓は 9px なので全体最大値経由の結合）。設計メモ §6.1 に記載。
+
+### 2026-12-26 1233 海面の色の点の切り分け（site/v117_sea_dots、コード未変更）
+- 海面の青〜マゼンタ画素（20,672）が最初に現れた段: 測定値＋1回目デモザイク 36.9%、V10L の 2回目デモザイク 7.4%、V10L post 6.8%、軸上色収差・デフリンジ 1.0%、横色収差補正（LCA）48.0%（飽和から 2px 以内では LCA 55%）。強い点は 70% が飽和サイトの隣 1px。
+- V10L は色を大きく減らしている（色付き 1回目デモザイク 60.5% → V10L 出力 16.1%）が、飽和の隣に淡い色が残る（約 14%）。
+- LCA: 非飽和で無色の画素が LCA だけで色付き（例 C 3.8→35.9）。切り出しの R−G ずれ V1 (−0.86,+0.38)px に対し LCA 後 (+0.51,−0.01)px で行き過ぎ。LCA は旧復元にも同じく掛かる（既存の挙動）。
+- 私が 4 倍の段ごと画像（check/sea_z4_stages_x150_y2580.png）を見て確認: V10L 出力でも明るい点の上下にピンク/青の縁があり、LCA 後に増える。LCA なしの最終は色が少ない。
+- 実色かデモザイク偽色か（1回目デモザイクまで）は 1 枚では分けられず。トーンマップは色相不変（clamp だと線形 >1 の色が白に潰れて見えないだけ）。
+- 直し方の見当: LCA を点状の反射・飽和の隣で弱める／デモザイク前に補正（ca_apply_lateral、cpu_accelerator.cpp 3431〜）。V10L の残りは highlight_v10l_pipeline.cpp Pipeline::finish と stage1 の post。
+
+### 2026-12-26 自動露出: 孤立画素を最大値から外す試作（site/v118_ae_isolated、ShadeWave 未変更）
+- 推奨 C「点飛ばし」: 曲線の写しの画素ごと RGB 最大を大きい順に見て、5×5 内に半値以上が 9 画素未満ならその 5×5 を除いて次へ（speck.py、max_without_specks、62〜171ms）。35 枚で変わるのは _DSF4161（+2.055→+1.192）と _DSF0770（+0.648→−0.225）だけ（約 −0.87 段、暗くなる）。灯り 3249/3258/3279 は −0.001/0/0。
+- 私が 8 倍の切り出しで確認: 0770 の青い点 2 個は欠陥画素かゴミ（明らかに光源ではない）。3249 では本物の小さな灯り（8 画素）も 1 個飛ばされる（同じ明るさの別の灯りが残るので EV はほぼ不変）。半値以上 9 画素未満の本物の光が唯一の最大だと飛ばされる限界あり。
+- A（3×3 メディアン）・B（erosion）は灯りの値を下げ 3249 で 0.05 段超え、不採用。
+- scratchpad の copy.py（12/25 の集約スクリプト）が標準モジュール名と衝突し、エージェントの python 実行で 2 回読み込まれた（held8 を含むハッシュ計算と exiftool、書き込みなし、画素は未読）。consolidate_copy_20261225.py に改名済み。
