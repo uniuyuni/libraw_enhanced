@@ -1167,15 +1167,11 @@ bool GPUAccelerator::apply_detail_preserving_tonemap(const ImageBufferFloat& rgb
         shader_err() << "❌ detail_tonemap pipeline(s) missing" << std::endl;
         return false;
     }
-    // MPSImageBox は画像の外を 0 として平均するので、縁 約 2*radius px で圧縮が効かない。
-    // LIBRAW_ENHANCED_DT_EDGEFIX=1 の時だけ、CPU と同じく窓内の実画素数で割る (軸上色収差と同じ補正)。
-    const char* edgefix_env = std::getenv("LIBRAW_ENHANCED_DT_EDGEFIX");
-    const bool edgefix = edgefix_env && std::string(edgefix_env) == "1";
-    id<MTLComputePipelineState> p_box_fix = nil;
-    if (edgefix) {
-        p_box_fix = get_pipeline("axial_ca", "axial_ca_box_border_fix");
-        if (!p_box_fix) return false;
-    }
+    // MPSImageBox は画像の外を 0 として平均するので、CPU と同じく窓内の実画素数で割り直す
+    // (軸上色収差と同じ補正)。しないと縁 約 2*radius px で圧縮が効かない。
+    id<MTLComputePipelineState> p_box_fix = get_pipeline("axial_ca",
+                                                         "axial_ca_box_border_fix");
+    if (!p_box_fix) return false;
 
     @autoreleasepool {
         id<MTLDevice>       device = pimpl_->device;
@@ -1295,7 +1291,6 @@ bool GPUAccelerator::apply_detail_preserving_tonemap(const ImageBufferFloat& rgb
                               static_cast<uint32_t>(radius)};
         auto box_mean = [&](id<MTLTexture> srcT, id<MTLTexture> dstT) {
             [box encodeToCommandBuffer:cb sourceTexture:srcT destinationTexture:dstT];
-            if (!edgefix) return;
             id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
             [e setComputePipelineState:p_box_fix];
             [e setTexture:dstT atIndex:0];
