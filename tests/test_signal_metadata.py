@@ -8,6 +8,7 @@ import os
 import pathlib
 import sys
 import unittest
+import unittest.mock
 
 import numpy as np
 import libraw_enhanced as lre
@@ -22,7 +23,7 @@ from evaluate_highlight_recovery import sensor_metadata
 
 
 def kwargs(mode):
-    kw = D.postprocess_kwargs(D.get_profile(D.PV1),lre)
+    kw = D.postprocess_kwargs(lre)
     kw.update(output_color=lre.ColorSpace.Raw, highlight_mode=mode,
               defringe=False,defringe_green=False,axial_ca_correction=False,lateral_ca_correction=False)
     return kw
@@ -38,6 +39,7 @@ class MetadataLifecycleTest(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("SHADEWAVE_RUN_SIGNAL_METADATA")=="1","requires local RAW trial assets")
 class NativeSignalMetadataTest(unittest.TestCase):
+    @unittest.mock.patch.dict(os.environ, {"LIBRAW_ENHANCED_V10L": "0"})  # saved crops are the old recovery
     def test_exact_cfa_signal_and_native_pixels_match_saved_crops_in_a_batch(self):
         folder = SHADEWAVE_BASELINES / "highlight_recovery_v3/cache"
         records = [("_DSF4124","flower_petals"),("IMGP1858","sky"),("X-T5_Room","room")]

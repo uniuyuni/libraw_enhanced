@@ -11,7 +11,8 @@
 #include <fstream>
 #include <sstream>
 #include <unordered_map>
-#include <sys/stat.h>
+#include <dlfcn.h>
+#include <stdlib.h>
 #include <unistd.h>
 #include <vector>
 #include <chrono>
@@ -27,6 +28,50 @@ using namespace simd;
 #endif
 
 namespace libraw_enhanced {
+
+namespace {
+
+// Directory holding the Metal shader sources, as an absolute path (empty if not found).
+// Resolved once per process: relative to this binary first, so the cwd does not matter.
+const std::string& shader_dir() {
+    static const std::string dir = [] {
+        std::vector<std::string> candidates;
+        Dl_info info;
+        if (dladdr(reinterpret_cast<const void*>(&shader_dir), &info) && info.dli_fname) {
+            const std::string binary = info.dli_fname;
+            const std::string here = binary.substr(0, binary.find_last_of('/'));
+            candidates = {here + "/metal",            // installed package
+                          here + "/../core/metal"};   // in-tree build
+        }
+        // Last resort: the old cwd-relative search.
+        for (const char* p : {"metal", "core/metal", "../core/metal", "../../core/metal"}) {
+            candidates.push_back(p);
+        }
+        for (const auto& c : candidates) {
+            char resolved[PATH_MAX];
+            if (::realpath(c.c_str(), resolved) &&
+                ::access((std::string(resolved) + "/shader_types.h").c_str(), R_OK) == 0) {
+                return std::string(resolved);
+            }
+        }
+        char cwd[1024] = {0};
+        if (!getcwd(cwd, sizeof(cwd))) std::strcpy(cwd, "<unknown>");
+        std::cerr << "[SHADER] WARNING: Metal shader sources not found. GPU stages that need them "
+                     "run on CPU and results may differ. (cwd=" << cwd << ") searched:";
+        for (const auto& c : candidates) std::cerr << " " << c;
+        std::cerr << std::endl;
+        return std::string();
+    }();
+    return dir;
+}
+
+// Per-stage shader errors: silent when the single warning above already explains them.
+std::ostream& shader_err() {
+    static std::ostream null_stream(nullptr);
+    return shader_dir().empty() ? null_stream : std::cerr;
+}
+
+} // namespace
 
 class GPUAccelerator::Impl {
 public:
@@ -80,20 +125,9 @@ bool GPUAccelerator::initialize() {
                       << " recommendedMaxWorkingSet_MB=" << (recSet >> 20)
                       << std::endl;
             std::cout << "[GPU INIT] cwd=" << cwd << std::endl;
-            // Probe each shader search path so we can see which one
-            // (if any) the runtime can actually read from in prod.
-            const char* probes[] = {
-                "metal/shader_types.h",
-                "core/metal/shader_types.h",
-                "../core/metal/shader_types.h",
-                "../../core/metal/shader_types.h",
-            };
-            for (auto* p : probes) {
-                struct stat st;
-                std::cout << "[GPU INIT] shader_probe " << p << " => "
-                          << (::stat(p, &st) == 0 ? "OK" : "MISSING")
-                          << std::endl;
-            }
+            const std::string& dir_found = shader_dir();
+            std::cout << "[GPU INIT] shader_dir="
+                      << (dir_found.empty() ? "NOT FOUND" : dir_found) << std::endl;
         }
 
         pimpl_->initialized = true;
@@ -125,7 +159,7 @@ bool GPUAccelerator::demosaic_bayer_linear(const ImageBufferFloat& raw_buffer, I
     id<MTLComputePipelineState> bayer_linear_pipeline = get_pipeline("demosaic_bayer_linear");
     id<MTLComputePipelineState> bayer_border_pipeline = get_pipeline("demosaic_bayer_border");
     if (!bayer_linear_pipeline || !bayer_border_pipeline) {
-        std::cerr << "❌ Failed to get bayer linear pipelines" << std::endl;
+        shader_err() << "❌ Failed to get bayer linear pipelines" << std::endl;
         return false;
     }
     
@@ -209,7 +243,7 @@ bool GPUAccelerator::demosaic_bayer_amaze(const ImageBufferFloat& raw_buffer, Im
     id<MTLComputePipelineState> bayer_amaze_pipeline = get_pipeline("demosaic_bayer_amaze");
     id<MTLComputePipelineState> bayer_border_pipeline = get_pipeline("demosaic_bayer_border");
     if (!bayer_amaze_pipeline || !bayer_border_pipeline) {
-        std::cerr << "❌ Failed to get bayer amaze pipelines" << std::endl;
+        shader_err() << "❌ Failed to get bayer amaze pipelines" << std::endl;
         return false;
     }
     
@@ -372,7 +406,7 @@ bool GPUAccelerator::demosaic_xtrans_1pass(const ImageBufferFloat& raw_buffer, I
     id<MTLComputePipelineState> xtrans_1pass_pipeline = get_pipeline("demosaic_xtrans_1pass");
     id<MTLComputePipelineState> xtrans_border_pipeline = get_pipeline("demosaic_xtrans_border");
     if (!xtrans_1pass_pipeline || !xtrans_border_pipeline) {
-        std::cerr << "❌ Failed to get X-Trans 1pass pipelines" << std::endl;
+        shader_err() << "❌ Failed to get X-Trans 1pass pipelines" << std::endl;
         return false;
     }
     
@@ -465,7 +499,7 @@ bool GPUAccelerator::demosaic_xtrans_3pass(const ImageBufferFloat& raw_buffer,
     id<MTLComputePipelineState> xtrans_3pass_pipeline = get_pipeline("demosaic_xtrans_3pass");
     id<MTLComputePipelineState> xtrans_border_pipeline = get_pipeline("demosaic_xtrans_border");
     if (!xtrans_3pass_pipeline || !xtrans_border_pipeline) {
-        std::cerr << "❌ Failed to get X-Trans 3pass pipelines" << std::endl;
+        shader_err() << "❌ Failed to get X-Trans 3pass pipelines" << std::endl;
         return false;
     }
     
@@ -662,7 +696,7 @@ bool GPUAccelerator::apply_white_balance(const ImageBuffer& raw_buffer,
     // 遅延ローディングでパイプライン取得
     id<MTLComputePipelineState> apply_white_balance_pipeline = get_pipeline((filters == FILTERS_XTRANS)? "apply_white_balance_xtrans" : "apply_white_balance_bayer");
     if (!apply_white_balance_pipeline) {
-        std::cerr << "❌ Failed to get apply white balance pipeline" << std::endl;
+        shader_err() << "❌ Failed to get apply white balance pipeline" << std::endl;
         return false;
     }
     
@@ -728,7 +762,7 @@ bool GPUAccelerator::convert_color_space(const ImageBufferFloat& rgb_input,
     // 遅延ローディングでパイプライン取得
     id<MTLComputePipelineState> convert_color_space_pipeline = get_pipeline("convert_color_space");
     if (!convert_color_space_pipeline) {
-        std::cerr << "❌ Failed to get convert color space pipeline" << std::endl;
+        shader_err() << "❌ Failed to get convert color space pipeline" << std::endl;
         return false;
     }
      
@@ -799,7 +833,7 @@ bool GPUAccelerator::gamma_correct(const ImageBufferFloat& rgb_input,
     // 遅延ローディングでパイプライン取得
     id<MTLComputePipelineState> gamma_correct_pipeline = get_pipeline("gamma_correct");
     if (!gamma_correct_pipeline) {
-        std::cerr << "❌ Failed to get gamma correct pipeline" << std::endl;
+        shader_err() << "❌ Failed to get gamma correct pipeline" << std::endl;
         return false;
     }
     
@@ -857,252 +891,6 @@ bool GPUAccelerator::gamma_correct(const ImageBufferFloat& rgb_input,
 }
 
 //===================================================================
-// トーンマッピング
-//===================================================================
-
-bool GPUAccelerator::tone_mapping(const ImageBufferFloat& rgb_input,
-                                ImageBufferFloat& rgb_output,
-                                float after_scale) {
-#ifdef __OBJC__
-    if (!pimpl_->initialized) return false;
-    
-    // 遅延ローディングでパイプライン取得
-    id<MTLComputePipelineState> tone_mapping_pipeline = get_pipeline("tone_mapping");
-    if (!tone_mapping_pipeline) {
-        std::cerr << "❌ Failed to get tone mapping pipeline" << std::endl;
-        return false;
-    }
-    
-    @autoreleasepool {
-        size_t pixel_count = rgb_input.width * rgb_input.height;
-        size_t buffer_size = pixel_count * 3 * sizeof(float);
-        
-        id<MTLBuffer> input_buffer = [pimpl_->device newBufferWithBytesNoCopy:&rgb_input.image[0][0]
-                                                            length:buffer_size
-                                                            options:MTLResourceStorageModeShared
-                                                            deallocator:nil];
-        
-        id<MTLBuffer> output_buffer = [pimpl_->device newBufferWithBytesNoCopy:&rgb_output.image[0][0]
-                                                            length:buffer_size
-                                                            options:MTLResourceStorageModeShared
-                                                            deallocator:nil];
-        
-        ToneMappingParams params = {
-            static_cast<uint32_t>(rgb_input.width),
-            static_cast<uint32_t>(rgb_input.height),
-            after_scale
-        };
-        id<MTLBuffer> params_buffer = [pimpl_->device newBufferWithBytesNoCopy:&params
-                                                            length:sizeof(params)
-                                                            options:MTLResourceStorageModeShared
-                                                            deallocator:nil];
-        
-        id<MTLCommandBuffer> command_buffer = [pimpl_->command_queue commandBuffer];
-        id<MTLComputeCommandEncoder> encoder = [command_buffer computeCommandEncoder];
-        
-        MTLSize grid_size = MTLSizeMake(rgb_input.width, rgb_input.height, 1);
-        MTLSize thread_group_size = MTLSizeMake(16, 16, 1);
-
-        [encoder setComputePipelineState:tone_mapping_pipeline];
-        [encoder setBuffer:input_buffer offset:0 atIndex:0];
-        [encoder setBuffer:output_buffer offset:0 atIndex:1];
-        [encoder setBuffer:params_buffer offset:0 atIndex:2];        
-        [encoder dispatchThreads:grid_size threadsPerThreadgroup:thread_group_size];
-        [encoder endEncoding];        
-
-        [command_buffer commit];
-        [command_buffer waitUntilCompleted];        
-        if (command_buffer.status != MTLCommandBufferStatusCompleted) return false;
-
-        return true;
-    }
-#else
-    return false;
-#endif
-}
-
-//===================================================================
-// マイクロコントラスト
-//===================================================================
-
-bool GPUAccelerator::enhance_micro_contrast(const ImageBufferFloat& rgb_input,
-                                            ImageBufferFloat& rgb_output,
-                                            float threshold,
-                                            float strength,
-                                            float target_contrast,
-                                            const float* mask) {
-#ifdef __OBJC__
-    if (!pimpl_->initialized) return false;
-
-    // Pipelines — separable 1D Gaussian (replaces MPSImageGaussianBlur so the
-    // GPU output matches the CPU's analytical 9×9 Gaussian), plus the main
-    // enhancement kernel.
-    id<MTLComputePipelineState> blur_h_pipeline    = get_pipeline("enhance_micro_contrast", "emc_blur_h_from_packed3");
-    id<MTLComputePipelineState> blur_h_sq_pipeline = get_pipeline("enhance_micro_contrast", "emc_blur_h_sq_from_packed3");
-    id<MTLComputePipelineState> blur_v_pipeline    = get_pipeline("enhance_micro_contrast", "emc_blur_v");
-    id<MTLComputePipelineState> enhance_micro_contrast_pipeline = get_pipeline("enhance_micro_contrast");
-    if (!blur_h_pipeline || !blur_h_sq_pipeline || !blur_v_pipeline || !enhance_micro_contrast_pipeline) {
-        std::cerr << "❌ Failed to get enhance micro contrast pipelines" << std::endl;
-        return false;
-    }
-
-    @autoreleasepool {
-        const size_t pixel_count = rgb_input.width * rgb_input.height;
-        const size_t rgb_bytes   = pixel_count * 3 * sizeof(float);
-        const size_t rgba_bytes  = pixel_count * 4 * sizeof(float);
-
-        // Caller-owned page-aligned RGB planes — wrap without copying.
-        id<MTLBuffer> input_buffer = [pimpl_->device newBufferWithBytesNoCopy:&rgb_input.image[0][0]
-                                                                      length:rgb_bytes
-                                                                     options:MTLResourceStorageModeShared
-                                                                 deallocator:nil];
-        if (!input_buffer) return false;
-
-        id<MTLBuffer> output_buffer = [pimpl_->device newBufferWithBytesNoCopy:&rgb_output.image[0][0]
-                                                                       length:rgb_bytes
-                                                                      options:MTLResourceStorageModeShared
-                                                                  deallocator:nil];
-        if (!output_buffer) return false;
-
-        // H-pass intermediate (reused for both blur(I) and blur(I²)).
-        // Shared because the V-pass output (local_mean / local_var) must be
-        // CPU-visible for the max_local_std reduction below.
-        id<MTLBuffer> intermediate_buffer = [pimpl_->device newBufferWithLength:rgba_bytes
-                                                                       options:MTLResourceStorageModeShared];
-        id<MTLBuffer> local_mean_buffer   = [pimpl_->device newBufferWithLength:rgba_bytes
-                                                                       options:MTLResourceStorageModeShared];
-        id<MTLBuffer> local_var_buffer    = [pimpl_->device newBufferWithLength:rgba_bytes
-                                                                       options:MTLResourceStorageModeShared];
-        if (!intermediate_buffer || !local_mean_buffer || !local_var_buffer) return false;
-
-        // Image dims for blur kernels.
-        struct { uint32_t w, h; } dims = {
-            static_cast<uint32_t>(rgb_input.width),
-            static_cast<uint32_t>(rgb_input.height)
-        };
-        id<MTLBuffer> dims_buffer = [pimpl_->device newBufferWithBytes:&dims
-                                                                length:sizeof(dims)
-                                                               options:MTLResourceStorageModeShared];
-        if (!dims_buffer) return false;
-
-        // Main-kernel params (max_local_std filled in below, after blurs).
-        const uint32_t use_mask_flag = (mask != nullptr) ? 1u : 0u;
-        EnhanceMicroContrastParams params = {
-            static_cast<uint32_t>(rgb_input.width),
-            static_cast<uint32_t>(rgb_input.height),
-            threshold,
-            strength,
-            target_contrast,
-            0.f,
-            use_mask_flag
-        };
-        id<MTLBuffer> params_buffer = [pimpl_->device newBufferWithBytes:&params
-                                                                  length:sizeof(params)
-                                                                 options:MTLResourceStorageModeShared];
-        if (!params_buffer) return false;
-
-        // Mask buffer — wrap caller's plane without copying when supplied,
-        // else bind a 1-element dummy (params.use_mask = 0 keeps it unread).
-        id<MTLBuffer> mask_buffer = nil;
-        if (mask != nullptr) {
-            mask_buffer = [pimpl_->device newBufferWithBytesNoCopy:const_cast<float*>(mask)
-                                                          length:pixel_count * sizeof(float)
-                                                         options:MTLResourceStorageModeShared
-                                                     deallocator:nil];
-        } else {
-            mask_buffer = [pimpl_->device newBufferWithLength:sizeof(float)
-                                                     options:MTLResourceStorageModeShared];
-        }
-        if (!mask_buffer) return false;
-
-        const MTLSize grid_size         = MTLSizeMake(rgb_input.width, rgb_input.height, 1);
-        const MTLSize thread_group_size = MTLSizeMake(16, 16, 1);
-
-        // Helper lambda: encode one compute dispatch on the supplied buffer.
-        auto encode_dispatch = [&](id<MTLCommandBuffer> cb,
-                                   id<MTLComputePipelineState> pipe,
-                                   id<MTLBuffer> in_buf,
-                                   id<MTLBuffer> out_buf) {
-            id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
-            [enc setComputePipelineState:pipe];
-            [enc setBuffer:in_buf  offset:0 atIndex:0];
-            [enc setBuffer:out_buf offset:0 atIndex:1];
-            [enc setBuffer:dims_buffer offset:0 atIndex:2];
-            [enc dispatchThreads:grid_size threadsPerThreadgroup:thread_group_size];
-            [enc endEncoding];
-        };
-
-        // blur(I) — H then V — writes into local_mean_buffer.
-        // blur(I²) — H (fused-square) then V — writes into local_var_buffer.
-        // Both blurs share the intermediate H buffer; the two V passes only
-        // read the intermediate that immediately precedes them, so a single
-        // command buffer with two H→V serial pairs is safe.
-        id<MTLCommandBuffer> command_buffer = [pimpl_->command_queue commandBuffer];
-        encode_dispatch(command_buffer, blur_h_pipeline,    input_buffer,        intermediate_buffer);
-        encode_dispatch(command_buffer, blur_v_pipeline,    intermediate_buffer, local_mean_buffer);
-        encode_dispatch(command_buffer, blur_h_sq_pipeline, input_buffer,        intermediate_buffer);
-        encode_dispatch(command_buffer, blur_v_pipeline,    intermediate_buffer, local_var_buffer);
-        [command_buffer commit];
-        [command_buffer waitUntilCompleted];
-        if (command_buffer.status != MTLCommandBufferStatusCompleted) return false;
-
-        // ---------------------------------------------------------------
-        // CPU reduction for max_local_std.  Same logic as before; both
-        // local_mean_buffer and local_var_buffer are packed_float4
-        // (alpha = 0, unused).
-        // ---------------------------------------------------------------
-        {
-            const simd_float4* mean_ptr = (const simd_float4*)[local_mean_buffer contents];
-            const simd_float4* var_ptr  = (const simd_float4*)[local_var_buffer  contents];
-            float max_local_std = 0.f;
-#ifdef _OPENMP
-#pragma omp parallel for reduction(max: max_local_std)
-#endif
-            for (size_t i = 0; i < pixel_count; ++i) {
-                simd_float4 v  = var_ptr[i] - mean_ptr[i] * mean_ptr[i];
-                simd_float4 clamped = simd_max(v, simd_make_float4(0.f));
-                simd_float4 s  = simd_make_float4(std::sqrt(clamped.x), std::sqrt(clamped.y),
-                                                  std::sqrt(clamped.z), 0.f);
-                float m = std::max({s.x, s.y, s.z});
-                if (std::isfinite(m)) {
-                    max_local_std = std::max(max_local_std, m);
-                }
-            }
-            if (!std::isfinite(max_local_std) || max_local_std <= 1e-12f ||
-                !std::isfinite(target_contrast) || target_contrast <= 1e-12f ||
-                !std::isfinite(strength)) {
-                if (rgb_input.image != rgb_output.image) {
-                    std::memcpy(&rgb_output.image[0][0], &rgb_input.image[0][0], rgb_bytes);
-                }
-                return true;
-            }
-            ((EnhanceMicroContrastParams*)[params_buffer contents])->max_local_std = max_local_std;
-        }
-
-        command_buffer = [pimpl_->command_queue commandBuffer];
-        id<MTLComputeCommandEncoder> post_encoder = [command_buffer computeCommandEncoder];
-        [post_encoder setComputePipelineState:enhance_micro_contrast_pipeline];
-        [post_encoder setBuffer:input_buffer      offset:0 atIndex:0];
-        [post_encoder setBuffer:local_mean_buffer offset:0 atIndex:1];
-        [post_encoder setBuffer:local_var_buffer  offset:0 atIndex:2];
-        [post_encoder setBuffer:output_buffer     offset:0 atIndex:3];
-        [post_encoder setBuffer:params_buffer     offset:0 atIndex:4];
-        [post_encoder setBuffer:mask_buffer       offset:0 atIndex:5];
-        [post_encoder dispatchThreads:grid_size threadsPerThreadgroup:thread_group_size];
-        [post_encoder endEncoding];
-
-        [command_buffer commit];
-        [command_buffer waitUntilCompleted];
-        if (command_buffer.status != MTLCommandBufferStatusCompleted) return false;
-
-        return true;
-    }
-#else
-    return false;
-#endif
-}
-
-//===================================================================
 // Detail-preserving tone map (GPU port of
 // LibRawWrapper::apply_detail_preserving_tonemap).  Implements the
 // same 5-stage pipeline: setup → 2× box → ab → 2× box → apply.  MPS
@@ -1130,9 +918,14 @@ bool GPUAccelerator::apply_detail_preserving_tonemap(const ImageBufferFloat& rgb
     id<MTLComputePipelineState> p_apply = get_pipeline("detail_tonemap",
                                                        "detail_tonemap_apply");
     if (!p_setup || !p_ab || !p_apply) {
-        std::cerr << "❌ detail_tonemap pipeline(s) missing" << std::endl;
+        shader_err() << "❌ detail_tonemap pipeline(s) missing" << std::endl;
         return false;
     }
+    // MPSImageBox は画像の外を 0 として平均するので、CPU と同じく窓内の実画素数で割り直す
+    // (軸上色収差と同じ補正)。しないと縁 約 2*radius px で圧縮が効かない。
+    id<MTLComputePipelineState> p_box_fix = get_pipeline("axial_ca",
+                                                         "axial_ca_box_border_fix");
+    if (!p_box_fix) return false;
 
     @autoreleasepool {
         id<MTLDevice>       device = pimpl_->device;
@@ -1248,9 +1041,21 @@ bool GPUAccelerator::apply_detail_preserving_tonemap(const ImageBufferFloat& rgb
             [e endEncoding];
         }
 
+        vector_uint3 box_p = {static_cast<uint32_t>(W), static_cast<uint32_t>(H),
+                              static_cast<uint32_t>(radius)};
+        auto box_mean = [&](id<MTLTexture> srcT, id<MTLTexture> dstT) {
+            [box encodeToCommandBuffer:cb sourceTexture:srcT destinationTexture:dstT];
+            id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
+            [e setComputePipelineState:p_box_fix];
+            [e setTexture:dstT atIndex:0];
+            [e setBytes:&box_p length:sizeof(box_p) atIndex:0];
+            [e dispatchThreads:grid threadsPerThreadgroup:threadgroup];
+            [e endEncoding];
+        };
+
         // Stage 2: box filters on guide and work.
-        [box encodeToCommandBuffer:cb sourceTexture:tx_guide destinationTexture:tx_mean];
-        [box encodeToCommandBuffer:cb sourceTexture:tx_work  destinationTexture:tx_mean_sq];
+        box_mean(tx_guide, tx_mean);
+        box_mean(tx_work, tx_mean_sq);
 
         // Stage 3: regression a, b.
         {
@@ -1266,8 +1071,8 @@ bool GPUAccelerator::apply_detail_preserving_tonemap(const ImageBufferFloat& rgb
         }
 
         // Stage 4: box filters on a, b.
-        [box encodeToCommandBuffer:cb sourceTexture:tx_a destinationTexture:tx_a_smooth];
-        [box encodeToCommandBuffer:cb sourceTexture:tx_b destinationTexture:tx_b_smooth];
+        box_mean(tx_a, tx_a_smooth);
+        box_mean(tx_b, tx_b_smooth);
 
         // Stage 5: ACES tone-mapped gain application.
         {
@@ -1368,7 +1173,7 @@ bool GPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
     id<MTLComputePipelineState> p_grad_g     = get_pipeline("axial_ca", "axial_ca_grad_g");
     id<MTLComputePipelineState> p_box_fix    = get_pipeline("axial_ca", "axial_ca_box_border_fix");
     if (!p_box_fix || !p_prepare || !p_compute_ab || !p_apply || !p_blend || !p_grad_g) {
-        std::cerr << "❌ axial_ca pipeline(s) missing" << std::endl;
+        shader_err() << "❌ axial_ca pipeline(s) missing" << std::endl;
         return false;
     }
 
@@ -1456,8 +1261,7 @@ bool GPUAccelerator::ca_axial_cleanup(const ImageBufferFloat& rgb_input,
         // ImageBufferFloat is 3 floats/pixel.
         //
         // Easiest path: copy to a 4-channel staging buffer for GPU work and
-        // back at the end.  This is what enhance_micro_contrast already
-        // does internally.
+        // back at the end.
         id<MTLBuffer> buf_src4 = [device newBufferWithLength:N * 4 * sizeof(float)
                                                       options:MTLResourceStorageModeShared];
         if (!buf_src4) return false;
@@ -1761,12 +1565,12 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
     id<MTLComputePipelineState> p_tgt_box      = get_pipeline("defringe", "defringe_target_box");
     id<MTLComputePipelineState> p_tgt          = get_pipeline("defringe", "defringe_target");
     if (!p_gauss_h || !p_gauss_v || !p_gauss_ht || !p_gauss_vt || !p_tgt_box || !p_tgt) {
-        std::cerr << "❌ defringe target / gaussian pipeline(s) missing" << std::endl;
+        shader_err() << "❌ defringe target / gaussian pipeline(s) missing" << std::endl;
         return false;
     }
     if (!p_setup || !p_sobel || !p_edge_norm || !p_support_seed ||
         !p_line_link || !p_solo_seed || !p_main || !p_solo) {
-        std::cerr << "❌ defringe pipeline(s) missing" << std::endl;
+        shader_err() << "❌ defringe pipeline(s) missing" << std::endl;
         return false;
     }
 
@@ -1839,7 +1643,7 @@ bool GPUAccelerator::defringe(const ImageBufferFloat& rgb_input,
 
         // Source / intermediate / destination as RGBA32Float textures
         // over 4-channel staging buffers (Metal has no RGB32Float pixel
-        // format; same pattern as enhance_micro_contrast and axial_ca).
+        // format; same pattern as axial_ca).
         id<MTLBuffer> buf_src4 = [device newBufferWithLength:N * 4 * sizeof(float)
                                                       options:MTLResourceStorageModeShared];
         id<MTLBuffer> buf_mid4 = [device newBufferWithLength:N * 4 * sizeof(float)
@@ -2204,7 +2008,7 @@ id<MTLComputePipelineState> GPUAccelerator::get_pipeline(const std::string& shad
         id<MTLLibrary> library = compile_and_cache_shader(shader_name);
         
         if (!library) {
-            std::cerr << "[ERROR] Failed to compile shader: " << shader_name << std::endl;
+            shader_err() << "[ERROR] Failed to compile shader: " << shader_name << std::endl;
             return nil;
         }
         
@@ -2254,6 +2058,8 @@ id<MTLLibrary> GPUAccelerator::compile_and_cache_shader(const std::string& shade
         if (lit != library_cache.end() && lit->second != nil) {
             return lit->second;
         }
+
+        if (shader_dir().empty()) return nil;   // 警告は shader_dir() が 1 回だけ出す
 
         // 1. シェーダーファイル読み込み
         std::string shader_source = load_shader_file(shader_name + ".metal");
@@ -2336,35 +2142,15 @@ id<MTLLibrary> GPUAccelerator::compile_and_cache_shader(const std::string& shade
 }
 
 std::string GPUAccelerator::load_shader_file(const std::string& filename) {
-    std::vector<std::string> possible_paths = {
-        std::string("metal/") + filename,
-        std::string("core/metal/") + filename,
-        std::string("../core/metal/") + filename,
-        std::string("../../core/metal/") + filename,
-    };
-    
-    for (const auto& full_path : possible_paths) {
-        std::ifstream file(full_path);
-        if (file.is_open()) {
-            std::stringstream buffer;
-            buffer << file.rdbuf();
-            return buffer.str();
-        }
+    const std::string path = shader_dir() + "/" + filename;
+    std::ifstream file(path);
+    if (shader_dir().empty() || !file.is_open()) {
+        shader_err() << "[SHADER] NOT FOUND: " << path << std::endl;
+        return "";
     }
-
-    // Production diagnostic: the shader could not be located on any of
-    // the relative search paths.  Print the failed query + cwd so we
-    // can tell from logs whether the package was installed somewhere
-    // the search heuristic doesn't reach.
-    {
-        char cwd[1024] = {0};
-        if (!getcwd(cwd, sizeof(cwd))) std::strcpy(cwd, "<unknown>");
-        std::cerr << "[SHADER] NOT FOUND: " << filename
-                  << " (cwd=" << cwd << ") tried:";
-        for (const auto& p : possible_paths) std::cerr << " " << p;
-        std::cerr << std::endl;
-    }
-    return "";
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+    return buffer.str();
 }
 
 #endif // __OBJC__

@@ -1,7 +1,7 @@
 # LibRaw Enhanced
 
 Enhanced LibRaw Python wrapper with Apple Silicon Metal GPU acceleration.  
-Version **0.14.2**
+Version **0.16.0**
 
 ## License
 
@@ -16,14 +16,13 @@ repository-level `THIRD_PARTY_NOTICES.md` for attribution details.
 ## Features
 
 - rawpy-compatible API (`imread`, `postprocess`, context manager)
-- Apple Silicon Metal GPU acceleration for demosaicing, defringing, CA correction, tone mapping, and more
+- Apple Silicon Metal GPU acceleration for demosaicing, defringing, CA correction, detail tone mapping, and more
 - Lateral chromatic aberration (CA) correction (LCA2, CPU): per-cell shifts measured on the log-gradient magnitude, fitted with a radial model; a poor fit or a negligible gain leaves the image untouched
 - Guided-filter axial CA correction (CPU + Metal GPU via MPS)
 - Edge-gated log-ratio defringe — purple/green fringe removal (CPU + Metal GPU, ~3.7× speedup)
 - Detail tone mapping (CPU + Metal GPU, ~3.7× speedup on 51 MP)
-- Micro-contrast enhancement (CPU + Metal GPU)
 - Full Bayer (linear, AMaZE) and X-Trans (1-pass, 3-pass) demosaicing on Metal GPU
-- Standalone post-processing methods that operate on float32 numpy arrays (tone mapping, micro-contrast, axial CA cleanup, defringe)
+- Standalone post-processing methods that operate on float32 numpy arrays (detail tone mapping, axial CA cleanup, defringe)
 - Exact decode signal metadata via `RawImage.signal_metadata`: effective WB, normalization maximum, saturation threshold, and applied black offsets. Available after a supported decode; `None` before decoding. Positional black tables are flagged rather than flattened. Intended for diagnostics that must not parse rounded log output; image processing is unchanged.
 
 ## Installation
@@ -49,7 +48,7 @@ with lre.imread('image.CR2') as raw:
         output_bps=32,               # keep float32 HDR / superwhite values
         output_color=lre.ColorSpace.Raw,
         gamma=(1.0, 1.0),
-        highlight_mode=lre.HighlightMode.RebuildAndDetailToneMap,
+        highlight_mode=lre.HighlightMode.Rebuild,
         use_gpu_acceleration=True,   # enable Metal GPU pipeline when available
         defringe=True,               # remove purple fringes
         lateral_ca_correction=True,  # sub-pixel lateral CA registration
@@ -98,7 +97,7 @@ Develops the RAW image and returns an `(H, W, 3)` NumPy array.
 | `no_auto_bright` | bool | `False` | Disable automatic brightness |
 | `auto_bright_thr` | float | `None` | Auto-brightness clip threshold |
 | `adjust_maximum_thr` | float | `0.75` | Maximum adjustment threshold |
-| `highlight_mode` | HighlightMode | `Clip` | Highlight mode. `Clip` (0) clips at the white level after white balance and before demosaic, like LibRaw; `Unclip` (1) keeps superwhite values; `Blend` (2) is not implemented and raises an error. Enhanced modes: `RebuildAndMicroContrast` (4), `RebuildAndDetailToneMap` (5), `RebuildAndToneMap` (6) |
+| `highlight_mode` | HighlightMode | `Clip` | Highlight mode. `Clip` (0) clips at the white level after white balance and before demosaic, like LibRaw; `Unclip` (1) keeps superwhite values; `Blend` (2) is not implemented and raises an error. `Rebuild` (3) reconstructs highlights. 4 and above are accepted for rawpy compatibility, behave like 3 and emit a `UserWarning` once per process (the 4–6 tone-map / micro-contrast stages were removed in 0.16.0) |
 | `exp_shift` | float | `1.0` | Exposure shift in linear scale (0.25–8.0) |
 | `exp_preserve_highlights` | float | `0.0` | Highlight preservation (0.0–1.0) |
 | `gamma` | tuple[float,float] | `(0.0, 0.0)` | Gamma curve (power, slope) |
@@ -116,7 +115,7 @@ Develops the RAW image and returns an `(H, W, 3)` NumPy array.
 | `defringe_green` | bool | `False` | Also correct green fringes. More conservative than before, but still best kept off unless needed |
 | `defringe_green_strength` | float | `0.3` | Green fringe correction strength |
 | **Lateral CA** | | | |
-| `lateral_ca_correction` | bool | `False` | LCA2 lateral CA correction (post-demosaic). Shifts are estimated right after highlight reconstruction, before the highlight tone-map / micro-contrast stages, so every `highlight_mode` gets the same field; clipped pixels are excluded. A "failed" fit or a "skipped" (gain < 0.05 px) correction leaves the image bit-identical to the uncorrected one |
+| `lateral_ca_correction` | bool | `False` | LCA2 lateral CA correction (post-demosaic). Shifts are estimated right after highlight reconstruction; clipped pixels are excluded. A "failed" fit or a "skipped" (gain < 0.05 px) correction leaves the image bit-identical to the uncorrected one |
 | `return_highlight_mask` | bool | `False` | Keep the highlight soft mask (`highlight_mode >= 3`) and expose it as `raw.highlight_mask` |
 | `axial_ca_correction` | bool | `False` | Guided-filter axial CA cleanup (runs after lateral CA) |
 | `axial_ca_radius` | int | `6` | Guided filter radius |
@@ -131,7 +130,7 @@ Read-only properties, reset on every `postprocess()`:
 |----------|-------|
 | `raw.color_matrix_prophoto` | `(3, 4)` float32 camera RGB -> ProPhoto matrix (4th column = additive offset); exactly what `output_color=ProPhotoRGB` applies |
 | `raw.highlight_mask` | `(H, W)` float32 highlight soft mask, or `None` (needs `return_highlight_mask=True`; unavailable for rotated Fuji SuperCCD output) |
-| `raw.chroma_reference_level` | float fixed reference level the decode used for axial CA cleanup / defringe (sensor saturation level through the highlight detail stages), or `None` when neither ran |
+| `raw.chroma_reference_level` | float fixed reference level the decode used for axial CA cleanup / defringe (sensor saturation level), or `None` when neither ran |
 | `raw.lateral_ca_field` | dict `map_w`, `map_h`, `clamp_shift`, `dx_r`, `dy_r`, `dx_b`, `dy_b` (arrays `(map_h, map_w)` float32, pixels), plus the LCA2 `status` (`ok` / `skipped` / `failed`), `reason` and diagnostics (see the docstring), or `None` when lateral CA did not run |
 
 ### Standalone methods
@@ -142,14 +141,8 @@ These operate on an already-processed `(H, W, 3) float32` NumPy array. Linear HD
 with lre.imread('image.CR2') as raw:
     rgb = raw.postprocess(use_camera_wb=True)
 
-    # Detail tone mapping (ACES-based local contrast)
-    tonemapped = raw.tone_mapping(rgb, after_scale=1.0)
-
-    # Micro-contrast enhancement (optional soft mask, float32 (H, W);
-    # when given it replaces the threshold gate, as inside the decoder)
-    enhanced = raw.enhance_micro_contrast(
-        rgb, threshold=-1.0, strength=8.0, target_contrast=0.06, mask=None
-    )
+    # Detail tone mapping (ACES-based local contrast; module function)
+    tonemapped = lre.detail_preserving_tonemap(rgb)
 
     # Axial CA cleanup (same code path as the decode stage; returns a new array).
     # Defaults equal the decoder's axial_ca_radius / epsilon / strength.
@@ -173,10 +166,9 @@ with lre.imread('image.CR2') as raw:
     #                        on sqrt(G / reference_level), so the two belong together)
     # Values <= 0 (default) give exactly the previous standalone behaviour.
     # The decode stage itself ALWAYS uses fixed references (never the image's own max):
-    # reference_level = sensor saturation level max(1, 1/threshold) carried through the
-    # highlight detail stages of the chosen highlight_mode (read it back with
+    # reference_level = sensor saturation level max(1, 1/threshold) (read it back with
     # raw.chroma_reference_level after postprocess(), or compute it with
-    # raw.highlight_stage_saturation_level(highlight_mode)), edge_reference = 2.169
+    # raw.highlight_stage_saturation_level()), edge_reference = 2.169
     # (kDefringeEdgeReference), and the scene highlight gate is off.
     cleaned = raw.ca_axial_cleanup(rgb, reference_level=1.4)
     defringed = raw.defringe(cleaned, reference_level=1.4, edge_reference=0.9)
@@ -188,7 +180,6 @@ with lre.imread('image.CR2') as raw:
 - `output_bps=8` and `output_bps=16` are clamped to `[0, 1]` at the end of the pipeline before integer conversion.
 - `output_color=ColorSpace.Raw` skips color-space matrix conversion. Use it when you want camera/linear RGB for analysis or your own downstream transform.
 - `gamma=(1.0, 1.0)` disables output gamma correction. This is the usual choice for linear HDR workflows.
-- Micro-contrast preserves superwhite float values. Tone mapping still compresses highlights before micro-contrast when `highlight_mode` is `RebuildAndDetailToneMap` or `RebuildAndToneMap`.
 
 ### CA and defringe guidance
 
@@ -217,7 +208,6 @@ On Apple Silicon, enabling `use_gpu_acceleration=True` routes the following pipe
 | Demosaicing – X-Trans 1-pass | `demosaic_xtrans_1pass` | |
 | Demosaicing – X-Trans 3-pass | `demosaic_xtrans_3pass` | |
 | Detail tone mapping | `detail_tonemap` | ~3.7× vs CPU |
-| Micro-contrast enhance | `enhance_micro_contrast` | |
 | Defringe | `defringe` | ~3.7× vs CPU |
 | Axial CA (guided filter) | MPS ImageBox + `axial_ca` | |
 | Color space conversion | `convert_color_space` | |

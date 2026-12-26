@@ -143,7 +143,7 @@ struct ProcessingParams {
   float adjust_maximum_thr = 0.75f;
 
   // Highlight processing
-  int highlight_mode = 0; // 0: clip, 1: unclip, 2: blend, 3+: rebuild
+  int highlight_mode = 0; // 0: clip, 1: unclip, 2: blend, 3+: rebuild (4 and above behaves like 3)
 
   // Exposure correction (new rawpy-compatible parameters)
   float exp_shift = 1.0f; // Linear exposure shift (0.25-8.0 range)
@@ -183,7 +183,7 @@ struct ProcessingParams {
   // Post-demosaic lateral CA correction (LCA2: radial model fitted on the
   // log-gradient magnitude; see lateral_ca_estimator.h).  Default off;
   // explicit opt-in.  The shifts are estimated right after highlight
-  // reconstruction (before any highlight tone mapping) and applied before
+  // reconstruction and applied before
   // defringe so the chroma suppression step sees properly aligned R/G/B
   // channels.
   bool  lateral_ca_correction       = false;
@@ -392,27 +392,12 @@ public:
                      float gamma_slope = 0.f,     // 4.5f,
                      int output_color_space = 1); // 1=sRGB, 2=Adobe RGB, etc.
 
-  // Tone Mapping method
-  bool tone_mapping(const ImageBufferFloat &rgb_input,
-                    ImageBufferFloat &rgb_output, float after_scale);
-
   // Detail-preserving tone map (GPU path only).  Returns true on
   // success; returns false when GPU is unavailable so the caller can
   // run its own CPU implementation.  The CPU implementation stays in
   // LibRawWrapper for now.
   bool apply_detail_preserving_tonemap_gpu(const ImageBufferFloat &rgb_input,
                                            ImageBufferFloat &rgb_output);
-
-  // Enhance Micro Contrast
-  //
-  // When `mask` is non-null it must point to a width*height float plane with
-  // values in [0,1] representing the highlight confidence per pixel.  In that
-  // mode the kernel uses mix(input, enhanced, mask[i]) and ignores `threshold`.
-  // When `mask` is null the legacy threshold-based hard gate is used.
-  bool enhance_micro_contrast(const ImageBufferFloat &rgb_input,
-                              ImageBufferFloat &rgb_output, float threshold,
-                              float strength, float target_contrast = 0.06,
-                              const float *mask = nullptr);
 
   // Defringe: edge-gated Gaussian opponent-chroma suppression (HDR-safe)
   bool defringe(const ImageBufferFloat &rgb_input,

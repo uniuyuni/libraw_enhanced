@@ -508,9 +508,7 @@ PYBIND11_MODULE(_core, m) {
            "current RAW metadata)")
       .def("highlight_stage_saturation_level",
            &LibRawWrapper::highlight_stage_saturation_level,
-           py::arg("highlight_mode"),
-           "Sensor saturation level max(1, 1/threshold) carried through the "
-           "highlight detail stages of `highlight_mode`: the fixed reference "
+           "Sensor saturation level max(1, 1/threshold): the fixed reference "
            "the decode uses for axial CA cleanup / defringe. Call after "
            "postprocess() (threshold is only known then).")
       .def("recover_highlights", &LibRawWrapper::recover_highlights_numpy,
@@ -520,23 +518,10 @@ PYBIND11_MODULE(_core, m) {
            "decode (maximum/data_maximum if there was none); a scalar "
            "threshold applies to R, G and B alike. "
            "Returns a new array.")
-      .def("tone_mapping", &LibRawWrapper::tone_mapping_numpy, py::arg("image"),
-           py::arg("after_scale") = 1.f,
-           "Apply tone mapping on a (H,W,3) float32 numpy array. "
-           "Returns a new array.")
       .def("detail_preserving_tonemap",
            &LibRawWrapper::detail_preserving_tonemap_numpy, py::arg("image"),
            "Apply detail-preserving tone mapping on a (H,W,3) float32 numpy "
            "array. Uses GPU when available and falls back to the CPU reference. "
-           "Returns a new array.")
-      .def("enhance_micro_contrast",
-           &LibRawWrapper::enhance_micro_contrast_numpy, py::arg("image"),
-           py::arg("threshold") = -1.f, py::arg("strength") = 8.f,
-           py::arg("target_contrast") = 0.06f, py::arg("mask") = py::none(),
-           "Enhance micro contrast on a (H,W,3) float32 numpy array. "
-           "threshold<0 uses maximum/data_maximum automatically. "
-           "mask: optional C-contiguous float32 (H,W) soft mask; when given "
-           "the effect is blended by the mask instead of the threshold gate. "
            "Returns a new array.")
       .def("defringe",
            &LibRawWrapper::defringe_numpy, py::arg("image"),

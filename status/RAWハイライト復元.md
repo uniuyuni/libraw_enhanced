@@ -1589,3 +1589,8 @@
 - memmap の一時ファイルの延べ書き込みが約 3.3GB（自動削除、上限 3GB をわずかに超えた）。
 - 12/26 06:32 コーディネーター: B の前に ShadeWave の小さい直し 2 つを別ブランチで（マージはカードの答えの後）: 自動露出の高速化（結果不変、35 枚で EV 一致）、LensModel が無いときのレンズ誤補正（LensType から引く、無ければ補正なし、魚眼を普通の投影に引き伸ばさない）。→ ブランチ pv3-fixes（基点 pv3-only、site/v133_sw_fixes/wt）で実行中。B は既に libraw のブランチ output-tonemap（基点 drop-mode456、site/v132_otm/wt）で始めていたので並行で続けている（別リポジトリ・別ファイル）。
 - pv3-fixes（site/v133_sw_fixes/wt、未マージ）: e01258c 自動露出を numba の 1 回走査に（38 枚で EV 差 最大 8.9e-16、Room 1.7〜2.3→0.11〜0.23 秒、6748 2.0〜3.9→0.13〜0.27、1233 1.0〜2.1→0.06〜0.15）。5eb95ca レンズ: LensModel が無ければ Composite:LensID・LensID・LensType の順に名前を引く、候補が 1 つに決まらなければ補正なし（警告 1 行）、魚眼は targeom=魚眼のまま TCA・周辺減光だけ（rectilinear 変換だと 10mm で最大 935px 移動）。1233 は正しい魚眼レンズで周辺減光データなし→補正なしと一致、1792 は FA* 28-70 F2.8 で DB に無く補正なし。X-T5 の 2 枚は前後で sha 一致。私が 1233 の前後を見た（形の変化はわずか）、差分も読んだ。LensModel が空の X-Pro2（_DSF0773 など）も今後は補正なし（書き出しで未確認）。テスト 3 ファイル通過。Room の測り直しは load 8〜16 で未実施。
+### 2026-12-26 統合ブランチ pv3-integration（親 97f3536、0.16.0、main 未マージ・未 push）
+- shader-path・defringe-alias・dt-edgefix を取り込み（衝突なし）。縁の補正は既定（`LIBRAW_ENHANCED_DT_EDGEFIX` は廃止）。V10L は mode 3〜6 の既定（`LIBRAW_ENHANCED_V10L=0` で旧復元。比較テストと研究ツールがそれを使う）。
+- regress24（mode 3）は gpu0・gpu1 とも基準 sha24 と差 0（612 キー）。基準の置き直しなし。test_signal_metadata を除く tests（test_raw_to_jpg・test_defringe も除外）543 passed / 32 skipped / 1 xfailed、9 分 52 秒。
+- 未: mode 5/6 の実写の sha 照合、SHADEWAVE_ROOT が要るテストと test_signal_metadata の実 RAW 版、in-tree .so の置き換え。成果物 ~/Prototype/highlight-daily-20261202/adopted/site/v122_pv3_lib/。
+- 次: ShadeWave の PV3 化（docs/highlight-recovery/shadewave_v10l_enable_memo.md §8・§9）。

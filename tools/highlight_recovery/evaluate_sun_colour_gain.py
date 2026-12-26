@@ -7,6 +7,7 @@ import argparse
 import gc
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import cv2
@@ -55,6 +56,7 @@ def prepare_cpu(entry):
         matrix = decoder.color_matrix_prophoto
     if info is None or info['black_levels'] is None or info['spatial_black_levels']:
         raise RuntimeError('Unsupported RAW black levels')
+    os.environ['LIBRAW_ENHANCED_V10L'] = '0'  # v3 is replayed against the old recover_highlights
     with H.suppress_native_output(), lre.imread(str(path)) as decoder:
         v3 = decoder.postprocess(**{**kw, 'highlight_mode': 3})
     black = np.asarray(info['black_levels'][:3], np.float32)

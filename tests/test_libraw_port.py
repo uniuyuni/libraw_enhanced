@@ -2,6 +2,7 @@
 
 All cases run on the CPU with half-size output of a small DNG fixture.
 """
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -87,6 +88,31 @@ def test_highlight_clip_and_unclip(raw):
 def test_highlight_blend_is_rejected(raw):
     with pytest.raises(lre._core.LibRawError, match="Blend"):
         develop(raw, highlight_mode=lre.HighlightMode.Blend)
+
+
+@pytest.mark.parametrize("gpu", [False, True])
+def test_highlight_modes_above_3_equal_rebuild(raw, gpu):
+    kw = dict(output_color=lre.ColorSpace.Raw, use_gpu_acceleration=gpu,
+              axial_ca_correction=True, defringe=True)
+    rebuild = develop(raw, highlight_mode=lre.HighlightMode.Rebuild, **kw)
+    level = raw.chroma_reference_level
+
+    for mode in (4, 5, 6, 9, 10):
+        np.testing.assert_array_equal(develop(raw, highlight_mode=mode, **kw), rebuild)
+        assert raw.chroma_reference_level == level
+
+
+def test_highlight_mode_above_3_warns_once(raw, monkeypatch):
+    monkeypatch.setattr(lre.high_level_api, "_warned_highlight_mode", False)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        develop(raw, highlight_mode=3)
+        assert not caught
+        develop(raw, highlight_mode=5)
+        develop(raw, highlight_mode=6)
+
+    assert [w.category for w in caught] == [UserWarning]
+    assert "behaves like 3" in str(caught[0].message)
 
 
 def test_green_matching_is_opt_in_and_skipped_in_half_size(raw):
