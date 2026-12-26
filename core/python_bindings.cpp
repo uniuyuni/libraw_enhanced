@@ -310,6 +310,14 @@ PYBIND11_MODULE(_core, m) {
 
             } else {
               // Return as float32 array for 32-bit data
+              if (self.owner) {  // no copy: the array shares the decode buffer
+                auto *hold = new std::shared_ptr<void>(self.owner);
+                py::capsule base(hold, [](void *p) {
+                  delete static_cast<std::shared_ptr<void> *>(p);
+                });
+                return py::array_t<float>({height, width, channels}, self.data,
+                                          base);
+              }
               py::array_t<float> array_32({height, width, channels});
               float *in_ptr = self.data;
               float *out_ptr = static_cast<float *>(array_32.request().ptr);

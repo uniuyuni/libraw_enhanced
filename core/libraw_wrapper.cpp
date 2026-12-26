@@ -2159,6 +2159,10 @@ public:
       return false;
     }
     _stage("apply_white_balance");
+    // 4 枚組のセンサー画像はここから先は読まない（現像のたびに raw_image から作り直す）
+    std::free(imgdata.image);
+    imgdata.image = nullptr;
+    raw_buffer.image = nullptr;
 
     // Clip (highlight_mode 0): like LibRaw, saturated sites are clipped at the
     // white level after white balance and before demosaic, so blown highlights
@@ -2530,6 +2534,8 @@ public:
         last_highlight_mask_height = rgb_buffer.height;
       }
     }
+    AlignedFloatVec().swap(highlight_mask_data);  // この先は使わない
+    highlight_mask = nullptr;
 
     // Axial CA cleanup (guided filter).  Runs AFTER lateral registration so
     // R/G/B are aligned, and BEFORE defringe so chroma suppression sees
@@ -3374,6 +3380,20 @@ public:
   ImageBufferFloat rgb_buffer;
 #endif
 
+  // 画素の持ち主を結果に移す（to_numpy の写しと、close までの保持を無くす）
+  ProcessedImageData take_processed_image() {
+    ProcessedImageData result = get_processed_image();
+#ifdef __arm64__
+    if (result.data && result.data == rgb_buffer_image.data()) {
+      // move しても画素の場所は変わらない
+      result.owner = std::make_shared<AlignedFloatVec>(std::move(rgb_buffer_image));
+      rgb_buffer_image = AlignedFloatVec();
+      rgb_buffer = ImageBufferFloat{};
+    }
+#endif
+    return result;
+  }
+
   ProcessedImageData get_processed_image() {
     ProcessedImageData result;
 
@@ -3942,7 +3962,7 @@ ProcessedImageData LibRawWrapper::process_with_dict(
     return error_result;
   }
 
-  return pimpl->get_processed_image();
+  return pimpl->take_processed_image();
 }
 
 void LibRawWrapper::close() {

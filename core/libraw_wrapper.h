@@ -41,6 +41,7 @@ struct ProcessedImageData {
   size_t bits_per_sample = 0;
   int error_code = 0;
   float *data = nullptr;
+  std::shared_ptr<void> owner; // data の持ち主（空なら data は借り物）
   // std::vector<uint8_t> data;
   ProcessingTimes timing_info;        // 追加: 処理時間情報
   std::array<float, 12> color_matrix; // 追加: カメラカラーマトリックス (3x4)
