@@ -2480,6 +2480,12 @@ public:
         lca_join();
         rgb_buffer2_data.reset();
         rgb_buffer2.image = nullptr;
+        // The LCA estimate was the last reader of the mask, unless the caller
+        // wants it back.
+        if (!params.return_highlight_mask) {
+          AlignedFloatVec().swap(highlight_mask_data);
+          highlight_mask = nullptr;
+        }
       };
       const bool v10l_ok = !v10l_force_finish_fail() &&
           v10l_pipe.finish(&rgb_buffer2.image[0][0], &bn.image[0][0], demosaic2, demosaic2_sparse,
