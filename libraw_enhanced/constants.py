@@ -26,16 +26,13 @@ class ColorSpace(IntEnum):
 class HighlightMode(IntEnum):
     """ハイライト処理モード。
 
-    0-3 は LibRaw/rawpy 互換名。4 以上は LibRaw Enhanced の拡張で、
-    再構築後にどの追加段を有効にするかを明示する。
+    LibRaw/rawpy 互換名。rawpy 互換の指定として 4 以上の整数も受けるが、
+    3 (Rebuild) と同じ動きになる。
     """
     Clip = 0                         # WB 後・デモザイク前に飽和値で切る（LibRaw と同じ）
     Unclip = 1                       # 切らない（超白を残す）
     Blend = 2                        # ブレンド（未実装: 指定するとエラー）
     Rebuild = 3                      # ハイライト再構築
-    RebuildAndMicroContrast = 4      # 再構築 + ハイライト部マイクロコントラスト
-    RebuildAndDetailToneMap = 5      # 再構築 + detail-preserving tone map + micro-contrast
-    RebuildAndToneMap = 6            # 再構築 + standard tone map + micro-contrast
 
 
 # FBDD Noise Reduction

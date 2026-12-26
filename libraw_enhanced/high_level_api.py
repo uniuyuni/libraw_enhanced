@@ -288,9 +288,9 @@ class RawImage:
             # Highlight processing
             highlight_mode: Clip (0) clips saturated values at the white level
                 after white balance, like LibRaw; Unclip (1) keeps superwhite
-                values; Blend (2) is not implemented and raises LibRawError.
-                Use RebuildAndMicroContrast, RebuildAndDetailToneMap, or
-                RebuildAndToneMap for the LibRaw Enhanced highlight stages.
+                values; Blend (2) is not implemented and raises LibRawError;
+                Rebuild (3) reconstructs highlights. 4 and above (rawpy's
+                stronger Rebuild levels) behave like 3 and warn once.
             
             # Exposure correction
             exp_shift: Exposure shift in linear scale (0.25-8.0), applied like
@@ -319,9 +319,7 @@ class RawImage:
                 radial model (per-channel a1*r + a3*r^3 plus a translation and
                 a range-limited local residual grid) and applied by bilinear
                 resampling; G is untouched. The shifts are estimated right
-                after highlight reconstruction, before the highlight
-                tone-map / micro-contrast stages, so every highlight_mode
-                gets the same field from the same signal. Clipped pixels are
+                after highlight reconstruction. Clipped pixels are
                 excluded (the highlight mask for highlight_mode >= Rebuild,
                 the saturation level below that). When the fit is poor
                 ("failed") or the correction would gain less than 0.05 px
@@ -543,8 +541,7 @@ class RawImage:
         """
         threshold = maximum / data_maximum の値を返す。
 
-        RAWファイルの処理後にハイライトリカバリやマイクロコントラスト強調に
-        使うデフォルトの閾値として利用できる。
+        RAWファイルの処理後にハイライトリカバリに使うデフォルトの閾値として利用できる。
 
         Returns:
             float: threshold 値（data_maximum が 0 の場合は 1.0）
@@ -556,12 +553,11 @@ class RawImage:
             raise RuntimeError("No RAW file loaded. Call load_file() first.")
         return self._wrapper.get_threshold()
 
-    def highlight_stage_saturation_level(self, highlight_mode: int = 5) -> float:
+    def highlight_stage_saturation_level(self, highlight_mode: int = 3) -> float:
         """
-        センサーの飽和値 max(1, 1/threshold) を、`highlight_mode` のハイライト詳細段
-        (方式 5: 詳細保持トーンマップ + マイクロコントラスト、方式 3 以下: 何もしない)
-        に通した値 (G)。デコードが軸上色収差・デフリンジに使う固定の基準と同じ定義で、
-        画像の中身には依らない。postprocess() の後に呼ぶこと (threshold が決まるため)。
+        センサーの飽和値 max(1, 1/threshold)。デコードが軸上色収差・デフリンジに使う
+        固定の基準と同じ定義で、画像の中身には依らない。postprocess() の後に呼ぶこと
+        (threshold が決まるため)。`highlight_mode` は互換のために残した引数で、使わない。
 
         Raises:
             RuntimeError: RAW ファイルが読み込まれていない場合
@@ -584,73 +580,6 @@ class RawImage:
         if not self._is_loaded:
             raise RuntimeError("No RAW file loaded. Call load_file() first.")
         return self._wrapper.get_output_geometry(bool(half_size))
-
-    def tone_mapping(self,
-                     image: np.ndarray,
-                     after_scale: float = 1.0) -> np.ndarray:
-        """
-        トーンマッピングを実行し、新しい numpy 配列を返す。
-
-        Args:
-            image: 入力画像 (H, W, 3) float32 numpy 配列。HDR 値も可。
-            after_scale: 処理後のスケール係数（デフォルト 1.0）
-
-        Returns:
-            numpy.ndarray: 処理後の新しい (H, W, 3) float32 配列
-
-        Raises:
-            RuntimeError: RAW ファイルが読み込まれていない場合
-        """
-        if not self._is_loaded:
-            raise RuntimeError("No RAW file loaded. Call load_file() first.")
-        arr = np.ascontiguousarray(image, dtype=np.float32)
-        return self._wrapper.tone_mapping(arr, after_scale)
-
-    def detail_preserving_tonemap(self, image: np.ndarray) -> np.ndarray:
-        """
-        ディテール保持トーンマッピングを実行し、新しい numpy 配列を返す。
-        RAW の読み込み状態に依存しない standalone 処理。
-
-        Args:
-            image: 入力画像 (H, W, 3) float32 numpy 配列。HDR 値も可。
-
-        Returns:
-            numpy.ndarray: 処理後の新しい (H, W, 3) float32 配列
-        """
-        arr = np.ascontiguousarray(image, dtype=np.float32)
-        return self._wrapper.detail_preserving_tonemap(arr)
-
-    def enhance_micro_contrast(self,
-                               image: np.ndarray,
-                               threshold: float = -1.0,
-                               strength: float = 8.0,
-                               target_contrast: float = 0.06,
-                               mask: Optional[np.ndarray] = None) -> np.ndarray:
-        """
-        マイクロコントラスト強調を実行し、新しい numpy 配列を返す。
-        float32 の superwhite/HDR 値は 1.0 に丸めません。
-
-        Args:
-            image: 入力画像 (H, W, 3) float32 numpy 配列。HDR 値も可。
-            threshold: 処理対象の閾値。-1 のとき maximum/data_maximum を自動使用。
-            strength: 強調の強さ（デフォルト 8.0）
-            target_contrast: 目標コントラスト値（デフォルト 0.06）
-            mask: ソフトマスク (H, W) float32。指定すると閾値の代わりにマスクで
-                効きをブレンドする (デコード中の処理と同じ判定)。
-                `highlight_mask` プロパティの値をそのまま渡せる。
-
-        Returns:
-            numpy.ndarray: 処理後の新しい (H, W, 3) float32 配列
-
-        Raises:
-            RuntimeError: RAW ファイルが読み込まれていない場合
-        """
-        if not self._is_loaded:
-            raise RuntimeError("No RAW file loaded. Call load_file() first.")
-        arr = np.ascontiguousarray(image, dtype=np.float32)
-        mask_arr = None if mask is None else np.ascontiguousarray(mask, dtype=np.float32)
-        return self._wrapper.enhance_micro_contrast(arr, threshold, strength,
-                                                   target_contrast, mask_arr)
 
     def defringe(self,
                  image: np.ndarray,
@@ -948,9 +877,8 @@ class RawImage:
     def chroma_reference_level(self) -> Optional[float]:
         """
         Fixed reference level the last `postprocess()` used for the in-decode axial CA
-        cleanup and defringe (sensor saturation level carried through the highlight
-        detail stages of the chosen highlight_mode, never derived from the image), or
-        None when neither stage ran.
+        cleanup and defringe (sensor saturation level, never derived from the
+        image), or None when neither stage ran.
         """
         return self._chroma_reference_level
 
