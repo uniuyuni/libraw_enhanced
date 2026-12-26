@@ -1531,3 +1531,61 @@
 - レンズ補正 2 件の原因（v120_page_check/vignette.py で確認、PV3 の実装には混ぜない）:
   - IMGP1233: EXIF の LensModel が None → `find_lenses(cam, make, None)` がマウントの全レンズを返し、先頭の「Voigtlander Nokton 58mm F1.4 SLII」を 10mm の写真に適用（cores/core.py setup_lensfun 2699-2711、2701 行は同じ検索の重複）。直し方の見当: LensModel が無ければ補正しない（または焦点距離の範囲に入る候補が 1 本だけの時に限る）。
   - Room・6748（XF16-55mmF2.8 R LM WR II）: lensfun の DB にこのレンズの周辺光量の較正が無い（calib_vignetting 0、歪曲は 6）。「失敗」ではなくデータが無いだけ。直し方の見当: 警告を「較正なし」の情報に変える。補正したいなら較正データの追加か、RAF のメーカーノートのレンズ補正データ（LibRaw が出せるか要調査）。
+
+### 2026-12-26 出力の肩ページを新しい復元でそろえ直し（https://claude.ai/artifact/QFasBakuYNLL39FRx8wbwB、337 ファイル 230MB、サーバー一致）
+- 4 方式すべて新しい復元: mode5（V10L＋縁を直した詳細保持トーンマップ）／A（k=0.6 曲線のみ）／B（k=0.6 α=0.7 上限 0.95）／mode3。旧い復元の mode5 はアーティファクトの容量上限（256MiB）のため外した（v116/page_refmode5/ に退避）。等倍切り出しは 0/−2/−4EV がロスレス webp（元と差 0）、+2EV だけ q95（元は page_p2_lossless/）。全体は q95 sharp_yuv。
+- 測り直し（table_v10l.md）: hf（N>1 高域）は A が新 mode5 の 1.035 倍、B 1.053 倍で「弱い」とは言えない。明部平坦ブロックの lap は A 0.64・B 0.61 倍（mode5 の微小コントラスト強調の分。ノイズとの区別はこの指標では不可）。旧 mode5 との差の多くは復元の違いだった（Room の lap 2219→新 950）。
+- 私が見た所見: Room の右の窓のカーテンは 3 方式ともレースの目が残り、A は mode5 に近く B はやや霞む。1233 の太陽（−2EV）は mode5 に粒状の模様、A は雲の境がはっきり、B はぼんやり。→ A を推す。
+- 一時の作業: アップロード用に ~/Prototype/p116（page の APFS 写し）を作った。1 回目の写しは私が rm -r で消した（ゴミ箱を経ずに消したのは手順違反。写しなので元データは失われていない）。今の p116 は残してあり、消すかは一覧でユーザーに確認する。
+
+### 2026-12-26 旧復元の 12/23 変更（486baa5）の確認（site/v124_legacy_check）
+- 逃げ道に落ちる写真（S5Pro・S3Pro＝SuperCCD、DLUX3・D1・RD175＝V10L 仕上げ失敗で退避、C330＝3 色 CFA でない）で前（b958f8c）／486／後（pv3-integration）を比較。悪化なし。DLUX3 は飽和近くの色付き 12364→10314 と少し改善。S5Pro・D1 は同じ。後の mode5 の差は縁の補正（RD175 の端の帯が消えた）。
+- 別件: C330 は全版で真っ黒（前から、486 以降は飽和値 nan）。X3F は読み込み失敗。DLUX3 の斑は R・B の硬いしきい値（前から）、smoothstep にする案あり（未実装）。
+- 作業フォルダ 3.2GB（out/ の npy が大半、再生成可）、worktree wt_before・wt_486 が登録されたまま。
+
+### 2026-12-26 ユーザー決定: 16bit 以下の出力のトーンマップは B（細部を残す処理あり、k=0.6 α=0.7 上限 0.95）
+- libraw の mode3 の 8bit・16bit 出力で自動で掛かる形（float 出力と ShadeWave の絵は変えない）。mode 0/1 と mode 5/6 には掛けない。output_tonemap 引数で切れる形は残してよい。C++ と Metal、設計書の合格条件をテストに。mode 4 は案を報告。細部を残す処理が弱い格子を強めないかを Room の日の当たる腰壁で確認。順番: 格子の調査 → PV3 の実装 → これ。
+- 格子（ユーザー指摘: Room の日の当たる腰壁）: 私が 4 倍（−2EV）で見ると、新しい復元の mode5 に細かい縦横の格子がはっきり、A（新しい復元＋曲線だけ）にも縦の細い線が弱く見える。→ 新しい復元の出力に弱い格子があり、mode5 の細部強調で強まっている可能性（推測、v125_grid で調査中）。
+- ユーザー決定（12/26 01:56）: 格子の原因調査の後、マイクロコントラストが入る mode（libraw の 4〜6）を無くす。案 1: 4 以上の指定はエラーにせず mode 3 と同じ（警告は Python 側で 1 回）、段のコードは削除。ShadeWave の自動露出・「詳細トーンマップ」スライダーなどで使う関数だけ残す（縁の修正入り）。12/18 の「V10L が使えないとき後段はレベルごとに維持」は不要に。旧い復元への逃げ道は残す。消す範囲の一覧を先に報告（v126_mode456/REMOVAL_PLAN.md を作成中）。調査には mode5 が要るので、調査が終わるまで消さない。
+- mode 4〜6 削除の範囲（v126_mode456/REMOVAL_PLAN.md、読むだけ）: 削除 約 1,200 行（apply_highlight_detail_stages、tone_mapping・enhance_micro_contrast の CPU/GPU・束ね、enhance_micro_contrast.metal・tone_mapping.metal、RawImage.tone_mapping・enhance_micro_contrast、enum 3 名、テスト・文書）。残す: lre.detail_preserving_tonemap（ShadeWave の detail_tonemap スライダーが cores/core.py 経由で使う、縁修正入り）、highlight_stage_saturation_level(3)、_wrapper.recover_highlights、旧復元への退避。丸めは set_processing_params の 1 か所、警告は Python postprocess で 1 回。mode 2 は今も例外、負の値は検査なし（今のまま）、今は 7 以上は 6 と同じ。
+- 順序の注意: ShadeWave main は highlight_mode=5・raw.detail_preserving_tonemap・raw.enhance_micro_contrast を使うので、この変更は pv3-only のマージ後でないと .so を置き換えられない。cores/core.py は例外を握って ACES に落ちるので、束ねを壊しても画面で気づきにくい（直接呼んで確認する）。
+- コーディネーター確認（12/26 02:04）: 削除範囲は一覧どおり、判断 1〜4 もそのまま（enum 3 名・RawImage.detail_preserving_tonemap メソッドを削除、負の値は今のまま、0.16.0 にまとめる）。.so の置き換えは ShadeWave の pv3-only のマージと同時。着手は格子の原因の報告の後。
+
+### 2026-12-26 mode5 の細部の格子の原因（site/v125_grid、コード未変更）
+- Room の日の当たる腰壁: 2.0〜2.45px の細い赤緑の網目（6×6・3px ではない）。目立たせる段は enhance_micro_contrast（strength 8、低コントラストの明部で高域を最大約 9 倍、cpu_accelerator.cpp 3309〜3341）。種は 1 回目のデモザイクや復元なし（mode1＋同じ DT＋MC）にもあり、V10L 固有ではない。私が段ごとの 8 倍（room_stages_z8.png）で確認: DT だけの行は薄く、DT＋MC の行は bn（1 回目のデモザイク）から V1・mode3 まで全段で網目がはっきり。
+- 近似・GPU: PSYNC_FAST=0・POST_F32=0・GPU なしでは変わらない。DEMOSAIC2_FAST=0 は 2.0px 横縞を減らすが網目は残る。旧い復元の mode5 にも弱く残る。
+- IMGP1233（Bayer）: V10L の post_p が作る弱い 2px 固定格子（R−G rms 0.033%、mode3 最終 0.020%）が別にあり、MC で 5〜8 倍。A・mode3・PV3 では見えない。12/19 の直しの残りの可能性（未検証）。
+- A・B: Room の壁に同じ模様がごく薄く（mode5 の約 1/4）。PV3 は滑らか。1233・6748 では見えない。
+- 結論: 格子は主にマイクロコントラストが元の弱い模様（壁のテクスチャかノイズのデモザイク偽色と推定）を強めたもの。mode 4〜6 の削除で解消する。B を入れる前に Room の壁で再確認が要る。
+- PV3 に細部強調を掛けた格子の確認（site/v127_pv3_grid）: ShadeWave main の export 経路、明瞭度・テクスチャ・マイクロコントラスト・アンシャープ 30/60、キャプチャーシャープ 0/40/80、組み合わせ、露出 0/−2/−4。Room 腰壁・1233 太陽まわりとも網目・2px 格子は見えない（私も 4 倍・12 倍で確認: X-T5_Room_ev-2.png、room_ab_z12_ev-2.png）。数値上の弱い成分: Room は 2 回目のデモザイク近似の 2px 横縞（近似を外すと輝度 2/3・色 1/2）、1233 は V10L だけの R/G 2px 縦縞 約 0.1%（8bit の 1 段未満）。旧い復元は Room でピンクの斑と階段状の境目、復元なしはマゼンタ。近似を外すと 2 回目のデモザイク段 +0.7〜0.9 秒（全体は揺れに埋もれる）。→ 近似を戻す必要は今はない（目に見えないため）。
+
+### 2026-12-26 mode 4〜6 の削除（ブランチ drop-mode456、worktree site/v126_mode456/wt、基点 pv3-integration 4f756e0、未マージ・未 push）
+- コミット: f34fd27（set_processing_params で 4 以上を 3 に丸め、LibRaw の params.highlight にも 3。Python postprocess で UserWarning 1 回）、ca77e31（C++/Metal の後段削除、tone_mapping.metal・enhance_micro_contrast.metal を git rm、highlight_stage_saturation_level 縮小）、8724cf9（RawImage.tone_mapping・enhance_micro_contrast・detail_preserving_tonemap メソッドと enum 3 名を削除）、137337f（mode 5 の試験を Rebuild に、README・設計書）、ea66d53（文言）。26 ファイル、+110 / −1,298。版 0.16.0 のまま。私が丸めと警告の差分を確認。
+- テスト: 539 passed / 32 skipped / 1 xfailed（19 分 46 秒、負荷高。v122 の 543 との差は削除 7・追加 3）。regress24 gpu1/gpu0 とも 612 キー差 0。test_defringe（直接呼び出し）は X-T5 実写 2 本が mode 3 で通過、test_performance（26MP を 3.5 秒未満）は変更前のビルドでも 12.3 秒で失敗（負荷のためと推測、空いた状態で未測定）。lre.detail_preserving_tonemap の Metal 版が動くことを確認。
+- 追加試験: mode 4・5・6・9・10 が 3 と画素一致（GPU あり・なし、GR IIIx half_size＝旧復元経路）、V10L 経路の 5==3（IMGP1299 CPU）、警告 1 回。
+- 残る参照: ShadeWave main の decode_profile.py・imageset.py・tests（pv3-only のマージで消える想定）。pv3-only の scripts/lca2_parity.py:114 が highlight_mode=5 のまま → 直す必要。
+- 注意: .so の置き換えは pv3-only のマージと同時。pv3-integration へは drop-mode456 を早送りで取り込む（v122 の worktree を使う作業が終わってから）。wt の根の __init__.py が _core を二重登録して test_defringe が pytest で skip になる（前からの構成の問題）。担当が env を実行し API キー 3 件の値がローカルのセッションログに出た（外部送信なし）。
+- API キーの値の書き出し確認（値は表示せず件数だけ）: ~/Prototype・ShadeWave/docs・libraw_enhanced・scratchpad のファイル、両リポジトリの 12/20 以降の全コミットを検索。今回の作業のファイル・コミットには 0 件。一致は ~/Prototype/AttractorStudio/qf-verify/{keep,keep2,keep3}/…/TextEditHistory/ の 6 ファイル×3 か所＝18 ファイル（各 3 件、日付 12/03、QuadFinder のテキスト編集履歴のバックアップで今回とは無関係）。今後 env の丸表示はしない（メモリに記録）。
+
+### 2026-12-26 ShadeWave pv3-only の実装完了（v123_sw_pv3/wt、未マージ・未 push）
+- コミット: 9db302d（RAW 読み込みプール 2→1）、60357f1（PV1/PV2 比較ツール削除）、e24283e（自動露出の曲線と EV 計算）、e87923b（AI 経路の復元呼び出し）、ea1fc35（PV3 だけに、libraw 0.16.0 未満はエラー）、94e0a71（版 3.23.0）、f201a6f（mode 4〜6 削除への対応）。25 ファイル +403 / −1036。私が中心の差分（config・decode_profile・imageset・core・file_cache_system）を読んだ。古い config.json の試験（test_old_config_json_with_decode_process_still_starts）あり。
+- 6 枚の露出: 露出前の画素 sha256 が変更前と一致、EV はページとの差 0.0。
+- 全テスト: 1944 件、失敗 14 / エラー 21 / skip 44（main は 1955、9 / 21 / 51）。増えた 5 件は test_lens_character_backend の時間計測で main でも落ちる。
+- 実写の失敗 3 件（しきい値は緩めていない）: (1) _DSF0053「信号が飽和まで残る」1.9116 < 2.0961、main でも同じ（基準 JSON が 0.14.0 の旧復元由来と推定）。(2) _DSF5550 夜景の前提「x0.5 の最大 G < 0.55」が 1.508 で失敗（ハイライト段が無くなり信号の最大 3.02）。後ろの判定も通らない見込み、main でも同じ判定で失敗していた。(3) _DSF6101 GPU の軸上色収差で 4 画素が許容 1e-5（絶対）を超える（最大 2.03e-5、値は約 2.0）。新しく出た失敗、許容を相対にするか要判断。test_decode_baseline は .so 置き換え後に JSON 作り直し（app と rebuild_prophoto が同じ引数になる → 片方削除を判断）。
+- 次: ponytail-review（独立の担当）と、drop-mode456 の libraw と組んだ試験（site/v128_combo）を実行中。
+- コーディネーターの条件（12/26 03:58）: (1) 基準データは「落ちるから更新」ではなく、_DSF0053 と decode_baseline の違いが旧→新の復元の違いだけで説明できるか・違う画素が飽和の近くに集まるかを確かめ、理由を記録してから作り直す。(2) 軸上色収差の許容は 1e-5 × max(1, 値)（1 を超える所では実際に緩める変更と記録）。(3) 時間のテスト 5 件とデフリンジの速度試験は空いたときに 1 回測り直し、main と並べる。マージ前の報告に: レビュー結果、組み合わせ試験の結果、1 枚の読み込み時間とメモリ（main と PV3）、戻し方（コミットと .so）、別 worktree から起動したアプリで Room などを開いた画面の確認。
+- pv3-only の ponytail-review（独立の担当、読むだけ）: Verdict Ship。calc_raw_auto_ev は写しを作る旧来と同じ EV（float64 の和だけ違う）、版チェックは今の形式で壊れない、AI 経路は通常経路と同じ行列、消した関数の呼び出しは残っていない、しきい値を緩めた所はない。直す: (1) test_v10l_highlight_recovery_is_used の assertNotIn("falling back") が GPU→CPU の切り替えメッセージでも落ちる → "[v10l] falling back" に。(2) test_raw_auto_ev の期待値を core.calc_ev_from_image(core.normalize_image(full)) と比べる。(3) 速い decode テストを patch.object(lre,"__version__","0.16.0") で包む。組み合わせ試験の後に、軸上色収差の許容 1e-5×max(1,値)、_DSF5550 の前提の作り直しと一緒に直す。
+- 組み合わせ試験（pv3-only f201a6f ＋ drop-mode456 ea66d53、site/v128_combo）: 新しい失敗なし（1944 件、失敗 12 / エラー 21 / skip 44、時間計測 2 件が減っただけ）。6 枚の露出・画素一致、V10L 実写 2 枚（X-Trans・Bayer）で有効・退避なし、AI デモザイク経路（_load_raw_process）が 2 枚で例外なし・v122 と表示値一致、詳細トーンマップの経路は ACES に落ちず lre 直接と一致（v122 と sha 同一）。実写の失敗は _DSF0053 の 1 件（v123 と同じ値）。
+- マージ前の直しと計測（site/v129_premerge、pv3-only d369311）: レビューの 3 件、_DSF6101 の許容 1e-5×max(1,値)（1 を超える所で緩める、コメントに理由）、_DSF5550 の前提を倍率 0.5/最大G に → 前提は通るが後ろの判定が失敗（暗い版で紫の超過 基準あり 81.34 > 基準なし 77.06、変わった画素 7802 < 8307。しきい値は変えず失敗のまま。固定基準 1.0 が暗い版の最大 0.5 より大きく輪郭検出が弱まる仮説、未確認）。
+- 基準データの違い: _DSF0053 の主因は V10L ではなく色行列の変更（035805b、main の 0.15.1 にも入っている。基準の行列は行の和 [0.996,1.003,1.322]、今は [1,1,1]。基準の行列なら 2.2984 で通る。V10L はむしろ最大を上げる 1.7541→1.9116）。V10L=0 の 0.16.0 は main の 0.15.1 とビット一致。decode_baseline 248 件は 0.14.1 以降の変更の積み重ね（V10L=0 でも同数、threshold 0.499→1.0 など）。同じ版の V10L あり/なしの差 >0.01 は飽和の内側か 32px 以内に集中（遠くは 18 枚で 11 画素、>0.1 は 0）。app と rebuild_prophoto は引数が完全に同じ。
+- 1 枚の読み込み（_load_raw_process、3 回、load 7〜8）: Room main 4.9 秒 3.60GiB / PV3 9.7 秒 4.17GiB、1233 main 3.1 秒 2.58GiB / PV3 6.2 秒 3.98GiB。PV3 は時間約 2 倍、メモリ +0.6〜1.4GiB（V10L の分と推定、未切り分け）。
+- 時間のテスト: レンズ 5 件は両側とも通過（0.26〜0.33 秒、上限 0.4）。defringe 26MP は main 4.55 秒・PV3 4.75 秒で両方とも上限 3.5 秒超過（前から）。
+- アプリを偽ホーム（HOME=site/v130_app/home）・写真のコピーで起動して画面を撮る作業を実行中。
+- アプリ起動の確認（site/v130_app、偽ホーム・写真のコピー、harness.py でプロセス内から操作。computer-use の許可は時間切れ、screencapture は権限なしで Kivy の Window.screenshot）: 4 枚とも読み込み、V10L 有効・退避なし・例外なし。自動露出 EV Room +1.470・1233 +0.243・1792 +0.808・6748 +1.345（ページと一致）。アプリ上の読み込み 10〜20 秒（6748 が 20 秒）。詳細トーンマップ 0→50→0 で ACES 警告なし。私が画面を見た: Room 全体は窓のレースまで階調が残る、腰壁の等倍 −2EV は滑らかで格子なし、1233 の −2EV は太陽まわりの雲が残る（魚眼の歪みが補正されていないのは既知のレンズの件）。警告: Lensfun is not initialized（X-T5）、Apply Color Modification is Failed（K-70）→ レンズ補正が掛かっていない可能性、本体でも出るか未確認。起動ログの版表示は 0.14.4 (from metadata)（パッケージ情報の古い版）。本物の ~/Pictures/Shade Wave/config.json は不変。~/Library/Preferences/python.plist のウィンドウ位置が更新された（偽ホームでも防げない、前の値は不明）。
+- 戻し方: ShadeWave main 5abb0a0、libraw main 00acb8d、in-tree .so は 12/25 22:37 のビルド（置き換え時に so_backup/ へ mv して保管）。
+- 12/26 06:15 コーディネーター: ユーザーにマージ・.so 置き換えの可否をカードで確認中。答えまでマージ・置き換えはしない。待つ間に読み込み時間の内訳（静かな状態、PV3 と main、段ごと、0.15.0 の 4.39/6.11/6.63 秒より長い理由）と Lensfun 警告の切り分けを site/v131_loadtime で実行中。そのあと B の C++/Metal 実装、孤立画素の件。計測を静かな状態でするため、B の実装は計測の後に始める。
+- 読み込み時間の内訳（site/v131_loadtime、load 3〜6）: 合計 Room main 5.6/5.1 秒・PV3 9.8/10.4、6748 main 6.7/6.3・PV3 10.5/10.1、1233 main 2.9/2.8・PV3 5.8/6.4。増えた分は V10L（2.6〜4.1 秒、代わりにトーンマップ＋MC 0.4〜0.9 秒が消える）と自動露出（PV3 0.7〜1.4 秒、main 0.1〜0.16 秒。calc_raw_auto_ev の曲線が重い → 高速化の候補）。ShadeWave 側の色収差段は main ではデコーダー内で同程度。前の 4.39/6.11/6.63 秒は postprocess だけの数字で、同じ範囲なら 1233・6748 は再現（4.38/4.78、7.18/6.76）、Room だけ 1.1〜1.5 秒長い（負荷か、未切り分け）。アプリの 11〜20 秒は前回の起動時に PIPELINE が 1.3〜1.8 倍遅かった（負荷かメモリ、未確認）。最初だけの準備はワーカーの import 5〜6 秒（起動時の warm-up）。
+- Lensfun: 「not initialized」は前回の起動で HOME を偽ホームにしたため（XF16-55 II は ~/.local/share/lensfun/updates にだけある）。普段の環境では出ない。X-T5 の「Color Modification is Failed」は周辺減光データが無いだけ。K-70（1233・1792）は main の不具合: PEF に LensModel が無く core.py:2701-2709 が find_lenses の先頭（Voigtlander Nokton 58mm F1.4 SLII）を当てて歪曲補正が True になる（Pentax の LensType に正しい名前がある）。
+- memmap の一時ファイルの延べ書き込みが約 3.3GB（自動削除、上限 3GB をわずかに超えた）。
+- 12/26 06:32 コーディネーター: B の前に ShadeWave の小さい直し 2 つを別ブランチで（マージはカードの答えの後）: 自動露出の高速化（結果不変、35 枚で EV 一致）、LensModel が無いときのレンズ誤補正（LensType から引く、無ければ補正なし、魚眼を普通の投影に引き伸ばさない）。→ ブランチ pv3-fixes（基点 pv3-only、site/v133_sw_fixes/wt）で実行中。B は既に libraw のブランチ output-tonemap（基点 drop-mode456、site/v132_otm/wt）で始めていたので並行で続けている（別リポジトリ・別ファイル）。
+- pv3-fixes（site/v133_sw_fixes/wt、未マージ）: e01258c 自動露出を numba の 1 回走査に（38 枚で EV 差 最大 8.9e-16、Room 1.7〜2.3→0.11〜0.23 秒、6748 2.0〜3.9→0.13〜0.27、1233 1.0〜2.1→0.06〜0.15）。5eb95ca レンズ: LensModel が無ければ Composite:LensID・LensID・LensType の順に名前を引く、候補が 1 つに決まらなければ補正なし（警告 1 行）、魚眼は targeom=魚眼のまま TCA・周辺減光だけ（rectilinear 変換だと 10mm で最大 935px 移動）。1233 は正しい魚眼レンズで周辺減光データなし→補正なしと一致、1792 は FA* 28-70 F2.8 で DB に無く補正なし。X-T5 の 2 枚は前後で sha 一致。私が 1233 の前後を見た（形の変化はわずか）、差分も読んだ。LensModel が空の X-Pro2（_DSF0773 など）も今後は補正なし（書き出しで未確認）。テスト 3 ファイル通過。Room の測り直しは load 8〜16 で未実施。
