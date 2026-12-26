@@ -2474,9 +2474,16 @@ public:
       // finish leaves bn untouched when it fails (it writes bn only after the
       // last step that can fail), so the old recovery can run on it as if
       // V10L had been ineligible from the start.
+      // Called once, after the second demosaic (the last reader of rgb_buffer2)
+      // and before bn is overwritten.  finish cannot fail after this.
+      auto before_write = [&] {
+        lca_join();
+        rgb_buffer2_data.reset();
+        rgb_buffer2.image = nullptr;
+      };
       const bool v10l_ok = !v10l_force_finish_fail() &&
           v10l_pipe.finish(&rgb_buffer2.image[0][0], &bn.image[0][0], demosaic2, demosaic2_sparse,
-                           lca_join);
+                           before_write);
       lca_join();  // finish may fail or return before reaching it
       if (half_xtrans) average_2x2(full, rgb_buffer);
       if (v10l_ok) {
