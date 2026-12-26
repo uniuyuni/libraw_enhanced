@@ -1579,6 +1579,66 @@ public:
     return true;
   }
 
+  // Factor on the LCA shift around sensor-saturated sites
+  // (LIBRAW_ENHANCED_LCA_FIX=1).  Edges that touch a clipped area show less
+  // lateral offset than the lens has (a part of the field, about 0.4 to 0.8 of
+  // it on the test photos), so the full field adds a colour fringe there.
+  // FLOOR up to NEAR px from a clipped site, smoothstep to 1 at FAR.
+  // W, H: size of the image the field is applied to (the visible mosaic, or
+  // half of it).
+  std::vector<float> lca_clip_weight(size_t W, size_t H, double white_incl_black) {
+    constexpr float NEAR = 2.f, FAR = 7.f, FLOOR = 0.5f, DIAG = 1.41421356f;
+    constexpr double CLIP_RATIO = 0.98;  // X-T5 clips in steps up to 0.8 % below white
+    const auto &sz = processor.imgdata.sizes;
+    const uint16_t *raw = processor.imgdata.rawdata.raw_image;
+    if (!raw) return {};
+    const size_t stride = processor.imgdata.idata.filters == FILTERS_XTRANS
+                              ? size_t(sz.raw_width) : size_t(sz.raw_pitch) / 2;
+    raw += size_t(sz.top_margin) * stride + sz.left_margin;
+    const size_t step = (sz.width + W - 1) / W;  // 2 for half_size output
+    const double level = CLIP_RATIO * white_incl_black;
+
+    std::vector<float> d(W * H, FAR);
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+    for (size_t y = 0; y < H; ++y)
+      for (size_t x = 0; x < W; ++x)
+        for (size_t j = y * step; j < std::min<size_t>((y + 1) * step, sz.height); ++j)
+          for (size_t i = x * step; i < std::min<size_t>((x + 1) * step, sz.width); ++i)
+            if (raw[j * stride + i] >= level) d[y * W + x] = 0.f;
+
+    // distance to the nearest clipped pixel: two-pass chamfer, capped at FAR
+    auto relax = [&](size_t p, ptrdiff_t x, ptrdiff_t y, float len) {
+      if (x >= 0 && y >= 0 && x < ptrdiff_t(W) && y < ptrdiff_t(H))
+        d[p] = std::min(d[p], d[size_t(y) * W + size_t(x)] + len);
+    };
+    for (ptrdiff_t y = 0; y < ptrdiff_t(H); ++y)
+      for (ptrdiff_t x = 0; x < ptrdiff_t(W); ++x) {
+        const size_t p = size_t(y) * W + size_t(x);
+        relax(p, x - 1, y, 1.f);
+        relax(p, x, y - 1, 1.f);
+        relax(p, x - 1, y - 1, DIAG);
+        relax(p, x + 1, y - 1, DIAG);
+      }
+    for (ptrdiff_t y = ptrdiff_t(H) - 1; y >= 0; --y)
+      for (ptrdiff_t x = ptrdiff_t(W) - 1; x >= 0; --x) {
+        const size_t p = size_t(y) * W + size_t(x);
+        relax(p, x + 1, y, 1.f);
+        relax(p, x, y + 1, 1.f);
+        relax(p, x + 1, y + 1, DIAG);
+        relax(p, x - 1, y + 1, DIAG);
+      }
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
+    for (size_t p = 0; p < d.size(); ++p) {
+      const float t = std::clamp((d[p] - NEAR) / (FAR - NEAR), 0.f, 1.f);
+      d[p] = FLOOR + (1.f - FLOOR) * t * t * (3.f - 2.f * t);
+    }
+    return d;
+  }
+
   // Fuji SuperCCD honeycomb sensors require an additional geometric
   // rotation/stretch step after demosaic to match the final orientation.
   // Rotates `buf` (backed by `storage`) in place; returns true if a rotation
@@ -2562,6 +2622,10 @@ public:
       }
       if (lca_estimated) {
         if (lca_field.info.status == "ok") {
+          const char *fix = std::getenv("LIBRAW_ENHANCED_LCA_FIX");
+          if (fix && fix[0] == '1' && !fuji_rotated)
+            lca_field.weight = lca_clip_weight(rgb_buffer.width, rgb_buffer.height,
+                                               v10l_white_incl_black);
           accelerator->ca_apply_lateral(rgb_buffer, rgb_buffer, lca_field);
         }
         last_lateral_ca_field = std::move(lca_field);
