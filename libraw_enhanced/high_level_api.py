@@ -359,6 +359,9 @@ class RawImage:
             defringe_green: Also correct green fringes. Disabled by default because
                 weak green dominance can be real texture, not a fringe.
 
+            # Axial CA parameters
+            axial_ca_correction: Guided-filter axial CA cleanup. Off by default.
+
         Returns:
 
             numpy.ndarray: Processed RGB image array (height, width, channels)

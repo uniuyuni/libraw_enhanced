@@ -52,7 +52,6 @@ with lre.imread('image.CR2') as raw:
         use_gpu_acceleration=True,   # enable Metal GPU pipeline when available
         defringe=True,               # remove purple fringes
         lateral_ca_correction=True,  # sub-pixel lateral CA registration
-        axial_ca_correction=True,    # guided-filter axial CA cleanup
     )
 ```
 
