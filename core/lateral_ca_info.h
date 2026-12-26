@@ -18,7 +18,8 @@ namespace libraw_enhanced {
 struct LateralCaInfo {
   static constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 
-  // "ok"      : the model is applied.
+  // "ok"      : the model is applied.  A non-empty reason then means the
+  //             fallback: poor fit, radial + translation only.
   // "skipped" : the correction would gain less than MIN_USEFUL_REDUCTION, so
   //             the shift field is zero.
   // "failed"  : too few cells / bad fit, so the shift field is zero.

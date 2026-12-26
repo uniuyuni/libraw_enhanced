@@ -14,8 +14,9 @@
 //   2. Fit, per channel, d = (a1 + a3 rn^2)(p - c0)/hd + (tx, ty) with a Huber
 //      IRLS on the 2D shift vector, plus a coarse local residual grid (clamped
 //      to +-LOCAL_LIMIT px).
-//   3. On a poor fit, or when the correction would gain too little, the field
-//      is zero (no correction).
+//   3. On a poor fit with broad evidence (see Lca2::FALLBACK_*), the radial +
+//      translation part alone is applied.  On any other poor fit, or when the
+//      correction would gain too little, the field is zero (no correction).
 //
 // Output is a LateralCaField sampled from the model at the field nodes, so
 // ca_apply_lateral is unchanged.
@@ -60,6 +61,15 @@ struct Lca2 {
   static constexpr double HUBER_K = 1.5;
   static constexpr double SCALE_FLOOR = 0.03;          // px
   static constexpr int    IRLS_ITERATIONS = 12;
+
+  // Fallback when only the fit residual is above MAX_ROBUST_RESIDUAL: apply
+  // the radial + translation model alone (no local grid), channel by channel,
+  // if the evidence is broad: many cells, spread over the radius, and a
+  // residual that is not far above the normal limit.
+  static constexpr double FALLBACK_MAX_RESIDUAL = 0.65;          // px
+  static constexpr int    FALLBACK_MIN_CELLS = 10 * MIN_CELLS;   // per channel
+  static constexpr double FALLBACK_INNER_RN = 0.35;              // >= MIN_CELLS cells inside this radius
+  static constexpr double FALLBACK_OUTER_RN = 0.7;               // >= MIN_CELLS cells outside this radius
 
   // Local residual grid (long side x short side)
   static constexpr int    LOCAL_GRID_LONG = 12;

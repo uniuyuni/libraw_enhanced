@@ -806,6 +806,27 @@ std::string fmt(const char *format, double a = 0, double b = 0, double c = 0, do
   return buf;
 }
 
+// Why a fit whose residual is above the normal limit must not be applied at
+// all.  Empty when the radial + translation fallback may be used.
+std::string fallback_veto(const ChannelData data[2], double hd, double residual) {
+  if (!(residual <= Lca2::FALLBACK_MAX_RESIDUAL))
+    return fmt("residual above fallback limit %.2fpx", Lca2::FALLBACK_MAX_RESIDUAL);
+  for (int k = 0; k < 2; ++k) {
+    const size_t n = data[k].w.size();
+    int inner = 0, outer = 0;
+    for (size_t i = 0; i < n; ++i) {
+      const double rn = std::hypot(data[k].px[i], data[k].py[i]) / hd;
+      inner += rn < Lca2::FALLBACK_INNER_RN;
+      outer += rn > Lca2::FALLBACK_OUTER_RN;
+    }
+    if (n < static_cast<size_t>(Lca2::FALLBACK_MIN_CELLS))
+      return fmt("too few cells for fallback (%.0f, need %.0f)", static_cast<double>(n), Lca2::FALLBACK_MIN_CELLS);
+    if (inner < Lca2::MIN_CELLS || outer < Lca2::MIN_CELLS)
+      return fmt("radius range too narrow for fallback (inner %.0f, outer %.0f, need %.0f)", inner, outer, Lca2::MIN_CELLS);
+  }
+  return {};
+}
+
 } // namespace
 
 //==================================================================
@@ -888,9 +909,16 @@ bool lca2_estimate(const Lca2Source &src, LateralCaField &field) {
   info.tangential_residual = tangential;
   info.edge_shift = {model.coef[0][0] + model.coef[0][1], model.coef[1][0] + model.coef[1][1]};
 
-  if (info.robust_residual > Lca2::MAX_ROBUST_RESIDUAL) {
-    fail(field, W, H, "failed", fmt("fit residual too large (%.2fpx > %.2fpx)", info.robust_residual, Lca2::MAX_ROBUST_RESIDUAL));
-    return true;
+  const bool fallback = info.robust_residual > Lca2::MAX_ROBUST_RESIDUAL;
+  const std::string poor_fit = fallback
+      ? fmt("fit residual too large (%.2fpx > %.2fpx)", info.robust_residual, Lca2::MAX_ROBUST_RESIDUAL)
+      : std::string();
+  if (fallback) {
+    const std::string veto = fallback_veto(data, model.hd, info.robust_residual);
+    if (!veto.empty()) {
+      fail(field, W, H, "failed", poor_fit + "; " + veto);
+      return true;
+    }
   }
   // edge corners and edge midpoints
   double edge_max = 0;
@@ -909,7 +937,9 @@ bool lca2_estimate(const Lca2Source &src, LateralCaField &field) {
   }
 
   for (int k = 0; k < 2; ++k)
-    model.grid[k] = fit_local_grid(data[k], model.coef[k], model.shift[k], model.hd, scale[k], Wi, Hi);
+    model.grid[k] = fallback   // the local grid is the least certain part
+        ? std::vector<float>(static_cast<size_t>(model.gh) * model.gw * 2, 0.f)
+        : fit_local_grid(data[k], model.coef[k], model.shift[k], model.hd, scale[k], Wi, Hi);
 
   // Effect of the correction on the outer cells: median misalignment before / after the model
   for (int k = 0; k < 2; ++k) {
@@ -929,6 +959,18 @@ bool lca2_estimate(const Lca2Source &src, LateralCaField &field) {
   }
   info.grid_h = model.gh; info.grid_w = model.gw;
   info.grid_r = model.grid[0]; info.grid_b = model.grid[1];
+  if (fallback) {
+    // only the channels that gain are corrected
+    for (int k = 0; k < 2; ++k)
+      if (info.reduction[k] < Lca2::MIN_USEFUL_REDUCTION)
+        for (int a = 0; a < 2; ++a) model.coef[k][a] = model.shift[k][a] = 0;
+    if (info.reduction[0] < Lca2::MIN_USEFUL_REDUCTION && info.reduction[1] < Lca2::MIN_USEFUL_REDUCTION) {
+      zero_field(W, H, field);
+      info.status = "failed";
+      info.reason = poor_fit + "; fallback gains too little";
+      return true;
+    }
+  }
   if (info.reduction[0] < Lca2::MIN_USEFUL_REDUCTION && info.reduction[1] < Lca2::MIN_USEFUL_REDUCTION) {
     zero_field(W, H, field);
     info.status = "skipped";
@@ -960,6 +1002,7 @@ bool lca2_estimate(const Lca2Source &src, LateralCaField &field) {
     }
   }
   info.status = "ok";
+  if (fallback) info.reason = poor_fit + "; applied radial + translation only";
   return true;
 }
 
