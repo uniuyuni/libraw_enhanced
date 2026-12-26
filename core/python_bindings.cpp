@@ -558,6 +558,8 @@ PYBIND11_MODULE(_core, m) {
            py::arg("maximum_value"),
            "Test hook: demosaic `second` by re-running only the tiles where it differs "
            "from `first`, and in full. Returns (tiles, full, full of first).")
+      .def("output_tonemap", &LibRawWrapper::output_tonemap_numpy,
+           py::arg("image"))
       .def("ca_axial_cleanup",
            &LibRawWrapper::ca_axial_cleanup_numpy, py::arg("image"),
            py::arg("radius") = 6,

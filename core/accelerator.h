@@ -392,6 +392,9 @@ public:
                      float gamma_slope = 0.f,     // 4.5f,
                      int output_color_space = 1); // 1=sRGB, 2=Adobe RGB, etc.
 
+  // Highlight shoulder for 8/16-bit output (output_tonemap.h), in place.
+  void output_tonemap(ImageBufferFloat &rgb);
+
   // Detail-preserving tone map (GPU path only).  Returns true on
   // success; returns false when GPU is unavailable so the caller can
   // run its own CPU implementation.  The CPU implementation stays in

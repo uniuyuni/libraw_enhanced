@@ -165,6 +165,9 @@ public:
                                               float threshold = -1.f);
   py::array_t<float>
   detail_preserving_tonemap_numpy(py::array_t<float> image);
+  // Highlight shoulder for 8/16-bit output on a linear RGB array (returns a copy).
+  py::array_t<float>
+  output_tonemap_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image);
   py::array_t<float>
   defringe_numpy(py::array_t<float, py::array::c_style | py::array::forcecast> image,
                  float radius           = 10.0f,
