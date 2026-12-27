@@ -1803,8 +1803,9 @@
 - 用済みの PhotoLab 確認用 2 枚（v151_tiff/photolab/、約 0.4GB）はゴミ箱へ移す許可待ち。
 
 #### アプリに入れる手順（未実施、ユーザーの判断待ち）
-1. 控え: ShadeWave main = b4e309e、libraw main = 現在の先端（status のみの差）、in-tree の .so を `~/Prototype/highlight-daily-20261202/adopted/so_backup/20261228_before_integ/` へ mv。python.plist も控える。
-2. libraw: `git -C external/libraw_enhanced merge mem-lre`（main は 8299bb0 以降 status だけなので衝突なし見込み）。mem-lre wt で 389748d からビルド済みの .so（12/27 23:59）を使うか、マージ後に作り直す。cp → `install_name_tool -add_rpath /Users/uniuyuni/PythonProjects/ShadeWave/.pixi/libraw-install/lib` → `codesign -f -s -` → ShadeWave 環境で import して 0.18.1 と libc++ の読み先（otool -L / DYLD_PRINT_LIBRARIES）を確認。
-3. ShadeWave: main を integ に進める（integ は b4e309e の子孫なので fast-forward）。`pixi run install-effect-backends`（effect_backends の .so は git 管理外）。
+1. 控え: ローカルのタグ `before-integ-20261228` を ShadeWave main（b4e309e）と libraw main（その時の先端）に打つ（push しない）。in-tree の .so を `~/Prototype/highlight-daily-20261202/adopted/so_backup/20261228_before_integ/` へ mv。python.plist も控える。
+2. libraw: `git -C external/libraw_enhanced merge --no-ff mem-lre`（main は 8299bb0 以降 status だけなので衝突なし見込み）。mem-lre wt で 389748d からビルド済みの .so（12/27 23:59）を使うか、マージ後に作り直す。cp → `install_name_tool -add_rpath /Users/uniuyuni/PythonProjects/ShadeWave/.pixi/libraw-install/lib` → `codesign -f -s -` → ShadeWave 環境で import して 0.18.1 と libc++ の読み先（otool -L / DYLD_PRINT_LIBRARIES）を確認。
+3. ShadeWave: `git merge --no-ff integ` でマージコミットを作る（早送りにしない。打ち消しを 1 コミットでできるように）。`pixi run install-effect-backends`（effect_backends の .so は git 管理外）。
 4. 確認: decode の 21 件のハッシュ照合（regress_decode.py）、test-full、アプリを起動して RAW を数枚開く・AI NR 入りの写真を切り替える・16bit TIFF の書き出し。
-5. 元に戻す: ShadeWave は `git -C ShadeWave reset --keep b4e309e`（integ ブランチに全コミットが残る）、libraw は main をマージ前の先端へ同様に、.so は控えから戻して rpath・codesign を確認、`pixi run install-effect-backends`。
+5. 元に戻す（履歴は巻き戻さない）: それぞれ `git revert -m 1 <マージコミット>` で打ち消すコミットを作る（タグ before-integ-20261228 と integ・mem-lre ブランチは残す）。.so は控えから戻して rpath・codesign・import を確認、`pixi run install-effect-backends`。後で入れ直す時は、打ち消しのコミットを revert してから（そのままマージし直しても変更は戻らない）。
+- 試験版の起動スクリプト v149_integ/gui/try_integ.sh: integ の作業木（先端 = TIFF のマージ、3ecd73d を含む）と mem-lre の作業木（389748d、.so はその変更の 50 秒後にビルド、作業木に未コミットの変更なし）を読む。直す所なし。
