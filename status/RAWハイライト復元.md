@@ -1745,3 +1745,10 @@
 - 12/27 処理全体の絵の比較（sonnet、v150_compare/）: 基準の in-tree は 0.17.0 の Python 層。A 軸上を外した分（R0-R1）は大半が自動露出の変化（Room 1.47→1.21 EV、6748 1.34→1.12、1233 不変、決定済みの件）、露出を合わせた後の局所差は 6748 の枝の縁など（99.9% 0.16）。B レンズの Metal と cv2 の差（R3-R2）: Room 99.9% 0.083・6748 0.11・1233 一致、座標のずれは最大 0.12 px・平均 0.07 px、補間は両方 cubic(A=-0.75)、4 倍の切り抜きを自分で見て見分けがつかない。R1 と R3 は 3 枚ともビット一致 → 基準との差は軸上とレンズの実装だけ。既定の編集では周辺減光・TCA は掛からない（Room/6748 は歪曲だけ、1233 は何も）。Subpixel は既定 OFF。C（1233、Subpixel ON で lensfun TCA を掛けた R4 対 掛けない R2s）99.9% 0.66。TCA を掛けると左端 1 列にシアンの線が出るが、main の lensfunpy でも同じ（自分で確認、既存の動き）。
 - 比較ページ: A https://claude.ai/artifact/2x3YUAMsNXSZuRVqwF8VQ4、B https://claude.ai/artifact/AuhN4G6k3kFkpQkWNCqx6a、C https://claude.ai/artifact/WRJvdhbYe3bzD97tF4BGJH。私のブラウザは未サインインで開けず、表示確認は未（ページ C はエージェントがローカルで 4 倍・連動・エラーなしを確認）。
 - GUI 確認: 統合版を起動（ログで libraw は mem-lre wt を読む、エラーなし）したが、画面操作の許可カードに応答がなく操作できず、終了した。python.plist は書き換わったので控えから defaults import で戻した（書き換わった版は v149_integ/python.plist.after_gui_20261227）。
+
+### 12/27 画面での確認（試験版）— 操作の手段が無く止まっている
+- ユーザーのカード回答（12/27 20:55）: 「画面で確かめたら、一度止める」。
+- 準備: python.plist の控え v149_integ/gui/python.plist.bak。偽ホーム v149_integ/gui/home（~/Pictures/Shade Wave の設定をコピー、import_path を gui/photos に変更）。写真のコピー 4 枚 gui/photos（Room・Room 縦・6748・1233）。起動は scripts/gui_env.py（HOME と TMPDIR を差し替え。TMPDIR は AF_UNIX のパス長制限のため scratchpad/gt）。
+- 起動は成功（mem-lre の libraw を読み込み、エラーなし）。ただし pixi の python は bundle ID が無いので computer-use の許可対象にならず、ウィンドウを操作できない（org.python.python の許可は効かない）。画面の撮影（screencapture）は auto mode で拒否された。
+- アプリは自分で起動した pid 29406 を終了。読み込み担当の子プロセスも残らなかった。python.plist は書き換わっていたので控えから戻し、一致を確認（変わった方は gui/python.plist.after）。~/Pictures/Shade Wave は変わっていない。
+- 次: ユーザーに手段を選んでもらう（自分で操作／env に python.app を足して computer-use で操作（環境変更）／アプリ内で UI を台本で動かして確認）。
