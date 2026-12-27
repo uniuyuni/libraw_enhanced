@@ -60,7 +60,8 @@ struct PostF32In {
 bool post_f32_metal(const PostF32In& in, float* P, float* V1, std::string& why);
 // 計測用の GPU 時間（GPUStartTime/GPUEndTime）・壁時計・回数。[0]＝front_gpu_start の cb1a（own_place）と front_gpu_share、[1]＝post の sepE、[2]＝cb1b（源・分散）、
 // [3]＝ピラミッド F・M、[4]＝ピラミッド K。壁時計は [0]＝start の呼び出し、[2]＝wait_var、[3]・[4]＝その関数全体。
-void front_metal_stats(double gpu_sec[5], double wall_sec[5], int calls[5], bool reset);
+// listed＝直近の front_gpu_share が使った画素の一覧の長さ（0＝全面の経路）。
+void front_metal_stats(double gpu_sec[5], double wall_sec[5], int calls[5], size_t* listed, bool reset);
 // 計測用：GPU が「丸めの境目に近い」として CPU の libm で作り直した要素数の累計（[0]＝pow(m,4) の画素、[1]＝log(Q) の画素×色、[2]＝源の画素、[3]＝log(var) の画素）。
 void front_metal_bad(size_t out[4], bool reset);
 // 実行ごとの自己点検（front_gpu_start が行うもの）を単独で：GPU の log・exp・pow4・pow3 を固定の標本 4×2^18 点で libm と比べる。bad でないのに違う点があれば false（why に理由）。n_bad＝bad の点の数。
@@ -82,10 +83,10 @@ FrontGpuPtr front_gpu_start(const float* m, const uint8_t* label, const uint8_t*
 bool front_gpu_share(FrontGpu& f, const std::vector<uint32_t>& u, std::string& why);
 // share の完了を待ち、Pf[3]（u の順、u が空なら H*W。GPU の共有メモリ。take_shared まで有効）を返す。
 bool front_gpu_wait_share(FrontGpu& f, const float* Pf[3], std::string& why);
-// share の 9 面（Ssat・Slab・Pf を 3 色ずつ）から idx2 の順の値を写し、GPU のバッファを 1 色ずつ返す。at[r]＝idx2[r] の画素がバッファの中の何番目か
-// （u が非空なら u の中の番号、空なら idx2[r] そのもの）。wait_share の後に 1 回だけ呼ぶ
-void front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& at, std::vector<float> ssat[3], std::vector<float> slab[3],
-                           std::vector<float> pf[3]);
+// share の 9 面（Ssat・Slab・Pf を 3 色ずつ）から idx2 の順の値を写し、GPU のバッファを 1 色ずつ返す。share の u が非空の時は at[r]＝idx2[r] の画素が
+// u の何番目かで引く（全面の時は idx2 で引き、at は読まない）。wait_share の後に 1 回だけ呼ぶ。2 回目はバッファが無いので false
+bool front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& idx2, const std::vector<int64_t>& at, std::vector<float> ssat[3],
+                           std::vector<float> slab[3], std::vector<float> pf[3]);
 // 分散の完了を待ち、a（H*W）と log var（a>0 の画素だけ、他は 0。H*W）を返す（GPU の共有メモリ）。
 bool front_gpu_wait_var(FrontGpu& f, const float** a, const float** lvar, std::string& why);
 // a *= min(1, v0/var) のあと、ピラミッド F（in＝a・u・v）と M（in＝mvals の 3 面＝wM・a1・a2、各 idx.size() 個を idx の位置に置く）を 1 つのコマンドバッファで回し、

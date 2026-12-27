@@ -582,7 +582,7 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
     if (!front_gpu_wait_share(*fg, Pg, why)) throw GpuFail{why};
     build_idx2(Pg[0], Pg[1], Pg[2], U.empty() ? nullptr : U.data(), U.empty() ? N : U.size());
     // 共有の面は idx2 の位置だけ写して、GPU のバッファはここで返す
-    front_gpu_take_shared(*fg, U.empty() ? R.idx2 : at, R.shared.ssat2, R.shared.slab2, R.shared.pf2);
+    if (!front_gpu_take_shared(*fg, R.idx2, at, R.shared.ssat2, R.shared.slab2, R.shared.pf2)) throw GpuFail{"shared planes are not available"};
     std::vector<uint32_t>().swap(U); std::vector<int64_t>().swap(at);
   } else
 #endif

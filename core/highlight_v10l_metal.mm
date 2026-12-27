@@ -908,6 +908,7 @@ bool pyramid_metal(const std::vector<const float*>& in, int H, int W, const std:
 namespace {
 double g_front_gpu[5] = {}, g_front_wall[5] = {}; int g_front_calls[5] = {};
 size_t g_front_bad[4] = {};   // bad として CPU の libm で作り直した要素数（pow4・own_m・源・分散）の累計
+size_t g_front_listed = 0;    // 直近の share の一覧の長さ（0＝全面）
 
 // 分離型ぼかし（sep_sym と同じ核、cell なし）。src→tmp→dst、planes 面（面の間隔 stride）
 void enc_blur(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> src, id<MTLBuffer> tmp, id<MTLBuffer> dst, int w, int h, int mode,
@@ -944,7 +945,9 @@ void front_metal_bad(size_t out[4], bool reset) {
   if (reset) for (int i = 0; i < 4; i++) g_front_bad[i] = 0;
 }
 
-void front_metal_stats(double gpu_sec[5], double wall_sec[5], int calls[5], bool reset) {
+void front_metal_stats(double gpu_sec[5], double wall_sec[5], int calls[5], size_t* listed, bool reset) {
+  *listed = g_front_listed;
+  if (reset) g_front_listed = 0;
   for (int i = 0; i < 5; i++) { gpu_sec[i] = g_front_gpu[i]; wall_sec[i] = g_front_wall[i]; calls[i] = g_front_calls[i]; }
   if (reset) for (int i = 0; i < 5; i++) { g_front_gpu[i] = g_front_wall[i] = 0; g_front_calls[i] = 0; }
 }
@@ -1004,7 +1007,7 @@ void enc_gather(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> Q, id<MTLB
   [e setBytes:&d length:sizeof d atIndex:3];
   [e dispatchThreads:MTLSizeMake(n2, np, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
 }
-// 疎な sepE：面ごとに、作業面 X（全面 0）の pos に vals を置いてぼかし、GI の位置を out[k*n2+r] に集める。面は独立なので X・T は 1 面で足りる
+// 疎な sepE：面ごとに、作業面 X（全面 0）の pos に vals（面ごとに count[k] 個、続けて並ぶ）を置いてぼかし、GI の位置を out[k*n2+r] に集める。面は独立なので X・T は 1 面で足りる
 void enc_sepe_sparse(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> X, id<MTLBuffer> T, id<MTLBuffer> pos, id<MTLBuffer> vals,
                      const size_t* count, int nplanes, bool shared_pos, id<MTLBuffer> GI, size_t n2, id<MTLBuffer> out, int W, int H, id<MTLBuffer> DM) {
   const std::vector<float>& ge = sep_e_kernel();
@@ -1165,6 +1168,7 @@ bool front_gpu_share(FrontGpu& f, const std::vector<uint32_t>& u, std::string& w
   Ctx& g = ctx();
   const size_t N = f.N;
   f.stride = u.empty() ? N : u.size();
+  g_front_listed = u.size();
   @autoreleasepool {
     auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
     for (int k = 0; k < 3; k++) f.R(k) = mk(3 * f.stride * 4);
@@ -1228,9 +1232,11 @@ bool front_gpu_wait_share(FrontGpu& f, const float* Pf[3], std::string& why) {
   return true;
 }
 
-void front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& at, std::vector<float> ssat[3], std::vector<float> slab[3],
-                           std::vector<float> pf[3]) {
-  const int64_t n2 = int64_t(at.size());
+bool front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& idx2, const std::vector<int64_t>& at, std::vector<float> ssat[3],
+                           std::vector<float> slab[3], std::vector<float> pf[3]) {
+  if (!f.R0) return false;   // 2 回目（または share の前）：読むバッファが無い
+  const std::vector<int64_t>& where = f.stride == f.N ? idx2 : at;   // 一覧の時の stride は N/2 以下
+  const int64_t n2 = int64_t(where.size());
   for (int k = 0; k < 3; k++) {   // 1 色ずつ「写す→返す」
     // contents は内部ポインタを返すので、プールで囲まないとバッファが残る
     @autoreleasepool {
@@ -1240,12 +1246,13 @@ void front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& at, std::vec
         out[j]->resize(n2);
         const float* src = b + size_t(j) * f.stride; float* dst = out[j]->data();
 #pragma omp parallel for schedule(static)
-        for (int64_t r = 0; r < n2; r++) dst[r] = src[at[r]];
+        for (int64_t r = 0; r < n2; r++) dst[r] = src[where[r]];
       }
       [f.R(k) setPurgeableState:MTLPurgeableStateEmpty];
       f.R(k) = nil;
     }
   }
+  return true;
 }
 
 bool front_gpu_wait_var(FrontGpu& f, const float** a, const float** lvar, std::string& why) {
@@ -1423,7 +1430,7 @@ bool post_f32_metal(const PostF32In& in, float* P, float* V1, std::string& why) 
   size_t ns = 0;
   for (int k = 0; k < 3; k++) ns += in.delta[k].pos.size();
   @autoreleasepool {
-    // 面（20・21）と dummy（26）は sepe_sparse_metal と同じ g_pool を使い回す。idx2 の配列は呼び出しごとに確保して終われば手放す。
+    // 面（20・21）と dummy（26）は sepe_sparse_metal と同じ g_pool の枠に置く（直下で全部手放すので確保し直す）。idx2 の配列は呼び出しごとに確保して終われば手放す。
     // psync と pd_fill が残した面はここから先で使わないので、先に手放す（現像の中で post が最後の Metal の利用者）
     for (auto& b : g_pool) b = nil;
     auto pooled = [&](int slot, size_t bytes) -> id<MTLBuffer> {
@@ -1472,7 +1479,6 @@ bool post_f32_metal(const PostF32In& in, float* P, float* V1, std::string& why) 
       if (extra) [e setBytes:extra length:4 atIndex:i];
       run_n(e, n);
     };
-    // sepE（3 面）：vals（面ごとに off[k] から count[k] 個）を pos に置いてぼかし、idx2 の位置を NUM[k*n2+r] に
     const size_t dcount[3] = {in.delta[0].pos.size(), in.delta[1].pos.size(), in.delta[2].pos.size()}, all[3] = {n2, n2, n2};
     auto spread = [&](id<MTLBuffer> x) {   // x（自色 sat の値）を sepE で広げて c をかけ RR に
       run(K_Q_RS, {x, LB, ST, RS}, n3);

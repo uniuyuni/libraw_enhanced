@@ -120,19 +120,27 @@ def _sat_sites(H, W, where):
 @pytest.mark.parametrize('shape,where', [((64, 96), 'corners'), ((130, 203), 'corners'), ((64, 96), 'one'), ((9, 33), 'one'),
                                          ((64, 96), 'all'), ((1, 1), 'all'), ((1, 40), 'one'), ((3, 5), 'one'), ((3, 5), 'corners')])
 def test_front_listed_and_full_paths(monkeypatch, kind, shape, where):
-    """共有の面を sat の膨張の一覧だけで持つ経路と全面の経路（LIBRAW_ENHANCED_V10L_FRONT_FULL）が、CPU 版とビット一致。m に −0 を混ぜる。"""
+    """共有の面を sat の膨張の一覧だけで持つ経路と全面の経路（LIBRAW_ENHANCED_V10L_FRONT_FULL）が、CPU 版とビット一致。m に −0 を混ぜる。
+    どちらを通ったか（一覧の長さ、0＝全面）も確かめる。膨張は sepE の核の半径 3、一覧が画素の半分を超える時は全面。"""
     H, W = shape
     m, label, s, _, bn = _scene(H, W, kind, 0.5, 7)
     m = m.copy(); m.flat[1::5] = -0.0
     sat = _sat_sites(H, W, where)
     args = (m, label, s, sat, bn)
     c = core.v10l_stage1(*args, False)
+    n_dil = int(np.lib.stride_tricks.sliding_window_view(np.pad(sat, 3), (7, 7)).any((-1, -2)).sum())
+    listed = n_dil if n_dil <= H * W // 2 else 0
+    if where == 'corners' and H > 3:
+        assert listed > 0
+    if where == 'all' or shape == (3, 5):
+        assert listed == 0
     for full in ('0', '1'):
         monkeypatch.setenv('LIBRAW_ENHANCED_V10L_FRONT_FULL', full)
         core.v10l_metal_front_stats(True)
         g = core.v10l_stage1(*args, True)
-        calls = core.v10l_metal_front_stats(True)[2]
+        _, _, calls, n_listed = core.v10l_metal_front_stats(True)
         _require_gpu(calls)
+        assert n_listed == (0 if full == '1' else listed)
         _same(c, g)
 
 
