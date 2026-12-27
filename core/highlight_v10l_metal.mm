@@ -1473,21 +1473,18 @@ bool post_f32_metal(const PostF32In& in, float* P, float* V1, std::string& why) 
       run_n(e, n);
     };
     // sepE（3 面）：vals（面ごとに off[k] から count[k] 個）を pos に置いてぼかし、idx2 の位置を NUM[k*n2+r] に
-    auto sepe_gather = [&](id<MTLBuffer> pos, id<MTLBuffer> vals, const size_t* count, bool shared_pos) {
-      enc_sepe_sparse(e, g, X, T, pos, vals, count, 3, shared_pos, IDX, n2, NUM, in.W, in.H, DM);
-    };
     const size_t dcount[3] = {in.delta[0].pos.size(), in.delta[1].pos.size(), in.delta[2].pos.size()}, all[3] = {n2, n2, n2};
     auto spread = [&](id<MTLBuffer> x) {   // x（自色 sat の値）を sepE で広げて c をかけ RR に
       run(K_Q_RS, {x, LB, ST, RS}, n3);
-      sepe_gather(IDX, RS, all, true);
+      enc_sepe_sparse(e, g, X, T, IDX, RS, all, 3, true, IDX, n2, NUM, in.W, in.H, DM);
       run(K_Q_R, {NUM, DEN, DK, RR}, n3);
     };
     if (n2) {
-      sepe_gather(SI, SV, dcount, false);   // delta_bar
+      enc_sepe_sparse(e, g, X, T, SI, SV, dcount, 3, false, IDX, n2, NUM, in.W, in.H, DM);   // delta_bar
       run(K_Q_MODEL, {V6, LB, ST, PI, L_, SYN, DEN, NUM, OV, PRV}, n2);
       if (blend) {
         run(K_Q_LAT_IN, {OV, M, LB, ST, RS}, n3);
-        sepe_gather(IDX, RS, all, true);
+        enc_sepe_sparse(e, g, X, T, IDX, RS, all, 3, true, IDX, n2, NUM, in.W, in.H, DM);
         run(K_Q_P0, {OV, PRV, NUM, DEN, DK, M, LB, ST, V6, P0}, n3);
       }
       run(K_Q_INIT, {OV, PRV, V6, QV, PO}, n3);
