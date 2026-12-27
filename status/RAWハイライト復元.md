@@ -1730,3 +1730,12 @@
 - libraw mem-lre 3f30d9d: バージョン 0.18.0（STATUS.md も更新）。
 - ShadeWave 統合 worktree `v149_integ/wt`（branch integ）: 469f5c9（skip-noop 先端）から作り、e-d-int をマージ、1514778 で decode_profile.decode をデフリンジ＋色の行列の 1 回呼び（defringe(color_matrix=)）に。MIN_LIBRAW_ENHANCED を 0.18.0 に。
 - 進行中: 回帰・全テスト・全体計測・厳密キーの影響（sonnet）、libraw と ShadeWave の差分レビュー（opus 2 本）。GUI 確認はこの後（python.plist を先に控える）。
+- 12/27 ShadeWave 統合のレビュー（opus、ponytail 形式）: 必ず直すもの無し、Ship。直した方がよい: (1) AI ジョブの worker.py:138-153 が _load_raw_full を直接呼び約 288MB の一時ファイルを書いて自分で読み戻す（ImageSet.load 経由にする。自分で確認済み）、(2) レンズの Metal 失敗時の戻りにテストが無く毎回 Metal を試し直す、(3) memmap にしてすぐ unlink する経路（>32MB）にテストが無い。できれば: (4) 書き出しで帯ごとに ICC を読み直す（lru_cache）、(5) Subpixel だけ ON の時の早抜け条件が sd を見ていて apply_sd を見ない（無駄な全画面コピー）。計測エージェントが同じ worktree で動いているので、終わってから直す。
+- 12/27 libraw mem-lre のレビュー（opus、ponytail 形式）: Ship。U の外で idx2 に入るべき画素は落ちない（Ssat が厳密に +0 → Pf は 1 か NaN で <1 にならない、CPU 除算で判定）、idx⊂idx2、u32 は N<2^29 の前提で溢れない、解放後の使用なし、GPU 失敗時の戻りも安全。直した方がよい: (1) float 出力を写さず numpy に渡す所の寿命テストが無い（close・del・次の現像の後も配列が正しいか）。できれば: (2) 現像後の get_processed_image() が空の rgb_buffer で LibRaw に落ちる（呼び出し元 0 件、空ならエラーを返す 1 行）、(3) defringe(color_matrix=) のテストを max_ulp=1 に（numpy の BLAS 次第で 1 ulp ずれうる）、(4) sepe_gather の転送だけのラムダ。計測が終わってから直す。
+- 12/27 統合の回帰・計測（sonnet）: integ e413ae5（test_decode_profile の版番号 3 箇所）。mem-lre wt の .so を 3f30d9d で作り直し（highlight 環境でビルド → ShadeWave 環境で読むと libc++ が highlight 環境のものになる。置き換え時に要確認）。
+  - 回帰: 旧 2 段と新 1 回呼び 45/45 ビット一致、基準との差は軸上色収差の削除だけ（ca_axial_cleanup を素通しにすると 21/21 一致）、test_decode_baseline 一致。
+  - 全テスト 1958 件 1999 s: failures 8・errors 21・skip 44、全部既知の名前（bokeh 5・速度 3）。新しい失敗なし。重いテストの「夜景で基準を渡すと紫の縁が減る」は mem-sw の時から同じ値で落ちる（83.52>82.98、0.16 でも同じ）、未決。
+  - 全体の最大メモリ（UI＋ワーカー、基準 b4e309e+0.16 → 統合、MiB/GB）: Room 9023/9.46→5341/5.60、6748 9012/9.45→5326/5.58、1233 6727/7.05→3774/3.96。山は読み込み〜表示。
+  - 時間（s、基準→統合）: 最初の表示 Room 15.04→10.55・6748 17.80→11.45・1233 8.89→7.01、8bit 書き出し 18.70→13.99・22.27→15.25・12.31→9.21、16bit 28.82→23.95・31.23→24.38・18.97→15.60。load 6.6〜15 の参考値。
+  - 厳密キーの影響: 57 項目で ±25 ms、符号ばらばらで一貫した影響なし（一時ブランチ integ-tmp-noexactkey 73bd4a4、worktree v149_integ/wt_noexact）。マスク 2 枚＋周辺減光＋粒子の変更なし再描画は約 286 ms で飛ばし切れていない（厳密キーとは無関係）。
+  - 書き込み: アプリ自身の memmap 一時ファイルが延べ約 8GB（見積もり、3GB の決まり超過）。残っているのは約 0.25GB（v149_integ/ 配下）。
