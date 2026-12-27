@@ -1760,3 +1760,8 @@
   - レンズ補正ありの書き出しは未確認（再実行で負荷 30 のためダイアログ待ちが外れ、予算 2.8GB のため再試行せず）。1233 の「Apply ... is Failed」（lensfunpy 経路の警告）は未調査。
   - 一時ファイル累計 2.42GB。終了後に子プロセス残りなし。python.plist は戻して一致確認。~/Pictures は不変。
   - 利用者用の起動: zsh v149_integ/gui/try_integ.sh（偽ホームで起動、終了後 python.plist を戻す）。偽ホームに lensfun DB をコピー済み。
+- 12/27 切り分け（コーディネーターの依頼、調べて報告のみ。新しい実行なし、一時ファイル 0）:
+  1. 1233 のクリック: 統合版はサムネイルと選択のコード（widgets/viewer.py、main.py の on_select）を変えていない（main との差は main.py 1 行の lateral_ca_applied だけ）。on_select は kivy の mainthread で次のフレームに回る。台本はクリックの 0.45 秒後に判定して代わりの呼び出しをしたが、選択済みなら handle_selection は何もしない作りで、on_select は 1 回だけ。台本の待ち不足の見込みが高い。main での再現は Room→6748→1233 で約 1.25GB 要るので未実施。
+  2. 1233 の Apply ... is Failed: main の計測ログ（m_base_1233）でも同数（6 回）。魚眼は歪曲を直さず、このレンズに周辺減光のデータが無いので、lensfun への問い合わせと同じ答えを出しているだけ（cores/lens_correction.py LensCorrection.apply、main は lensfunpy が同じ結果）。Room・6748 でも周辺減光の方が出る（main も同じ）。
+  3. レンズ補正ありの書き出し: 統合版の計測 m_integ_Room_3 の書き出し v149_integ/out/Room.jpg（7728×5152）が残っていて、梁がまっすぐ（歪曲補正済み）なのを自分で見た。ログに「特定できない」もフォールバックの警告も無い。Metal 経路だったかはこのログだけでは断定できない（画面の試験では Metal と確認済み）。TIFF は計測で /dev/null に書いたので残っていない。
+  4. 6.2GB と 5.3GB: 前の数字は phys_footprint の合計、今回は RSS の合計。同じ計測（m_integ_Room_1〜3）で RSS 合計の最大は 6.0〜6.4GB、footprint 合計の最大は 5.6GB。RSS は memmap したファイルの頁や共有頁を数えるので大きく出る。今回の 6.2GB は前と同じ水準で、増えたわけではない。
