@@ -163,12 +163,12 @@ void bind_v10l(py::module_& m) {
 #ifdef __APPLE__
   m.def("v10l_metal_front_bad", [](bool reset) { size_t b[4]; front_metal_bad(b, reset); return py::make_tuple(b[0], b[1], b[2], b[3]); }, py::arg("reset") = true);
   m.def("v10l_metal_selfcheck", []() { std::string why; size_t nb = 0; const bool ok = front_metal_selfcheck(why, &nb); return py::make_tuple(ok, why, nb); });
-  m.def("v10l_metal_front_stats", [](bool reset) { double g[5], w[5]; int c[5]; front_metal_stats(g, w, c, reset);
-    return py::make_tuple(py::make_tuple(g[0], g[1], g[2], g[3], g[4]), py::make_tuple(w[0], w[1], w[2], w[3], w[4]), py::make_tuple(c[0], c[1], c[2], c[3], c[4])); }, py::arg("reset") = true);
+  m.def("v10l_metal_front_stats", [](bool reset) { double g[5], w[5]; int c[5]; size_t listed; front_metal_stats(g, w, c, &listed, reset);
+    return py::make_tuple(py::make_tuple(g[0], g[1], g[2], g[3], g[4]), py::make_tuple(w[0], w[1], w[2], w[3], w[4]), py::make_tuple(c[0], c[1], c[2], c[3], c[4]), listed); }, py::arg("reset") = true);
 #else
   m.def("v10l_metal_front_bad", [](bool) { return py::make_tuple(0, 0, 0, 0); }, py::arg("reset") = true);
   m.def("v10l_metal_selfcheck", []() { return py::make_tuple(false, std::string("Metal is not available"), 0); });
-  m.def("v10l_metal_front_stats", [](bool) { return py::make_tuple(py::make_tuple(0.0, 0.0, 0.0, 0.0, 0.0), py::make_tuple(0.0, 0.0, 0.0, 0.0, 0.0), py::make_tuple(0, 0, 0, 0, 0)); }, py::arg("reset") = true);
+  m.def("v10l_metal_front_stats", [](bool) { return py::make_tuple(py::make_tuple(0.0, 0.0, 0.0, 0.0, 0.0), py::make_tuple(0.0, 0.0, 0.0, 0.0, 0.0), py::make_tuple(0, 0, 0, 0, 0), 0); }, py::arg("reset") = true);
 #endif
   m.def("v10l_pyramid", [](std::vector<F32> planes, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx, bool use_metal) {
     if (planes.size() < 2) throw std::invalid_argument("need a and at least one channel");
@@ -206,17 +206,36 @@ void bind_v10l(py::module_& m) {
       py::array_t<T> a(shape); std::copy(v.begin(), v.end(), a.mutable_data()); return a; };
     d["idx"] = cp(r.idx, {n}); d["idx2"] = cp(r.idx2, {n2}); d["phi"] = cp(r.phi, {n, 3}); d["l"] = cp(r.l, {n2, 3});
     d["delta"] = cp(r.delta, {n}); d["x"] = cp(r.x, {H, W}); d["xp"] = cp(r.xp, {H, W});
-    // 共有の面（Metal 版との比較用）：[3,H,W]
+    // 共有の面（Metal 版との比較用）：idx2 の順の [3,n2]
     for (const char* nm : {"ssat", "slab", "pf"}) {
-      const auto* src = nm[1] == 's' ? r.shared.Ssat : (nm[1] == 'l' ? r.shared.Slab : r.shared.Pf);
-      py::array_t<float> a({py::ssize_t(3), py::ssize_t(H), py::ssize_t(W)});
-      for (int k = 0; k < 3; k++) std::copy(src[k].begin(), src[k].end(), a.mutable_data() + size_t(k) * H * W);
+      const auto* src = nm[1] == 's' ? r.shared.ssat2 : (nm[1] == 'l' ? r.shared.slab2 : r.shared.pf2);
+      py::array_t<float> a({py::ssize_t(3), n2});
+      for (int k = 0; k < 3; k++) std::copy(src[k].begin(), src[k].end(), a.mutable_data() + py::ssize_t(k) * n2);
       d[nm] = a;
     }
     py::dict t; for (auto& kv : r.timings) t[py::str(kv.first)] = kv.second;
     d["timings"] = t;
     return d;
   }, py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"), py::arg("bn"), py::arg("use_metal") = false);
+
+  // テスト用：共有の面を全面で [3,H,W]（stage1 の idx2 の順の値と比べる）
+  m.def("v10l_shared_planes", [](F32 mm, U8 label, F64 s, U8 sat) {
+    auto b = mm.request(); check2d(b, "m"); check_same(b, label.request(), "label"); check_same(b, sat.request(), "sat");
+    const int H = int(b.shape[0]), W = int(b.shape[1]);
+    FullPlanes f;
+    {
+      py::gil_scoped_release nogil;
+      f = make_shared_planes(mm.data(), label.data(), H, W, levels_from(s), sat.data());
+    }
+    py::dict d;
+    for (const char* nm : {"ssat", "slab", "pf"}) {
+      const auto* src = nm[1] == 's' ? f.Ssat : (nm[1] == 'l' ? f.Slab : f.Pf);
+      py::array_t<float> a({py::ssize_t(3), py::ssize_t(H), py::ssize_t(W)});
+      for (int k = 0; k < 3; k++) std::copy(src[k].begin(), src[k].end(), a.mutable_data() + size_t(k) * H * W);
+      d[nm] = a;
+    }
+    return d;
+  }, py::arg("m"), py::arg("label"), py::arg("s"), py::arg("sat"));
 
   m.def("v10l_post", [](F32 v6s, F32 mm, U8 label, F64 s, U8 sat, py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx,
                         py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, F32 l, F32 delta, bool own_floor, bool lattice_fix, bool case_a, float luma_match, py::object pd_bn_obj, bool use_metal) {

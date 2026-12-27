@@ -10,7 +10,7 @@ LibRaw Enhanced：LibRaw の Python ラッパー（rawpy 互換 API）。Apple S
 - ハイライト復元の試作は、環境 `-e highlight` を使い、`~/Prototype/highlight-daily-20261202/` で行う。
 
 ## バージョン
-- 正本は `libraw_enhanced/_version.py`。現在 0.17.0（mode 3 の 8・16bit 出力に出力の肩 B、`output_tonemap=False` で切る。float 出力は不変）。
+- 正本は `libraw_enhanced/_version.py`。現在 0.18.1（0.18.1 はレビュー指摘の修正、出力は 0.18.0 と同じ。0.18.0: 現像中の最大メモリ削減: V10L の作業面の早期解放と共有の面を飽和の周りだけに、デフリンジの GPU 作業領域削減、`defringe(color_matrix=)` で出力の色行列を同じ呼び出しで掛ける。出力は 0.17.0 とビット一致）。0.17.0 は mode 3 の 8・16bit 出力に出力の肩 B（`output_tonemap=False` で切る）。
 
 ## 全体の決定事項
 - V10L の post の psync は既定で 1/4 の格子で解く（`LIBRAW_ENHANCED_V10L_PSYNC_FAST=0` で厳密。12/25 ユーザー承認）。

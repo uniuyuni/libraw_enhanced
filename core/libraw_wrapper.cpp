@@ -2159,6 +2159,10 @@ public:
       return false;
     }
     _stage("apply_white_balance");
+    // 4 枚組のセンサー画像はここから先は読まない（現像のたびに raw_image から作り直す）
+    std::free(imgdata.image);
+    imgdata.image = nullptr;
+    raw_buffer.image = nullptr;
 
     // Clip (highlight_mode 0): like LibRaw, saturated sites are clipped at the
     // white level after white balance and before demosaic, so blown highlights
@@ -2350,8 +2354,10 @@ public:
     const bool fuji_will_rotate = fuji_rotate_applies();
     LateralCaField lca_field;
     bool lca_estimated = false;
-    std::future<bool> lca_pending;  // with V10L: runs beside finish, which only reads bn until post
-    std::ostringstream lca_log;     // its messages; printed at the join so they do not split other lines
+    std::ostringstream lca_log;     // lca_pending's messages; printed at the join so they do not split other lines
+    // With V10L: runs beside finish, which only reads bn until post.  Declared
+    // after everything it writes: if finish throws, its destructor waits first.
+    std::future<bool> lca_pending;
     if (params.lateral_ca_correction && !fuji_will_rotate) {
       // Below highlight_mode 3 there is no mask: clipped = any channel at the
       // saturation level.  Demosaic normalises by `maximum`, so a sensor-
@@ -2470,9 +2476,22 @@ public:
       // finish leaves bn untouched when it fails (it writes bn only after the
       // last step that can fail), so the old recovery can run on it as if
       // V10L had been ineligible from the start.
+      // Called once, after the second demosaic (the last reader of rgb_buffer2)
+      // and before bn is overwritten.  finish cannot fail after this.
+      auto before_write = [&] {
+        lca_join();
+        rgb_buffer2_data.reset();
+        rgb_buffer2.image = nullptr;
+        // The LCA estimate was the last reader of the mask, unless the caller
+        // wants it back.
+        if (!params.return_highlight_mask) {
+          AlignedFloatVec().swap(highlight_mask_data);
+          highlight_mask = nullptr;
+        }
+      };
       const bool v10l_ok = !v10l_force_finish_fail() &&
           v10l_pipe.finish(&rgb_buffer2.image[0][0], &bn.image[0][0], demosaic2, demosaic2_sparse,
-                           lca_join);
+                           before_write);
       lca_join();  // finish may fail or return before reaching it
       if (half_xtrans) average_2x2(full, rgb_buffer);
       if (v10l_ok) {
@@ -2530,6 +2549,8 @@ public:
         last_highlight_mask_height = rgb_buffer.height;
       }
     }
+    AlignedFloatVec().swap(highlight_mask_data);  // この先は使わない
+    highlight_mask = nullptr;
 
     // Axial CA cleanup (guided filter).  Runs AFTER lateral registration so
     // R/G/B are aligned, and BEFORE defringe so chroma suppression sees
@@ -3374,6 +3395,20 @@ public:
   ImageBufferFloat rgb_buffer;
 #endif
 
+  // 画素の持ち主を結果に移す（to_numpy の写しと、close までの保持を無くす）
+  ProcessedImageData take_processed_image() {
+    ProcessedImageData result = get_processed_image();
+#ifdef __arm64__
+    if (result.data && result.data == rgb_buffer_image.data()) {
+      // move しても画素の場所は変わらない
+      result.owner = std::make_shared<AlignedFloatVec>(std::move(rgb_buffer_image));
+      rgb_buffer_image = AlignedFloatVec();
+      rgb_buffer = ImageBufferFloat{};
+    }
+#endif
+    return result;
+  }
+
   ProcessedImageData get_processed_image() {
     ProcessedImageData result;
 
@@ -3425,8 +3460,11 @@ public:
 
       return result;
     }
-#endif
 
+    // 画素は take_processed_image で結果に移した後か、まだ現像していない
+    result.error_code = LIBRAW_OUT_OF_ORDER_CALL;
+    return result;
+#else
     // Standard LibRaw processing
     int error_code;
     libraw_processed_image_t *processed_image =
@@ -3452,6 +3490,7 @@ public:
 
     LibRaw::dcraw_clear_mem(processed_image);
     return result;
+#endif
   }
 
 #ifdef __arm64__
@@ -3942,7 +3981,7 @@ ProcessedImageData LibRawWrapper::process_with_dict(
     return error_result;
   }
 
-  return pimpl->get_processed_image();
+  return pimpl->take_processed_image();
 }
 
 void LibRawWrapper::close() {
@@ -4117,7 +4156,8 @@ LibRawWrapper::defringe_numpy(py::array_t<float, py::array::c_style | py::array:
                               float chroma_threshold,
                               float green_strength,
                               float reference_level,
-                              float edge_reference) {
+                              float edge_reference,
+                              py::object color_matrix) {
   py::buffer_info buf = image.request();
   if (buf.ndim != 3 || buf.shape[2] != 3) {
     throw std::invalid_argument(
@@ -4128,6 +4168,19 @@ LibRawWrapper::defringe_numpy(py::array_t<float, py::array::c_style | py::array:
   const size_t width    = buf.shape[1];
   const size_t channels = 3;
   const size_t N        = height * width;
+
+  // Optional camera -> output matrix (3x3, or 3x4 whose last column is added)
+  float m[3][4] = {};
+  size_t cols = 0;
+  if (!color_matrix.is_none()) {
+    auto a = py::array_t<float, py::array::c_style | py::array::forcecast>::ensure(color_matrix);
+    if (!a || a.ndim() != 2 || a.shape(0) != 3 || (a.shape(1) != 3 && a.shape(1) != 4)) {
+      throw std::invalid_argument("defringe_numpy: color_matrix must be 3x3 or 3x4");
+    }
+    cols = a.shape(1);
+    for (size_t c = 0; c < 3; c++)
+      for (size_t k = 0; k < cols; k++) m[c][k] = a.at(c, k);
+  }
 
   // Allocate output and copy input
   py::array_t<float> output({height, width, channels});
@@ -4153,6 +4206,21 @@ LibRawWrapper::defringe_numpy(py::array_t<float, py::array::c_style | py::array:
                                 radius, edge_threshold, chroma_threshold,
                                 strength, defringe_green, green_strength,
                                 reference_level, edge_reference);
+  if (cols) {
+    // `out @ M[:, :3].T + M[:, 3]` as an FMA chain, then the offset column.
+    // Matches NumPy's float32 matmul within 1 ulp.
+    float (*px)[3] = rgb_out.image;
+#ifdef _OPENMP
+    #pragma omp parallel for
+#endif
+    for (size_t i = 0; i < N; i++) {
+      const float r = px[i][0], g = px[i][1], b = px[i][2];
+      for (size_t c = 0; c < 3; c++) {
+        const float v = std::fma(b, m[c][2], std::fma(g, m[c][1], r * m[c][0]));
+        px[i][c] = cols == 4 ? v + m[c][3] : v;
+      }
+    }
+  }
   return output;
 }
 

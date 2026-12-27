@@ -45,11 +45,10 @@ def test_ca_axial_cleanup_matches_cpu_including_edges():
     assert max(e[:, :7].max(), e[:, -7:].max(), e[:7].max(), e[-7:].max()) < 1e-3   # 窓が端で切り詰められる帯
 
 
-def test_defringe_matches_cpu_including_edges():
+@pytest.mark.parametrize("strength", [1.0, 10.0])   # 10.0 は ShadeWave の値。R/B 単独掃除 (solo、strength>1.25) も通る
+def test_defringe_matches_cpu_including_edges(strength):
     img = _scene()
-    # strength<=1.25 で R/B 単独掃除 (solo) は無効。solo は CPU の decode 内（入出力が同じバッファ）では
-    # 主処理後の値を読む仕様で、別バッファで呼ぶ numpy API の CPU とは結果が違うため、ここでは比べない。
-    kw = dict(radius=10.0, strength=1.0, defringe_green=True, edge_threshold=0.1,
+    kw = dict(radius=10.0, strength=strength, defringe_green=True, edge_threshold=0.1,
               chroma_threshold=0.15, green_strength=0.3, reference_level=1.0)
     cpu, gpu = _run("defringe", img, **kw)
     assert np.abs(cpu - img).max() > 1e-2              # 補正が実際に効いている入力

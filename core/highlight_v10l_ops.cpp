@@ -162,10 +162,11 @@ MetalScope::~MetalScope() {
 #endif
 }
 
-void sep_e(const float* src, int H, int W, float* dst) {
+const std::vector<float>& sep_e_kernel() {
   static const std::vector<float> ge = gaussian_kernel_f32(7, 1.0);
-  sep_sym(src, H, W, dst, ge, ge, 0);
+  return ge;
 }
+void sep_e(const float* src, int H, int W, float* dst) { sep_sym(src, H, W, dst, sep_e_kernel(), sep_e_kernel(), 0); }
 void blur_s2(const float* src, int H, int W, float* dst) {
   static const std::vector<float> g = gaussian_kernel_f32(17, 2.0);
   // cv2.GaussianBlur は 1 行／1 列の画像ではその方向の核を長さ 1（恒等）にする（実測）

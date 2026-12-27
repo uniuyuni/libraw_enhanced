@@ -359,6 +359,9 @@ class RawImage:
             defringe_green: Also correct green fringes. Disabled by default because
                 weak green dominance can be real texture, not a fringe.
 
+            # Axial CA parameters
+            axial_ca_correction: Guided-filter axial CA cleanup. Off by default.
+
         Returns:
 
             numpy.ndarray: Processed RGB image array (height, width, channels)
@@ -598,7 +601,8 @@ class RawImage:
                  chroma_threshold: float = 0.15,
                  green_strength: float = 0.3,
                  reference_level: float = 0.0,
-                 edge_reference: float = 0.0) -> np.ndarray:
+                 edge_reference: float = 0.0,
+                 color_matrix: Optional[np.ndarray] = None) -> np.ndarray:
         """
         色収差フリンジ除去（linear RGB guide-green chroma-ratio suppression）。
 
@@ -625,6 +629,8 @@ class RawImage:
                 (scene_highlight_gate) も開いたままにする。<= 0 (既定) は画像から求める
             edge_reference: > 0 のとき、画像全体の輪郭 (sqrt(G / reference_level) の Sobel) の
                 最大値の代わりに使う固定の基準。<= 0 (既定) は画像から求める
+            color_matrix: 3x3 または 3x4 の行列。指定すると結果に掛ける (クリップしない。
+                4 列目は足す)。float32 の out @ M[:, :3].T + M[:, 3] との差は 1 ulp 以内
 
         Returns:
             numpy.ndarray: フリンジ除去後の新しい (H, W, 3) float32 配列
@@ -637,7 +643,7 @@ class RawImage:
         arr = np.ascontiguousarray(image, dtype=np.float32)
         return self._wrapper.defringe(arr, radius, strength, defringe_green,
                                       edge_threshold, chroma_threshold, green_strength,
-                                      float(reference_level), float(edge_reference))
+                                      float(reference_level), float(edge_reference), color_matrix)
 
     def ca_axial_cleanup(self,
                          image: np.ndarray,

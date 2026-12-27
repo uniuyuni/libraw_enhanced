@@ -310,6 +310,14 @@ PYBIND11_MODULE(_core, m) {
 
             } else {
               // Return as float32 array for 32-bit data
+              if (self.owner) {  // no copy: the array shares the decode buffer
+                auto *hold = new std::shared_ptr<void>(self.owner);
+                py::capsule base(hold, [](void *p) {
+                  delete static_cast<std::shared_ptr<void> *>(p);
+                });
+                return py::array_t<float>({height, width, channels}, self.data,
+                                          base);
+              }
               py::array_t<float> array_32({height, width, channels});
               float *in_ptr = self.data;
               float *out_ptr = static_cast<float *>(array_32.request().ptr);
@@ -534,6 +542,7 @@ PYBIND11_MODULE(_core, m) {
            py::arg("green_strength") = 0.3f,
            py::arg("reference_level") = 0.0f,
            py::arg("edge_reference") = 0.0f,
+           py::arg("color_matrix") = py::none(),
            "Remove chromatic aberration fringe on a linear (H,W,3) float32 numpy array.\n"
            "Uses guide-green local log(R/G), log(B/G) ratio suppression.\n"
            "Pipeline defringe runs before output color-space conversion and gamma.\n"
@@ -548,6 +557,9 @@ PYBIND11_MODULE(_core, m) {
            "    highlight gate. <= 0 (default): derive from the image\n"
            "  edge_reference: fixed Sobel-edge reference (on the sqrt(G/reference_level)\n"
            "    guide signal) replacing the image-global max edge. <= 0 (default): derive\n"
+           "    from the image\n"
+           "  color_matrix: 3x3 or 3x4 matrix applied to the result (no clipping).\n"
+           "    The fourth column is added. None (default): no matrix\n"
            "Returns a new float32 array.")
       .def("amaze_demosaic", &LibRawWrapper::amaze_demosaic_numpy, py::arg("image"),
            py::arg("filters"), py::arg("cam_mul"), py::arg("maximum_value"),

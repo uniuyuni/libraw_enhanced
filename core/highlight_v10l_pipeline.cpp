@@ -15,6 +15,9 @@
 
 #include "accelerator.h"   // PageAlignedAllocator
 
+#ifdef __APPLE__
+#include "highlight_v10l_metal.h"
+#endif
 #include "highlight_v10l_ops.h"
 #include "highlight_v10l_stage1.h"
 
@@ -168,11 +171,19 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic, 
     for (auto& kv : pdf.timings) timings_.emplace_back("pdf_" + kv.first, kv.second);
   }
   const std::vector<float>& xfill = cfg_.pd ? pdf.xd : r.xp;
+#ifdef __APPLE__
+  metal_release_buffers();   // psync・sepE の GPU 作業面は 2 回目のデモザイクの間は使わない（post が取り直す）
+#endif
   // 2 回目のデモザイクの入力：x を使うサイト（sat、PD は sat|moved）の自色の欄だけ f32(x·maximum)、他の 2 欄は 0、他は rgb_buffer2 と同じ
   // sparse は out の全画素を書くので、V6s はゼロ埋めしない
   auto V6s_plane = page_plane<float>(sparse ? N * 3 : 1);
   std::vector<float> V6s_full(sparse ? 0 : N * 3);
   float* const V6s = sparse ? V6s_plane.get() : V6s_full.data();
+  auto release_x = [&] {   // xfill と moved は入力を作った後は読まないので、デモザイクの前に返す
+    if (dbg) return;
+    std::vector<float>().swap(pdf.xd); std::vector<uint8_t>().swap(pdf.moved);
+    std::vector<float>().swap(r.x); std::vector<float>().swap(r.xp);
+  };
   if (sparse) {
     auto changed = page_plane<uint8_t>(N);
     auto own = page_plane<float>(N);
@@ -186,6 +197,7 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic, 
       in2[label_[p]] = ow[p] = float(xfill[p] * cfg_.maximum);
       ch[p] = std::memcmp(in2, rgb2 + p * 3, sizeof(in2)) != 0;
     }
+    release_x();
     if (!sparse(ch, ow, label_.data(), V6s)) return false;
   } else {
     std::vector<float> in2(rgb2, rgb2 + N * 3);
@@ -194,13 +206,10 @@ bool Pipeline::finish(const float* rgb2, float* bn, const DemosaicFn& demosaic, 
       const int c = label_[p];
       for (int k = 0; k < 3; k++) in2[p * 3 + k] = (k == c) ? float(xfill[p] * cfg_.maximum) : 0.f;
     }
+    release_x();
     if (!demosaic(in2.data(), V6s)) return false;
   }
   timings_.emplace_back("demosaic2", since(t));
-  if (!dbg) {   // post が読まない面を先に返す
-    std::vector<float>().swap(pdf.xd); std::vector<uint8_t>().swap(pdf.moved);
-    std::vector<float>().swap(r.x); std::vector<float>().swap(r.xp);
-  }
   // V1 は bn に直接書く（post は bn を案 H の下限に使い終えてから上書きする）。デバッグ以外は P を作らず、下限は V6s の面の上で作る
   if (before_write) before_write();
   PostResult pr = post(V6s, m_.data(), label_.data(), H, W, lv_, sat_.data(), r.idx, r.idx2, r.l, r.delta, true, true, true, LUMA_MATCH,

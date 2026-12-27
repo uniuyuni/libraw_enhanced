@@ -67,6 +67,7 @@ class Pipeline {
   // bn（1 回目のデモザイク）を読み、V1 を同じバッファに書く。sat0 が空なら何もしない（V1＝bn）。
   // sparse があれば demosaic の代わりに使う。
   // before_write があれば、bn に書き始める前に 1 回呼ぶ（bn を読んでいる別スレッドとの合流用）。
+  // これを呼んだ後は rgb2 を読まず、false も返さない（呼び先で rgb2 を解放してよい）。
   bool finish(const float* rgb2, float* bn_to_v1, const DemosaicFn& demosaic, const SparseDemosaicFn& sparse = nullptr,
               const std::function<void()>& before_write = nullptr);
 

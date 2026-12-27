@@ -52,7 +52,6 @@ with lre.imread('image.CR2') as raw:
         use_gpu_acceleration=True,   # enable Metal GPU pipeline when available
         defringe=True,               # remove purple fringes
         lateral_ca_correction=True,  # sub-pixel lateral CA registration
-        axial_ca_correction=True,    # guided-filter axial CA cleanup
     )
 ```
 
@@ -155,6 +154,9 @@ with lre.imread('image.CR2') as raw:
         cleaned, radius=10.0, strength=10.0, defringe_green=False,
         edge_threshold=0.1, chroma_threshold=0.15, green_strength=0.3,
     )
+    # color_matrix=M (3x3, or 3x4 with an added fourth column) applies a matrix to the
+    # result before it is returned, e.g. raw.color_matrix_prophoto; matches
+    # out @ M[:, :3].T + M[:, 3] within 1 ulp.
 
     # Fixed normalisation references (standalone only; the decode stage keeps the defaults).
     # By default both stages normalise by statistics of the image itself (global max G,

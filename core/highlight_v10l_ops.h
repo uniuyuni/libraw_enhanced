@@ -21,7 +21,9 @@ struct MetalScope {
  private:
   bool prev_, on_;
 };
-// _sepE：cv2.sepFilter2D(a, CV_32F, GE, GE, BORDER_CONSTANT)。GE＝gaussian_kernel_f32(7, 1.0)。
+// _sepE の核 GE＝gaussian_kernel_f32(7, 1.0)。CPU・Metal のぼかしと、段 1 が共有の面を作る範囲（核長÷2 の膨張）はこれを使う
+const std::vector<float>& sep_e_kernel();
+// _sepE：cv2.sepFilter2D(a, CV_32F, GE, GE, BORDER_CONSTANT)。
 void sep_e(const float* src, int H, int W, float* dst);
 // blur：cv2.GaussianBlur(a, (0,0), 2.0, BORDER_REFLECT)（核 17）。
 void blur_s2(const float* src, int H, int W, float* dst);

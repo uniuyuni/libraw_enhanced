@@ -16,29 +16,14 @@ namespace v10l {
 
 // 段 1・pd_fill・post が同じ入力（m、label、sat、idx2）から作る面を 1 回だけ作って共有する（出力は変わらない）。
 // Pf＝φ（5.4）、Ssat[k]＝sepE(自色 k の sat のサイト)、Slab[k]＝sepE(自色 k のサイト)、Binv＝blur(idx2 の指示面)（PD の同期除去で使う、idx2 が決まってから）。
-// 面の読み取り専用の見え方。CPU 版は std::vector を持ち、GPU 版は GPU の共有メモリ（MTLBuffer）をコピー無しでそのまま指す（owner が持ち主）。
-struct PlaneView {
-  const float* p = nullptr;
-  size_t n = 0;
-  std::shared_ptr<const void> owner;
-  PlaneView() = default;
-  PlaneView(std::vector<float>&& v) {
-    auto o = std::make_shared<std::vector<float>>(std::move(v));
-    p = o->data(); n = o->size(); owner = std::move(o);
-  }
-  PlaneView(const float* p_, size_t n_, std::shared_ptr<const void> o) : p(p_), n(n_), owner(std::move(o)) {}
-  const float& operator[](size_t i) const { return p[i]; }
-  const float* data() const { return p; }
-  size_t size() const { return n; }
-  const float* begin() const { return p; }
-  const float* end() const { return p + n; }
-};
+struct FullPlanes { std::vector<float> Pf[3], Ssat[3], Slab[3]; };   // 全面 [H*W]（idx2 が決まる前の形）
+// pd_fill・post が読むのは idx2 の位置だけなので、その値だけを idx2 の順に持つ。添字は画素 p ではなく idx2 の中の番号 r（pf2[k][r]＝Pf[k][idx2[r]]）。
 struct SharedPlanes {
-  PlaneView Pf[3], Ssat[3], Slab[3];
-  std::vector<float> Binv;
+  std::vector<float> pf2[3], ssat2[3], slab2[3];
+  std::vector<float> Binv;   // これだけは全面
 };
-// Pf・Ssat・Slab を作る（Binv は空）。
-SharedPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat);   // CPU 版（GPU 設定の stage1 は own_place から GPU で作って共有の面に写す）
+// Pf・Ssat・Slab を全面で作る。CPU 版（GPU 設定の stage1 は own_place から GPU で作って idx2 の位置だけ集める）
+FullPlanes make_shared_planes(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat);
 
 // テスト用：ピラミッド（5.6）の Q を idx の位置で読んだ値（in.size() 本、最後が確信度）。in[0]＝a、in[1..]＝チャンネル。
 // use_metal で Metal 版を試す（used_metal に実際に Metal で作ったかを返す。使えなければ CPU）。
