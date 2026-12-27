@@ -1789,3 +1789,22 @@
 - 12/28 追加: タイル寸法の比較（Room 全画素、同じ回、level 1、メモリ上、負荷 3〜4）: 短冊 現行 7.36 秒・短冊 level 1 4.67 秒（+1.2%）・タイル 32 1.15 秒（+0.6%）・128 1.85 秒（+1.6%）・256 1.99 秒（+5.6%）・512 2.16 秒（+14.4%）。最大メモリは差なし。32 だけ速いのは libdeflate 自体がブロック 32×32 で速いため（単体測定 0.99 秒 vs 128 以上 1.65〜1.76 秒）。PhotoLab 確認用: v151_tiff/photolab/Room_current.tif・Room_tile_32.tif（画素一致、sips で開ける）。
 - 12/28 編集履歴: f9db542 の PREVIEW 削除で失われるのは取り消しの履歴だけ（スライダー値は UI の primary_param にあり、切り替え時のサイドカー保存は UI から読む）。b1760cf で履歴を引き継ぐよう直した。
 - 前からの問題（要判断、未修正）: プレビュー段階でサイドカーを保存すると、重いデータ（AI ノイズ除去の結果・インペイントの差分など）が消える（params.py の include_heavy が full の時だけ、ファイルを丸ごと書き直す）。main も同じ。フルデコード中に写真を切り替えるだけで起き得る。
+
+### 12/28 サイドカーの重いデータの修正と TIFF の統合（ShadeWave integ、未マージ・未 push）
+- ユーザーのカード「直す」（AI ノイズ除去の結果が消える件）と「開けたので、この形にする」（PhotoLab で Room_tile_32.tif が開けた → 32×32・level 1 に決定）。
+- 再現: ~/Pictures の IMGP1936.PEF.pmck（230MB、AI NR の結果入り、元の RAW は無い）を v152_sidecar/repro/ にコピーし、load_json(load_heavy=False) → プレビューのまま save_json で結果と heavy_saved_at_fidelity が消えた（logs/repro_before.log）。修正後は残り、結果・content_key・source_signature がビット一致、軽いキーも同じ、保存 0.25 秒（logs/repro_after.log）。本物は触っていない。
+- integ 3ecd73d: params に `_heavy_deferred_keys`（SPECIAL、保存しない）。プレビュー段階の読み込みで pmck にある重い結果の名前を覚え、その段階の保存は同じ画像の pmck から値を引き継ぐ（_carry_deferred_heavy、_source_file_path が違えば何もしない、実質の編集が無ければ引き継がない）。merge_heavy_from_pmck は名前の残る結果だけ戻す。名前を外す: 効果のリセット、全体 Reset、色合わせの元画像の選び直し。履歴: 効果の操作は名前が変わった時だけ控え（取り消しで戻る・やり直しで外れる）、All の取り消し・やり直しは控えの名前だけ使う（今の名前を足さない）。
+  - 初版を pr-review-toolkit code-reviewer に見せ、2 件（効果リセットの取り消しで名前が戻らず消える、全体 Reset のやり直しで名前がよみがえる）を直した。テスト 12 件（新しく 8 件）。
+  - 残る制限: プレビュー段階のリセットを、フル解像が届いた後や保存の後に取り消しても結果は戻らない（保存でファイルからも消えている）。プレビュー段階で新しく選んだ色合わせの元画像は、フル解像の前に切り替えると保存されない（前から）。
+  - 書き込み途中で落ちた場合: pmck_store は一時ファイル → os.replace なので元のファイルは壊れない。fsync は無いので電源断の時は保証なし（報告のみ）。
+- tiff-fast（2555483）を integ にマージ（マージコミット）。
+- 確認（integ 先端）: 全テスト 1979 件 1624 s、failures 7・errors 21・skip 44。前回と同じ顔ぶれで新しい失敗なし（速度テスト test_preview_sized_display_path_cost は今回通った、負荷 8〜12）。デコード出力 21 件が regress_fix3.json とハッシュ一致。TIFF は旧の書き出し full_old.tif と画素一致（pyvips・tifffile・PIL）、32×32 タイル、+0.58%。
+- 速度テストと前後計測の再測定は、負荷が 9〜11 で静かでないため未実施。
+- 用済みの PhotoLab 確認用 2 枚（v151_tiff/photolab/、約 0.4GB）はゴミ箱へ移す許可待ち。
+
+#### アプリに入れる手順（未実施、ユーザーの判断待ち）
+1. 控え: ShadeWave main = b4e309e、libraw main = 現在の先端（status のみの差）、in-tree の .so を `~/Prototype/highlight-daily-20261202/adopted/so_backup/20261228_before_integ/` へ mv。python.plist も控える。
+2. libraw: `git -C external/libraw_enhanced merge mem-lre`（main は 8299bb0 以降 status だけなので衝突なし見込み）。mem-lre wt で 389748d からビルド済みの .so（12/27 23:59）を使うか、マージ後に作り直す。cp → `install_name_tool -add_rpath /Users/uniuyuni/PythonProjects/ShadeWave/.pixi/libraw-install/lib` → `codesign -f -s -` → ShadeWave 環境で import して 0.18.1 と libc++ の読み先（otool -L / DYLD_PRINT_LIBRARIES）を確認。
+3. ShadeWave: main を integ に進める（integ は b4e309e の子孫なので fast-forward）。`pixi run install-effect-backends`（effect_backends の .so は git 管理外）。
+4. 確認: decode の 21 件のハッシュ照合（regress_decode.py）、test-full、アプリを起動して RAW を数枚開く・AI NR 入りの写真を切り替える・16bit TIFF の書き出し。
+5. 元に戻す: ShadeWave は `git -C ShadeWave reset --keep b4e309e`（integ ブランチに全コミットが残る）、libraw は main をマージ前の先端へ同様に、.so は控えから戻して rpath・codesign を確認、`pixi run install-effect-backends`。
