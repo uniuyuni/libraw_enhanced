@@ -1752,3 +1752,11 @@
 - 起動は成功（mem-lre の libraw を読み込み、エラーなし）。ただし pixi の python は bundle ID が無いので computer-use の許可対象にならず、ウィンドウを操作できない（org.python.python の許可は効かない）。画面の撮影（screencapture）は auto mode で拒否された。
 - アプリは自分で起動した pid 29406 を終了。読み込み担当の子プロセスも残らなかった。python.plist は書き換わっていたので控えから戻し、一致を確認（変わった方は gui/python.plist.after）。~/Pictures/Shade Wave は変わっていない。
 - 次: ユーザーに手段を選んでもらう（自分で操作／env に python.app を足して computer-use で操作（環境変更）／アプリ内で UI を台本で動かして確認）。
+- 12/27 続き（コーディネーターの指示で案 1「台本で動かす」）: gui/drive/drive.py が試験版の中で本物の部品を操作（サムネイルのクリック、スライダーの数値入力ハンドラ、マスクの実マウス操作、書き出しダイアログ）。アプリのコードは変えていない。
+  - 4 枚（Room・6748・1233・Room 縦）を続けて開いた。持ち越しなし（編集値は初期値、開き直しの差 0）。1233 だけクリックで選択が反映されず handle_selection を直接呼んだ（原因未調査）。
+  - Room の編集: 露出・コントラスト・マスク・ビネット・グレインでプレビューが変わる。プレビューは自分で見た（マスクは上が暗くなるグラデーション、縦は Orientation=8 どおり）。
+  - レンズ補正: 1 回目は偽ホームに利用者の lensfun DB（~/.local/share/lensfun、XF16-55 II はここだけ）が無く「特定できない」になった。DB をコピーして再実行し、OFF/ON で歪曲が変わること、Metal の LensCorrection 経路（metal_failed=False）を確認。Subpixel は lateral_ca_applied=True なので差 0（仕様どおり）。
+  - 書き出し: JPEG 8bit・TIFF 16bit 成功（7728×5152、uint8/uint16、マスクとビネット反映）。続けて JPEG 2 回。UI+子の RSS 合計のピーク 6.2GB（2 回目の JPEG 中）、落ち着くと 0.3〜1.0GB に戻り、回ごとに増えない。RSS の合計なので共有分の重複があり得る（前の 5.3GB は別の指標）。
+  - レンズ補正ありの書き出しは未確認（再実行で負荷 30 のためダイアログ待ちが外れ、予算 2.8GB のため再試行せず）。1233 の「Apply ... is Failed」（lensfunpy 経路の警告）は未調査。
+  - 一時ファイル累計 2.42GB。終了後に子プロセス残りなし。python.plist は戻して一致確認。~/Pictures は不変。
+  - 利用者用の起動: zsh v149_integ/gui/try_integ.sh（偽ホームで起動、終了後 python.plist を戻す）。偽ホームに lensfun DB をコピー済み。
