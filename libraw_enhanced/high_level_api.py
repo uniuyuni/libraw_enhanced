@@ -630,7 +630,7 @@ class RawImage:
             edge_reference: > 0 のとき、画像全体の輪郭 (sqrt(G / reference_level) の Sobel) の
                 最大値の代わりに使う固定の基準。<= 0 (既定) は画像から求める
             color_matrix: 3x3 または 3x4 の行列。指定すると結果に掛ける (クリップしない。
-                4 列目は足す)。float32 の out @ M[:, :3].T + M[:, 3] と同じ値
+                4 列目は足す)。float32 の out @ M[:, :3].T + M[:, 3] と同じ式 (同じ演算順)
 
         Returns:
             numpy.ndarray: フリンジ除去後の新しい (H, W, 3) float32 配列

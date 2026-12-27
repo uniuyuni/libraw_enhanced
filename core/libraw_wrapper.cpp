@@ -4205,8 +4205,8 @@ LibRawWrapper::defringe_numpy(py::array_t<float, py::array::c_style | py::array:
                                 strength, defringe_green, green_strength,
                                 reference_level, edge_reference);
   if (cols) {
-    // Same operation order as NumPy's float32 matmul (FMA chain), then the
-    // offset column, so the result equals `out @ M[:, :3].T + M[:, 3]`.
+    // Same formula and operation order as `out @ M[:, :3].T + M[:, 3]` with
+    // NumPy's float32 matmul (FMA chain), then the offset column.
     float (*px)[3] = rgb_out.image;
 #ifdef _OPENMP
     #pragma omp parallel for

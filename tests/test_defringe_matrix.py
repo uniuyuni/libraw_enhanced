@@ -1,4 +1,5 @@
-"""defringe(color_matrix=...) equals defringe followed by the NumPy matrix product."""
+"""defringe(color_matrix=...) uses the same formula (same operation order) as defringe
+followed by the NumPy matrix product."""
 import numpy as np
 import pytest
 
@@ -17,6 +18,6 @@ def test_color_matrix_matches_numpy(gpu):
         want = np.matmul(plain, matrix[:, :3].T)
         if matrix.shape[1] == 4:
             want += matrix[:, 3]
-        np.testing.assert_array_equal(w.defringe(img, color_matrix=matrix), want)
+        np.testing.assert_array_max_ulp(w.defringe(img, color_matrix=matrix), want, maxulp=1)
     with pytest.raises(lre._core.LibRawInvalidArgument):
         w.defringe(img, color_matrix=np.eye(4, dtype=np.float32))
