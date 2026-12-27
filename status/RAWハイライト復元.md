@@ -1782,3 +1782,7 @@
   - 確認: libraw verify_fix.sh で 24 枚（GPU あり・なし）・60・192 のハッシュ一致、全テスト 579 通過。ShadeWave 全テスト 1970 件、failures 8・errors 21・skip 44 で前回と同じ顔ぶれ（速度テスト 1 件の入れ替わりのみ、負荷 14→34）。ShadeWave のデコード出力 21 件がハッシュ一致（regress_fix3.json）。pr-review-toolkit で直した差分を 2 回再レビュー。
   - 未確認: アプリを起動しての失敗表示、実際のディスク満杯（模擬のみ）、速度テストを静かな時に。
 - 12/28 TIFF の圧縮の高速化に着手（ユーザーのカード「TIFF の圧縮だけ」）。ブランチ tiff-fast、wt v151_tiff/wt。deflate のまま、画素・メタデータ同じ、サイズ +10% 以内が条件。
+- 12/28 TIFF: tiff-fast に 2555483（export.py _tiff_save_options。短辺 1024 以上は deflate・level 1・32×32 タイル、未満は従来の短冊）。libvips 8.18.2 / libtiff 4.7.1 / libdeflate 1.25。全画素 Room で書き込み段 7.3→1.1 秒、書き出し全体 15.9→9.7 秒（/dev/null、負荷 4〜6）、サイズ +0.6%、最大メモリ同じ。画素一致（全画素・1601×1067）、sips・tifffile・PIL・pyvips で開ける、exiftool の差は配置タグだけ。小さい画像は +10% を超えるので短冊のまま。短冊のまま level 1 だけなら 8.3→5.3 秒（+1.2%）。
+  - 不採用の参考: 無圧縮 0.09 秒（+19%）、LZW 3.05 秒（+29%）、zstd 1.76 秒（−1%）、tifffile の並列 zlib 1.2 秒（書き出し器の差し替え）。
+  - 未確認: PhotoLab・Photoshop・Lightroom での読み込み（32px タイルは小さく、タイル数が約 3.9 万）、全テスト、GUI からの書き出し。新しい wt には effect_backends の .so が無く、integ からコピーして測った（無いと Python の代替経路で画素が変わる）。
+  - 出力 v151_tiff/out/（約 0.85GB）。ユーザーに 32px タイル案か短冊 level 1 案かを選んでもらう。
