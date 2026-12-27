@@ -27,3 +27,13 @@ def test_float_output_survives_close_and_the_next_decode():
         # different white balance: a reused buffer would not hold the same pixels
         assert not np.array_equal(other.postprocess(**KW, use_camera_wb=False), keep)
     np.testing.assert_array_equal(arr, keep)
+
+
+@pytest.mark.skipif(not RAW.exists(), reason=f"fixture missing: {RAW}")
+def test_second_decode_on_the_same_object_keeps_the_first_output():
+    with lre.imread(str(RAW)) as raw:
+        arr1 = raw.postprocess(**KW, use_camera_wb=True)
+        keep = arr1.copy()
+        arr2 = raw.postprocess(**KW, use_camera_wb=False)
+    np.testing.assert_array_equal(arr1, keep)
+    assert arr2.shape == keep.shape and not np.array_equal(arr2, keep)
