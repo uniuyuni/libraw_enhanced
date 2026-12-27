@@ -1765,3 +1765,14 @@
   2. 1233 の Apply ... is Failed: main の計測ログ（m_base_1233）でも同数（6 回）。魚眼は歪曲を直さず、このレンズに周辺減光のデータが無いので、lensfun への問い合わせと同じ答えを出しているだけ（cores/lens_correction.py LensCorrection.apply、main は lensfunpy が同じ結果）。Room・6748 でも周辺減光の方が出る（main も同じ）。
   3. レンズ補正ありの書き出し: 統合版の計測 m_integ_Room_3 の書き出し v149_integ/out/Room.jpg（7728×5152）が残っていて、梁がまっすぐ（歪曲補正済み）なのを自分で見た。ログに「特定できない」もフォールバックの警告も無い。Metal 経路だったかはこのログだけでは断定できない（画面の試験では Metal と確認済み）。TIFF は計測で /dev/null に書いたので残っていない。
   4. 6.2GB と 5.3GB: 前の数字は phys_footprint の合計、今回は RSS の合計。同じ計測（m_integ_Room_1〜3）で RSS 合計の最大は 6.0〜6.4GB、footprint 合計の最大は 5.6GB。RSS は memmap したファイルの頁や共有頁を数えるので大きく出る。今回の 6.2GB は前と同じ水準で、増えたわけではない。
+
+### 12/27 PR review toolkit のレビューと Fable の高速化調査（どちらも報告のみ、コード変更なし）
+- ユーザー（12/27 21:48）:「まず修正した点をPR review toolkitでレビュー。同時にFableに高速化の余地を調べてもらう」。対象は ShadeWave integ（main...HEAD）と libraw mem-lre（8299bb0...HEAD）。
+- レビュー担当 6 つ（code-reviewer、silent-failure-hunter、pr-test-analyzer、type-design-analyzer、comment-analyzer、code-simplifier）。code-reviewer は確信度 80 以上の問題なし（CPU/GPU の順序、解放の時期、寿命、マスク合成のキーを確認）。
+- 自分で確かめた分類:
+  - 直すべき（今回入った）: (1) file_cache_system._task_callback は外側の except でログ 1 行だけ。受け渡しファイルの書き込み失敗（ディスク満杯）で読み込みが UI に知らされず止まる（構造は前から、失敗の種類が新しい）。(2) tests/test_decode_profile.py の _FakeRaw は color_matrix を捨て行列も単位行列なので、decode が color_matrix を渡し忘れても通る。
+  - 直したほうがよい（今回入った）: 異常終了時の shadewave-img-*.raw の残り（起動時の掃除）／Metal レンズ補正の except Exception が誤りまで隠す・DB 読み込みの戻り値未確認・ログの原因が違う／照合で ref が None だと 1 点も比べず合格（未確認）／plan B の一覧経路を通ったことをテストが確かめていない／defringe の solo（本番 strength=10）の GPU と CPU の一致テストが無い／front_gpu_take_shared の 2 回目で null／縦の回転・lateral_ca_applied・build_plan の拒否・LensCorrection のフラグ規則のテスト／古いコメント（defringe.metal 609・1035、v10l_metal.mm 1426・1475、「同じ演算順＝一致」は 1 ulp、decode_profile の「ビット一致」、lens_correction の docstring）。
+  - 直したほうがよい（前から）: 対応外の ICC 転送曲線を黙って線形で書き出す（export.py _encode_profile_transfer）、デコード失敗の理由が AI ジョブ・書き出しで消える、GPU 失敗のログ。
+  - 直さなくてよい: to_numpy 2 回で同じバッファ（high_level_api は 1 回だけ、確認済み）、タプルの順の取り違え（仮定）、__getattr__ の KeyError、metal_failed の競合（結果は同じ）、_map_bands の非連続配列（今の入力は連続）、repr の 1000 要素省略（該当なし）、簡素化の候補（見た目だけ）。
+- Fable の調査（ログで主要な数字を確認）: 書き出しの現像し直し 8.7 秒、16bit TIFF の圧縮と書き込み 11.0 秒が最大。候補は TIFF 圧縮の高速化（16bit −6〜9 秒推定）、周辺減光・粒子・紙の作り置き、無変形の warp 省略など。前に対象外にした E（表示中の画像で書き出す）で 8bit 13.8→約 5 秒。V10L・デモザイクは新しい大きな案なし。
+- 次: ユーザーが直す範囲と高速化で試す案を決める。アプリへの組み込みはその後。
