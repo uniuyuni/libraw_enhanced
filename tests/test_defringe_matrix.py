@@ -1,5 +1,5 @@
-"""defringe(color_matrix=...) uses the same formula (same operation order) as defringe
-followed by the NumPy matrix product."""
+"""defringe(color_matrix=...) matches defringe followed by the NumPy matrix product
+within 1 ulp."""
 import numpy as np
 import pytest
 

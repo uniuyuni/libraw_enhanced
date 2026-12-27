@@ -609,8 +609,8 @@ inline float tgt_shifted(float v, float d_log, float eps) {
 // Stage 7: main correction kernel.  Combines the per-pixel mask
 // evaluation, the warm/red/blob guard chain and the actual RGB write
 // from the CPU "Step 4" loop.  This is the largest kernel; it mirrors
-// the CPU code closely.  Writes the corrected RGB into the dst
-// RGBA32Float texture (G/A pass-through where applicable).
+// the CPU code closely.  Writes the corrected RGB and the solo skip flag
+// into four single-channel planes (dst_r, dst_g, dst_b, dst_skip).
 kernel void defringe_main(
     texture2d<float, access::read>  R_plane             [[texture(1)]],
     texture2d<float, access::read>  G_plane             [[texture(2)]],
@@ -1035,8 +1035,8 @@ kernel void defringe_main(
 // --------------------------------------------------------------------
 // Stage 8: solo R/B cleanup pass.  Adjusts R and B (only) where the
 // solo masks indicate one-sided lateral CA halos that the main path
-// did not cover.  Reads the just-written `dst` colours as input
-// (caller-provided ping-pong target).
+// did not cover.  Reads the main-pass result from prev_r/g/b and the skip
+// flag from prev_skip, and writes dst_r/g/b (ping-pong planes).
 kernel void defringe_solo(
     texture2d<float, access::read>  prev_r              [[texture(1)]],
     texture2d<float, access::read>  prev_g              [[texture(11)]],

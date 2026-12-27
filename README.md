@@ -155,8 +155,8 @@ with lre.imread('image.CR2') as raw:
         edge_threshold=0.1, chroma_threshold=0.15, green_strength=0.3,
     )
     # color_matrix=M (3x3, or 3x4 with an added fourth column) applies a matrix to the
-    # result in place, e.g. raw.color_matrix_prophoto; same formula (same operation order) as
-    # out @ M[:, :3].T + M[:, 3].
+    # result before it is returned, e.g. raw.color_matrix_prophoto; matches
+    # out @ M[:, :3].T + M[:, 3] within 1 ulp.
 
     # Fixed normalisation references (standalone only; the decode stage keeps the defaults).
     # By default both stages normalise by statistics of the image itself (global max G,

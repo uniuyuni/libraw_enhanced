@@ -557,6 +557,7 @@ PYBIND11_MODULE(_core, m) {
            "    highlight gate. <= 0 (default): derive from the image\n"
            "  edge_reference: fixed Sobel-edge reference (on the sqrt(G/reference_level)\n"
            "    guide signal) replacing the image-global max edge. <= 0 (default): derive\n"
+           "    from the image\n"
            "  color_matrix: 3x3 or 3x4 matrix applied to the result (no clipping).\n"
            "    The fourth column is added. None (default): no matrix\n"
            "Returns a new float32 array.")
