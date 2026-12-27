@@ -2354,8 +2354,10 @@ public:
     const bool fuji_will_rotate = fuji_rotate_applies();
     LateralCaField lca_field;
     bool lca_estimated = false;
-    std::future<bool> lca_pending;  // with V10L: runs beside finish, which only reads bn until post
-    std::ostringstream lca_log;     // its messages; printed at the join so they do not split other lines
+    std::ostringstream lca_log;     // lca_pending's messages; printed at the join so they do not split other lines
+    // With V10L: runs beside finish, which only reads bn until post.  Declared
+    // after everything it writes: if finish throws, its destructor waits first.
+    std::future<bool> lca_pending;
     if (params.lateral_ca_correction && !fuji_will_rotate) {
       // Below highlight_mode 3 there is no mask: clipped = any channel at the
       // saturation level.  Demosaic normalises by `maximum`, so a sensor-
