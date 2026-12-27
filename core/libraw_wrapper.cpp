@@ -3458,8 +3458,11 @@ public:
 
       return result;
     }
-#endif
 
+    // 画素は take_processed_image で結果に移した後か、まだ現像していない
+    result.error_code = LIBRAW_OUT_OF_ORDER_CALL;
+    return result;
+#else
     // Standard LibRaw processing
     int error_code;
     libraw_processed_image_t *processed_image =
@@ -3485,6 +3488,7 @@ public:
 
     LibRaw::dcraw_clear_mem(processed_image);
     return result;
+#endif
   }
 
 #ifdef __arm64__
