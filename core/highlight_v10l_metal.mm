@@ -10,6 +10,7 @@
 #include <functional>
 #include <limits>
 #include <mutex>
+#include <stdexcept>
 #include <string>
 #include <unistd.h>
 #include <vector>
@@ -958,6 +959,7 @@ struct FrontGpu {
   int H = 0, W = 0; size_t N = 0;
   id<MTLBuffer> MB, LB, SB, DIL, HD, X, T, T3, DM, S, IDX, IDX2, VM, LST;   // LST＝bad の要素のリスト（段ごとに使い回す）
   size_t stride = 0;          // R の 1 面の要素数（u の個数、全面なら N）
+  bool listed = false;        // R が u の順の一覧か（false＝全面）
   id<MTLBuffer> UIDX;         // 共有の面を作る画素の一覧 u
   id<MTLBuffer> R0, R1, R2;   // share の 3 色ぶん（Ssat・Slab・Pf を stride 要素ずつ）。配列・vector で持つと nil の代入で手放されず漏れた（実測）ので個別のメンバーにする
   __strong id<MTLBuffer>& R(int k) { return k == 0 ? R0 : (k == 1 ? R1 : R2); }
@@ -1167,7 +1169,8 @@ FrontGpuPtr front_gpu_start(const float* m, const uint8_t* label, const uint8_t*
 bool front_gpu_share(FrontGpu& f, const std::vector<uint32_t>& u, std::string& why) {
   Ctx& g = ctx();
   const size_t N = f.N;
-  f.stride = u.empty() ? N : u.size();
+  f.listed = !u.empty();
+  f.stride = f.listed ? u.size() : N;
   g_front_listed = u.size();
   @autoreleasepool {
     auto mk = [&](size_t bytes) { return [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared]; };
@@ -1232,10 +1235,11 @@ bool front_gpu_wait_share(FrontGpu& f, const float* Pf[3], std::string& why) {
   return true;
 }
 
-bool front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& idx2, const std::vector<int64_t>& at, std::vector<float> ssat[3],
+void front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& idx2, const std::vector<int64_t>& at, std::vector<float> ssat[3],
                            std::vector<float> slab[3], std::vector<float> pf[3]) {
-  if (!f.R0) return false;   // 2 回目（または share の前）：読むバッファが無い
-  const std::vector<int64_t>& where = f.stride == f.N ? idx2 : at;   // 一覧の時の stride は N/2 以下
+  // 呼ぶ順の誤り。GpuFail（CPU 版で流し直し）にせず、呼び出し元まで届ける
+  if (!f.R0) throw std::logic_error("front_gpu_take_shared: called twice or before front_gpu_share (no shared planes)");
+  const std::vector<int64_t>& where = f.listed ? at : idx2;
   const int64_t n2 = int64_t(where.size());
   for (int k = 0; k < 3; k++) {   // 1 色ずつ「写す→返す」
     // contents は内部ポインタを返すので、プールで囲まないとバッファが残る
@@ -1252,7 +1256,6 @@ bool front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& idx2, const 
       f.R(k) = nil;
     }
   }
-  return true;
 }
 
 bool front_gpu_wait_var(FrontGpu& f, const float** a, const float** lvar, std::string& why) {

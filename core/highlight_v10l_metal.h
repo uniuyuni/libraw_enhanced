@@ -84,8 +84,8 @@ bool front_gpu_share(FrontGpu& f, const std::vector<uint32_t>& u, std::string& w
 // share の完了を待ち、Pf[3]（u の順、u が空なら H*W。GPU の共有メモリ。take_shared まで有効）を返す。
 bool front_gpu_wait_share(FrontGpu& f, const float* Pf[3], std::string& why);
 // share の 9 面（Ssat・Slab・Pf を 3 色ずつ）から idx2 の順の値を写し、GPU のバッファを 1 色ずつ返す。share の u が非空の時は at[r]＝idx2[r] の画素が
-// u の何番目かで引く（全面の時は idx2 で引き、at は読まない）。wait_share の後に 1 回だけ呼ぶ。2 回目はバッファが無いので false
-bool front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& idx2, const std::vector<int64_t>& at, std::vector<float> ssat[3],
+// u の何番目かで引く（全面の時は idx2 で引き、at は読まない）。wait_share の後に 1 回だけ呼ぶ。2 回目や share の前は呼ぶ順の誤りなので std::logic_error を投げる
+void front_gpu_take_shared(FrontGpu& f, const std::vector<int64_t>& idx2, const std::vector<int64_t>& at, std::vector<float> ssat[3],
                            std::vector<float> slab[3], std::vector<float> pf[3]);
 // 分散の完了を待ち、a（H*W）と log var（a>0 の画素だけ、他は 0。H*W）を返す（GPU の共有メモリ）。
 bool front_gpu_wait_var(FrontGpu& f, const float** a, const float** lvar, std::string& why);
