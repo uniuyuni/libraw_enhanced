@@ -223,6 +223,13 @@ inline float smax(float a, float b) { return a < b ? b : a; }       // std::max(
 inline float smin(float a, float b) { return b < a ? b : a; }       // std::min(a, b)
 struct PP { int a, b, c, d, e, f, g, h; };
 kernel void p_zero(device float* p [[buffer(0)]], constant uint& n [[buffer(1)]], uint i [[thread_position_in_grid]]) { if (i < n) p[i] = 0.f; }
+// 目印 bit0 のタイルの行 (64 画素) だけを 0 にする。g＝(タイル, 行)
+kernel void p_zero_tiles(device float* p [[buffer(0)]], device const uchar* flag [[buffer(1)]], constant int& W [[buffer(2)]], uint2 g [[thread_position_in_grid]]) {
+  const int ntile = (W + 63) / 64;
+  if (!(flag[size_t(g.y) * ntile + g.x] & 1)) return;
+  device float* r = p + size_t(g.y) * W;
+  for (int x = int(g.x) * 64; x < min(W, int(g.x) * 64 + 64); x++) r[x] = 0.f;
+}
 kernel void p_scatter(device float* pl [[buffer(0)]], device const uint* idx [[buffer(1)]], device const float* val [[buffer(2)]], constant uint& n [[buffer(3)]], uint i [[thread_position_in_grid]]) {
   if (i < n) pl[idx[i]] = val[i];
 }
@@ -721,12 +728,12 @@ struct SP { int n, h0, h1, h2; float s0, s1, s2, lnfl; float ratio; uint32_t cap
 
 enum { K_PREMUL, K_BLUR_ROW, K_BLUR_COL, K_AREA_INT, K_AREA_GEN, K_LIN_UP, K_COMBINE, K_SS_ROW, K_SS_COL,
        K_P_ZERO, K_P_SCATTER, K_P_SCATTER1, K_P_B2F, K_P_MUL, K_P_HH, K_P_SQ, K_P_WDIV, K_P_GATHER, K_P_MEAN, K_P_OUT, K_P_SITES, K_P_GATHER_DS, K_P_UP,
-       K_P_HH_PT, K_P_W_PT, K_P_POINT_OUT, K_F_SHARE_IN, K_F_SHARE_OUT, K_F_VAR_PROD,
+       K_P_ZERO_TILES, K_P_HH_PT, K_P_W_PT, K_P_POINT_OUT, K_F_SHARE_IN, K_F_SHARE_OUT, K_F_VAR_PROD,
        K_G_POW4, K_G_OWN_IN, K_G_OWN_M, K_G_DIL_ROW, K_G_DIL_COL, K_G_SOURCE, K_G_VAR_OUT, K_G_SCALE, K_G_CRCHECK, K_G_GATHER, K_D2_FAST,
        K_Q_MODEL, K_Q_SHORT, K_Q_SHORT_F, K_Q_RS, K_Q_LAT_IN, K_Q_P0, K_Q_INIT, K_Q_L1, K_Q_R, K_Q_PRE, K_Q_L, K_Q_FINAL, K_COUNT };
 const char* const kNames[K_COUNT] = {"premul", "blur_row", "blur_col", "area_int", "area_gen", "lin_up", "combine", "ss_row", "ss_col",
        "p_zero", "p_scatter", "p_scatter1", "p_b2f", "p_mul", "p_hh", "p_sq", "p_wdiv", "p_gather", "p_mean", "p_out", "p_sites", "p_gather_ds", "p_up",
-       "p_hh_pt", "p_w_pt", "p_point_out", "f_share_in", "f_share_out", "f_var_prod",
+       "p_zero_tiles", "p_hh_pt", "p_w_pt", "p_point_out", "f_share_in", "f_share_out", "f_var_prod",
        "g_pow4", "g_own_in", "g_own_m", "g_dil_row", "g_dil_col", "g_source", "g_var_out", "g_scale", "g_crcheck", "g_gather", "d2_fast",
        "q_model", "q_short", "q_short_f", "q_rs", "q_lat_in", "q_p0", "q_init", "q_l1", "q_R", "q_pre", "q_L", "q_final"};
 
@@ -839,6 +846,20 @@ template <class I>
 void flag_points(const I* pos, size_t n, int W, uint8_t* f) {
   const size_t ntile = (size_t(W) + 63) / 64;
   for (size_t i = 0; i < n; i++) f[size_t(pos[i]) / W * ntile + size_t(pos[i]) % W / 64] |= 1;
+}
+// X の 2 面目以降を目印 bit0 のタイルだけ 0 に戻せるか：値を置く位置が全部 bit0 の中で、bit0 が半分以下 (LOCAL=1 は広くても)
+bool zero_tiles_ok(const uint8_t* f, int H, int W, const SparseSites* in, int n) {
+  if (local_mode() == 0) return false;
+  const size_t ntile = (size_t(W) + 63) / 64;
+  if (local_mode() < 0) {
+    size_t c = 0;
+    for (size_t i = 0; i < ntile * H; i++) c += f[i] & 1;
+    if (c * 2 > ntile * H) return false;
+  }
+  for (int k = 0; k < n; k++)
+    for (const int64_t p : in[k].pos)
+      if (!(f[size_t(p) / W * ntile + size_t(p) % W / 64] & 1)) return false;
+  return true;
 }
 void tile_flags(const uint8_t* cell, int H, int W, int mode, int ny, uint8_t* f) {
   std::memset(f, 0, size_t((W + 63) / 64) * H);
@@ -1147,17 +1168,23 @@ void enc_gather(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> Q, id<MTLB
   [e dispatchThreads:MTLSizeMake(n2, np, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
 }
 // 疎な sepE：面ごとに、作業面 X（全面 0）の pos に vals（面ごとに count[k] 個、続けて並ぶ）を置いてぼかし、GI の位置を out[k*n2+r] に集める。面は独立なので X・T は 1 面で足りる。
-// FL＝GI の位置の point_flags（ぼかしはそのタイルだけ）
+// FL＝GI の位置の point_flags（ぼかしはそのタイルだけ）。tiles＝2 面目以降は FL の bit0 だけを 0 に戻す (zero_tiles_ok の時だけ true)。
+// bit0 の外は 1 面目の全面の 0 埋めの後、何も書かれない
 void enc_sepe_sparse(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> X, id<MTLBuffer> T, id<MTLBuffer> pos, id<MTLBuffer> vals,
                      const size_t* count, int nplanes, bool shared_pos, id<MTLBuffer> GI, size_t n2, id<MTLBuffer> out, int W, int H, id<MTLBuffer> DM,
-                     id<MTLBuffer> FL) {
+                     id<MTLBuffer> FL, bool tiles) {
   const std::vector<float>& ge = sep_e_kernel();
   const size_t N = size_t(H) * W;
   const uint32_t nz = uint32_t(N);
   size_t off = 0;
   for (int k = 0; k < nplanes; k++) {
     const uint32_t nn = uint32_t(count[k]);
-    [e setComputePipelineState:g.pso[K_P_ZERO]]; [e setBuffer:X offset:0 atIndex:0]; [e setBytes:&nz length:4 atIndex:1]; run_n(e, N);
+    if (tiles && k) {
+      [e setComputePipelineState:g.pso[K_P_ZERO_TILES]]; [e setBuffer:X offset:0 atIndex:0]; [e setBuffer:FL offset:0 atIndex:1]; [e setBytes:&W length:4 atIndex:2];
+      [e dispatchThreads:MTLSizeMake((W + 63) / 64, H, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+    } else {
+      [e setComputePipelineState:g.pso[K_P_ZERO]]; [e setBuffer:X offset:0 atIndex:0]; [e setBytes:&nz length:4 atIndex:1]; run_n(e, N);
+    }
     if (nn) {
       [e setComputePipelineState:g.pso[K_P_SCATTER]]; [e setBuffer:X offset:0 atIndex:0]; [e setBuffer:pos offset:shared_pos ? 0 : off * 4 atIndex:1];
       [e setBuffer:vals offset:off * 4 atIndex:2]; [e setBytes:&nn length:4 atIndex:3]; run_n(e, nn);
@@ -1558,7 +1585,8 @@ bool sepe_sparse_metal(int nplanes, int H, int W, const std::vector<int64_t>& ga
     id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
     std::vector<size_t> count(nplanes);
     for (int k = 0; k < nplanes; k++) count[k] = in[k].pos.size();
-    enc_sepe_sparse(e, g, X, T, SI, SV, count.data(), nplanes, false, GI, n2, OUT, W, H, DM, FL);
+    const bool tiles = zero_tiles_ok(static_cast<const uint8_t*>(FL.contents), H, W, in.data(), nplanes);
+    enc_sepe_sparse(e, g, X, T, SI, SV, count.data(), nplanes, false, GI, n2, OUT, W, H, DM, FL, tiles);
     [e endEncoding];
     if (!finish_cb(cb, why, 1)) return false;
     pcopy(out, OUT.contents, size_t(nplanes) * n2 * 4);
@@ -1628,17 +1656,19 @@ bool post_f32_metal(const PostF32In& in, float* P, float* V1, std::string& why) 
       run_n(e, n);
     };
     const size_t dcount[3] = {in.delta[0].pos.size(), in.delta[1].pos.size(), in.delta[2].pos.size()}, all[3] = {n2, n2, n2};
+    const uint8_t* flc = static_cast<const uint8_t*>(FL.contents);
+    const bool tiles = zero_tiles_ok(flc, in.H, in.W, in.delta, 3), tiles_idx = zero_tiles_ok(flc, in.H, in.W, nullptr, 0);   // IDX は FL を作った位置
     auto spread = [&](id<MTLBuffer> x) {   // x（自色 sat の値）を sepE で広げて c をかけ RR に
       run(K_Q_RS, {x, LB, ST, RS}, n3);
-      enc_sepe_sparse(e, g, X, T, IDX, RS, all, 3, true, IDX, n2, NUM, in.W, in.H, DM, FL);
+      enc_sepe_sparse(e, g, X, T, IDX, RS, all, 3, true, IDX, n2, NUM, in.W, in.H, DM, FL, tiles_idx);
       run(K_Q_R, {NUM, DEN, DK, RR}, n3);
     };
     if (n2) {
-      enc_sepe_sparse(e, g, X, T, SI, SV, dcount, 3, false, IDX, n2, NUM, in.W, in.H, DM, FL);   // delta_bar
+      enc_sepe_sparse(e, g, X, T, SI, SV, dcount, 3, false, IDX, n2, NUM, in.W, in.H, DM, FL, tiles);   // delta_bar
       run(K_Q_MODEL, {V6, LB, ST, PI, L_, SYN, DEN, NUM, OV, PRV}, n2);
       if (blend) {
         run(K_Q_LAT_IN, {OV, M, LB, ST, RS}, n3);
-        enc_sepe_sparse(e, g, X, T, IDX, RS, all, 3, true, IDX, n2, NUM, in.W, in.H, DM, FL);
+        enc_sepe_sparse(e, g, X, T, IDX, RS, all, 3, true, IDX, n2, NUM, in.W, in.H, DM, FL, tiles_idx);
         run(K_Q_P0, {OV, PRV, NUM, DEN, DK, M, LB, ST, V6, P0}, n3);
       }
       run(K_Q_INIT, {OV, PRV, V6, QV, PO}, n3);
