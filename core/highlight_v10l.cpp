@@ -169,18 +169,25 @@ template void plateau_visible<int32_t>(const int32_t*, const uint8_t*, int, int,
 // ---------------------------------------------------------------- s_k
 SatLevels sat_levels(const float* m, const uint8_t* label, const uint8_t* clipped, size_t n) {
   SatLevels out;
-  // 区間ごとに集めて順に連結（直列の走査と同じ並び）。3 色を 1 回の走査で集める
+  // 区間ごとの個数を 1 回の走査で数え、色ごとに 1 つだけ、ちょうどの大きさの配列へ元の順（直列の走査と同じ並び）で書く
   constexpr int NPART = 64;
-  std::vector<std::vector<float>> part[3];
-  for (auto& q : part) q.resize(NPART);
+  std::vector<size_t> num(3 * NPART, 0);
 #pragma omp parallel for schedule(dynamic, 1)
   for (int p = 0; p < NPART; p++)
     for (size_t i = n * p / NPART, e = n * (p + 1) / NPART; i < e; i++)
-      if (clipped[i] && label[i] < 3) part[label[i]][p].push_back(m[i]);
+      if (clipped[i] && label[i] < 3) num[label[i] * NPART + p]++;
   for (int k = 0; k < 3; k++) {
-    std::vector<float> v;
-    for (auto& q : part[k]) { v.insert(v.end(), q.begin(), q.end()); std::vector<float>().swap(q); }
-    if (v.empty()) continue;
+    std::vector<size_t> off(NPART + 1, 0);
+    for (int p = 0; p < NPART; p++) off[p + 1] = off[p] + num[k * NPART + p];
+    if (!off[NPART]) continue;
+    std::vector<float> v(off[NPART]);
+#pragma omp parallel for schedule(dynamic, 1)
+    for (int p = 0; p < NPART; p++) {
+      if (!num[k * NPART + p]) continue;
+      size_t o = off[p];
+      for (size_t i = n * p / NPART, e = n * (p + 1) / NPART; i < e; i++)
+        if (clipped[i] && label[i] == k) v[o++] = m[i];
+    }
     size_t h = v.size() / 2;
     std::nth_element(v.begin(), v.begin() + h, v.end());
     float hi = v[h];
@@ -267,7 +274,9 @@ void near_clip(const float* m, const uint8_t* label, int H, int W, const SatLeve
   const size_t n = size_t(H) * W;
   std::copy(sat0, sat0 + n, sat);
   // near-clip を見るのは sat0 の 3×3 の隣で sat0 でないサイトだけ。一覧にして後の走査をそこに限る
-  std::vector<std::vector<uint32_t>> rows(H);   // 画素の番号 (画像は 2^32 画素未満)
+  const size_t nw = (size_t(W) + 63) / 64;   // 1 行の語数。候補は 1 画素 1 ビット
+  std::vector<uint64_t> cand(nw * H, 0);
+  std::vector<uint8_t> has(H, 0);
 #pragma omp parallel
   {
     std::vector<uint8_t> col(W);
@@ -283,10 +292,16 @@ void near_clip(const float* m, const uint8_t* label, int H, int W, const SatLeve
         if (!(col[x] | (x > 0 ? col[x - 1] : 0) | (x + 1 < W ? col[x + 1] : 0))) continue;
         const size_t i = size_t(y) * W + x;
         const int k = label[i];
-        if (!sat0[i] && k < 3 && ss.has_tau[k] && lv.has[k]) rows[y].push_back(uint32_t(i));
+        if (!sat0[i] && k < 3 && ss.has_tau[k] && lv.has[k]) { cand[y * nw + x / 64] |= uint64_t(1) << (x % 64); has[y] = 1; }
       }
     }
   }
+  // 行の候補の画素を昇順に
+  auto each = [&](int y, auto&& f) {
+    if (!has[y]) return;
+    for (size_t w = 0; w < nw; w++)
+      for (uint64_t b = cand[y * nw + w]; b; b &= b - 1) f(size_t(y) * W + w * 64 + __builtin_ctzll(b));
+  };
   double ed[NC_NBIN + 1], xc[NC_NBIN];
   for (int i = 0; i <= NC_NBIN; i++) ed[i] = 0.0 + i * NC_STEP;
   for (int i = 0; i < NC_NBIN; i++) xc[i] = 0.5 * (ed[i + 1] + ed[i]);
@@ -294,14 +309,14 @@ void near_clip(const float* m, const uint8_t* label, int H, int W, const SatLeve
   int64_t hist[3 * NC_NBIN] = {0};
 #pragma omp parallel for schedule(static) reduction(+ : hist[:3 * NC_NBIN])
   for (int y = 0; y < H; y++)
-    for (const size_t i : rows[y]) {
+    each(y, [&](size_t i) {
       const int c = label[i];
       float t = m[i] / lv.s[c], d = float(ss.tau[c]) - t;
       if (d > 0 && d < range_f) {
         int b = int(std::upper_bound(ed, ed + NC_NBIN + 1, double(d)) - ed) - 1;
         if (b >= 0 && b < NC_NBIN) hist[c * NC_NBIN + b]++;
       }
-    }
+    });
   float bandf[3] = {0.f, 0.f, 0.f};
   bool mark[3] = {false, false, false};
   for (int c = 0; c < 3; c++) {
@@ -338,10 +353,10 @@ void near_clip(const float* m, const uint8_t* label, int H, int W, const SatLeve
   int64_t cnt[3] = {0, 0, 0};
 #pragma omp parallel for schedule(static) reduction(+ : cnt[:3])
   for (int y = 0; y < H; y++)
-    for (const size_t i : rows[y]) {
+    each(y, [&](size_t i) {
       const int c = label[i];
       if (mark[c] && m[i] / lv.s[c] >= bandf[c]) { sat[i] = 1; cnt[c]++; }
-    }
+    });
   for (int c = 0; c < 3; c++)
     if (mark[c]) info[c].n = cnt[c];
 }
