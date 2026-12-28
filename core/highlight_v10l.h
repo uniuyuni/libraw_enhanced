@@ -24,6 +24,8 @@ void build_label_xtrans(const char xtrans[6][6], int H, int W, int row0, int col
 // ---- plateau（5.1、可視範囲） ----
 struct PlateauDiag {
   std::vector<int64_t> peaks[3];  // 色ごとの山の値（高い順）
+  int64_t a_value[3] = {0, 0, 0}, a_count[3] = {0, 0, 0};  // (a) で足した天井の山の値と数（count==0 なら足していない）
+  int64_t near_white_adjacent[3] = {0, 0, 0};             // missed_plateau_counts の数（prepare が入れる。記録用）
 };
 // raw：可視範囲の整数値（黒込み）、label：同じ形。clipped（uint8 0/1）を H*W に書く。
 template <typename T>

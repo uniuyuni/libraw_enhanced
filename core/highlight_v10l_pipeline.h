@@ -50,6 +50,8 @@ bool debug_enabled();  // getenv(LIBRAW_ENHANCED_V10L_DEBUG)==1
 const std::vector<std::pair<std::string, double>>& last_timings();
 // 直近の prepare の山の見落としの数（退避したときも残る。デバッグ無効でも保持）
 const int64_t* last_missed();
+// 直近の prepare の plateau の判定（同上）
+const PlateauDiag& last_plateau_diag();
 
 class Pipeline {
  public:

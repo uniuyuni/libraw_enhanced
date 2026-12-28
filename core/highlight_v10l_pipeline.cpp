@@ -27,6 +27,20 @@ namespace {
 DebugStore g_debug;
 std::vector<std::pair<std::string, double>> g_timings;
 int64_t g_missed[3] = {0, 0, 0};
+PlateauDiag g_plateau;
+// 「[v10l] plateau: rule=a R: peaks=… a=値x数 near_white=数 G: … B: …」
+void log_plateau(const PlateauDiag& d) {
+  std::string rule;
+  if (d.a_count[0] || d.a_count[1] || d.a_count[2]) rule += "a";
+  std::string s = "[v10l] plateau: rule=" + (rule.empty() ? std::string("none") : rule);
+  for (int c = 0; c < 3; c++) {
+    s += std::string(" ") + "RGB"[c] + ": peaks=";
+    for (size_t j = 0; j < d.peaks[c].size(); j++) s += (j ? "," : "") + std::to_string(d.peaks[c][j]);
+    if (d.a_count[c]) s += " a=" + std::to_string(d.a_value[c]) + "x" + std::to_string(d.a_count[c]);
+    s += " near_white=" + std::to_string(d.near_white_adjacent[c]);
+  }
+  std::cout << s << std::endl;
+}
 using clk = std::chrono::steady_clock;
 double since(clk::time_point& t) {
   auto n = clk::now();
@@ -49,6 +63,7 @@ bool debug_enabled() {
 }
 const std::vector<std::pair<std::string, double>>& last_timings() { return g_timings; }
 const int64_t* last_missed() { return g_missed; }
+const PlateauDiag& last_plateau_diag() { return g_plateau; }
 
 bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string& reason) {
   cfg_ = cfg;
@@ -56,6 +71,7 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
   g_timings.clear();
   g_debug = DebugStore();
   for (int k = 0; k < 3; k++) g_missed[k] = 0;
+  g_plateau = PlateauDiag();
   auto t = clk::now();
   const int H = cfg.H, W = cfg.W;
   const size_t N = size_t(H) * W;
@@ -82,7 +98,7 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
 #pragma omp parallel for schedule(static)
   for (int y = 0; y < H; y++) std::memcpy(&raw[size_t(y) * W], cfg.raw + size_t(y) * cfg.raw_stride, size_t(W) * sizeof(uint16_t));
   std::vector<uint8_t> clipped(N, 0), sat0(N, 0);
-  plateau_visible<uint16_t>(raw.data(), label_.data(), H, W, cfg.black, cfg.white, clipped.data(), nullptr);
+  plateau_visible<uint16_t>(raw.data(), label_.data(), H, W, cfg.black, cfg.white, clipped.data(), &g_plateau);
   lv_ = sat_levels(m_.data(), label_.data(), clipped.data(), N);
   if (cfg.g_split && !cfg.is_xtrans) {
     // G1/G2 の WB が違う Bayer（設計 7 節）：G の飽和の水準が 2 つある。s_G は 2 つの水準の低い方にし、
@@ -107,6 +123,8 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
   const bool any_level = lv_.has[0] || lv_.has[1] || lv_.has[2];
   // 山の見落とし（設計 10 節）：山の無いチャンネルに、他色の飽和の隣で白に届くサイトが kMinPeak 以上
   missed_plateau_counts(raw.data(), label_.data(), clipped.data(), H, W, cfg.black, cfg.white, lv_, g_missed);
+  for (int k = 0; k < 3; k++) g_plateau.near_white_adjacent[k] = g_missed[k];
+  log_plateau(g_plateau);
   for (int k = 0; k < 3; k++)
     if (g_missed[k] >= kMinPeak) {
       static const char* names = "RGB";

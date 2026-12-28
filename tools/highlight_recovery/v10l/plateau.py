@@ -17,28 +17,51 @@ TILE = 128
 MIN_TILE = 4
 
 
-def find_peaks(v, black, white):
-    """1 色の画素の値（整数）から、公称の上限 white の近くの山の値を返す（高い順）。"""
-    if v.size == 0:
-        return []
+def histogram(v, black, white):
+    """1 色の画素の値（整数）の度数。index i ↔ 値 white−i（i=0 は white 以上）。"""
     top = int(white)
     span = max(int(TOP_RANGE * (white - black)), 1)
     k = np.clip(top - v, 0, span + 5)
-    cnt = np.bincount(k, minlength=span + 6)[:span + 1]
-    is_peak = np.zeros(span + 1, bool)
+    return np.bincount(k, minlength=span + 6)[:span + 1]
+
+
+def local_base(cnt, i, is_peak):
+    """i の周り ±WIN の、i 自身と山を除いた度数の平均（無ければ 0）。"""
+    lo, hi = max(0, i - WIN), min(len(cnt), i + WIN + 1)
+    sel = ~is_peak[lo:hi]; sel[i - lo] = False
+    return cnt[lo:hi][sel].mean() if sel.any() else 0.0
+
+
+def find_peaks(cnt):
+    """山の index の真偽配列。"""
+    is_peak = np.zeros(len(cnt), bool)
     for _ in range(8):
         added = False
-        for i in range(span + 1):
+        for i in range(len(cnt)):
             if is_peak[i] or cnt[i] < MIN_PEAK:
                 continue
-            lo, hi = max(0, i - WIN), min(span + 1, i + WIN + 1)
-            sel = ~is_peak[lo:hi]; sel[i - lo] = False
-            base = cnt[lo:hi][sel].mean() if sel.any() else 0.0
-            if cnt[i] > PEAK_RATIO * max(base, 1.0):
+            if cnt[i] > PEAK_RATIO * max(local_base(cnt, i, is_peak), 1.0):
                 is_peak[i] = True; added = True
         if not added:
             break
-    return [top - i for i in np.nonzero(is_peak)[0]]
+    return is_peak
+
+
+def add_ceiling_peaks(cnts, is_peaks):
+    """天井ちょうどの少数サイト（設計 10 節 (a)）：色の最大値が MIN_PEAK を外した 6 倍の判定を満たすか、
+    満たさなくても同じ値にある他色がその判定か山の判定を満たせば、山にする。is_peaks を書き換え、足した {色: index} を返す。"""
+    iM = [int(np.argmax(c > 0)) if c.any() else None for c in cnts]
+    tie = [i is not None and cnt[i] > PEAK_RATIO * max(local_base(cnt, i, p), 1.0) for i, cnt, p in zip(iM, cnts, is_peaks)]
+    conf = [i is not None and bool(p[i] or t) for i, p, t in zip(iM, is_peaks, tie)]
+    added = {}
+    for c in range(len(cnts)):
+        if iM[c] is None or is_peaks[c][iM[c]]:
+            continue
+        if tie[c] or any(o != c and iM[o] == iM[c] and conf[o] for o in range(len(cnts))):
+            added[c] = iM[c]
+    for c, i in added.items():
+        is_peaks[c][i] = True
+    return added
 
 
 def clip_map_visible(raw_vis, cfa_vis, black, white, ncolor=3):
@@ -51,9 +74,12 @@ def clip_map_visible(raw_vis, cfa_vis, black, white, ncolor=3):
     cands = {}
     ty = (np.arange(H) // TILE)[:, None]; tx = (np.arange(W) // TILE)[None, :]
     tid = ty * tw + tx
+    cnts = [histogram(raw[cfa_vis == c], black, white) for c in range(ncolor)]
+    is_peaks = [find_peaks(cnt) for cnt in cnts]
+    add_ceiling_peaks(cnts, is_peaks)
     for c in range(ncolor):
         m = cfa_vis == c
-        peaks = find_peaks(raw[m], black, white)
+        peaks = [int(white) - i for i in np.nonzero(is_peaks[c])[0]]
         cands[c] = peaks
         if not peaks:
             continue

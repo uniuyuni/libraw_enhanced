@@ -41,26 +41,49 @@ double np_sum(const double* a, int n) {
   return res;
 }
 
+// i の周り ±PEAK_RATIO_WIN の、i 自身と山を除いた度数の平均（無ければ 0）。
+double local_base(const std::vector<int64_t>& cnt, int N, int i, const std::vector<uint8_t>& is_peak) {
+  int lo = std::max(0, i - PEAK_RATIO_WIN), hi = std::min(N, i + PEAK_RATIO_WIN + 1);
+  int64_t sum = 0; int64_t cntsel = 0;
+  for (int j = lo; j < hi; j++)
+    if (!is_peak[j] && j != i) { sum += cnt[j]; cntsel++; }
+  return cntsel ? double(sum) / double(cntsel) : 0.0;
+}
+
 // find_peaks：色の画素の整数値から山の値（高い順）。cnt は span+1 個、is_peak を返す。
-std::vector<int64_t> find_peaks(const std::vector<int64_t>& cnt_full, int span, int64_t top, std::vector<uint8_t>& is_peak) {
+void find_peaks(const std::vector<int64_t>& cnt_full, int span, std::vector<uint8_t>& is_peak) {
   const int N = span + 1;
   is_peak.assign(N, 0);
   for (int pass = 0; pass < 8; pass++) {
     bool added = false;
     for (int i = 0; i < N; i++) {
       if (is_peak[i] || cnt_full[i] < MIN_PEAK) continue;
-      int lo = std::max(0, i - PEAK_RATIO_WIN), hi = std::min(N, i + PEAK_RATIO_WIN + 1);
-      int64_t sum = 0; int64_t cntsel = 0;
-      for (int j = lo; j < hi; j++)
-        if (!is_peak[j] && j != i) { sum += cnt_full[j]; cntsel++; }
-      double base = cntsel ? double(sum) / double(cntsel) : 0.0;
-      if (double(cnt_full[i]) > PEAK_RATIO * std::max(base, 1.0)) { is_peak[i] = 1; added = true; }
+      if (double(cnt_full[i]) > PEAK_RATIO * std::max(local_base(cnt_full, N, i, is_peak), 1.0)) { is_peak[i] = 1; added = true; }
     }
     if (!added) break;
   }
-  std::vector<int64_t> peaks;
-  for (int i = 0; i < N; i++) if (is_peak[i]) peaks.push_back(top - i);
-  return peaks;
+}
+
+// 天井ちょうどの少数サイト（設計 10 節 (a)）：色の最大値（窓の中の最小 index）が、MIN_PEAK を外した 6 倍の判定を満たすか、
+// 満たさなくても同じ値にある他色がその判定か山の判定を満たせば、その値を山にする。cnt は色ごと、is_peak に足す。
+void add_ceiling_peaks(const std::vector<int64_t> (&cnt)[3], int N, int64_t top, std::vector<uint8_t> (&is_peak)[3], PlateauDiag* diag) {
+  int iM[3];
+  bool tie[3], conf[3];
+  for (int c = 0; c < 3; c++) {
+    iM[c] = 0;
+    while (iM[c] < N && !cnt[c][iM[c]]) iM[c]++;
+    const bool found = iM[c] < N;
+    tie[c] = found && double(cnt[c][iM[c]]) > PEAK_RATIO * std::max(local_base(cnt[c], N, iM[c], is_peak[c]), 1.0);
+    conf[c] = found && (is_peak[c][iM[c]] || tie[c]);
+  }
+  for (int c = 0; c < 3; c++) {
+    if (iM[c] >= N || is_peak[c][iM[c]]) continue;
+    bool confirmed = tie[c];
+    for (int o = 0; o < 3; o++) confirmed = confirmed || (o != c && iM[o] == iM[c] && conf[o]);
+    if (!confirmed) continue;
+    is_peak[c][iM[c]] = 1;
+    if (diag) { diag->a_value[c] = top - iM[c]; diag->a_count[c] = cnt[c][iM[c]]; }
+  }
 }
 
 }  // namespace
@@ -96,9 +119,15 @@ void plateau_visible(const T* raw, const uint8_t* label, int H, int W, double bl
   const int th = (H + TILE - 1) / TILE, tw = (W + TILE - 1) / TILE;
   const int64_t top = int64_t(white);
   const int span = std::max(int(TOP_RANGE * (white - black)), 1);
+  const int N = span + 1;
   std::fill(clipped, clipped + size_t(H) * W, uint8_t(0));
+  if (diag) *diag = PlateauDiag();
+  // 段 1：3 色の度数（index i ↔ 値 white−i、i=0 は white 以上）と山
+  std::vector<int64_t> counts[3];
+  std::vector<uint8_t> is_peaks[3];
   for (int c = 0; c < 3; c++) {
-    std::vector<int64_t> cnt(span + 6, 0);
+    std::vector<int64_t>& cnt = counts[c];
+    cnt.assign(span + 6, 0);
     int64_t* cp = cnt.data();
     const size_t n = size_t(H) * W;
 #pragma omp parallel for schedule(static) reduction(+ : cp[:span + 6])
@@ -107,8 +136,14 @@ void plateau_visible(const T* raw, const uint8_t* label, int H, int W, double bl
       int64_t k = std::min<int64_t>(std::max<int64_t>(top - int64_t(raw[i]), 0), span + 5);
       cp[k]++;
     }
-    std::vector<uint8_t> is_peak;
-    std::vector<int64_t> peaks = find_peaks(cnt, span, top, is_peak);
+    find_peaks(cnt, span, is_peaks[c]);
+  }
+  // 段 2：山を足す
+  add_ceiling_peaks(counts, N, top, is_peaks, diag);
+  // 段 3：色ごとの区画の処理と clipped
+  for (int c = 0; c < 3; c++) {
+    std::vector<int64_t> peaks;
+    for (int i = 0; i < N; i++) if (is_peaks[c][i]) peaks.push_back(top - i);
     if (diag) diag->peaks[c] = peaks;
     if (peaks.empty()) continue;
     // 山 index（top−値）→ 山の番号
