@@ -109,12 +109,9 @@ kernel void area_gen(device const float* src [[buffer(0)]], device float* dst [[
   dst[size_t(g.z) * dw * dh + size_t(y) * dw + x] = sum;
 }
 
-// INTER_LINEAR。a=sw b=sh c=dw d=dh e=xmax f=vec_end g=special(0/1) h=dx_end
-kernel void lin_up(device const float* src [[buffer(0)]], device float* dst [[buffer(1)]], constant P8& d [[buffer(2)]],
-                   device const Lin* xt [[buffer(3)]], device const Lin* yt [[buffer(4)]], uint3 g [[thread_position_in_grid]]) {
-  const int sw = d.a, sh = d.b, dw = d.c, dh = d.d, dx = int(g.x), dy = int(g.y);
-  if (dx >= dw || dy >= dh) return;
-  device const float* s = src + size_t(g.z) * sw * sh;
+// INTER_LINEAR の (dx, dy) の値。s は拡大元の 1 面。a=sw b=sh c=dw d=dh e=xmax f=vec_end g=special(0/1) h=dx_end
+inline float lin_at(device const float* s, int dx, int dy, constant P8& d, device const Lin* xt, device const Lin* yt) {
+  const int sw = d.a, dh = d.d;
   const Lin lx = xt[dx], ly = yt[dy];
   float r[2];
   for (int t = 0; t < 2; t++) {
@@ -134,23 +131,41 @@ kernel void lin_up(device const float* src [[buffer(0)]], device float* dst [[bu
     for (int j = 1; j < 4; j++) acc = fma(v[ord[q][j]], w[ord[q][j]], acc);
     o = acc;
   }
-  dst[size_t(g.z) * dw * dh + size_t(dy) * dw + dx] = o;
+  return o;
+}
+kernel void lin_up(device const float* src [[buffer(0)]], device float* dst [[buffer(1)]], constant P8& d [[buffer(2)]],
+                   device const Lin* xt [[buffer(3)]], device const Lin* yt [[buffer(4)]], uint3 g [[thread_position_in_grid]]) {
+  const int dw = d.c, dh = d.d, dx = int(g.x), dy = int(g.y);
+  if (dx >= dw || dy >= dh) return;
+  dst[size_t(g.z) * dw * dh + size_t(dy) * dw + dx] = lin_at(src + size_t(g.z) * d.a * d.b, dx, dy, d, xt, yt);
 }
 
+// 混合の i 番目の面。S＝ぼかした np 面 (0 が A、面の間隔 n) の画素 p、up＝粗い段の結果 (top なら使わない)
+inline float comb_at(device const float* S, size_t n, size_t p, int np, int i, float up, bool top) {
+  const float Al = S[p];
+  const float c = 1.0f * min(max(Al / 0.05f, 0.f), 1.f);
+  const float den = max(Al, 1e-12f);
+  const float nw = (i < np - 1) ? S[(i + 1) * n + p] / den : 1.0f;
+  const float t = c * nw;
+  return top ? t : (t + (1.f - c) * up);
+}
 // 混合。a=w b=h c=np d=top(1 なら up 無し)。S：np 面（0 が A）、up：np 面、out：np 面
 kernel void combine(device const float* S [[buffer(0)]], device const float* up [[buffer(1)]], device float* out [[buffer(2)]],
                     constant P8& d [[buffer(3)]], uint2 g [[thread_position_in_grid]]) {
   if (int(g.x) >= d.a || int(g.y) >= d.b) return;
   const size_t n = size_t(d.a) * d.b, p = size_t(g.y) * d.a + g.x;
-  const int np = d.c, nch = np - 1;
-  const float Al = S[p];
-  const float c = 1.0f * min(max(Al / 0.05f, 0.f), 1.f);
-  const float den = max(Al, 1e-12f);
-  for (int i = 0; i < np; i++) {
-    const float nw = (i < nch) ? S[(i + 1) * n + p] / den : 1.0f;
-    const float t = c * nw;
-    out[i * n + p] = d.d ? t : (t + (1.f - c) * up[i * n + p]);
-  }
+  for (int i = 0; i < d.c; i++) out[i * n + p] = comb_at(S, n, p, d.c, i, d.d ? 0.f : up[i * n + p], d.d);
+}
+// 段 0 の拡大と混合を idx の点だけ：Q1＝段 1 の結果 (np 面)、S＝段 0 のぼかし (np 面)。out[i*n2+r]。d は段 0 の lin_up と同じ。c＝[n2, np]
+kernel void q0_at(device const float* Q1 [[buffer(0)]], device const float* S [[buffer(1)]], device const uint* idx [[buffer(2)]], device float* out [[buffer(3)]],
+                  constant P8& d [[buffer(4)]], device const Lin* xt [[buffer(5)]], device const Lin* yt [[buffer(6)]], constant int* c [[buffer(7)]],
+                  uint r [[thread_position_in_grid]]) {
+  const int n2 = c[0], np = c[1], W = d.c;
+  if (int(r) >= n2) return;
+  const size_t n = size_t(W) * d.d, p = idx[r];
+  const int dx = int(p % uint(W)), dy = int(p / uint(W));
+  for (int i = 0; i < np; i++)
+    out[size_t(i) * n2 + r] = comb_at(S, n, p, np, i, lin_at(Q1 + size_t(i) * d.a * d.b, dx, dy, d, xt, yt), false);
 }
 // ---- 汎用の分離型ガウスぼかし（highlight_v10l_ops.cpp の sep_sym と同じ演算順）。a=W b=H c=mode d=核長 e=cell フラグ有り(1)/無し(0) f=タイル数
 inline int refl_m(int p, int len, int mode) {  // ops.cpp の reflect_idx
@@ -740,12 +755,12 @@ struct SP { int n, h0, h1, h2; float s0, s1, s2, lnfl; float ratio; uint32_t cap
 
 enum { K_PREMUL, K_BLUR_ROW, K_BLUR_COL, K_AREA_INT, K_AREA_GEN, K_LIN_UP, K_COMBINE, K_SS_ROW, K_SS_COL,
        K_P_ZERO, K_P_SCATTER, K_P_SCATTER1, K_P_B2F, K_P_MUL, K_P_HH, K_P_SQ, K_P_WDIV, K_P_GATHER, K_P_MEAN, K_P_OUT, K_P_SITES, K_P_GATHER_DS, K_P_UP,
-       K_F_SHARE_IN_TILES, K_P_ZERO_TILES, K_P_HH_PT, K_P_W_PT, K_P_POINT_OUT, K_F_SHARE_IN, K_F_SHARE_OUT, K_F_VAR_PROD,
+       K_Q0_AT, K_F_SHARE_IN_TILES, K_P_ZERO_TILES, K_P_HH_PT, K_P_W_PT, K_P_POINT_OUT, K_F_SHARE_IN, K_F_SHARE_OUT, K_F_VAR_PROD,
        K_G_POW4, K_G_OWN_IN, K_G_OWN_M, K_G_DIL_ROW, K_G_DIL_COL, K_G_SOURCE, K_G_VAR_OUT, K_G_SCALE, K_G_CRCHECK, K_G_GATHER, K_D2_FAST,
        K_Q_MODEL, K_Q_SHORT, K_Q_SHORT_F, K_Q_RS, K_Q_LAT_IN, K_Q_P0, K_Q_INIT, K_Q_L1, K_Q_R, K_Q_PRE, K_Q_L, K_Q_FINAL, K_COUNT };
 const char* const kNames[K_COUNT] = {"premul", "blur_row", "blur_col", "area_int", "area_gen", "lin_up", "combine", "ss_row", "ss_col",
        "p_zero", "p_scatter", "p_scatter1", "p_b2f", "p_mul", "p_hh", "p_sq", "p_wdiv", "p_gather", "p_mean", "p_out", "p_sites", "p_gather_ds", "p_up",
-       "f_share_in_tiles", "p_zero_tiles", "p_hh_pt", "p_w_pt", "p_point_out", "f_share_in", "f_share_out", "f_var_prod",
+       "q0_at", "f_share_in_tiles", "p_zero_tiles", "p_hh_pt", "p_w_pt", "p_point_out", "f_share_in", "f_share_out", "f_var_prod",
        "g_pow4", "g_own_in", "g_own_m", "g_dil_row", "g_dil_col", "g_source", "g_var_out", "g_scale", "g_crcheck", "g_gather", "d2_fast",
        "q_model", "q_short", "q_short_f", "q_rs", "q_lat_in", "q_p0", "q_init", "q_l1", "q_R", "q_pre", "q_L", "q_final"};
 
@@ -997,11 +1012,13 @@ std::vector<id<MTLBuffer>> pyr_flags(Ctx& g, const PyrTab& t, const std::vector<
 
 // ピラミッドを e に積む。A＝入力 np 面（壊れる）、B・T＝np 面ぶんの作業面、S＝t.soff[N_LEVELS] 要素。戻り＝Q の np 面が入っているバッファ（A か B）
 // flags（pyr_flags）非 nil なら、入力が疎。その段のぼかしは目印のタイルだけで、ほかは +0（全面をぼかした値と同じ）
+// premul=false：A の 2 面目以降は呼び出し側が 1 面目を掛けてある。at0 非 null：Q の段 0 は全面を作らず at0 の点だけを out[面*n2+r] に書く (戻り値は nil)
+struct PyrAt { id<MTLBuffer> idx, out; int n2; };
 id<MTLBuffer> enc_pyramid(id<MTLComputeCommandEncoder> e, Ctx& g, const PyrTab& t, int H, int W, int np, id<MTLBuffer> A, id<MTLBuffer> B, id<MTLBuffer> T, id<MTLBuffer> S,
-                          const std::vector<id<MTLBuffer>>* flags = nullptr) {
+                          const std::vector<id<MTLBuffer>>* flags = nullptr, bool premul = true, const PyrAt* at0 = nullptr) {
   auto disp = [&](int x, int y, int z) { [e dispatchThreads:MTLSizeMake(x, y, z) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)]; };
   static const std::vector<float> ker = gaussian_kernel_f32(17, 2.0);
-  { P8 d{W, H, np, 0, 0, 0, 0, 0}; [e setComputePipelineState:g.pso[K_PREMUL]]; [e setBuffer:A offset:0 atIndex:0]; [e setBytes:&d length:sizeof d atIndex:1]; disp(W, H, 1); }
+  if (premul) { P8 d{W, H, np, 0, 0, 0, 0, 0}; [e setComputePipelineState:g.pso[K_PREMUL]]; [e setBuffer:A offset:0 atIndex:0]; [e setBytes:&d length:sizeof d atIndex:1]; disp(W, H, 1); }
   id<MTLBuffer> cur = A, oth = B;
   for (int l = 0; l < N_LEVELS; l++) {
     const int h = t.hs[l], w = t.ws[l]; const size_t so = t.soff[l] * size_t(np) * 4;
@@ -1034,6 +1051,14 @@ id<MTLBuffer> enc_pyramid(id<MTLComputeCommandEncoder> e, Ctx& g, const PyrTab& 
   id<MTLBuffer> Qc = cur, Qo = (cur == A) ? B : A;
   for (int l = N_LEVELS - 1; l >= 0; l--) {
     const int h = t.hs[l], w = t.ws[l]; const size_t so = t.soff[l] * size_t(np) * 4;
+    if (l == 0 && at0) {
+      const PyrLv& v = t.tb[0];
+      const int c[2] = {at0->n2, np};
+      [e setComputePipelineState:g.pso[K_Q0_AT]]; [e setBuffer:Qc offset:0 atIndex:0]; [e setBuffer:S offset:so atIndex:1]; [e setBuffer:at0->idx offset:0 atIndex:2];
+      [e setBuffer:at0->out offset:0 atIndex:3]; [e setBytes:&v.pl length:sizeof(P8) atIndex:4]; [e setBuffer:v.lx offset:0 atIndex:5]; [e setBuffer:v.ly offset:0 atIndex:6];
+      [e setBytes:c length:sizeof c atIndex:7]; run_n(e, at0->n2);
+      return nil;
+    }
     if (l != N_LEVELS - 1) {
       const PyrLv& v = t.tb[l];
       [e setComputePipelineState:g.pso[K_LIN_UP]]; [e setBuffer:Qc offset:0 atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
@@ -1204,6 +1229,13 @@ void enc_sepe_sparse(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> X, id
     off += nn;
     enc_blur(e, g, X, T, X, W, H, 0, ge, ge, 1, N, DM, FL);   // 読むのは GI の位置だけ
     if (n2) enc_gather(e, g, X, GI, out, N, n2, 1, size_t(k) * n2 * 4);
+  }
+}
+// vals＝面ごとに n 個の np 面。2 面目以降に 1 面目を掛ける (premul と同じ)
+void premul_vals(float* v, size_t n, int np) {
+  for (int i = 1; i < np; i++) {
+#pragma omp parallel for schedule(static)
+    for (int64_t r = 0; r < int64_t(n); r++) v[i * n + r] = v[r] * v[i * n + r];
   }
 }
 void read_gathered(const float* G, size_t n2, int np, std::vector<std::vector<double>>& q) {
@@ -1532,18 +1564,22 @@ bool front_gpu_pyr_fm(FrontGpu& f, float v0, const std::vector<int64_t>& idx, co
     if (!f.IDX || !f.IDX2 || !f.VM || !f.S || !GF || !GM) { why = "Metal buffer allocation failed"; return false; }
     to_u32(f.IDX, idx); to_u32(f.IDX2, idx2);
     std::memcpy(f.VM.contents, mvals, 3 * f.n * 4);
+    // 疎な M は、重みを CPU で掛けて置く (float の積 1 回で GPU の premul と同じ)。F・M の段 0 は idx2 が半分以下なら (LOCAL=1 は広くても) 点だけ
+    const bool sparse = local_mode() != 0, q0 = sparse && (local_mode() == 1 || f.n2 <= N / 2);
+    if (sparse) premul_vals(static_cast<float*>(f.VM.contents), f.n, 3);
     id<MTLCommandBuffer> cb = [g.q commandBuffer];
     id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
     F8 d{int(N), 0, 0, 0, v0, 0, 0, 0};
     [e setComputePipelineState:g.pso[K_G_SCALE]]; [e setBuffer:f.T3 offset:0 atIndex:0]; [e setBuffer:f.X offset:0 atIndex:1]; [e setBytes:&d length:sizeof d atIndex:2]; run_n(e, N);
     // F（in＝a・u・v＝T3）。B＝T、作業面＝X（var は scale で使い終わっている）
-    id<MTLBuffer> Qf = enc_pyramid(e, g, f.tab, f.H, f.W, 3, f.T3, f.T, f.X, f.S);
-    enc_gather(e, g, Qf, f.IDX2, GF, N, f.n2, 3);
+    const PyrAt atF{f.IDX2, GF, int(f.n2)}, atM{f.IDX2, GM, int(f.n2)};
+    id<MTLBuffer> Qf = enc_pyramid(e, g, f.tab, f.H, f.W, 3, f.T3, f.T, f.X, f.S, nullptr, true, q0 ? &atF : nullptr);
+    if (!q0) enc_gather(e, g, Qf, f.IDX2, GF, N, f.n2, 3);
     // M（in＝mvals の疎な 3 面）。F の入力だった T3 を入力面に使い回す（F の結果は gather 済み）
     enc_sparse_planes(e, g, f.T3, N, 3, f.IDX, f.VM, f.n);
     f.sparse = pyr_flags(g, f.tab, idx);
-    id<MTLBuffer> Qm = enc_pyramid(e, g, f.tab, f.H, f.W, 3, f.T3, f.T, f.X, f.S, &f.sparse);
-    enc_gather(e, g, Qm, f.IDX2, GM, N, f.n2, 3);
+    id<MTLBuffer> Qm = enc_pyramid(e, g, f.tab, f.H, f.W, 3, f.T3, f.T, f.X, f.S, &f.sparse, !sparse, q0 ? &atM : nullptr);
+    if (!q0) enc_gather(e, g, Qm, f.IDX2, GM, N, f.n2, 3);
     [e endEncoding]; [cb commit];
     if (!wait_cb(cb, why, 3)) return false;
     read_gathered(static_cast<const float*>(GF.contents), f.n2, 3, qF);
@@ -1563,11 +1599,14 @@ bool front_gpu_pyr_k(FrontGpu& f, const float* kvals, std::vector<std::vector<do
     id<MTLBuffer> AK = mk(2 * N * 4), GK = mk(2 * f.n2 * 4);
     if (!AK || !GK) { why = "Metal buffer allocation failed"; return false; }
     std::memcpy(f.VM.contents, kvals, 2 * f.n * 4);
+    const bool sparse = local_mode() != 0, q0 = sparse && (local_mode() == 1 || f.n2 <= N / 2);
+    if (sparse) premul_vals(static_cast<float*>(f.VM.contents), f.n, 2);
     id<MTLCommandBuffer> cb = [g.q commandBuffer];
     id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
     enc_sparse_planes(e, g, AK, N, 2, f.IDX, f.VM, f.n);
-    id<MTLBuffer> Qk = enc_pyramid(e, g, f.tab, f.H, f.W, 2, AK, f.T, f.X, f.S, &f.sparse);
-    enc_gather(e, g, Qk, f.IDX2, GK, N, f.n2, 2);
+    const PyrAt atK{f.IDX2, GK, int(f.n2)};
+    id<MTLBuffer> Qk = enc_pyramid(e, g, f.tab, f.H, f.W, 2, AK, f.T, f.X, f.S, &f.sparse, !sparse, q0 ? &atK : nullptr);
+    if (!q0) enc_gather(e, g, Qk, f.IDX2, GK, N, f.n2, 2);
     [e endEncoding]; [cb commit];
     if (!wait_cb(cb, why, 4)) return false;
     read_gathered(static_cast<const float*>(GK.contents), f.n2, 2, qK);
