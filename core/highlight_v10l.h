@@ -12,6 +12,8 @@ namespace libraw_enhanced {
 namespace v10l {
 
 constexpr uint8_t kLabelNone = 255;  // 色のサイトでない（予約値）
+// prepare の走査を飛ばす単位 (kBlock×kBlock の区画。番号は (y/kBlock)*((W+kBlock-1)/kBlock)+x/kBlock)。plateau の区画と同じ大きさ
+constexpr int kBlock = 128;
 
 // ---- ラベル面（R=0, G=1（G2 も 1）, B=2, 255）----
 // pattern は period×period（2 か 6）の LibRaw 色番号（0..3）。label(y,x)=map(pattern[(y+row0)%p][(x+col0)%p])。
@@ -26,9 +28,10 @@ struct PlateauDiag {
   std::vector<int64_t> peaks[3];  // 色ごとの山の値（高い順）
 };
 // raw：可視範囲の整数値（黒込み）、label：同じ形。clipped（uint8 0/1）を H*W に書く。
+// stride＝raw の 1 行の要素数 (0 は W)。hot 非 null：区画ごとに「clipped がありうる (raw の最大が top−span 以上)」を書く。
 template <typename T>
 void plateau_visible(const T* raw, const uint8_t* label, int H, int W, double black, double white,
-                     uint8_t* clipped, PlateauDiag* diag = nullptr);
+                     uint8_t* clipped, PlateauDiag* diag = nullptr, size_t stride = 0, std::vector<uint8_t>* hot = nullptr);
 
 // ---- s_k（5.1）----
 struct SatLevels {
@@ -36,21 +39,23 @@ struct SatLevels {
   bool has[3] = {false, false, false};  // 「なし」はフラグ（NaN を持ち回らない）
 };
 // clipped なサイトの m の中央値（f32、偶数は中央 2 つの f32 平均）。
-SatLevels sat_levels(const float* m, const uint8_t* label, const uint8_t* clipped, size_t n);
+// hot 非 null (plateau_visible が書いた区画の目印、W＝画像の幅) の時は、立たない区画を読まない (そこは clipped が無い)。
+SatLevels sat_levels(const float* m, const uint8_t* label, const uint8_t* clipped, size_t n, int W = 0, const uint8_t* hot = nullptr);
 
 // ---- 山の見落とし（設計 10 節）----
 constexpr int kMinPeak = 20;  // plateau の MIN_PEAK と同じ
 // 山の無いチャンネル k（lv.has[k]==false）ごとに、「label==k かつ raw ≥ white−0.05·(white−black) のサイトのうち、
 // 自分を中心とする 5×5（端は内側だけ）に label≠k の clipped が立つもの」の数を out[k] に書く。山のあるチャンネルは 0。
 void missed_plateau_counts(const uint16_t* raw, const uint8_t* label, const uint8_t* clipped, int H, int W,
-                           double black, double white, const SatLevels& lv, int64_t out[3]);
+                           double black, double white, const SatLevels& lv, int64_t out[3], size_t stride = 0);
 
 // ---- site_sat（5.2）----
 struct SiteSatResult {
   double tau[3] = {0, 0, 0};
   bool has_tau[3] = {false, false, false};  // 飽和サイトの無いチャンネルは false
 };
-SiteSatResult site_sat(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, uint8_t* sat0);
+// mmax 非 null：区画ごと・色ごと (区画の番号*3+色) の m の最大。山のヒストグラム・sat0 に入りえない区画を飛ばす。
+SiteSatResult site_sat(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, uint8_t* sat0, const float* mmax = nullptr);
 
 // ---- near-clip（5.3）----
 struct NearClipInfo {
