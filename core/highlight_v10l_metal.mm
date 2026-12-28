@@ -960,6 +960,7 @@ struct FrontGpu {
   id<MTLBuffer> MB, LB, SB, DIL, HD, X, T, T3, DM, S, IDX, IDX2, VM, LST;   // LST＝bad の要素のリスト（段ごとに使い回す）
   size_t stride = 0;          // R の 1 面の要素数（u の個数、全面なら N）
   bool listed = false;        // R が u の順の一覧か（false＝全面）
+  bool skip_field = false;    // 試作 P1：色の場の源を GPU で作らない
   id<MTLBuffer> UIDX;         // 共有の面を作る画素の一覧 u
   id<MTLBuffer> R0, R1, R2;   // share の 3 色ぶん（Ssat・Slab・Pf を stride 要素ずつ）。配列・vector で持つと nil の代入で手放されず漏れた（実測）ので個別のメンバーにする
   __strong id<MTLBuffer>& R(int k) { return k == 0 ? R0 : (k == 1 ? R1 : R2); }
@@ -1105,14 +1106,14 @@ bool front_metal_selfcheck(std::string& why, size_t* n_bad) {
 
 
 FrontGpuPtr front_gpu_start(const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const float* s3, const bool* has3,
-                            float lnfl, float ratio, float lo, std::string& why) {
+                            float lnfl, float ratio, float lo, std::string& why, bool skip_field) {
   Ctx& g = ctx();
   if (!front_prep(g, H, W, why)) return nullptr;
   const auto t0 = std::chrono::steady_clock::now();
   if (!cr_selfcheck(g, why)) return nullptr;
   FrontGpuPtr up(new FrontGpu);
   FrontGpu& f = *up;
-  f.H = H; f.W = W; f.N = size_t(H) * W;
+  f.H = H; f.W = W; f.N = size_t(H) * W; f.skip_field = skip_field;
   const size_t N = f.N;
   for (int k = 0; k < 3; k++) { f.s[k] = s3[k]; f.has[k] = has3[k]; }
   f.lnfl = lnfl; f.ratio = ratio;
@@ -1123,6 +1124,7 @@ FrontGpuPtr front_gpu_start(const float* m, const uint8_t* label, const uint8_t*
     f.LST = mk((1 + 2 * size_t(f.cap)) * 4);
     if (!f.MB || !f.LB || !f.SB || !f.DIL || !f.HD || !f.X || !f.T || !f.T3 || !f.DM || !f.LST) { why = "Metal buffer allocation failed"; return nullptr; }
     pcopy(f.MB.contents, m, N * 4); pcopy(f.LB.contents, label, N); pcopy(f.SB.contents, sat, N);
+    if (skip_field) { f.tab = make_pyr_tab(g, H, W); front_done(0, t0); return up; }
     const std::vector<float>& ge = sep_e_kernel();
     // cb0：vq＝pow(max(m,0),4) を 1 面だけ（X の 4 面目に置く。own_place は X の 1・2 面目しか使わない）。bad は CPU の powf で上書き
     list_reset(f);
@@ -1199,6 +1201,14 @@ bool front_gpu_share(FrontGpu& f, const std::vector<uint32_t>& u, std::string& w
 
 bool front_gpu_wait_share(FrontGpu& f, const float* Pf[3], std::string& why) {
   Ctx& g = ctx();
+  if (f.skip_field) {
+    if (!wait_cb(f.cbs, why, 0)) return false;
+    f.cbs = nil; f.UIDX = nil;
+    @autoreleasepool {
+      for (int k = 0; k < 3; k++) Pf[k] = static_cast<const float*>(f.R(k).contents) + 2 * f.stride;
+    }
+    return true;
+  }
   if (!wait_cb(f.cb1a, why, 0)) return false;
   f.cb1a = nil;   // コマンドバッファが握っているバッファを手放させる
   const size_t N = f.N;
@@ -1340,17 +1350,20 @@ bool front_gpu_pyr_fm(FrontGpu& f, float v0, const std::vector<int64_t>& idx, co
     id<MTLCommandBuffer> cb = [g.q commandBuffer];
     id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
     F8 d{int(N), 0, 0, 0, v0, 0, 0, 0};
-    [e setComputePipelineState:g.pso[K_G_SCALE]]; [e setBuffer:f.T3 offset:0 atIndex:0]; [e setBuffer:f.X offset:0 atIndex:1]; [e setBytes:&d length:sizeof d atIndex:2]; run_n(e, N);
-    // F（in＝a・u・v＝T3）。B＝T、作業面＝X（var は scale で使い終わっている）
-    id<MTLBuffer> Qf = enc_pyramid(e, g, f.tab, f.H, f.W, 3, f.T3, f.T, f.X, f.S);
-    enc_gather(e, g, Qf, f.IDX2, GF, N, f.n2, 3);
+    if (!f.skip_field) {
+      [e setComputePipelineState:g.pso[K_G_SCALE]]; [e setBuffer:f.T3 offset:0 atIndex:0]; [e setBuffer:f.X offset:0 atIndex:1]; [e setBytes:&d length:sizeof d atIndex:2]; run_n(e, N);
+      // F（in＝a・u・v＝T3）。B＝T、作業面＝X（var は scale で使い終わっている）
+      id<MTLBuffer> Qf = enc_pyramid(e, g, f.tab, f.H, f.W, 3, f.T3, f.T, f.X, f.S);
+      enc_gather(e, g, Qf, f.IDX2, GF, N, f.n2, 3);
+    }
     // M（in＝mvals の疎な 3 面）。F の入力だった T3 を入力面に使い回す（F の結果は gather 済み）
     enc_sparse_planes(e, g, f.T3, N, 3, f.IDX, f.VM, f.n);
     id<MTLBuffer> Qm = enc_pyramid(e, g, f.tab, f.H, f.W, 3, f.T3, f.T, f.X, f.S);
     enc_gather(e, g, Qm, f.IDX2, GM, N, f.n2, 3);
     [e endEncoding]; [cb commit];
     if (!wait_cb(cb, why, 3)) return false;
-    read_gathered(static_cast<const float*>(GF.contents), f.n2, 3, qF);
+    if (!f.skip_field) read_gathered(static_cast<const float*>(GF.contents), f.n2, 3, qF);
+    else f.DIL = f.HD = f.MB = f.LB = f.SB = f.LST = nil;
     read_gathered(static_cast<const float*>(GM.contents), f.n2, 3, qM);
     f.T3 = nil;
   }

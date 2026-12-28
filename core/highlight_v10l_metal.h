@@ -77,7 +77,8 @@ struct FrontGpuDeleter { void operator()(FrontGpu*) const; };
 using FrontGpuPtr = std::unique_ptr<FrontGpu, FrontGpuDeleter>;
 // s3・has3＝SatLevels の s・has、lnfl・ratio＝源の閾値と比（stage1.cpp）、lo＝pow(EPS,4)。失敗したら nullptr（why に理由）。
 FrontGpuPtr front_gpu_start(const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const float* s3, const bool* has3,
-                            float lnfl, float ratio, float lo, std::string& why);
+                            float lnfl, float ratio, float lo, std::string& why, bool skip_field = false);
+// skip_field（試作 P1）：own_place・源・分散・ピラミッド F を作らない。wait_var は呼ばず、pyr_fm は M だけ回す（qF は空のまま）。
 // 共有の面（Ssat・Slab・Pf、3 色）を作って commit する。u が非空なら、u の画素の値だけを u の順の一覧に集める（sat を核の半径だけ膨らませた集合。外では
 // Ssat＝+0 なので Pf は 1 か NaN になり、idx2 に入らない）。u が空なら全面を持つ。
 bool front_gpu_share(FrontGpu& f, const std::vector<uint32_t>& u, std::string& why);

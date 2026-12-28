@@ -282,6 +282,208 @@ Pyr pyramid(const std::vector<const float*>& in, int H, int W, const std::vector
   return out;
 }
 
+// ---------------------------------------------------------------- 試作 P1（案 2 の時間の上限。絵は見ない）
+// LIBRAW_ENHANCED_V10L_COARSE_TRUNC=1|2：全画面の own_place・源・分散・v0・F のピラミッドの代わりに、区画 2^L0 の粗い格子で源を作り、
+// 段 L0 からピラミッドを回して ℓ_F を idx2 で双一次に読む（近くの帯なし）。GPU 版の経路だけ。
+int coarse_trunc() {
+  const char* e = std::getenv("LIBRAW_ENHANCED_V10L_COARSE_TRUNC");
+  return (e && (e[0] == '1' || e[0] == '2') && !e[1]) ? e[0] - '0' : 0;
+}
+
+// 7 タップ σ1（_GE）の分離ぼかし、境界は REFLECT
+Plane blur_ge_reflect(const Plane& a, int h, int w) {
+  const std::vector<float>& k = sep_e_kernel();
+  const int r = int(k.size()) / 2;
+  auto ref = [](int p, int len) { while (p < 0 || p >= len) p = p < 0 ? -p - 1 : 2 * len - 1 - p; return p; };
+  Plane t(a.size()), o(a.size());
+#pragma omp parallel for schedule(static)
+  for (int y = 0; y < h; y++) {
+    const float* s = a.data() + size_t(y) * w;
+    float* d = t.data() + size_t(y) * w;
+    for (int j = -r; j <= r; j++) {
+      const float c = k[j + r];
+      const int x0 = std::min(std::max(-j, 0), w), x1 = std::max(std::min(w - j, w), x0);
+      for (int x = x0; x < x1; x++) d[x] += c * s[x + j];
+      for (int x = 0; x < x0; x++) d[x] += c * s[ref(x + j, w)];
+      for (int x = x1; x < w; x++) d[x] += c * s[ref(x + j, w)];
+    }
+  }
+#pragma omp parallel for schedule(static)
+  for (int y = 0; y < h; y++) {
+    float* d = o.data() + size_t(y) * w;
+    for (int j = -r; j <= r; j++) {
+      const float c = k[j + r];
+      const float* s = t.data() + size_t(ref(y + j, h)) * w;
+      for (int x = 0; x < w; x++) d[x] += c * s[x];
+    }
+  }
+  return o;
+}
+
+float variance_v0(const float* a, const float* lvar, size_t N);
+
+Pyr coarse_field(const float* m, const uint8_t* label, const uint8_t* sat, int H, int W, const SatLevels& lv, float lnfl, float ratio, int L0,
+                 const std::vector<int64_t>& idx2, bool use_metal, Timer& tm) {
+  const int g = 1 << L0;
+  int hs = H, ws = W;
+  for (int l = 0; l < L0; l++) { hs = (hs + 1) / 2; ws = (ws + 1) / 2; }
+  const size_t n = size_t(hs) * ws;
+  // D：区画の中心から d＝-3.5..3.5 の 8 タップ、exp(-d²/2)、画像の外は 0。最初のタップは区画の先頭＋off
+  constexpr int NT = 8, PAD = 16;
+  const int off = g / 2 - 4;
+  float wt[NT], sum = 0;
+  for (int t = 0; t < NT; t++) { const float d = float(t) - 3.5f; wt[t] = std::exp(-0.5f * d * d); sum += wt[t]; }
+  for (int t = 0; t < NT; t++) wt[t] /= sum;
+
+  Plane a(n), u(n), v(n);
+  {
+    RawVec<float> hor[6];   // num_k（0..2）、den_k（3..5）の行方向の結果 [H*ws]
+    for (auto& p : hor) p.resize(size_t(H) * ws);
+    std::vector<uint8_t> hd(size_t(H) * ws, 0);   // 行 y、区画 bx の列の範囲（±2）に sat があるか
+#pragma omp parallel
+    {
+      std::vector<float> row(6 * size_t(W + 2 * PAD));
+#pragma omp for schedule(static)
+      for (int y = 0; y < H; y++) {
+        std::fill(row.begin(), row.end(), 0.f);
+        const size_t base = size_t(y) * W;
+        for (int x = 0; x < W; x++) {
+          const int k = label[base + x];
+          if (sat[base + x] || k > 2) continue;
+          float q = std::max(m[base + x], 0.f);
+          q *= q;
+          row[size_t(k) * (W + 2 * PAD) + PAD + x] = q * q;
+          row[size_t(k + 3) * (W + 2 * PAD) + PAD + x] = 1.f;
+        }
+        for (int c = 0; c < 6; c++) {
+          const float* s = row.data() + size_t(c) * (W + 2 * PAD) + PAD + off;
+          float* d = hor[c].data() + size_t(y) * ws;
+          for (int bx = 0; bx < ws; bx++) {
+            float acc = 0;
+            for (int t = 0; t < NT; t++) acc += wt[t] * s[bx * g + t];
+            d[bx] = acc;
+          }
+        }
+        for (int bx = 0; bx < ws; bx++)
+          for (int x = std::max(bx * g - 2, 0); x < std::min(bx * g + g + 2, W); x++)
+            if (sat[base + x]) { hd[size_t(y) * ws + bx] = 1; break; }
+      }
+    }
+    const float lo = float(std::pow(EPS, double(Q_E)));
+#pragma omp parallel
+    {
+      std::vector<float> acc(6 * size_t(ws));
+      std::vector<uint8_t> dil(ws);
+#pragma omp for schedule(static)
+      for (int by = 0; by < hs; by++) {
+        std::fill(acc.begin(), acc.end(), 0.f);
+        std::fill(dil.begin(), dil.end(), 0);
+        for (int t = 0; t < NT; t++) {
+          const int y = by * g + off + t;
+          if (y < 0 || y >= H) continue;
+          for (int c = 0; c < 6; c++) {
+            const float* s = hor[c].data() + size_t(y) * ws;
+            float* d = acc.data() + size_t(c) * ws;
+            for (int bx = 0; bx < ws; bx++) d[bx] += wt[t] * s[bx];
+          }
+        }
+        for (int y = std::max(by * g - 2, 0); y < std::min(by * g + g + 2, H); y++)
+          for (int bx = 0; bx < ws; bx++) dil[bx] |= hd[size_t(y) * ws + bx];
+        for (int bx = 0; bx < ws; bx++) {
+          float M[3];
+          for (int k = 0; k < 3; k++)
+            M[k] = std::log(std::max(acc[size_t(k) * ws + bx] / std::max(acc[size_t(k + 3) * ws + bx], 1e-8f), lo)) / float(Q_E);
+          float t5 = std::numeric_limits<float>::infinity(), t4 = 0.f;
+          for (int k = 0; k < 3; k++)
+            if (lv.has[k]) { const float r = std::exp(M[k]) / lv.s[k]; t5 = std::min(t5, r); t4 = std::max(t4, r); }
+          t5 *= ratio;
+          const float tmv = std::min(t4, t5);
+          const bool ok = !dil[bx] && M[0] > lnfl && M[1] > lnfl && M[2] > lnfl;
+          const size_t i = size_t(by) * ws + bx;
+          a[i] = ok ? std::pow(std::min(std::max(tmv, 0.f), 1.f), P_BRIGHT_F) : 0.f;
+          u[i] = M[0] - M[1];
+          v[i] = M[2] - M[1];
+        }
+      }
+    }
+  }
+  tm.lap("coarse_src");
+
+  Plane P0, P1(n), P2(n);
+  {
+    Plane B0 = blur_ge_reflect(a, hs, ws), B1, B2, B3;
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(n); i++) P1[i] = a[i] * u[i];
+    B1 = blur_ge_reflect(P1, hs, ws);
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(n); i++) P1[i] = a[i] * v[i];
+    B2 = blur_ge_reflect(P1, hs, ws);
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(n); i++) P1[i] = a[i] * (u[i] * u[i] + v[i] * v[i]);
+    B3 = blur_ge_reflect(P1, hs, ws);
+    Plane var(n), lvar(n);
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(n); i++) {
+      const float den = std::max(B0[i], 1e-12f);
+      const float q1 = B1[i] / den, q2 = B2[i] / den;
+      var[i] = std::max(B3[i] / den - q1 * q1 - q2 * q2, 1e-12f);
+      lvar[i] = a[i] > 0.f ? std::log(var[i]) : 0.f;
+    }
+    const float v0 = variance_v0(a.data(), lvar.data(), n);
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(n); i++) a[i] *= std::min(1.0f, v0 / var[i]);
+    P0 = blur_ge_reflect(a, hs, ws);
+#pragma omp parallel for schedule(static)
+    for (int64_t i = 0; i < int64_t(n); i++) { u[i] *= a[i]; v[i] *= a[i]; }
+    P1 = blur_ge_reflect(u, hs, ws);
+    P2 = blur_ge_reflect(v, hs, ws);
+  }
+  tm.lap("coarse_var");
+
+  // pyramid() は in[0] と in[i] の積を段の入力にするので、P̃ を P̃0 で割って渡す（積で P̃ に戻る）
+#pragma omp parallel for schedule(static)
+  for (int64_t i = 0; i < int64_t(n); i++) {
+    const float d = std::max(P0[i], 1e-30f);
+    P1[i] /= d; P2[i] /= d;
+  }
+  // 双一次の 4 点。読む粗い画素だけを pyramid に頼む
+  const size_t n2 = idx2.size();
+  auto corners = [&](int64_t p, size_t c[4], float& fx, float& fy) {
+    const float x = std::min(std::max((float(p % W) + 0.5f) / g - 0.5f, 0.f), float(ws - 1));
+    const float y = std::min(std::max((float(p / W) + 0.5f) / g - 0.5f, 0.f), float(hs - 1));
+    const int x0 = int(x), y0 = int(y), x1 = std::min(x0 + 1, ws - 1), y1 = std::min(y0 + 1, hs - 1);
+    fx = x - x0; fy = y - y0;
+    c[0] = size_t(y0) * ws + x0; c[1] = size_t(y0) * ws + x1; c[2] = size_t(y1) * ws + x0; c[3] = size_t(y1) * ws + x1;
+  };
+  std::vector<uint8_t> need(n, 0);
+  for (size_t r = 0; r < n2; r++) {
+    size_t c[4]; float fx, fy;
+    corners(idx2[r], c, fx, fy);
+    for (int j = 0; j < 4; j++) need[c[j]] = 1;
+  }
+  std::vector<int64_t> list;
+  for (size_t i = 0; i < n; i++) if (need[i]) list.push_back(int64_t(i));
+  const Pyr p = pyramid({P0.data(), P1.data(), P2.data()}, hs, ws, list, use_metal);
+  Plane Q[3] = {Plane(n), Plane(n), Plane(n)};
+  for (size_t j = 0; j < list.size(); j++) {
+    Q[0][list[j]] = float(p.q[0][j]); Q[1][list[j]] = float(p.q[1][j]); Q[2][list[j]] = float(p.C[j]);
+  }
+  Pyr out;
+  out.q.assign(2, std::vector<double>(n2));
+  out.C.resize(n2);
+#pragma omp parallel for schedule(static)
+  for (int64_t r = 0; r < int64_t(n2); r++) {
+    size_t c[4]; float fx, fy;
+    corners(idx2[r], c, fx, fy);
+    float val[3];
+    for (int j = 0; j < 3; j++)
+      val[j] = (1 - fy) * ((1 - fx) * Q[j][c[0]] + fx * Q[j][c[1]]) + fy * ((1 - fx) * Q[j][c[2]] + fx * Q[j][c[3]]);
+    out.q[0][r] = val[0]; out.q[1][r] = val[1]; out.C[r] = val[2];
+  }
+  tm.lap("coarse_pyr");
+  return out;
+}
+
 // ---------------------------------------------------------------- 5.9 _fill3
 inline double fill3(double Ls, int c, const double Lo[3], const double Ph[3], const double lb[3]) {
   int e, d; other_ch(c, e, d);
@@ -513,12 +715,13 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
   const float ratio = float(smax / smin);
 
 #ifdef __APPLE__
+  const int trunc = coarse_trunc();
   FrontGpuPtr fg;
   std::vector<uint32_t> U;   // GPU 版が共有の面を作る画素（空なら全面）
   if (gpu_front) {
     std::string why;
     if (front_force_fail("start")) throw GpuFail{"forced (LIBRAW_ENHANCED_V10L_FRONT_FAIL)"};
-    fg = front_gpu_start(m, label, sat, H, W, lv.s, lv.has, lnfl, ratio, float(std::pow(EPS, double(Q_E))), why);
+    fg = front_gpu_start(m, label, sat, H, W, lv.s, lv.has, lnfl, ratio, float(std::pow(EPS, double(Q_E))), why, trunc != 0);
     if (!fg) throw GpuFail{why};
     // own_place が GPU で走る間に、共有の面が要る画素を決める。半分を超える時は一覧にしても得が無いので全面（テスト用に環境変数で全面を強制できる）
     const char* full = std::getenv("LIBRAW_ENHANCED_V10L_FRONT_FULL");
@@ -613,16 +816,21 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
   if (fg) {
     // 源・分散は cb1b で GPU が済ませている。CPU は中央値 v0（a と log var を共有メモリから直接読む）
     std::string why;
-    const float *ga, *glv;
-    if (front_force_fail("var")) throw GpuFail{"forced (LIBRAW_ENHANCED_V10L_FRONT_FAIL)"};
-    if (!front_gpu_wait_var(*fg, &ga, &glv, why)) throw GpuFail{why};
-    tm.lap("source");
-    const float v0 = variance_v0(ga, glv, N);
-    tm.lap("variance");
+    float v0 = 0;
+    if (trunc) {
+      pf = coarse_field(m, label, sat, H, W, lv, lnfl, ratio, trunc, R.idx2, use_metal, tm);
+    } else {
+      const float *ga, *glv;
+      if (front_force_fail("var")) throw GpuFail{"forced (LIBRAW_ENHANCED_V10L_FRONT_FAIL)"};
+      if (!front_gpu_wait_var(*fg, &ga, &glv, why)) throw GpuFail{why};
+      tm.lap("source");
+      v0 = variance_v0(ga, glv, N);
+      tm.lap("variance");
+    }
     std::vector<std::vector<double>> qF, qM;
     if (front_force_fail("pyr_fm")) throw GpuFail{"forced (LIBRAW_ENHANCED_V10L_FRONT_FAIL)"};
     if (!front_gpu_pyr_fm(*fg, v0, R.idx, R.idx2, mvals.data(), qF, qM, why)) throw GpuFail{why};
-    pf.C = std::move(qF[2]); qF.pop_back(); pf.q = std::move(qF);
+    if (!trunc) { pf.C = std::move(qF[2]); qF.pop_back(); pf.q = std::move(qF); }
     pm.C = std::move(qM[2]); qM.pop_back(); pm.q = std::move(qM);
     have_pm = true;
   } else
