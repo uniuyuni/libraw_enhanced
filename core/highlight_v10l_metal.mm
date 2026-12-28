@@ -378,6 +378,18 @@ kernel void f_share_in(device const float* m [[buffer(0)]], device const uchar* 
   X[n + i] = al ? 1.f : 0.f;
   X[2 * n + i] = smax(m[i], 0.f) * ((al && !st) ? 1.f : 0.f);
 }
+// f_share_in の目印つき版：ぼかしの中間が読む行 (bit1) のタイルと、その左右 1 タイル (横の核が読む) だけ作る (ほかは何も書かない)
+kernel void f_share_in_tiles(device const float* m [[buffer(0)]], device const uchar* label [[buffer(1)]], device const uchar* sat [[buffer(2)]],
+                             device float* X [[buffer(3)]], constant F8& d [[buffer(4)]], device const uchar* flag [[buffer(5)]], uint2 g [[thread_position_in_grid]]) {
+  const int W = d.c, ntile = (W + 63) / 64, t = int(g.x) / 64;
+  const size_t fr = size_t(g.y) * ntile, n = size_t(d.a), i = size_t(g.y) * W + g.x;
+  const uchar f = flag[fr + t] | (t ? flag[fr + t - 1] : uchar(0)) | (t + 1 < ntile ? flag[fr + t + 1] : uchar(0));
+  if (!(f & 2)) return;
+  const bool al = int(label[i]) == d.b, st = sat[i] != 0;
+  X[i] = (al && st) ? 1.f : 0.f;
+  X[n + i] = al ? 1.f : 0.f;
+  X[2 * n + i] = smax(m[i], 0.f) * ((al && !st) ? 1.f : 0.f);
+}
 // φ。X＝[Ssat, Slab, Sm] → 3 面目を P に置き換える。a=n b=has e=s_k
 kernel void f_share_out(device float* X [[buffer(0)]], constant F8& d [[buffer(1)]], uint i [[thread_position_in_grid]]) {
   if (i >= uint(d.a)) return;
@@ -728,12 +740,12 @@ struct SP { int n, h0, h1, h2; float s0, s1, s2, lnfl; float ratio; uint32_t cap
 
 enum { K_PREMUL, K_BLUR_ROW, K_BLUR_COL, K_AREA_INT, K_AREA_GEN, K_LIN_UP, K_COMBINE, K_SS_ROW, K_SS_COL,
        K_P_ZERO, K_P_SCATTER, K_P_SCATTER1, K_P_B2F, K_P_MUL, K_P_HH, K_P_SQ, K_P_WDIV, K_P_GATHER, K_P_MEAN, K_P_OUT, K_P_SITES, K_P_GATHER_DS, K_P_UP,
-       K_P_ZERO_TILES, K_P_HH_PT, K_P_W_PT, K_P_POINT_OUT, K_F_SHARE_IN, K_F_SHARE_OUT, K_F_VAR_PROD,
+       K_F_SHARE_IN_TILES, K_P_ZERO_TILES, K_P_HH_PT, K_P_W_PT, K_P_POINT_OUT, K_F_SHARE_IN, K_F_SHARE_OUT, K_F_VAR_PROD,
        K_G_POW4, K_G_OWN_IN, K_G_OWN_M, K_G_DIL_ROW, K_G_DIL_COL, K_G_SOURCE, K_G_VAR_OUT, K_G_SCALE, K_G_CRCHECK, K_G_GATHER, K_D2_FAST,
        K_Q_MODEL, K_Q_SHORT, K_Q_SHORT_F, K_Q_RS, K_Q_LAT_IN, K_Q_P0, K_Q_INIT, K_Q_L1, K_Q_R, K_Q_PRE, K_Q_L, K_Q_FINAL, K_COUNT };
 const char* const kNames[K_COUNT] = {"premul", "blur_row", "blur_col", "area_int", "area_gen", "lin_up", "combine", "ss_row", "ss_col",
        "p_zero", "p_scatter", "p_scatter1", "p_b2f", "p_mul", "p_hh", "p_sq", "p_wdiv", "p_gather", "p_mean", "p_out", "p_sites", "p_gather_ds", "p_up",
-       "p_zero_tiles", "p_hh_pt", "p_w_pt", "p_point_out", "f_share_in", "f_share_out", "f_var_prod",
+       "f_share_in_tiles", "p_zero_tiles", "p_hh_pt", "p_w_pt", "p_point_out", "f_share_in", "f_share_out", "f_var_prod",
        "g_pow4", "g_own_in", "g_own_m", "g_dil_row", "g_dil_col", "g_source", "g_var_out", "g_scale", "g_crcheck", "g_gather", "d2_fast",
        "q_model", "q_short", "q_short_f", "q_rs", "q_lat_in", "q_p0", "q_init", "q_l1", "q_R", "q_pre", "q_L", "q_final"};
 
@@ -1348,18 +1360,32 @@ bool front_gpu_share(FrontGpu& f, const std::vector<uint32_t>& u, std::string& w
     // 一覧の時は u の位置しか読まないので、そのタイルだけをぼかす
     id<MTLBuffer> FL = nil;
     if (!u.empty() && !(FL = point_flags(g, u.data(), u.size(), f.H, f.W, 0, int(ge.size())))) { why = "Metal buffer allocation failed"; return false; }
+    // 目印の行が半分以下なら (LOCAL=1 は広くても)、入力作りを目印のタイルとその左右だけにする
+    bool in_tiles = !u.empty() && local_mode() != 0;
+    if (in_tiles && local_mode() < 0) {
+      const uint8_t* fl = static_cast<const uint8_t*>(FL.contents);
+      const size_t nt = size_t((f.W + 63) / 64) * f.H;
+      size_t c = 0;
+      for (size_t i = 0; i < nt; i++) c += fl[i] & 1;
+      in_tiles = c * 2 <= nt;
+    }
     f.cbs = [g.q commandBuffer];
     id<MTLComputeCommandEncoder> e = [f.cbs computeCommandEncoder];
     for (int k = 0; k < 3; k++) {
       // 全面なら R(k) に直接ぼかす。一覧なら X の上で作って u の位置だけ R(k) に集める（X は次の色で使い回す）
       id<MTLBuffer> out = u.empty() ? f.R(k) : f.X;
-      F8 d{int(N), k, 0, 0, 0, 0, 0, 0};
-      [e setComputePipelineState:g.pso[K_F_SHARE_IN]]; [e setBuffer:f.MB offset:0 atIndex:0]; [e setBuffer:f.LB offset:0 atIndex:1]; [e setBuffer:f.SB offset:0 atIndex:2];
-      [e setBuffer:f.X offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4]; run_n(e, N);
+      F8 d{int(N), k, f.W, 0, 0, 0, 0, 0};
+      [e setComputePipelineState:g.pso[in_tiles ? K_F_SHARE_IN_TILES : K_F_SHARE_IN]]; [e setBuffer:f.MB offset:0 atIndex:0]; [e setBuffer:f.LB offset:0 atIndex:1]; [e setBuffer:f.SB offset:0 atIndex:2];
+      [e setBuffer:f.X offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4];
+      if (in_tiles) {
+        [e setBuffer:FL offset:0 atIndex:5];
+        [e dispatchThreads:MTLSizeMake(f.W, f.H, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+      } else run_n(e, N);
       enc_blur(e, g, f.X, f.T, out, f.W, f.H, 0, ge, ge, 3, N, f.DM, FL);
-      F8 d2{int(N), f.has[k] ? 1 : 0, 0, 0, f.s[k], 0, 0, 0};
-      [e setComputePipelineState:g.pso[K_F_SHARE_OUT]]; [e setBuffer:out offset:0 atIndex:0]; [e setBytes:&d2 length:sizeof d2 atIndex:1]; run_n(e, N);
+      // φ は、一覧の時は u の位置だけ (R(k) の面の間隔は |u|)
       if (!u.empty()) enc_gather(e, g, f.X, f.UIDX, f.R(k), N, u.size(), 3);
+      F8 d2{int(f.stride), f.has[k] ? 1 : 0, 0, 0, f.s[k], 0, 0, 0};
+      [e setComputePipelineState:g.pso[K_F_SHARE_OUT]]; [e setBuffer:f.R(k) offset:0 atIndex:0]; [e setBytes:&d2 length:sizeof d2 atIndex:1]; run_n(e, f.stride);
     }
     [e endEncoding]; [f.cbs commit];
   }

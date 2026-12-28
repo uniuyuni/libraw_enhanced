@@ -109,6 +109,8 @@ def _sat_sites(H, W, where):
     if where == 'corners':
         sat[[0, 0, H - 1, H - 1], [0, W - 1, 0, W - 1]] = 1
         sat[0, W // 2] = sat[H - 1, W // 2] = sat[H // 2, 0] = sat[H // 2, W - 1] = 1
+    elif where == 'tile_edge':   # GPU の 64 列タイルの境目の両側 (隣のタイルの入力が要る)
+        sat[H - 1, 63] = sat[H // 2, 64] = 1
     elif where == 'one':
         sat[H // 2, W // 2] = 1
     else:
@@ -118,7 +120,8 @@ def _sat_sites(H, W, where):
 
 @pytest.mark.parametrize('kind', ['bayer', 'xtrans'])
 @pytest.mark.parametrize('shape,where', [((64, 96), 'corners'), ((130, 203), 'corners'), ((64, 96), 'one'), ((9, 33), 'one'),
-                                         ((64, 96), 'all'), ((1, 1), 'all'), ((1, 40), 'one'), ((3, 5), 'one'), ((3, 5), 'corners')])
+                                         ((64, 96), 'all'), ((1, 1), 'all'), ((1, 40), 'one'), ((3, 5), 'one'), ((3, 5), 'corners'),
+                                         ((130, 203), 'tile_edge')])
 def test_front_listed_and_full_paths(monkeypatch, kind, shape, where):
     """共有の面を sat の膨張の一覧だけで持つ経路と全面の経路（LIBRAW_ENHANCED_V10L_FRONT_FULL）が、CPU 版とビット一致。m に −0 を混ぜる。
     どちらを通ったか（一覧の長さ、0＝全面）も確かめる。膨張は sepE の核の半径 3、一覧が画素の半分を超える時は全面。"""

@@ -396,37 +396,47 @@ namespace {
 #ifdef __APPLE__
 // sat を半径 r の箱（行→列、端は切る）で膨らませた画素の一覧（昇順）。limit 個を超えるなら空（呼び出し側は全面の経路を使う）
 std::vector<uint32_t> dilated_sites(const uint8_t* sat, int H, int W, int r, size_t limit) {
-  const size_t N = size_t(H) * W;
-  std::vector<uint8_t> dil(N, 0);
+  std::vector<uint8_t> has(H, 0);   // sat のある行
+#pragma omp parallel for schedule(static)
+  for (int y = 0; y < H; y++) has[y] = std::memchr(sat + size_t(y) * W, 1, W) != nullptr;
+  // 行 y の膨張した画素の x を昇順に f へ：上下 r 行の sat の OR を col に作り、横 ±r の窓にあるものを数える
+  auto each = [&](int y, std::vector<uint8_t>& col, auto&& f) {
+    bool any = false;
+    for (int yy = std::max(y - r, 0); yy <= std::min(y + r, H - 1); yy++) any |= has[yy] != 0;
+    if (!any) return;
+    std::fill(col.begin(), col.end(), uint8_t(0));
+    for (int yy = std::max(y - r, 0); yy <= std::min(y + r, H - 1); yy++) {
+      if (!has[yy]) continue;
+      const uint8_t* q = sat + size_t(yy) * W;
+      for (int x = 0; x < W; x++) col[x] |= q[x];
+    }
+    int in = 0;   // 窓 [x-r, x+r] の中の立つ列の数
+    for (int x = 0; x < std::min(r, W); x++) in += col[x] != 0;
+    for (int x = 0; x < W; x++) {
+      if (x + r < W) in += col[x + r] != 0;
+      if (x - r - 1 >= 0) in -= col[x - r - 1] != 0;
+      if (in) f(x);
+    }
+  };
+  std::vector<int64_t> off(H + 1, 0);
+#pragma omp parallel
   {
-    std::vector<uint8_t> hd(N, 0);
-#pragma omp parallel for schedule(static)
-    for (int y = 0; y < H; y++)
-      for (int x = 0; x < W; x++)
-        for (int xx = std::max(x - r, 0); xx <= std::min(x + r, W - 1); xx++)
-          if (sat[size_t(y) * W + xx]) { hd[size_t(y) * W + x] = 1; break; }
-#pragma omp parallel for schedule(static)
-    for (int y = 0; y < H; y++)
-      for (int x = 0; x < W; x++)
-        for (int yy = std::max(y - r, 0); yy <= std::min(y + r, H - 1); yy++)
-          if (hd[size_t(yy) * W + x]) { dil[size_t(y) * W + x] = 1; break; }
+    std::vector<uint8_t> col(W);
+#pragma omp for schedule(dynamic, 16)
+    for (int y = 0; y < H; y++) each(y, col, [&](int) { off[y + 1]++; });
   }
-  const int64_t BL = 1 << 16, nb = (int64_t(N) + BL - 1) / BL;
-  std::vector<int64_t> off(nb + 1, 0);
-#pragma omp parallel for schedule(static)
-  for (int64_t b = 0; b < nb; b++) {
-    int64_t c = 0;
-    for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) c += dil[i];
-    off[b + 1] = c;
-  }
-  for (int64_t b = 0; b < nb; b++) off[b + 1] += off[b];
+  for (int y = 0; y < H; y++) off[y + 1] += off[y];
   std::vector<uint32_t> u;
-  if (size_t(off[nb]) > limit) return u;
-  u.resize(off[nb]);
-#pragma omp parallel for schedule(static)
-  for (int64_t b = 0; b < nb; b++) {
-    int64_t o = off[b];
-    for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) if (dil[i]) u[o++] = uint32_t(i);
+  if (size_t(off[H]) > limit) return u;
+  u.resize(off[H]);
+#pragma omp parallel
+  {
+    std::vector<uint8_t> col(W);
+#pragma omp for schedule(dynamic, 16)
+    for (int y = 0; y < H; y++) {
+      int64_t o = off[y];
+      each(y, col, [&](int x) { u[o++] = uint32_t(size_t(y) * W + x); });
+    }
   }
   return u;
 }
