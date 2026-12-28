@@ -4001,6 +4001,9 @@ py::dict LibRawWrapper::capture_sensor_metadata() {
   colour["dng_analog_balance_4"] = py::cast(std::vector<float>(c.dng_levels.analogbalance,c.dng_levels.analogbalance+4));
   py::list camxyz; for(int i=0;i<4;++i) {py::list row; for(int j=0;j<3;++j) row.append(c.cam_xyz[i][j]); camxyz.append(row);} colour["cam_xyz_4x3"] = camxyz;
   py::list rgbcam; for(int i=0;i<3;++i) {py::list row; for(int j=0;j<4;++j) row.append(c.rgb_cam[i][j]); rgbcam.append(row);} colour["rgb_cam_3x4"] = rgbcam;
+  capture["timestamp"] = static_cast<long long>(other.timestamp);  // EXIF capture time as local time, 0 = unknown
+  capture["body_serial"] = std::string(data.shootinginfo.BodySerial);
+  capture["internal_body_serial"] = std::string(data.shootinginfo.InternalBodySerial);
   capture["iso_speed"] = other.iso_speed > 0 ? py::cast(other.iso_speed) : py::none();
   capture["exposure_seconds"] = other.shutter > 0 ? py::cast(other.shutter) : py::none();
   capture["aperture_f_number"] = other.aperture > 0 ? py::cast(other.aperture) : py::none();

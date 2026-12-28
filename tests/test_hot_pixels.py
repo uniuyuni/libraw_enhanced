@@ -13,7 +13,7 @@ XTRANS = [[1, 1, 0, 1, 1, 2], [1, 1, 2, 1, 1, 0], [2, 0, 1, 0, 2, 1],
           [1, 1, 2, 1, 1, 0], [1, 1, 0, 1, 1, 2], [0, 2, 1, 2, 0, 1]]
 
 
-def write_dng(path, mosaic, pattern):
+def write_dng(path, mosaic, pattern, extra_tags=()):
     """非圧縮 16bit の CFA DNG。"""
     n = len(pattern)
     identity = [(1, 1), (0, 1), (0, 1), (0, 1), (1, 1), (0, 1), (0, 1), (0, 1), (1, 1)]
@@ -22,6 +22,7 @@ def write_dng(path, mosaic, pattern):
             (279, 4, [W * H * 2]), (284, 3, [1]), (33421, 3, [n, n]), (33422, 1, sum(pattern, [])),
             (50706, 1, [1, 4, 0, 0]), (50708, 2, b"Synth\0"), (50714, 3, [BLACK]), (50717, 3, [WHITE]),
             (50721, 10, identity), (50728, 5, [(1, 1)] * 3), (50778, 3, [21])]
+    tags = sorted(tags + list(extra_tags))
     fmt = {1: "B", 3: "H", 4: "I", 5: "II", 10: "ii"}
     entries = [(t, k, len(v), v if k == 2 else b"".join(
         struct.pack("<" + fmt[k], *(x if isinstance(x, tuple) else (x,))) for x in v)) for t, k, v in tags]
