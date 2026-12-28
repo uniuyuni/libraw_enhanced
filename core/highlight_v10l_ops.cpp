@@ -8,6 +8,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <tuple>
+#include <utility>
 #ifdef __APPLE__
 #include "highlight_v10l_metal.h"
 #endif
@@ -484,6 +487,67 @@ double pairwise(const double* a, int64_t n) {
 }  // namespace
 double np_sum(const double* a, int64_t n) { return pairwise(a, n); }
 
+namespace {
+// np.histogram の区間：first・last (最小・最大) から edges と空の hh を作る。戻り＝(first, last)
+std::pair<float, float> hist_edges(float first, float last, int64_t n, int nbins, std::vector<double>& hh, std::vector<float>& edges) {
+  if (first == last) { first = first - 0.5f; last = last + 0.5f; }
+  // np.linspace(first, last, nbins+1, dtype=float32)：step＝delta/div（f32）、y＝i*step＋first、最後は last
+  const float step = (last - first) / float(nbins);
+  edges.assign(nbins + 1, 0.f);
+  for (int i = 0; i <= nbins; i++) edges[i] = float(i) * step + first;
+  edges[nbins] = last;
+  if (n == 0)  // 空のとき numpy の範囲は python の整数 (0,1)：linspace は f64 で計算して f32 にする
+    for (int i = 0; i <= nbins; i++) edges[i] = float(double(i) * (1.0 / double(nbins)));
+  hh.assign(nbins, 0.0);
+  return {first, last};
+}
+inline void hist_add(float v, double w, float first, float last, int nbins, const std::vector<float>& edges, double* part) {
+  if (!(v >= first && v <= last)) return;
+  float fi = ((v - first) / (last - first)) * float(nbins);
+  int64_t idx = int64_t(fi);
+  if (idx == nbins) idx -= 1;
+  if (v < edges[idx]) idx -= 1;
+  if (v >= edges[idx + 1] && idx != nbins - 1) idx += 1;
+  part[idx] += w;
+}
+constexpr int64_t HIST_BLOCK = 65536;   // 部分和の単位 (要素数)。単位の中は元の順に足し、単位の順に足し込む
+}  // namespace
+
+void np_histogram_f32_positive(const float* x, const float* w, int64_t N, int nbins, std::vector<double>& hh, std::vector<float>& edges) {
+  // 画素の塊ごとの w>0 の個数と最小・最大
+  const int64_t BL = 1 << 16, nb = (N + BL - 1) / BL;
+  std::vector<int64_t> off(nb + 1, 0);
+  std::vector<float> lo(nb, std::numeric_limits<float>::infinity()), hi(nb, -std::numeric_limits<float>::infinity());
+#pragma omp parallel for schedule(static)
+  for (int64_t b = 0; b < nb; b++) {
+    int64_t c = 0;
+    for (int64_t i = b * BL; i < std::min(N, (b + 1) * BL); i++)
+      if (w[i] > 0.f) { c++; lo[b] = std::min(lo[b], x[i]); hi[b] = std::max(hi[b], x[i]); }
+    off[b + 1] = c;
+  }
+  for (int64_t b = 0; b < nb; b++) off[b + 1] += off[b];
+  const int64_t n = off[nb];
+  float first = 0.f, last = 1.f;
+  if (n > 0) { first = *std::min_element(lo.begin(), lo.end()); last = *std::max_element(hi.begin(), hi.end()); }
+  std::tie(first, last) = hist_edges(first, last, n, nbins, hh, edges);
+  const int64_t nblk = (n + HIST_BLOCK - 1) / HIST_BLOCK;
+  std::vector<double> parts(size_t(nblk) * nbins, 0.0);
+#pragma omp parallel for schedule(dynamic, 4)
+  for (int64_t bi = 0; bi < nblk; bi++) {
+    // 詰めた列の bi 番目の単位の始まりを、画素の塊の個数の前置和から引き当てる
+    const int64_t start = bi * HIST_BLOCK, end = std::min(n, start + HIST_BLOCK);
+    const int64_t b = std::upper_bound(off.begin(), off.end(), start) - off.begin() - 1;
+    int64_t i = b * BL;
+    for (int64_t skip = start - off[b]; ; i++)
+      if (w[i] > 0.f) { if (!skip) break; skip--; }
+    double* part = parts.data() + size_t(bi) * nbins;
+    for (int64_t c = start; c < end; i++)
+      if (w[i] > 0.f) { hist_add(x[i], double(w[i]), first, last, nbins, edges, part); c++; }
+  }
+  for (int64_t bi = 0; bi < nblk; bi++)
+    for (int k = 0; k < nbins; k++) hh[k] += parts[size_t(bi) * nbins + k];
+}
+
 void np_histogram_f32(const float* x, const double* w, int64_t n, int nbins, std::vector<double>& hh, std::vector<float>& edges) {
   float first = 0.f, last = 1.f;
   if (n > 0) {
@@ -498,17 +562,8 @@ void np_histogram_f32(const float* x, const double* w, int64_t n, int nbins, std
       { first = std::min(first, f); last = std::max(last, l); }
     }
   }
-  if (first == last) { first = first - 0.5f; last = last + 0.5f; }
-  // np.linspace(first, last, nbins+1, dtype=float32)：step＝delta/div（f32）、y＝i*step＋first、最後は last
-  const float step = (last - first) / float(nbins);
-  edges.assign(nbins + 1, 0.f);
-  for (int i = 0; i <= nbins; i++) edges[i] = float(i) * step + first;
-  edges[nbins] = last;
-  if (n == 0)  // 空のとき numpy の範囲は python の整数 (0,1)：linspace は f64 で計算して f32 にする
-    for (int i = 0; i <= nbins; i++) edges[i] = float(double(i) * (1.0 / double(nbins)));
-  hh.assign(nbins, 0.0);
-  const float denom = last - first;
-  const int64_t BLOCK = 65536;
+  std::tie(first, last) = hist_edges(first, last, n, nbins, hh, edges);
+  const int64_t BLOCK = HIST_BLOCK;
   // ブロックごとの部分和は独立（ブロック内の足し順は元のまま）。ブロック順の足し込みも元のまま
   const int64_t nblk = (n + BLOCK - 1) / BLOCK;
   std::vector<double> parts(size_t(nblk) * nbins, 0.0);
@@ -517,14 +572,7 @@ void np_histogram_f32(const float* x, const double* w, int64_t n, int nbins, std
     const int64_t b0 = bi * BLOCK;
     double* part = parts.data() + size_t(bi) * nbins;
     for (int64_t i = b0; i < std::min(n, b0 + BLOCK); i++) {
-      float v = x[i];
-      if (!(v >= first && v <= last)) continue;
-      float fi = ((v - first) / denom) * float(nbins);
-      int64_t idx = int64_t(fi);
-      if (idx == nbins) idx -= 1;
-      if (v < edges[idx]) idx -= 1;
-      if (v >= edges[idx + 1] && idx != nbins - 1) idx += 1;
-      part[idx] += w[i];
+      hist_add(x[i], w[i], first, last, nbins, edges, part);
     }
   }
   for (int64_t bi = 0; bi < nblk; bi++)

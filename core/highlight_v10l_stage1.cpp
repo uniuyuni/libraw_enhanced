@@ -396,37 +396,47 @@ namespace {
 #ifdef __APPLE__
 // sat を半径 r の箱（行→列、端は切る）で膨らませた画素の一覧（昇順）。limit 個を超えるなら空（呼び出し側は全面の経路を使う）
 std::vector<uint32_t> dilated_sites(const uint8_t* sat, int H, int W, int r, size_t limit) {
-  const size_t N = size_t(H) * W;
-  std::vector<uint8_t> dil(N, 0);
+  std::vector<uint8_t> has(H, 0);   // sat のある行
+#pragma omp parallel for schedule(static)
+  for (int y = 0; y < H; y++) has[y] = std::memchr(sat + size_t(y) * W, 1, W) != nullptr;
+  // 行 y の膨張した画素の x を昇順に f へ：上下 r 行の sat の OR を col に作り、横 ±r の窓にあるものを数える
+  auto each = [&](int y, std::vector<uint8_t>& col, auto&& f) {
+    bool any = false;
+    for (int yy = std::max(y - r, 0); yy <= std::min(y + r, H - 1); yy++) any |= has[yy] != 0;
+    if (!any) return;
+    std::fill(col.begin(), col.end(), uint8_t(0));
+    for (int yy = std::max(y - r, 0); yy <= std::min(y + r, H - 1); yy++) {
+      if (!has[yy]) continue;
+      const uint8_t* q = sat + size_t(yy) * W;
+      for (int x = 0; x < W; x++) col[x] |= q[x];
+    }
+    int in = 0;   // 窓 [x-r, x+r] の中の立つ列の数
+    for (int x = 0; x < std::min(r, W); x++) in += col[x] != 0;
+    for (int x = 0; x < W; x++) {
+      if (x + r < W) in += col[x + r] != 0;
+      if (x - r - 1 >= 0) in -= col[x - r - 1] != 0;
+      if (in) f(x);
+    }
+  };
+  std::vector<int64_t> off(H + 1, 0);
+#pragma omp parallel
   {
-    std::vector<uint8_t> hd(N, 0);
-#pragma omp parallel for schedule(static)
-    for (int y = 0; y < H; y++)
-      for (int x = 0; x < W; x++)
-        for (int xx = std::max(x - r, 0); xx <= std::min(x + r, W - 1); xx++)
-          if (sat[size_t(y) * W + xx]) { hd[size_t(y) * W + x] = 1; break; }
-#pragma omp parallel for schedule(static)
-    for (int y = 0; y < H; y++)
-      for (int x = 0; x < W; x++)
-        for (int yy = std::max(y - r, 0); yy <= std::min(y + r, H - 1); yy++)
-          if (hd[size_t(yy) * W + x]) { dil[size_t(y) * W + x] = 1; break; }
+    std::vector<uint8_t> col(W);
+#pragma omp for schedule(dynamic, 16)
+    for (int y = 0; y < H; y++) each(y, col, [&](int) { off[y + 1]++; });
   }
-  const int64_t BL = 1 << 16, nb = (int64_t(N) + BL - 1) / BL;
-  std::vector<int64_t> off(nb + 1, 0);
-#pragma omp parallel for schedule(static)
-  for (int64_t b = 0; b < nb; b++) {
-    int64_t c = 0;
-    for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) c += dil[i];
-    off[b + 1] = c;
-  }
-  for (int64_t b = 0; b < nb; b++) off[b + 1] += off[b];
+  for (int y = 0; y < H; y++) off[y + 1] += off[y];
   std::vector<uint32_t> u;
-  if (size_t(off[nb]) > limit) return u;
-  u.resize(off[nb]);
-#pragma omp parallel for schedule(static)
-  for (int64_t b = 0; b < nb; b++) {
-    int64_t o = off[b];
-    for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) if (dil[i]) u[o++] = uint32_t(i);
+  if (size_t(off[H]) > limit) return u;
+  u.resize(off[H]);
+#pragma omp parallel
+  {
+    std::vector<uint8_t> col(W);
+#pragma omp for schedule(dynamic, 16)
+    for (int y = 0; y < H; y++) {
+      int64_t o = off[y];
+      each(y, col, [&](int x) { u[o++] = uint32_t(size_t(y) * W + x); });
+    }
   }
   return u;
 }
@@ -437,27 +447,8 @@ struct GpuFail { std::string why; };
 
 // 分散の重み（5.6 の 4）の中央値 v0：a>0 の画素の log var（lvar、他は 0）を a を重みにヒストグラム（600 区間）に入れ、重みの中央値の区間の右端の exp。CPU 版・GPU 版で共通
 float variance_v0(const float* a, const float* lvar, size_t N) {
-  RawVec<float> lx; RawVec<double> lw;   // 下で全要素を書く
-  {   // a>0 の画素を元の順に詰める（ブロックごとに数えて前置和）
-    const int64_t BL = 1 << 16, nb = (int64_t(N) + BL - 1) / BL;
-    std::vector<int64_t> off(nb + 1, 0);
-#pragma omp parallel for schedule(static)
-    for (int64_t b = 0; b < nb; b++) {
-      int64_t c = 0;
-      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) c += a[i] > 0.f;
-      off[b + 1] = c;
-    }
-    for (int64_t b = 0; b < nb; b++) off[b + 1] += off[b];
-    lx.resize(off[nb]); lw.resize(off[nb]);
-#pragma omp parallel for schedule(static)
-    for (int64_t b = 0; b < nb; b++) {
-      int64_t o = off[b];
-      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++)
-        if (a[i] > 0.f) { lx[o] = lvar[i]; lw[o] = double(a[i]); o++; }
-    }
-  }
   std::vector<double> hh; std::vector<float> ed;
-  np_histogram_f32(lx.data(), lw.data(), int64_t(lx.size()), 600, hh, ed);
+  np_histogram_f32_positive(lvar, a, int64_t(N), 600, hh, ed);
   const double total = np_sum(hh.data(), 600), target = 0.5 * total;
   double cum = 0; int k = 0;
   for (; k < 600; k++) { cum += hh[k]; if (cum >= target) break; }  // cumsum と searchsorted(left)
@@ -520,9 +511,11 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
     if (front_force_fail("start")) throw GpuFail{"forced (LIBRAW_ENHANCED_V10L_FRONT_FAIL)"};
     fg = front_gpu_start(m, label, sat, H, W, lv.s, lv.has, lnfl, ratio, float(std::pow(EPS, double(Q_E))), why);
     if (!fg) throw GpuFail{why};
+    tm.lap("own_start");
     // own_place が GPU で走る間に、共有の面が要る画素を決める。半分を超える時は一覧にしても得が無いので全面（テスト用に環境変数で全面を強制できる）
     const char* full = std::getenv("LIBRAW_ENHANCED_V10L_FRONT_FULL");
     if (!(full && full[0] == '1')) U = dilated_sites(sat, H, W, int(sep_e_kernel().size() / 2), N / 2);
+    tm.lap("own_dilate");
     if (!front_gpu_share(*fg, U, why)) throw GpuFail{why};
   }
 #else
@@ -835,7 +828,7 @@ std::vector<float> fill_sync(const Plane& xb, const float* m, const uint8_t* lab
   }
   std::vector<float> res(sites.size());   // Sx を読むのは sat のサイトだけ（need も同じ）
   std::vector<PsyncSyncJob> jobs{{lam.data(), nullptr, sat, res.data()}};
-  psync_sync_batch(label, H, W, true, idx2, sites, sat, jobs, &S, metal_enabled());
+  psync_sync_batch(label, H, W, true, idx2, sites, sat, jobs, &S, metal_enabled(), 1, true);   // w_bytes・need＝sat、sites＝sat のサイト (⊂idx2)
 #pragma omp parallel for schedule(static)
   for (int64_t j = 0; j < int64_t(sites.size()); j++) { const size_t i = size_t(sites[j]); res[j] = std::max(m[i], xb[i] * std::exp(-res[j])); }
   return res;
@@ -843,7 +836,7 @@ std::vector<float> fill_sync(const Plane& xb, const float* m, const uint8_t* lab
 }  // namespace
 
 bool psync_sync_batch(const uint8_t* label, int H, int W, bool bycol, const std::vector<int64_t>& idx2, const std::vector<int64_t>& sites,
-                      const uint8_t* need, std::vector<PsyncSyncJob>& jobs, SharedPlanes* sh, bool use_metal, int ds) {
+                      const uint8_t* need, std::vector<PsyncSyncJob>& jobs, SharedPlanes* sh, bool use_metal, int ds, bool sparse_ok) {
   const size_t N = size_t(H) * W, n2 = idx2.size();
   const int P = phase_period(label, H, W);
 #ifdef __APPLE__
@@ -853,7 +846,7 @@ bool psync_sync_batch(const uint8_t* label, int H, int W, bool bycol, const std:
     std::vector<PsyncMetalJob> mj;
     for (auto& j : jobs) mj.push_back({j.a_vals, j.w_vals, j.w_bytes, j.res});
     std::string why;
-    if (psync_sync_metal(H, W, P, bycol, label, need, idx2, sites, mj, why, ds)) return true;
+    if (psync_sync_metal(H, W, P, bycol, label, need, idx2, sites, mj, why, ds, sparse_ok)) return true;
     static std::string logged;
     if (why != logged) { logged = why; std::cout << "[v10l] Metal psync unavailable (" << why << "); using CPU" << std::endl; }
   }
@@ -1187,7 +1180,7 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
       jobs.push_back({av[k].data(), wv[k].data(), nullptr, rs[k].data()});
     }
     const char* fast = std::getenv("LIBRAW_ENHANCED_V10L_PSYNC_FAST");   // 既定は近似（位相の格子を 1/4 で解く）。"0" で厳密な計算
-    psync_sync_batch(label, H, W, false, idx2, idx2, need2.data(), jobs, sh, metal_enabled(), fast && std::string(fast) == "0" ? 1 : 4);
+    psync_sync_batch(label, H, W, false, idx2, idx2, need2.data(), jobs, sh, metal_enabled(), fast && std::string(fast) == "0" ? 1 : 4, true);   // w0 は値、need・sites＝idx2
     for (int k = 0; k < 3; k++) {
 #pragma omp parallel for schedule(static)
       for (int64_t r = 0; r < int64_t(n2); r++) syn[r * 3 + k] = rs[k][r];
