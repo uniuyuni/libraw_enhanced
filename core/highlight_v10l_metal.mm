@@ -1215,6 +1215,9 @@ bool front_gpu_share(FrontGpu& f, const std::vector<uint32_t>& u, std::string& w
     if (!f.R0 || !f.R1 || !f.R2 || (!u.empty() && !f.UIDX)) { why = "Metal buffer allocation failed"; return false; }
     if (!u.empty()) pcopy(f.UIDX.contents, u.data(), u.size() * 4);
     const std::vector<float>& ge = sep_e_kernel();
+    // 一覧の時は u の位置しか読まないので、そのタイルだけをぼかす
+    id<MTLBuffer> FL = nil;
+    if (!u.empty() && !(FL = point_flags(g, u.data(), u.size(), f.H, f.W, 0, int(ge.size())))) { why = "Metal buffer allocation failed"; return false; }
     f.cbs = [g.q commandBuffer];
     id<MTLComputeCommandEncoder> e = [f.cbs computeCommandEncoder];
     for (int k = 0; k < 3; k++) {
@@ -1223,7 +1226,7 @@ bool front_gpu_share(FrontGpu& f, const std::vector<uint32_t>& u, std::string& w
       F8 d{int(N), k, 0, 0, 0, 0, 0, 0};
       [e setComputePipelineState:g.pso[K_F_SHARE_IN]]; [e setBuffer:f.MB offset:0 atIndex:0]; [e setBuffer:f.LB offset:0 atIndex:1]; [e setBuffer:f.SB offset:0 atIndex:2];
       [e setBuffer:f.X offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4]; run_n(e, N);
-      enc_blur(e, g, f.X, f.T, out, f.W, f.H, 0, ge, ge, 3, N, f.DM);
+      enc_blur(e, g, f.X, f.T, out, f.W, f.H, 0, ge, ge, 3, N, f.DM, FL);
       F8 d2{int(N), f.has[k] ? 1 : 0, 0, 0, f.s[k], 0, 0, 0};
       [e setComputePipelineState:g.pso[K_F_SHARE_OUT]]; [e setBuffer:out offset:0 atIndex:0]; [e setBytes:&d2 length:sizeof d2 atIndex:1]; run_n(e, N);
       if (!u.empty()) enc_gather(e, g, f.X, f.UIDX, f.R(k), N, u.size(), 3);
