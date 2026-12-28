@@ -34,6 +34,8 @@ void log_plateau(const PlateauDiag& d) {
   std::string rule;
   if (d.a_count[0] || d.a_count[1] || d.a_count[2]) rule += "a";
   if (d.hump[0].adopted || d.hump[1].adopted || d.hump[2].adopted) rule += rule.empty() ? "c" : ",c";
+  if ((d.hump[0].fired && !d.hump[0].adopted) || (d.hump[1].fired && !d.hump[1].adopted) || (d.hump[2].fired && !d.hump[2].adopted))
+    rule += rule.empty() ? "b" : ",b";
   std::string s = "[v10l] plateau: rule=" + (rule.empty() ? std::string("none") : rule);
   for (int c = 0; c < 3; c++) {
     s += std::string(" ") + "RGB"[c] + ": peaks=";
@@ -131,17 +133,20 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
   }
   timings_.emplace_back("plateau", since(t));
   const bool any_level = lv_.has[0] || lv_.has[1] || lv_.has[2];
-  // 山の見落とし（設計 10 節）：山の無いチャンネルに、他色の飽和の隣で白に届くサイトが kMinPeak 以上
+  // 山の無いチャンネルで、他色の飽和の隣で白に届くサイトの数（記録だけ。退避には使わない）
   missed_plateau_counts(raw.data(), label_.data(), clipped.data(), H, W, cfg.black, cfg.white, lv_, g_missed);
   for (int k = 0; k < 3; k++) g_plateau.near_white_adjacent[k] = g_missed[k];
   log_plateau(g_plateau);
-  for (int k = 0; k < 3; k++)
-    if (g_missed[k] >= kMinPeak) {
-      static const char* names = "RGB";
-      reason = std::string("plateau missed a peak in channel ") + names[k] + " (" + std::to_string(g_missed[k]) +
-               " sites at the white level next to other-colour clipped sites)";
-      return false;
-    }
+  // 退避（設計 10 節 (b)）：幅のある盛り上がりがあるのに、張り付き値として採れなかった色がある
+  std::string rejected;
+  for (int k = 0; k < 3; k++) {
+    const PlateauDiag::Hump& h = g_plateau.hump[k];
+    if (!h.fired || h.adopted) continue;
+    char buf[64];
+    std::snprintf(buf, sizeof buf, " %c value=%lld z=%.1f", "RGB"[k], (long long)h.value, h.z);
+    rejected += buf;
+  }
+  if (!rejected.empty()) { reason = "plateau humps disagree:" + rejected; return false; }
   if (any_level) ss_ = site_sat(m_.data(), label_.data(), H, W, lv_, sat0.data());
   sat_ = sat0;
   no_sat_ = true;

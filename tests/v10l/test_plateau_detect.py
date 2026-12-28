@@ -6,7 +6,7 @@ core = pytest.importorskip('libraw_enhanced._core')
 if not hasattr(core, 'v10l_plateau_visible'):
     pytest.skip('libraw_enhanced._core に v10l_* が無い（install-libraw-enhanced を実行）', allow_module_level=True)
 
-from test_cpp_stage_a import labels
+from test_cpp_stage_a import BAYER_RGGB, labels
 from v10l.plateau import clip_map_visible
 
 BLACK, WHITE = 512, 16383
@@ -125,3 +125,34 @@ def test_scene_shapes_do_not_fire(kind, shape):
         fill(raw, lab, c, np.minimum(v, WHITE), rng)
     _, _, diag = run(raw, lab)
     assert all(diag[c]['hump'] is None for c in range(3))
+
+
+# ---- (b) 退避の判定（prepare） ----
+def pipeline(raw):
+    """Bayer（RGGB）の合成 raw を段 A〜仕上げに通す（デモザイクは素通し）。戻り：(ok, 理由)。"""
+    lab = labels('bayer', H, W)
+    rgb2 = np.zeros((H, W, 3), np.float32)
+    np.put_along_axis(rgb2, lab[..., None].astype(np.int64), np.maximum(raw - BLACK, 0).astype(np.float32)[..., None], 2)
+    ok, why, _ = core.v10l_pipeline_run(rgb2, raw.astype(np.uint16), BAYER_RGGB, BLACK, WHITE, WHITE - BLACK, False, False,
+                                        lambda a: a)
+    return ok, why
+
+
+def test_smooth_sites_near_white_do_not_fall_back():
+    raw, lab, rng = scene('bayer')
+    fill(raw, lab, 1, np.full(20000, WHITE), rng)
+    fill(raw, lab, 0, rng.integers(15600, 16301, 4709), rng)
+    ok, why = pipeline(raw)
+    assert ok, why
+    assert core.v10l_last_missed()[0] >= 20            # 数は記録に残る
+    assert core.v10l_last_plateau_diag()[0]['hump'] is None
+
+
+@pytest.mark.parametrize('g,ok_want', [(16150, False), (16230, True)])
+def test_humps_farther_apart_than_d_fall_back(g, ok_want):
+    raw, _ = hump_scene('bayer', [16250, g, None])
+    ok, why = pipeline(raw)
+    assert ok is ok_want
+    diag = core.v10l_last_plateau_diag()
+    assert [diag[c]['hump']['adopted'] for c in (0, 1)] == [ok_want] * 2 and diag[2]['hump'] is None
+    assert ok or ('R value=' in why and 'G value=' in why)
