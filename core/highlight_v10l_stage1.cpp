@@ -520,9 +520,11 @@ Stage1Result stage1_run(const float* m, const uint8_t* label, int H, int W, cons
     if (front_force_fail("start")) throw GpuFail{"forced (LIBRAW_ENHANCED_V10L_FRONT_FAIL)"};
     fg = front_gpu_start(m, label, sat, H, W, lv.s, lv.has, lnfl, ratio, float(std::pow(EPS, double(Q_E))), why);
     if (!fg) throw GpuFail{why};
+    tm.lap("own_start");
     // own_place が GPU で走る間に、共有の面が要る画素を決める。半分を超える時は一覧にしても得が無いので全面（テスト用に環境変数で全面を強制できる）
     const char* full = std::getenv("LIBRAW_ENHANCED_V10L_FRONT_FULL");
     if (!(full && full[0] == '1')) U = dilated_sites(sat, H, W, int(sep_e_kernel().size() / 2), N / 2);
+    tm.lap("own_dilate");
     if (!front_gpu_share(*fg, U, why)) throw GpuFail{why};
   }
 #else
