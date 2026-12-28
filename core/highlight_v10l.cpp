@@ -267,7 +267,7 @@ void near_clip(const float* m, const uint8_t* label, int H, int W, const SatLeve
   const size_t n = size_t(H) * W;
   std::copy(sat0, sat0 + n, sat);
   // near-clip を見るのは sat0 の 3×3 の隣で sat0 でないサイトだけ。一覧にして後の走査をそこに限る
-  std::vector<std::vector<size_t>> rows(H);
+  std::vector<std::vector<uint32_t>> rows(H);   // 画素の番号 (画像は 2^32 画素未満)
 #pragma omp parallel
   {
     std::vector<uint8_t> col(W);
@@ -283,7 +283,7 @@ void near_clip(const float* m, const uint8_t* label, int H, int W, const SatLeve
         if (!(col[x] | (x > 0 ? col[x - 1] : 0) | (x + 1 < W ? col[x + 1] : 0))) continue;
         const size_t i = size_t(y) * W + x;
         const int k = label[i];
-        if (!sat0[i] && k < 3 && ss.has_tau[k] && lv.has[k]) rows[y].push_back(i);
+        if (!sat0[i] && k < 3 && ss.has_tau[k] && lv.has[k]) rows[y].push_back(uint32_t(i));
       }
     }
   }
