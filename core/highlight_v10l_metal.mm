@@ -2011,52 +2011,52 @@ bool psync_sync_metal(int H, int W, int P, bool bycol, const uint8_t* label, con
         [e setBytes:&d length:sizeof d atIndex:6]; [e setBytes:&hl length:4 atIndex:7]; [e setBytes:&us length:4 atIndex:8]; run1(nsites);
       }
     } else {
-    // invf（idx2 の指示面）と binv＝blur_s2(invf)（全画素、cell なし、境界 REFLECT）
-    zero(invf, N);
-    d1(K_P_SCATTER1, 0); [e setBuffer:invf offset:0 atIndex:0]; [e setBuffer:IDX offset:0 atIndex:1]; [e setBytes:&u2 length:4 atIndex:2]; run1(n2);
-    blur_full(invf, binv);
-    for (int k = 0; k < njobs; k++) {
-      // Af・w0 を作る
-      zero(Af, N);
-      d1(K_P_SCATTER, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:IDX offset:0 atIndex:1]; [e setBuffer:VA offset:size_t(k) * n2 * 4 atIndex:2]; [e setBytes:&u2 length:4 atIndex:3]; run1(n2);
-      if (jobs[k].w_vals) {
-        zero(W0_, N);
-        d1(K_P_SCATTER, 0); [e setBuffer:W0_ offset:0 atIndex:0]; [e setBuffer:IDX offset:0 atIndex:1]; [e setBuffer:VW offset:size_t(k) * n2 * 4 atIndex:2]; [e setBytes:&u2 length:4 atIndex:3]; run1(n2);
-      } else {
-        size_t wbi = 0; for (int q = 0; q < k; q++) if (!jobs[q].w_vals) wbi++;
-        d1(K_P_B2F, 0); [e setBuffer:WB offset:wbi * N atIndex:0]; [e setBuffer:W0_ offset:0 atIndex:1]; [e setBytes:&un length:4 atIndex:2]; run1(N);
-      }
-      // nblur と hh：X1 = Af·invf → blur_s2 → X3、hh = (Af − X3/max(binv,1e-8))·invf → X1
-      d1(K_P_MUL, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:invf offset:0 atIndex:1]; [e setBuffer:X1 offset:0 atIndex:2]; [e setBytes:&un length:4 atIndex:3]; run1(N);
-      blur_full(X1, X3);
-      d1(K_P_HH, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:X3 offset:0 atIndex:1]; [e setBuffer:binv offset:0 atIndex:2]; [e setBuffer:invf offset:0 atIndex:3];
-      [e setBuffer:X1 offset:0 atIndex:4]; [e setBytes:&un length:4 atIndex:5]; run1(N);
-      // psync：w = w0 / max(blur_s2(h²), 1e-12)
-      d1(K_P_SQ, 0); [e setBuffer:X1 offset:0 atIndex:0]; [e setBuffer:X3 offset:0 atIndex:1]; [e setBytes:&un length:4 atIndex:2]; run1(N);
-      blur_full(X3, Af);
-      d1(K_P_WDIV, 0); [e setBuffer:W0_ offset:0 atIndex:0]; [e setBuffer:Af offset:0 atIndex:1]; [e setBuffer:X3 offset:0 atIndex:2]; [e setBytes:&un length:4 atIndex:3]; run1(N);
-      // 位相ごとに 3 面を抜き出して cell 付きでぼかし、平均する (抜き出し先は Af)
-      zero(NUM, size_t(nph) * 3 * nl);
-      phases(X1, X3, W0_, Af);
-      means();
-      // 出力（Af を出力の面に使う。全面 0 から）
-      zero(Af, N);
-      for (int ph = 0; ph < nph; ph++) {
-        // ds＞1：引き算まで縮めた格子で行って T に置き、p_up で戻す
-        PP d = ds == 1 ? PP{W, ws, hs, P, ph / P, ph % P, int(nl), cell ? 1 : 0} : PP{wl, wl, hl, 1, 0, 0, int(nl), cell ? 1 : 0};
-        [e setComputePipelineState:g.pso[K_P_OUT]]; [e setBuffer:NUM offset:size_t(ph) * 3 * nl * 4 atIndex:0]; [e setBuffer:M offset:size_t(msel[ph]) * nl * 4 atIndex:1];
-        [e setBuffer:ds == 1 ? Af : T offset:0 atIndex:2]; [e setBuffer:RN offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4];
-        [e dispatchThreads:MTLSizeMake(d.b, d.c, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
-        if (ds > 1) {
-          PP u{W, ws, hs, P, ph / P, ph % P, 0, 0};
-          const int sz[3] = {wl, hl, ds};
-          [e setComputePipelineState:g.pso[K_P_UP]]; [e setBuffer:T offset:0 atIndex:0]; [e setBuffer:Af offset:0 atIndex:1];
-          [e setBytes:&u length:sizeof u atIndex:2]; [e setBytes:sz length:sizeof sz atIndex:3];
-          [e dispatchThreads:MTLSizeMake(ws, hs, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+      // invf（idx2 の指示面）と binv＝blur_s2(invf)（全画素、cell なし、境界 REFLECT）
+      zero(invf, N);
+      d1(K_P_SCATTER1, 0); [e setBuffer:invf offset:0 atIndex:0]; [e setBuffer:IDX offset:0 atIndex:1]; [e setBytes:&u2 length:4 atIndex:2]; run1(n2);
+      blur_full(invf, binv);
+      for (int k = 0; k < njobs; k++) {
+        // Af・w0 を作る
+        zero(Af, N);
+        d1(K_P_SCATTER, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:IDX offset:0 atIndex:1]; [e setBuffer:VA offset:size_t(k) * n2 * 4 atIndex:2]; [e setBytes:&u2 length:4 atIndex:3]; run1(n2);
+        if (jobs[k].w_vals) {
+          zero(W0_, N);
+          d1(K_P_SCATTER, 0); [e setBuffer:W0_ offset:0 atIndex:0]; [e setBuffer:IDX offset:0 atIndex:1]; [e setBuffer:VW offset:size_t(k) * n2 * 4 atIndex:2]; [e setBytes:&u2 length:4 atIndex:3]; run1(n2);
+        } else {
+          size_t wbi = 0; for (int q = 0; q < k; q++) if (!jobs[q].w_vals) wbi++;
+          d1(K_P_B2F, 0); [e setBuffer:WB offset:wbi * N atIndex:0]; [e setBuffer:W0_ offset:0 atIndex:1]; [e setBytes:&un length:4 atIndex:2]; run1(N);
         }
+        // nblur と hh：X1 = Af·invf → blur_s2 → X3、hh = (Af − X3/max(binv,1e-8))·invf → X1
+        d1(K_P_MUL, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:invf offset:0 atIndex:1]; [e setBuffer:X1 offset:0 atIndex:2]; [e setBytes:&un length:4 atIndex:3]; run1(N);
+        blur_full(X1, X3);
+        d1(K_P_HH, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:X3 offset:0 atIndex:1]; [e setBuffer:binv offset:0 atIndex:2]; [e setBuffer:invf offset:0 atIndex:3];
+        [e setBuffer:X1 offset:0 atIndex:4]; [e setBytes:&un length:4 atIndex:5]; run1(N);
+        // psync：w = w0 / max(blur_s2(h²), 1e-12)
+        d1(K_P_SQ, 0); [e setBuffer:X1 offset:0 atIndex:0]; [e setBuffer:X3 offset:0 atIndex:1]; [e setBytes:&un length:4 atIndex:2]; run1(N);
+        blur_full(X3, Af);
+        d1(K_P_WDIV, 0); [e setBuffer:W0_ offset:0 atIndex:0]; [e setBuffer:Af offset:0 atIndex:1]; [e setBuffer:X3 offset:0 atIndex:2]; [e setBytes:&un length:4 atIndex:3]; run1(N);
+        // 位相ごとに 3 面を抜き出して cell 付きでぼかし、平均する (抜き出し先は Af)
+        zero(NUM, size_t(nph) * 3 * nl);
+        phases(X1, X3, W0_, Af);
+        means();
+        // 出力（Af を出力の面に使う。全面 0 から）
+        zero(Af, N);
+        for (int ph = 0; ph < nph; ph++) {
+          // ds＞1：引き算まで縮めた格子で行って T に置き、p_up で戻す
+          PP d = ds == 1 ? PP{W, ws, hs, P, ph / P, ph % P, int(nl), cell ? 1 : 0} : PP{wl, wl, hl, 1, 0, 0, int(nl), cell ? 1 : 0};
+          [e setComputePipelineState:g.pso[K_P_OUT]]; [e setBuffer:NUM offset:size_t(ph) * 3 * nl * 4 atIndex:0]; [e setBuffer:M offset:size_t(msel[ph]) * nl * 4 atIndex:1];
+          [e setBuffer:ds == 1 ? Af : T offset:0 atIndex:2]; [e setBuffer:RN offset:0 atIndex:3]; [e setBytes:&d length:sizeof d atIndex:4];
+          [e dispatchThreads:MTLSizeMake(d.b, d.c, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+          if (ds > 1) {
+            PP u{W, ws, hs, P, ph / P, ph % P, 0, 0};
+            const int sz[3] = {wl, hl, ds};
+            [e setComputePipelineState:g.pso[K_P_UP]]; [e setBuffer:T offset:0 atIndex:0]; [e setBuffer:Af offset:0 atIndex:1];
+            [e setBytes:&u length:sizeof u atIndex:2]; [e setBytes:sz length:sizeof sz atIndex:3];
+            [e dispatchThreads:MTLSizeMake(ws, hs, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+          }
+        }
+        d1(K_P_SITES, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:SITES offset:0 atIndex:1]; [e setBuffer:RES offset:size_t(k) * nsites * 4 atIndex:2]; [e setBytes:&us length:4 atIndex:3]; run1(nsites);
       }
-      d1(K_P_SITES, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:SITES offset:0 atIndex:1]; [e setBuffer:RES offset:size_t(k) * nsites * 4 atIndex:2]; [e setBytes:&us length:4 atIndex:3]; run1(nsites);
-    }
     }
     [e endEncoding]; [cb commit]; [cb waitUntilCompleted];
     if (cb.status != MTLCommandBufferStatusCompleted || cb.error) {
