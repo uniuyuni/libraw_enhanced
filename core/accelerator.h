@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -166,6 +167,10 @@ struct ProcessingParams {
 
   // File-based corrections
   std::string bad_pixels_path;
+  // Known defect sites as (row, col) of the full raw frame (margins included,
+  // unrotated).  A listed site is replaced only when it stands out from its
+  // same-colour neighbourhood in this frame.  Empty: nothing changes.
+  std::vector<std::array<int, 2>> hot_pixels;
 
   // Acceleration settings
   bool use_gpu_acceleration = false; // Use GPU Metal acceleration

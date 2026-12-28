@@ -109,6 +109,7 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
   std::vector<uint16_t> raw(N);
 #pragma omp parallel for schedule(static)
   for (int y = 0; y < H; y++) std::memcpy(&raw[size_t(y) * W], cfg.raw + size_t(y) * cfg.raw_stride, size_t(W) * sizeof(uint16_t));
+  for (const auto& h : cfg.hot_pixels) raw[size_t(h[0]) * W + h[1]] = uint16_t(h[2]);
   std::vector<uint8_t> clipped(N, 0), sat0(N, 0);
   plateau_visible<uint16_t>(raw.data(), label_.data(), H, W, cfg.black, cfg.white, clipped.data(), &g_plateau);
   lv_ = sat_levels(m_.data(), label_.data(), clipped.data(), N);

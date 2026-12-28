@@ -34,6 +34,15 @@ struct ProcessingTimes {
 };
 
 // 処理済み画像データ構造体
+// What the hot_pixels argument did in the last decode (empty request: all zero).
+struct HotPixelReport {
+  int requested = 0;
+  int in_frame = 0;
+  int skipped_adjacent = 0;  // stood out, but a neighbour was lifted too
+  // (row, col, old value, new value): full raw frame, raw values with black
+  std::vector<std::array<int, 4>> repaired;
+};
+
 struct ProcessedImageData {
   size_t width = 0;
   size_t height = 0;
@@ -72,6 +81,7 @@ struct ProcessedImageData {
   float decode_saturation_threshold = 0.f;
   // Per-channel (R, G, B) levels the old highlight recovery tests against.
   std::array<float, 3> decode_saturation_levels{{0.f, 0.f, 0.f}};
+  HotPixelReport hot_pixels;
 
   ProcessedImageData() {
     color_matrix.fill(0.0f);
@@ -144,7 +154,8 @@ public:
   process_with_dict(const std::map<std::string, float> &float_params,
                     const std::map<std::string, int> &int_params,
                     const std::map<std::string, bool> &bool_params,
-                    const std::map<std::string, std::string> &string_params);
+                    const std::map<std::string, std::string> &string_params,
+                    const std::vector<std::array<int, 2>> &hot_pixels = {});
 
   // 設定メソッド
   void close();

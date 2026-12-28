@@ -19,6 +19,7 @@
 #include <limits>
 #include <memory>
 #include <random>
+#include <set>
 #include <sstream>
 #include <vector>
 
@@ -158,6 +159,8 @@ public:
   bool last_black_levels_available = false;
   bool last_spatial_black_levels = false;
   float last_normalization_maximum = 0.f;
+  HotPixelReport last_hot_pixels;
+  std::vector<std::array<int, 3>> last_hot_visible;  // for the V10L raw copy
 #endif
 
   //===============================================================
@@ -545,6 +548,114 @@ public:
 
     std::cout << "✅ Black level subtraction completed for " << total_pixels
               << " pixels" << std::endl;
+  }
+
+  //===============================================================
+  // Repair of listed hot pixels (on the black-subtracted 4-channel mosaic)
+  //===============================================================
+  // A listed site is replaced by the median of its 8 nearest same-colour sites
+  // only if it exceeds all of them by more than the noise threshold and its 8
+  // direct neighbours are not lifted with it (real light spreads to them).
+  void repair_hot_pixels(ImageBuffer &raw_buffer,
+                         const std::vector<std::array<int, 2>> &list) {
+    auto &imgdata = processor.imgdata;
+    last_hot_pixels = HotPixelReport{};
+    last_hot_visible.clear();
+    if (list.empty()) return;
+    last_hot_pixels.requested = int(list.size());
+    // raw_image positions map 1:1 to the mosaic only for plain Bayer / X-Trans
+    if (!imgdata.rawdata.raw_image || !imgdata.idata.filters ||
+        imgdata.rawdata.ioparams.fuji_width || !last_black_levels_available) {
+      std::cout << "📋 hot_pixels: not supported for this raw, skipped" << std::endl;
+      return;
+    }
+    const auto &sz = imgdata.sizes;
+    const bool xtrans_cfa = imgdata.idata.filters == FILTERS_XTRANS;
+    const int shrink = imgdata.rawdata.ioparams.shrink;
+    const int H = std::min<int>(sz.height, sz.raw_height - sz.top_margin);
+    const int W = std::min<int>(sz.width, sz.raw_width - sz.left_margin);
+    const size_t stride = xtrans_cfa ? size_t(sz.raw_width) : size_t(sz.raw_pitch) / 2;
+    const auto channel = [&](int r, int c) -> int {
+      return xtrans_cfa ? fcol_xtrans(r, c, imgdata.idata.xtrans)
+                        : fcol_bayer_native(r, c, imgdata.idata.filters);
+    };
+    const auto colour = [&](int r, int c) {  // G2 counts as G
+      const int k = channel(r, c);
+      return k == 3 ? 1 : k;
+    };
+    const auto site = [&](int r, int c) -> unsigned short & {
+      return raw_buffer.image[size_t(r >> shrink) * raw_buffer.width + (c >> shrink)]
+                             [channel(r, c)];
+    };
+    const auto median = [](std::vector<int> &v) {
+      std::sort(v.begin(), v.end());
+      return (v[(v.size() - 1) / 2] + v[v.size() / 2]) / 2.0;
+    };
+
+    std::set<std::pair<int, int>> listed;
+    for (const auto &p : list) {
+      const int r = p[0] - sz.top_margin, c = p[1] - sz.left_margin;
+      if (r >= 0 && r < H && c >= 0 && c < W) listed.insert({r, c});
+    }
+    last_hot_pixels.in_frame = int(listed.size());
+
+    const double black = std::min({last_applied_black_levels[0], last_applied_black_levels[1],
+                                   last_applied_black_levels[2]});
+    const double range = double(imgdata.color.maximum) - black;  // nominal white - black
+    const double iso = imgdata.other.iso_speed > 0 ? imgdata.other.iso_speed : 3200.0;
+
+    std::vector<std::array<int, 3>> fixes;  // (row, col, new value); applied after all are judged
+    for (const auto &[r, c] : listed) {
+      const int k = colour(r, c);
+      const int r0 = std::max(r - 6, 0), r1 = std::min(r + 7, H);
+      const int c0 = std::max(c - 6, 0), c1 = std::min(c + 7, W);
+      std::vector<std::pair<int, int>> same;  // (squared distance, value)
+      std::vector<int> ring[3];               // window without the central 5x5
+      for (int y = r0; y < r1; ++y)
+        for (int x = c0; x < c1; ++x) {
+          const int q = colour(y, x);
+          if (std::abs(y - r) > 2 || std::abs(x - c) > 2) ring[q].push_back(site(y, x));
+          if (q == k && (y != r || x != c) && !listed.count({y, x}))
+            same.push_back({(y - r) * (y - r) + (x - c) * (x - c), site(y, x)});
+        }
+      if (same.size() < 4) continue;
+      std::stable_sort(same.begin(), same.end(),
+                       [](const auto &a, const auto &b) { return a.first < b.first; });
+      same.resize(std::min<size_t>(same.size(), 8));
+      std::vector<int> values;
+      for (const auto &s : same) values.push_back(s.second);
+      const double med = median(values);
+      const double excess = double(site(r, c)) - values.back();  // sorted by median()
+      const double signal = std::max(med, 0.0) / range;
+      const double limit = range * std::max(3.0 * std::sqrt(signal * iso / 2.5e6 + 1e-6), 0.002);
+      if (!(excess > limit)) continue;
+
+      double bg[3];
+      for (int q = 0; q < 3; ++q) bg[q] = ring[q].empty() ? 0.0 : median(ring[q]);
+      double lifted = -1e30;
+      for (int y = std::max(r - 1, 0); y < std::min(r + 2, H); ++y)
+        for (int x = std::max(c - 1, 0); x < std::min(c + 2, W); ++x)
+          if (y != r || x != c)
+            lifted = std::max(lifted, double(site(y, x)) - bg[colour(y, x)]);
+      if (lifted > 0.2 * excess + limit) {
+        ++last_hot_pixels.skipped_adjacent;
+        continue;
+      }
+      fixes.push_back({r, c, int(std::lround(med))});
+    }
+
+    for (const auto &f : fixes) {
+      unsigned short &v = site(f[0], f[1]);
+      const int old_raw = imgdata.rawdata.raw_image[size_t(f[0] + sz.top_margin) * stride +
+                                                    f[1] + sz.left_margin];
+      const int new_raw = old_raw - (int(v) - f[2]);
+      v = static_cast<unsigned short>(f[2]);
+      last_hot_pixels.repaired.push_back(
+          {f[0] + sz.top_margin, f[1] + sz.left_margin, old_raw, new_raw});
+      last_hot_visible.push_back({f[0], f[1], new_raw});
+    }
+    std::cout << "📋 hot_pixels: repaired " << fixes.size() << " of "
+              << last_hot_pixels.in_frame << " listed" << std::endl;
   }
 
   //===============================================================
@@ -1788,6 +1899,7 @@ public:
     const size_t stride = cfg.is_xtrans ? size_t(sz.raw_width) : size_t(sz.raw_pitch) / 2;
     cfg.raw = imgdata.rawdata.raw_image + size_t(sz.top_margin) * stride + sz.left_margin;
     cfg.raw_stride = stride;
+    cfg.hot_pixels = last_hot_visible;  // raw_image itself stays as recorded
     // Bayer G1/G2 with different white-balance multipliers have two saturation levels (design doc 7)
     cfg.g_split = !cfg.is_xtrans && effective_wb[3] != effective_wb[1];
     cfg.black = double(std::min({last_applied_black_levels[0], last_applied_black_levels[1], last_applied_black_levels[2]}));
@@ -2074,6 +2186,10 @@ public:
       adjust_bl();
       apply_black_level_correction(raw_buffer);
     }
+
+    // Before adjust_maximum, keeping the data_maximum measured above: the
+    // normalisation (and so the brightness) stays that of the unrepaired frame.
+    repair_hot_pixels(raw_buffer, params.hot_pixels);
 
     // maximum was recorded with the black level included; from here on all
     // values are black-subtracted (LibRaw does this in subtract_black_internal)
@@ -3273,6 +3389,8 @@ public:
     last_black_levels_available = false;
     last_spatial_black_levels = false;
     last_normalization_maximum = 0.f;
+    last_hot_pixels = HotPixelReport{};
+    last_hot_visible.clear();
   }
 #endif
 
@@ -3453,6 +3571,7 @@ public:
       result.effective_white_balance = last_effective_white_balance;
       result.applied_black_levels = last_applied_black_levels;
       result.black_levels_available = last_black_levels_available;
+      result.hot_pixels = last_hot_pixels;
       result.spatial_black_levels = last_spatial_black_levels;
       result.normalization_maximum = last_normalization_maximum;
       result.decode_saturation_threshold = last_decode_threshold;
@@ -3842,10 +3961,12 @@ ProcessedImageData LibRawWrapper::process_with_dict(
     const std::map<std::string, float> &float_params,
     const std::map<std::string, int> &int_params,
     const std::map<std::string, bool> &bool_params,
-    const std::map<std::string, std::string> &string_params) {
+    const std::map<std::string, std::string> &string_params,
+    const std::vector<std::array<int, 2>> &hot_pixels) {
 
   // Convert parameters to ProcessingParams
   ProcessingParams params;
+  params.hot_pixels = hot_pixels;
 
   // Extract parameters from maps
   for (const auto &p : bool_params) {

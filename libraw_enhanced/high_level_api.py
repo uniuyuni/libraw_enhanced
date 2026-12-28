@@ -238,6 +238,9 @@ class RawImage:
                    axial_ca_radius: int = 6,
                    axial_ca_epsilon: float = 1e-4,
                    axial_ca_strength: float = 0.3,
+
+                   # Known defect sites, (N, 2) of (row, col) in the raw_image frame
+                   hot_pixels: Optional[np.ndarray] = None,
                    # 末尾に追加（位置引数で呼ぶ既存コードをずらさないため）
                    lateral_ca_highlight_mask: bool = False,
                    output_tonemap: bool = True) -> np.ndarray:
@@ -490,7 +493,9 @@ class RawImage:
         # Execute processing with categorized parameters
         self._signal_metadata = None
         result_image = self._wrapper.process_with_dict(
-            float_params, int_params, bool_params, string_params
+            float_params, int_params, bool_params, string_params,
+            [] if hot_pixels is None else
+            np.asarray(hot_pixels, np.int32).reshape(-1, 2).tolist()
         )
         self._last_params = params.copy()
         self._color_matrix_prophoto = None
