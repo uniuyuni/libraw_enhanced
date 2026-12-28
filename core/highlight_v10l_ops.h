@@ -3,6 +3,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <vector>
 
 namespace libraw_enhanced {
@@ -13,6 +14,11 @@ std::vector<float> gaussian_kernel_f32(int n, double sigma);
 
 // 範囲の間、psync の Metal 版（stage1.h の psync_sync_batch）を有効にする（on=false なら何もしない）。
 bool metal_enabled();
+// 白飛びの近くだけを計算する経路 (出力は全面の経路とビット一致)。LIBRAW_ENHANCED_V10L_LOCAL：0＝使わない、1＝広くても使う (テスト用)、未設定＝自動 (狭い時だけ)
+inline int local_mode() {
+  const char* e = std::getenv("LIBRAW_ENHANCED_V10L_LOCAL");
+  return e && e[0] ? (e[0] == '0' ? 0 : 1) : -1;
+}
 struct MetalScope {
   explicit MetalScope(bool on);
   ~MetalScope();

@@ -79,3 +79,28 @@ def test_psync_sync_bytes_and_no_need(kind, shape):
     rm, um = _run(label, idx2, idx2, None, jobs, False, True)
     assert um
     assert np.array_equal(rc[0].view(np.uint32), rm[0].view(np.uint32))
+
+
+# 疎な経路 (idx2 の点だけ)：w_bytes と sites が idx2 の中の時。LOCAL=0 は全面の経路、1 は広くても疎な経路
+@pytest.mark.parametrize('local', ['0', '1'])
+@pytest.mark.parametrize('ds', [1, 4])
+@pytest.mark.parametrize('kind,shape', [('bayer', (130, 203)), ('xtrans', (133, 251)), ('bayer', (301, 499))])
+@pytest.mark.parametrize('density', [0.0003, 0.02, 0.9])
+def test_psync_sync_sparse_bit_identical(monkeypatch, local, ds, kind, shape, density):
+    H, W = shape
+    monkeypatch.setenv('LIBRAW_ENHANCED_V10L_LOCAL', local)
+    label, idx2, a, w, m = _case(H, W, kind, density, 11)
+    if idx2.size == 0:
+        pytest.skip('no sites')
+    sat = (m & (np.random.default_rng(2).random((H, W)) < 0.5)).astype(np.uint8)
+    sat.flat[idx2[0]] = 1
+    sites = np.flatnonzero(sat.ravel()).astype(np.int64)
+    cases = ((sat, sites, [(a[0], None, sat)], True),
+             (m.astype(np.uint8), idx2, [(a[k], w[k], None) for k in range(3)], False))
+    for need, sit, jobs, bycol in cases:
+        cpu, _ = core.v10l_psync_sync(label, bycol, idx2, sit, need, jobs, False, ds)
+        gpu, used = core.v10l_psync_sync(label, bycol, idx2, sit, need, jobs, True, ds, True)
+        if not used:
+            pytest.skip('Metal is not available')
+        for k in range(len(jobs)):
+            assert np.array_equal(cpu[k].view(np.uint32), gpu[k].view(np.uint32)), f'job {k}: max diff {np.abs(cpu[k] - gpu[k]).max()}'

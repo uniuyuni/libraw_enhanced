@@ -837,7 +837,7 @@ std::vector<float> fill_sync(const Plane& xb, const float* m, const uint8_t* lab
   }
   std::vector<float> res(sites.size());   // Sx を読むのは sat のサイトだけ（need も同じ）
   std::vector<PsyncSyncJob> jobs{{lam.data(), nullptr, sat, res.data()}};
-  psync_sync_batch(label, H, W, true, idx2, sites, sat, jobs, &S, metal_enabled());
+  psync_sync_batch(label, H, W, true, idx2, sites, sat, jobs, &S, metal_enabled(), 1, true);   // w_bytes・need＝sat、sites＝sat のサイト (⊂idx2)
 #pragma omp parallel for schedule(static)
   for (int64_t j = 0; j < int64_t(sites.size()); j++) { const size_t i = size_t(sites[j]); res[j] = std::max(m[i], xb[i] * std::exp(-res[j])); }
   return res;
@@ -845,7 +845,7 @@ std::vector<float> fill_sync(const Plane& xb, const float* m, const uint8_t* lab
 }  // namespace
 
 bool psync_sync_batch(const uint8_t* label, int H, int W, bool bycol, const std::vector<int64_t>& idx2, const std::vector<int64_t>& sites,
-                      const uint8_t* need, std::vector<PsyncSyncJob>& jobs, SharedPlanes* sh, bool use_metal, int ds) {
+                      const uint8_t* need, std::vector<PsyncSyncJob>& jobs, SharedPlanes* sh, bool use_metal, int ds, bool sparse_ok) {
   const size_t N = size_t(H) * W, n2 = idx2.size();
   const int P = phase_period(label, H, W);
 #ifdef __APPLE__
@@ -855,7 +855,7 @@ bool psync_sync_batch(const uint8_t* label, int H, int W, bool bycol, const std:
     std::vector<PsyncMetalJob> mj;
     for (auto& j : jobs) mj.push_back({j.a_vals, j.w_vals, j.w_bytes, j.res});
     std::string why;
-    if (psync_sync_metal(H, W, P, bycol, label, need, idx2, sites, mj, why, ds)) return true;
+    if (psync_sync_metal(H, W, P, bycol, label, need, idx2, sites, mj, why, ds, sparse_ok)) return true;
     static std::string logged;
     if (why != logged) { logged = why; std::cout << "[v10l] Metal psync unavailable (" << why << "); using CPU" << std::endl; }
   }
@@ -1189,7 +1189,7 @@ PostResult post(const float* V6raw, const float* m, const uint8_t* label, int H,
       jobs.push_back({av[k].data(), wv[k].data(), nullptr, rs[k].data()});
     }
     const char* fast = std::getenv("LIBRAW_ENHANCED_V10L_PSYNC_FAST");   // 既定は近似（位相の格子を 1/4 で解く）。"0" で厳密な計算
-    psync_sync_batch(label, H, W, false, idx2, idx2, need2.data(), jobs, sh, metal_enabled(), fast && std::string(fast) == "0" ? 1 : 4);
+    psync_sync_batch(label, H, W, false, idx2, idx2, need2.data(), jobs, sh, metal_enabled(), fast && std::string(fast) == "0" ? 1 : 4, true);   // w0 は値、need・sites＝idx2
     for (int k = 0; k < 3; k++) {
 #pragma omp parallel for schedule(static)
       for (int64_t r = 0; r < int64_t(n2); r++) syn[r * 3 + k] = rs[k][r];
