@@ -1809,3 +1809,22 @@
 4. 確認: decode の 21 件のハッシュ照合（regress_decode.py）、test-full、アプリを起動して RAW を数枚開く・AI NR 入りの写真を切り替える・16bit TIFF の書き出し。
 5. 元に戻す（履歴は巻き戻さない）: それぞれ `git revert -m 1 <マージコミット>` で打ち消すコミットを作る（タグ before-integ-20261228 と integ・mem-lre ブランチは残す）。.so は控えから戻して rpath・codesign・import を確認、`pixi run install-effect-backends`。後で入れ直す時は、打ち消しのコミットを revert してから（そのままマージし直しても変更は戻らない）。
 - 試験版の起動スクリプト v149_integ/gui/try_integ.sh: integ の作業木（先端 = TIFF のマージ、3ecd73d を含む）と mem-lre の作業木（389748d、.so はその変更の 50 秒後にビルド、作業木に未コミットの変更なし）を読む。直す所なし。
+
+### 12/28 普段の ShadeWave に入れた（ユーザーのカード「入れる」、push はしていない）
+- 事前確認: 両 main に想定外の変更・コミットなし（ShadeWave は external/ だけ未追跡）、アプリは起動していない。
+- 控え: ローカルタグ `before-integ-20261228`（ShadeWave b4e309e、libraw c0e38bd）。旧 .so・effect_backends の .so 25 本・python.plist を `~/Prototype/highlight-daily-20261202/adopted/so_backup/20261228_before_integ/` に。
+- マージ（--no-ff）: libraw main 203b29a（mem-lre、0.18.1。mem-lre との差は status だけ）、ShadeWave main = integ のマージコミット（integ との差なし）。
+- .so: mem-lre wt の .so（389748d）を rm → cp → rpath 追加 → codesign。ShadeWave 環境で import 0.18.1、libc++ は ShadeWave 環境のもの、libraw は .pixi/libraw-install。`pixi run install-effect-backends` 成功（_lens_correction_metal が入った）。
+- 確認:
+  - デコード 21 件が統合版（regress_sidecar.json）とハッシュ一致（logs/regress_main_after.json）。
+  - 全テスト 1979 件 1711 s、failures 6・errors 21・skip 44、統合版と同じ顔ぶれで新しい失敗なし（速度テスト 1 件が通った）。
+  - 書き出し（台本なし、既定の編集）: main の 16bit TIFF が統合版の旧書き出し full_old.tif と画素・ICC 一致、32×32 タイル。
+  - アプリ（偽のホーム、写真のコピー、logs/gui_main_after.log）: 4 枚を順に開く（同じ写真に戻ると表示が完全に同じ）、Room の露出・コントラスト・レンズ補正の入切・Subpixel・線形マスク・周辺減光・粒子、他の写真に編集が移らない、戻ると編集が残る、JPEG 3 回と TIFF 1 回の書き出し成功（TIFF は 32×32 タイル）。1 回目は自分の台本の一時ファイルの上限（前回の記録が残っていた）で止まり、記録を退避してやり直した。12/27 の画面確認の書き出しとの差は、当時は偽のホームにレンズの DB が無くレンズ補正が掛かっていなかったため（サイドカーで確認）。python.plist は戻した。
+- 速度（負荷は下がらないとユーザー。入れる前 = タグの作業木 v153_speed/sw_before + 控えの .so、入れた後 = 普段の ShadeWave、Room で交互に 3 巡、中央値 / 最小、負荷 7〜15）:
+  - 最初の表示 15.54/15.44 → 10.90/10.48 秒、フル読み込み 13.07/12.67 → 8.86/8.38、8bit JPEG 20.41/20.28 → 15.03/14.68、16bit TIFF 29.81/29.78 → 15.63/14.49。
+  - 最大メモリ（UI＋ワーカー）9.47 → 5.60 GB、UI だけ 9.20 → 4.96 GB。
+  - 6748 は一時ファイル 3GB の枠に入らないので測っていない（1 回約 0.48GB）。
+  - 速度テスト 4 つ（交互 3 巡、中央値 / 最小）: 肩 3000×2000 前 11.34/10.23 ms → 後 10.62/10.21（上限 8、両方失敗）、トーンカーブ 24MP 0.136/0.134 → 0.133/0.132 秒（上限 0.12、両方失敗）、玉ボケ 200 個 123.3/121.4 → 123.4/118.4 秒（上限 60、両方失敗）、プレビュー表示の経路は両方通過。統合版だけ遅い項目なし。
+- 書き込み: 速度測定の一時ファイル約 2.9GB、画面確認約 1.9GB（書き出し含む）、TIFF 確認 0.2GB。残っていない。
+- 元に戻す: 手順 5（revert -m 1 と .so・effect_backends を控えから）。
+- 片付け候補に追加: v153_speed/（worktree 2 つ、`git worktree remove` で外す）、v151_tiff/out/main_after.tif、v149_integ/gui/export の書き出し、v152_sidecar/repro（230MB のサイドカーのコピー）、PhotoLab 確認用 2 枚。
