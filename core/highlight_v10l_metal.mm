@@ -800,6 +800,7 @@ void tile_flags(const uint8_t* cell, int H, int W, int mode, int ny, uint8_t* f)
 }  // namespace
 
 namespace {
+void run_n(id<MTLComputeCommandEncoder> e, size_t n);
 // ピラミッドの係数表と面の配置（H,W と np で決まる。同じ大きさで何度も回すときは 1 回だけ作る）
 struct PyrLv { bool is_int = false; P8 pa{}; id<MTLBuffer> xoff, xsi, xal, yoff, ysi, yal, lx, ly; P8 pl{}; };
 struct PyrTab {
@@ -841,8 +842,81 @@ PyrTab make_pyr_tab(Ctx& g, int H, int W) {
   return t;
 }
 
+// 画素の一覧の位置だけを読むぼかし（境界 mode、核長 ny）の、タイルの行の目印。失敗したら nil
+template <class I>
+id<MTLBuffer> point_flags(Ctx& g, const I* pos, size_t n, int H, int W, int mode, int ny) {
+  const size_t bytes = size_t((W + 63) / 64) * H;
+  id<MTLBuffer> b = [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared];
+  if (!b) return nil;
+  uint8_t* f = static_cast<uint8_t*>(b.contents);
+  std::memset(f, 0, bytes);
+  flag_points(pos, n, W, f);
+  flag_finish(f, H, W, mode, ny);
+  return b;
+}
+
+// 分離型ぼかし（sep_sym と同じ核）。src→tmp→dst、planes 面（面の間隔 stride）。flags 非 nil なら目印の無いタイルは書かない
+void enc_blur(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> src, id<MTLBuffer> tmp, id<MTLBuffer> dst, int w, int h, int mode,
+              const std::vector<float>& bx, const std::vector<float>& by, int planes, size_t stride, id<MTLBuffer> dummy,
+              id<MTLBuffer> flags = nil, size_t dst_off = 0) {
+  const int uf = flags ? 1 : 0, nt = flags ? (w + 63) / 64 : 0;
+  if (flags) dummy = flags;
+  P8 a{w, h, mode, int(bx.size()), uf, nt, int(stride), 0}, b{w, h, mode, int(by.size()), uf, nt, int(stride), 0};
+  [e setComputePipelineState:g.pso[K_SS_ROW]]; [e setBuffer:src offset:0 atIndex:0]; [e setBuffer:tmp offset:0 atIndex:1];
+  [e setBytes:&a length:sizeof a atIndex:2]; [e setBytes:bx.data() length:bx.size() * 4 atIndex:3]; [e setBuffer:dummy offset:0 atIndex:4];
+  [e dispatchThreads:MTLSizeMake((w + 3) / 4, h, planes) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+  [e setComputePipelineState:g.pso[K_SS_COL]]; [e setBuffer:tmp offset:0 atIndex:0]; [e setBuffer:dst offset:dst_off atIndex:1];
+  [e setBytes:&b length:sizeof b atIndex:2]; [e setBytes:by.data() length:by.size() * 4 atIndex:3]; [e setBuffer:dummy offset:0 atIndex:4];
+  [e dispatchThreads:MTLSizeMake((w + 3) / 4, h, planes) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
+}
+// 疎な入力（idx の画素のほかは 0）のピラミッドで、段 l のぼかしが 0 でない値を持ちうるタイルの行の目印（段 0..kSparseLv-1）。
+// 段 l の入力は段 l−1 のぼかし結果の面積平均なので、前の段の目印を縮めて核の半径だけ広げる（大きめに取る。外のぼかし結果は +0）
+constexpr int kSparseLv = 3;
+std::vector<id<MTLBuffer>> pyr_flags(Ctx& g, const PyrTab& t, const std::vector<int64_t>& idx) {
+  constexpr int R = 8;   // 17 タップ
+  std::vector<id<MTLBuffer>> out;
+  const uint8_t* prev = nullptr;
+  for (int l = 0; l < kSparseLv; l++) {
+    const int h = t.hs[l], w = t.ws[l], nt = (w + 63) / 64;
+    if (h < 2 * R + 2 || w < 2 * R + 2) break;
+    const size_t bytes = size_t(nt) * h;
+    id<MTLBuffer> b = [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared];
+    if (!b) break;
+    uint8_t* f = static_cast<uint8_t*>(b.contents);
+    std::memset(f, 0, bytes);
+    auto mark = [&](int y0, int y1, int x0, int x1) {   // 画素の範囲（両端を含む）に bit0
+      y0 = std::max(y0, 0); y1 = std::min(y1, h - 1); x0 = std::max(x0, 0); x1 = std::min(x1, w - 1);
+      for (int y = y0; y <= y1; y++)
+        for (int k = x0 / 64; k <= x1 / 64; k++) f[size_t(y) * nt + k] |= 1;
+    };
+    if (l == 0)   // まず点の行だけに列の範囲を立て、行の広がり (±R) は後でまとめて
+      for (const int64_t p : idx) { const int y = int(p / w), x = int(p % w); mark(y, y, x - R, x + R); }
+    else {
+      const int ph = t.hs[l - 1], pw = t.ws[l - 1], pnt = (pw + 63) / 64;
+      const double sy = double(ph) / h, sx = double(pw) / w;
+      for (int y = 0; y < ph; y++)
+        for (int k = 0; k < pnt; k++)
+          if (prev[size_t(y) * pnt + k] & 1)
+            mark(int(y / sy) - 1, int((y + 1) / sy) + 1, int(k * 64 / sx) - 1 - R, int((k * 64 + 63 + 1) / sx) + 1 + R);
+    }
+    for (int k = 0; k < nt; k++) {   // bit0 を ±R 行に広げる（後ろ向きと前向きの 2 回）
+      int last = -R - 1;
+      for (int y = 0; y < h; y++) { uint8_t& v = f[size_t(y) * nt + k]; if (v & 1) last = y; if (y - last <= R) v |= 2; }
+      last = h + R + 1;
+      for (int y = h - 1; y >= 0; y--) { uint8_t& v = f[size_t(y) * nt + k]; if (v & 1) last = y; if (last - y <= R) v |= 2; }
+      for (int y = 0; y < h; y++) { uint8_t& v = f[size_t(y) * nt + k]; v = uint8_t(v >> 1); }
+    }
+    prev = f;
+    out.push_back(b);
+  }
+  for (size_t l = 0; l < out.size(); l++) flag_finish(static_cast<uint8_t*>(out[l].contents), t.hs[l], t.ws[l], 1, 2 * R + 1);
+  return out;
+}
+
 // ピラミッドを e に積む。A＝入力 np 面（壊れる）、B・T＝np 面ぶんの作業面、S＝t.soff[N_LEVELS] 要素。戻り＝Q の np 面が入っているバッファ（A か B）
-id<MTLBuffer> enc_pyramid(id<MTLComputeCommandEncoder> e, Ctx& g, const PyrTab& t, int H, int W, int np, id<MTLBuffer> A, id<MTLBuffer> B, id<MTLBuffer> T, id<MTLBuffer> S) {
+// flags（pyr_flags）非 nil なら、入力が疎。その段のぼかしは目印のタイルだけで、ほかは +0（全面をぼかした値と同じ）
+id<MTLBuffer> enc_pyramid(id<MTLComputeCommandEncoder> e, Ctx& g, const PyrTab& t, int H, int W, int np, id<MTLBuffer> A, id<MTLBuffer> B, id<MTLBuffer> T, id<MTLBuffer> S,
+                          const std::vector<id<MTLBuffer>>* flags = nullptr) {
   auto disp = [&](int x, int y, int z) { [e dispatchThreads:MTLSizeMake(x, y, z) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)]; };
   static const std::vector<float> ker = gaussian_kernel_f32(17, 2.0);
   { P8 d{W, H, np, 0, 0, 0, 0, 0}; [e setComputePipelineState:g.pso[K_PREMUL]]; [e setBuffer:A offset:0 atIndex:0]; [e setBytes:&d length:sizeof d atIndex:1]; disp(W, H, 1); }
@@ -850,10 +924,16 @@ id<MTLBuffer> enc_pyramid(id<MTLComputeCommandEncoder> e, Ctx& g, const PyrTab& 
   for (int l = 0; l < N_LEVELS; l++) {
     const int h = t.hs[l], w = t.ws[l]; const size_t so = t.soff[l] * size_t(np) * 4;
     P8 d{w, h, np, 0, 0, 0, 0, 0};
+    if (flags && size_t(l) < flags->size()) {
+      const uint32_t nz = uint32_t(size_t(w) * h * np);
+      [e setComputePipelineState:g.pso[K_P_ZERO]]; [e setBuffer:S offset:so atIndex:0]; [e setBytes:&nz length:4 atIndex:1]; run_n(e, nz);
+      enc_blur(e, g, cur, T, S, w, h, 1, ker, ker, np, size_t(w) * h, nil, (*flags)[l], so);
+    } else {
     [e setComputePipelineState:g.pso[K_BLUR_ROW]]; [e setBuffer:cur offset:0 atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
     [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:ker.data() length:17 * 4 atIndex:3]; disp(w, h, np);
     [e setComputePipelineState:g.pso[K_BLUR_COL]]; [e setBuffer:T offset:0 atIndex:0]; [e setBuffer:S offset:so atIndex:1];
     [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:ker.data() length:17 * 4 atIndex:3]; disp(w, h, np);
+    }
     if (l + 1 < N_LEVELS) {
       const PyrLv& v = t.tb[l];
       if (v.is_int) {
@@ -929,33 +1009,6 @@ double g_front_gpu[5] = {}, g_front_wall[5] = {}; int g_front_calls[5] = {};
 size_t g_front_bad[4] = {};   // bad として CPU の libm で作り直した要素数（pow4・own_m・源・分散）の累計
 size_t g_front_listed = 0;    // 直近の share の一覧の長さ（0＝全面）
 
-// 画素の一覧の位置だけを読むぼかし（境界 mode、核長 ny）の、タイルの行の目印。失敗したら nil
-template <class I>
-id<MTLBuffer> point_flags(Ctx& g, const I* pos, size_t n, int H, int W, int mode, int ny) {
-  const size_t bytes = size_t((W + 63) / 64) * H;
-  id<MTLBuffer> b = [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared];
-  if (!b) return nil;
-  uint8_t* f = static_cast<uint8_t*>(b.contents);
-  std::memset(f, 0, bytes);
-  flag_points(pos, n, W, f);
-  flag_finish(f, H, W, mode, ny);
-  return b;
-}
-
-// 分離型ぼかし（sep_sym と同じ核）。src→tmp→dst、planes 面（面の間隔 stride）。flags 非 nil なら目印の無いタイルは書かない
-void enc_blur(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> src, id<MTLBuffer> tmp, id<MTLBuffer> dst, int w, int h, int mode,
-              const std::vector<float>& bx, const std::vector<float>& by, int planes, size_t stride, id<MTLBuffer> dummy,
-              id<MTLBuffer> flags = nil) {
-  const int uf = flags ? 1 : 0, nt = flags ? (w + 63) / 64 : 0;
-  if (flags) dummy = flags;
-  P8 a{w, h, mode, int(bx.size()), uf, nt, int(stride), 0}, b{w, h, mode, int(by.size()), uf, nt, int(stride), 0};
-  [e setComputePipelineState:g.pso[K_SS_ROW]]; [e setBuffer:src offset:0 atIndex:0]; [e setBuffer:tmp offset:0 atIndex:1];
-  [e setBytes:&a length:sizeof a atIndex:2]; [e setBytes:bx.data() length:bx.size() * 4 atIndex:3]; [e setBuffer:dummy offset:0 atIndex:4];
-  [e dispatchThreads:MTLSizeMake((w + 3) / 4, h, planes) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
-  [e setComputePipelineState:g.pso[K_SS_COL]]; [e setBuffer:tmp offset:0 atIndex:0]; [e setBuffer:dst offset:0 atIndex:1];
-  [e setBytes:&b length:sizeof b atIndex:2]; [e setBytes:by.data() length:by.size() * 4 atIndex:3]; [e setBuffer:dummy offset:0 atIndex:4];
-  [e dispatchThreads:MTLSizeMake((w + 3) / 4, h, planes) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
-}
 void run_n(id<MTLComputeCommandEncoder> e, size_t n) { [e dispatchThreads:MTLSizeMake(n, 1, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)]; }
 bool finish_cb(id<MTLCommandBuffer> cb, std::string& why, int which) {
   [cb commit]; [cb waitUntilCompleted];
@@ -999,6 +1052,7 @@ struct FrontGpu {
   __strong id<MTLBuffer>& R(int k) { return k == 0 ? R0 : (k == 1 ? R1 : R2); }
   id<MTLCommandBuffer> cb1a, cbs, cb1b;
   PyrTab tab;
+  std::vector<id<MTLBuffer>> sparse;   // M・K のぼかしの目印 (pyr_flags)
   size_t n = 0, n2 = 0;
   float s[3] = {}, lnfl = 0, ratio = 0;   // 源の定数（bad の画素を CPU で作り直すのに使う）
   bool has[3] = {};
@@ -1385,7 +1439,8 @@ bool front_gpu_pyr_fm(FrontGpu& f, float v0, const std::vector<int64_t>& idx, co
     enc_gather(e, g, Qf, f.IDX2, GF, N, f.n2, 3);
     // M（in＝mvals の疎な 3 面）。F の入力だった T3 を入力面に使い回す（F の結果は gather 済み）
     enc_sparse_planes(e, g, f.T3, N, 3, f.IDX, f.VM, f.n);
-    id<MTLBuffer> Qm = enc_pyramid(e, g, f.tab, f.H, f.W, 3, f.T3, f.T, f.X, f.S);
+    f.sparse = pyr_flags(g, f.tab, idx);
+    id<MTLBuffer> Qm = enc_pyramid(e, g, f.tab, f.H, f.W, 3, f.T3, f.T, f.X, f.S, &f.sparse);
     enc_gather(e, g, Qm, f.IDX2, GM, N, f.n2, 3);
     [e endEncoding]; [cb commit];
     if (!wait_cb(cb, why, 3)) return false;
@@ -1409,7 +1464,7 @@ bool front_gpu_pyr_k(FrontGpu& f, const float* kvals, std::vector<std::vector<do
     id<MTLCommandBuffer> cb = [g.q commandBuffer];
     id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
     enc_sparse_planes(e, g, AK, N, 2, f.IDX, f.VM, f.n);
-    id<MTLBuffer> Qk = enc_pyramid(e, g, f.tab, f.H, f.W, 2, AK, f.T, f.X, f.S);
+    id<MTLBuffer> Qk = enc_pyramid(e, g, f.tab, f.H, f.W, 2, AK, f.T, f.X, f.S, &f.sparse);
     enc_gather(e, g, Qk, f.IDX2, GK, N, f.n2, 2);
     [e endEncoding]; [cb commit];
     if (!wait_cb(cb, why, 4)) return false;
