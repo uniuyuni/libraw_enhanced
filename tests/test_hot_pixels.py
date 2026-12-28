@@ -7,6 +7,7 @@ import pytest
 import libraw_enhanced as lre
 
 H, W, BLACK, WHITE = 96, 96, 1024, 16383
+SPIKE = 12000  # 天井でない欠陥 (V10L が触らない)
 BAYER = [[0, 1], [1, 2]]
 XTRANS = [[1, 1, 0, 1, 1, 2], [1, 1, 2, 1, 1, 0], [2, 0, 1, 0, 2, 1],
           [1, 1, 2, 1, 1, 0], [1, 1, 0, 1, 1, 2], [0, 2, 1, 2, 0, 1]]
@@ -45,7 +46,7 @@ def develop(path, hot_pixels=None):
         image = raw.postprocess(demosaic_algorithm=lre.DemosaicAlgorithm.AMaZE, output_bps=32,
                                 output_color=lre.ColorSpace.Raw, gamma=(1.0, 1.0), highlight_mode=3,
                                 use_gpu_acceleration=False, hot_pixels=hot_pixels)
-        return np.array(image), raw.signal_metadata
+        return np.array(image), raw.signal_metadata, raw.unrepaired_patches
 
 
 @pytest.mark.parametrize("pattern", [BAYER, XTRANS], ids=["bayer", "xtrans"])
@@ -53,27 +54,35 @@ def test_only_listed_pixels_that_stand_out_are_repaired(tmp_path, pattern):
     rng = np.random.default_rng(0)
     mosaic = rng.integers(BLACK + 990, BLACK + 1010, (H, W))
     lonely, lit, dim, unlisted = (24, 24), (48, 50), (72, 24), (24, 72)  # lit はどちらの配列でも R
-    mosaic[lonely] = mosaic[unlisted] = WHITE
+    mosaic[lonely] = SPIKE
+    mosaic[unlisted] = WHITE
     mosaic[lit[0] - 1:lit[0] + 2, lit[1] - 1:lit[1] + 2] = WHITE  # 隣も明るい = 本物の光
     mosaic[dim] = BLACK  # 暗い欠陥は直さない
     path = tmp_path / "synth.dng"
     write_dng(path, mosaic, pattern)
 
-    plain, plain_meta = develop(path)
+    plain, plain_meta, none = develop(path)
+    assert none is None
     for empty in ([], np.empty((0, 2), np.int32)):
-        image, meta = develop(path, empty)
+        image, meta, _ = develop(path, empty)
         assert np.array_equal(image, plain) and meta == plain_meta
 
-    fixed, meta = develop(path, [lonely, lit, dim, (-5, 3), (H, 0)])
+    fixed, meta, patches = develop(path, [lonely, lit, dim, (-5, 3), (H, 0)])
     hot = meta.pop("hot_pixels")
     assert (hot["requested"], hot["in_frame"], hot["skipped_adjacent"]) == (5, 3, 1)
     (row, col, old, new), = hot["repaired"]
-    assert (row, col, old) == (*lonely, WHITE) and BLACK + 990 <= new <= BLACK + 1010
+    assert (row, col, old) == (*lonely, SPIKE) and BLACK + 990 <= new <= BLACK + 1010
     assert meta == plain_meta  # 正規化は直す前のまま
+    # 切り出しは、直していない現像の同じ場所と同じ値 (欠陥の周り ±12)
+    (y0, x0), = patches["origins"]
+    assert patches["pixels"] == [list(lonely)]
+    near = tuple(slice(v - 12, v + 13) for v in lonely)
+    np.testing.assert_allclose(patches["rgb"][0][near[0].start - y0:near[0].stop - y0,
+                                                 near[1].start - x0:near[1].stop - x0], plain[near], atol=1e-3)
     assert fixed[lonely].max() < 0.5 * plain[lonely].max()
     far = np.ones((H, W), bool)  # 天井の画素の周りは復元の判定が変わるので外す
     for row, col in (lonely, lit, unlisted):
         far[row - 16:row + 17, col - 16:col + 17] = False
     np.testing.assert_allclose(fixed[far], plain[far], atol=1e-3)
     with lre.imread(str(path)) as raw:
-        assert raw.raw_image.reshape(H, W)[lonely] == WHITE  # RAW は書き換えない
+        assert raw.raw_image.reshape(H, W)[lonely] == SPIKE  # RAW は書き換えない

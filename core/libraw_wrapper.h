@@ -41,7 +41,18 @@ struct HotPixelReport {
   int skipped_adjacent = 0;  // stood out, but a neighbour was lifted too
   // (row, col, old value, new value): full raw frame, raw values with black
   std::vector<std::array<int, 4>> repaired;
+  // The same frame without the repair, around each repaired pixel: camera RGB
+  // after demosaic and lateral CA (V10L is not applied), so a caller can take
+  // statistics of the unrepaired image without decoding twice.  Patch i is
+  // kHotPatch x kHotPatch x 3 floats whose top-left output pixel is
+  // patch_origins[i] (row, col); patch_pixels[i] is the repaired pixel in the
+  // same output coordinates.  Empty for half_size and preprocess.
+  // Exposed to Python as unrepaired_patches, not as part of signal_metadata.
+  std::vector<std::array<int, 2>> patch_origins, patch_pixels;
+  std::vector<float> patches;
 };
+
+constexpr int kHotPatch = 49;
 
 struct ProcessedImageData {
   size_t width = 0;

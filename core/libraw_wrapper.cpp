@@ -161,6 +161,8 @@ public:
   float last_normalization_maximum = 0.f;
   HotPixelReport last_hot_pixels;
   std::vector<std::array<int, 3>> last_hot_visible;  // for the V10L raw copy
+  struct HotOriginal { int row, col, channel, value; };  // black-subtracted
+  std::vector<HotOriginal> last_hot_originals;
 #endif
 
   //===============================================================
@@ -561,6 +563,7 @@ public:
     auto &imgdata = processor.imgdata;
     last_hot_pixels = HotPixelReport{};
     last_hot_visible.clear();
+    last_hot_originals.clear();
     if (list.empty()) return;
     last_hot_pixels.requested = int(list.size());
     // raw_image positions map 1:1 to the mosaic only for plain Bayer / X-Trans
@@ -649,6 +652,7 @@ public:
       const int old_raw = imgdata.rawdata.raw_image[size_t(f[0] + sz.top_margin) * stride +
                                                     f[1] + sz.left_margin];
       const int new_raw = old_raw - (int(v) - f[2]);
+      last_hot_originals.push_back({f[0], f[1], channel(f[0], f[1]), int(v)});
       v = static_cast<unsigned short>(f[2]);
       last_hot_pixels.repaired.push_back(
           {f[0] + sz.top_margin, f[1] + sz.left_margin, old_raw, new_raw});
@@ -656,6 +660,59 @@ public:
     }
     std::cout << "📋 hot_pixels: repaired " << fixes.size() << " of "
               << last_hot_pixels.in_frame << " listed" << std::endl;
+  }
+
+  // Demosaics a small crop around each repaired pixel with the original values
+  // put back, into last_hot_pixels.patches.  `mosaic` is the white-balanced
+  // input of the first demosaic; `run` is that demosaic.  The demosaics are
+  // local, so a crop aligned to the CFA period gives the full-frame values away
+  // from its border.
+  bool build_unrepaired_patches(
+      const ImageBufferFloat &mosaic, const float *wb,
+      const std::function<bool(const ImageBufferFloat &, ImageBufferFloat &)> &run) {
+    constexpr int crop = 96, period = 6;  // a multiple of both CFA periods
+    const int H = int(mosaic.height), W = int(mosaic.width);
+    if (H < crop || W < crop) return true;
+    const auto aligned = [&](int centre, int size) {
+      return std::clamp(centre - crop / 2, 0, size - crop) / period * period;
+    };
+    AlignedFloatVec in(size_t(crop) * crop * 3), out(in.size());
+    ImageBufferFloat src = {reinterpret_cast<float(*)[3]>(in.data()), crop, crop, 3};
+    ImageBufferFloat dst = {reinterpret_cast<float(*)[3]>(out.data()), crop, crop, 3};
+    for (const auto &h : last_hot_originals) {
+      const int y0 = aligned(h.row, H), x0 = aligned(h.col, W);
+      for (int y = 0; y < crop; ++y)
+        std::memcpy(&in[size_t(y) * crop * 3], mosaic.image[size_t(y0 + y) * W + x0],
+                    size_t(crop) * 3 * sizeof(float));
+      for (const auto &o : last_hot_originals)
+        if (o.row >= y0 && o.row < y0 + crop && o.col >= x0 && o.col < x0 + crop)
+          src.image[size_t(o.row - y0) * crop + o.col - x0][o.channel == 3 ? 1 : o.channel] =
+              float(o.value) * wb[o.channel];
+      std::fill(out.begin(), out.end(), 0.f);
+      if (!run(src, dst)) return false;
+      const int py = std::clamp(h.row - kHotPatch / 2, y0, y0 + crop - kHotPatch);
+      const int px = std::clamp(h.col - kHotPatch / 2, x0, x0 + crop - kHotPatch);
+      last_hot_pixels.patch_origins.push_back({py, px});
+      last_hot_pixels.patch_pixels.push_back({h.row, h.col});
+      for (int y = py; y < py + kHotPatch; ++y) {
+        const float *row = dst.image[size_t(y - y0) * crop + px - x0];
+        last_hot_pixels.patches.insert(last_hot_pixels.patches.end(), row, row + kHotPatch * 3);
+      }
+    }
+    return true;
+  }
+
+  // The same lateral CA shift as the full image got, applied to the patches.
+  void apply_lateral_ca_to_patches(const LateralCaField &field) {
+    for (size_t i = 0; i < last_hot_pixels.patch_origins.size(); ++i) {
+      ImageBufferFloat patch = {
+          reinterpret_cast<float(*)[3]>(&last_hot_pixels.patches[i * kHotPatch * kHotPatch * 3]),
+          kHotPatch, kHotPatch, 3};
+      LateralCaField at = field;
+      at.origin_y = size_t(last_hot_pixels.patch_origins[i][0]);
+      at.origin_x = size_t(last_hot_pixels.patch_origins[i][1]);
+      accelerator->ca_apply_lateral(patch, patch, at);
+    }
   }
 
   //===============================================================
@@ -2355,6 +2412,18 @@ public:
       return true;
     }
 
+    if (!last_hot_originals.empty() && !half_size_output(params) &&
+        !build_unrepaired_patches(
+            rgb_buffer2, effective_wb,
+            [&](const ImageBufferFloat &src, ImageBufferFloat &dst) {
+              return accelerator->demosaic_compute(
+                  src, dst, params.demosaic_algorithm, filters, xtrans,
+                  camera_matrix.transform, imgdata.color.cam_mul, maximum_result.maximum);
+            })) {
+      std::cerr << "❌ Demosaic processing failed" << std::endl;
+      return false;
+    }
+
     // V10L (highlight_mode 3..6): decide before the demosaic.  The
     // preparation (labels, plateau, site saturation) only needs rgb_buffer2.
     v10l::Pipeline v10l_pipe;
@@ -2645,6 +2714,7 @@ public:
       if (lca_estimated) {
         if (lca_field.info.status == "ok") {
           accelerator->ca_apply_lateral(rgb_buffer, rgb_buffer, lca_field);
+          apply_lateral_ca_to_patches(lca_field);
         }
         last_lateral_ca_field = std::move(lca_field);
       }

@@ -91,6 +91,9 @@ struct LateralCaField {
   float  clamp_shift = 0.f;
   std::vector<float> dx_r, dy_r, dx_b, dy_b;
   LateralCaInfo info;             // status and diagnostics of the estimate
+  // Where the image handed to ca_apply_lateral sits inside width x height
+  // (non-zero only for a crop of the estimated image).
+  size_t origin_x = 0, origin_y = 0;
   bool valid() const {
     return width > 0 && map_w >= 2 && map_h >= 2 && dx_r.size() == map_w * map_h;
   }

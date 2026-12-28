@@ -71,6 +71,7 @@ class RawImage:
         self._lateral_ca_field: Optional[Dict[str, Any]] = None
         self._chroma_reference_level: Optional[float] = None
         self._signal_metadata: Optional[Dict[str, Any]] = None
+        self._unrepaired_patches: Optional[Dict[str, Any]] = None
         self._last_params = get_default_params()
         
         if filepath is not None:
@@ -88,6 +89,7 @@ class RawImage:
         self._lateral_ca_field = None
         self._chroma_reference_level = None
         self._signal_metadata = None
+        self._unrepaired_patches = None
     
     def load_file(self, filepath: str):
         """
@@ -492,6 +494,7 @@ class RawImage:
         
         # Execute processing with categorized parameters
         self._signal_metadata = None
+        self._unrepaired_patches = None
         result_image = self._wrapper.process_with_dict(
             float_params, int_params, bool_params, string_params,
             [] if hot_pixels is None else
@@ -503,6 +506,7 @@ class RawImage:
         self._lateral_ca_field = None
         self._chroma_reference_level = None
         self._signal_metadata = None
+        self._unrepaired_patches = None
         
         # Save timing information for profiling
 
@@ -523,6 +527,7 @@ class RawImage:
             self._chroma_reference_level = result_image.chroma_reference_level
         if hasattr(result_image, 'signal_metadata') and result_image.signal_metadata is not None:
             self._signal_metadata = dict(result_image.signal_metadata)
+        self._unrepaired_patches = getattr(result_image, 'unrepaired_patches', None)
         
         # Convert to NumPy array and return
         # (defringe is applied inside the C++ pipeline before quantization)
@@ -890,6 +895,17 @@ class RawImage:
         highlight_mode >= Rebuild (and not for rotated Fuji SuperCCD output).
         """
         return self._highlight_mask
+
+    @property
+    def unrepaired_patches(self) -> Optional[Dict[str, Any]]:
+        """The last decode's frame without the hot pixel repair, around each repaired pixel.
+
+        None when nothing was repaired (and for half_size / preprocess). Keys:
+        `rgb` (N, 49, 49, 3) camera RGB after demosaic and lateral CA, without
+        V10L; `origins` (row, col) of each patch in the output; `pixels` (row,
+        col) of each repaired pixel in the output.
+        """
+        return self._unrepaired_patches
 
     @property
     def chroma_reference_level(self) -> Optional[float]:

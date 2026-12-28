@@ -390,6 +390,19 @@ PYBIND11_MODULE(_core, m) {
             return std::move(info);
           })
       .def_property_readonly(
+          "unrepaired_patches",
+          [](ProcessedImageData &self) -> py::object {
+            const auto &hot = self.hot_pixels;
+            if (hot.patch_origins.empty()) return py::none();
+            py::dict out;
+            out["origins"] = py::cast(hot.patch_origins);
+            out["pixels"] = py::cast(hot.patch_pixels);
+            out["rgb"] = py::array_t<float>(
+                std::vector<py::ssize_t>{py::ssize_t(hot.patch_origins.size()), kHotPatch, kHotPatch, 3},
+                hot.patches.data());  // copies
+            return std::move(out);
+          })
+      .def_property_readonly(
           "highlight_mask",
           [](ProcessedImageData &self) -> py::object {
             if (self.highlight_mask.empty() ||

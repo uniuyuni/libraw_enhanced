@@ -3135,7 +3135,8 @@ bool CPUAccelerator::ca_apply_lateral(const ImageBufferFloat& rgb_input,
                                       const LateralCaField& field) {
     if (!rgb_input.is_valid() || !rgb_output.is_valid()) return false;
     if (!field.valid()) return false;
-    if (field.width != rgb_input.width || field.height != rgb_input.height) return false;
+    if (field.origin_x + rgb_input.width > field.width ||
+        field.origin_y + rgb_input.height > field.height) return false;
 
     const size_t W0 = rgb_input.width;
     const size_t H0 = rgb_input.height;
@@ -3163,8 +3164,8 @@ bool CPUAccelerator::ca_apply_lateral(const ImageBufferFloat& rgb_input,
     const std::vector<float>& dy_b = field.dy_b;
 
     // Apply per-pixel shifts to R and B (G untouched).
-    const float cell_w0 = static_cast<float>(W0) / static_cast<float>(map_w);
-    const float cell_h0 = static_cast<float>(H0) / static_cast<float>(map_h);
+    const float cell_w0 = static_cast<float>(field.width) / static_cast<float>(map_w);
+    const float cell_h0 = static_cast<float>(field.height) / static_cast<float>(map_h);
     auto sample_shift = [&](const std::vector<float>& dxm,
                              const std::vector<float>& dym,
                              float px, float py,
@@ -3201,10 +3202,10 @@ bool CPUAccelerator::ca_apply_lateral(const ImageBufferFloat& rgb_input,
         for (int x = 0; x < static_cast<int>(W0); x++) {
             const size_t i = static_cast<size_t>(y) * W0 + x;
             float drx, dry, dbx, dby;
-            sample_shift(dx_r, dy_r, static_cast<float>(x),
-                         static_cast<float>(y), drx, dry);
-            sample_shift(dx_b, dy_b, static_cast<float>(x),
-                         static_cast<float>(y), dbx, dby);
+            const float fx_full = static_cast<float>(x + field.origin_x);
+            const float fy_full = static_cast<float>(y + field.origin_y);
+            sample_shift(dx_r, dy_r, fx_full, fy_full, drx, dry);
+            sample_shift(dx_b, dy_b, fx_full, fy_full, dbx, dby);
             const float r_new = bilinear_sample_plane(
                 R0.get(), W0, H0,
                 static_cast<float>(x) + drx, static_cast<float>(y) + dry);
