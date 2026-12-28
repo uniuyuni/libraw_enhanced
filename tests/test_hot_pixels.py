@@ -16,10 +16,11 @@ XTRANS = [[1, 1, 0, 1, 1, 2], [1, 1, 2, 1, 1, 0], [2, 0, 1, 0, 2, 1],
 def write_dng(path, mosaic, pattern, extra_tags=()):
     """非圧縮 16bit の CFA DNG。"""
     n = len(pattern)
+    h, w = mosaic.shape
     identity = [(1, 1), (0, 1), (0, 1), (0, 1), (1, 1), (0, 1), (0, 1), (0, 1), (1, 1)]
-    tags = [(254, 4, [0]), (256, 4, [W]), (257, 4, [H]), (258, 3, [16]), (259, 3, [1]), (262, 3, [32803]),
-            (271, 2, b"Synth\0"), (272, 2, b"Synth\0"), (273, 4, [0]), (274, 3, [1]), (277, 3, [1]), (278, 4, [H]),
-            (279, 4, [W * H * 2]), (284, 3, [1]), (33421, 3, [n, n]), (33422, 1, sum(pattern, [])),
+    tags = [(254, 4, [0]), (256, 4, [w]), (257, 4, [h]), (258, 3, [16]), (259, 3, [1]), (262, 3, [32803]),
+            (271, 2, b"Synth\0"), (272, 2, b"Synth\0"), (273, 4, [0]), (274, 3, [1]), (277, 3, [1]), (278, 4, [h]),
+            (279, 4, [w * h * 2]), (284, 3, [1]), (33421, 3, [n, n]), (33422, 1, sum(pattern, [])),
             (50706, 1, [1, 4, 0, 0]), (50708, 2, b"Synth\0"), (50714, 3, [BLACK]), (50717, 3, [WHITE]),
             (50721, 10, identity), (50728, 5, [(1, 1)] * 3), (50778, 3, [21])]
     tags = sorted(tags + list(extra_tags))
@@ -87,3 +88,25 @@ def test_only_listed_pixels_that_stand_out_are_repaired(tmp_path, pattern):
     np.testing.assert_allclose(fixed[far], plain[far], atol=1e-3)
     with lre.imread(str(path)) as raw:
         assert raw.raw_image.reshape(H, W)[lonely] == SPIKE  # RAW は書き換えない
+
+
+@pytest.mark.parametrize("pattern", [BAYER, XTRANS], ids=["bayer", "xtrans"])
+def test_unrepaired_patches_cover_defects_at_borders_and_next_to_each_other(tmp_path, pattern):
+    h, w = 130, 142  # (大きさ - 96) が 6 の倍数でない
+    mosaic = np.random.default_rng(0).integers(BLACK + 990, BLACK + 1010, (h, w))
+    sites = [(0, 0), (0, w - 1), (h - 1, 0), (h - 1, w - 1),  # Bayer では R, G, G2, B
+             (0, 70), (h - 2, 71), (65, 0), (66, w - 1), (100, 100), (105, 103)]  # 最後の 2 つは切り出しが重なる
+    for site in sites:
+        mosaic[site] = SPIKE
+    path = tmp_path / "synth.dng"
+    write_dng(path, mosaic, pattern)
+
+    plain = develop(path)[0]
+    _, meta, patches = develop(path, sites)
+    assert sorted((r, c) for r, c, _, _ in meta["hot_pixels"]["repaired"]) == sorted(sites)
+    assert sorted(map(tuple, patches["pixels"])) == sorted(sites)
+    for patch, (y0, x0), (y, x) in zip(patches["rgb"], patches["origins"], patches["pixels"]):
+        top, left, bottom, right = max(y - 12, 0), max(x - 12, 0), min(y + 13, h), min(x + 13, w)
+        assert y0 <= top and x0 <= left and bottom <= y0 + 49 and right <= x0 + 49
+        np.testing.assert_allclose(patch[top - y0:bottom - y0, left - x0:right - x0],
+                                   plain[top:bottom, left:right], atol=1e-3, err_msg=str((y, x)))

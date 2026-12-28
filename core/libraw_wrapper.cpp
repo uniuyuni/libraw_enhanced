@@ -664,38 +664,40 @@ public:
 
   // Demosaics a small crop around each repaired pixel with the original values
   // put back, into last_hot_pixels.patches.  `mosaic` is the white-balanced
-  // input of the first demosaic; `run` is that demosaic.  The demosaics are
-  // local, so a crop aligned to the CFA period gives the full-frame values away
-  // from its border.
+  // input of the first demosaic; `run` is that demosaic.  A crop aligned to the
+  // CFA period gives nearly the full-frame values away from its border (not bit
+  // exact: the demosaics work in tiles laid out from the image origin).  A crop always keeps at least crop / 2 pixels around the
+  // defect, or reaches the image edge (which it then treats like the full frame).
   bool build_unrepaired_patches(
       const ImageBufferFloat &mosaic, const float *wb,
       const std::function<bool(const ImageBufferFloat &, ImageBufferFloat &)> &run) {
-    constexpr int crop = 96, period = 6;  // a multiple of both CFA periods
+    constexpr int crop = 96, period = 24;  // multiple of X-Trans (6) and Bayer (2 or 8) rows
     const int H = int(mosaic.height), W = int(mosaic.width);
     if (H < crop || W < crop) return true;
     const auto aligned = [&](int centre, int size) {
       return std::clamp(centre - crop / 2, 0, size - crop) / period * period;
     };
-    AlignedFloatVec in(size_t(crop) * crop * 3), out(in.size());
-    ImageBufferFloat src = {reinterpret_cast<float(*)[3]>(in.data()), crop, crop, 3};
-    ImageBufferFloat dst = {reinterpret_cast<float(*)[3]>(out.data()), crop, crop, 3};
     for (const auto &h : last_hot_originals) {
       const int y0 = aligned(h.row, H), x0 = aligned(h.col, W);
-      for (int y = 0; y < crop; ++y)
-        std::memcpy(&in[size_t(y) * crop * 3], mosaic.image[size_t(y0 + y) * W + x0],
-                    size_t(crop) * 3 * sizeof(float));
+      // longer than crop by the alignment, so that the last crops reach the edge
+      const int rows = std::min(crop + period, H - y0), cols = std::min(crop + period, W - x0);
+      AlignedFloatVec in(size_t(rows) * cols * 3), out(in.size(), 0.f);
+      ImageBufferFloat src = {reinterpret_cast<float(*)[3]>(in.data()), size_t(cols), size_t(rows), 3};
+      ImageBufferFloat dst = {reinterpret_cast<float(*)[3]>(out.data()), size_t(cols), size_t(rows), 3};
+      for (int y = 0; y < rows; ++y)
+        std::memcpy(&in[size_t(y) * cols * 3], mosaic.image[size_t(y0 + y) * W + x0],
+                    size_t(cols) * 3 * sizeof(float));
       for (const auto &o : last_hot_originals)
-        if (o.row >= y0 && o.row < y0 + crop && o.col >= x0 && o.col < x0 + crop)
-          src.image[size_t(o.row - y0) * crop + o.col - x0][o.channel == 3 ? 1 : o.channel] =
+        if (o.row >= y0 && o.row < y0 + rows && o.col >= x0 && o.col < x0 + cols)
+          src.image[size_t(o.row - y0) * cols + o.col - x0][o.channel == 3 ? 1 : o.channel] =
               float(o.value) * wb[o.channel];
-      std::fill(out.begin(), out.end(), 0.f);
       if (!run(src, dst)) return false;
-      const int py = std::clamp(h.row - kHotPatch / 2, y0, y0 + crop - kHotPatch);
-      const int px = std::clamp(h.col - kHotPatch / 2, x0, x0 + crop - kHotPatch);
+      const int py = std::clamp(h.row - kHotPatch / 2, y0, y0 + rows - kHotPatch);
+      const int px = std::clamp(h.col - kHotPatch / 2, x0, x0 + cols - kHotPatch);
       last_hot_pixels.patch_origins.push_back({py, px});
       last_hot_pixels.patch_pixels.push_back({h.row, h.col});
       for (int y = py; y < py + kHotPatch; ++y) {
-        const float *row = dst.image[size_t(y - y0) * crop + px - x0];
+        const float *row = dst.image[size_t(y - y0) * cols + px - x0];
         last_hot_pixels.patches.insert(last_hot_pixels.patches.end(), row, row + kHotPatch * 3);
       }
     }

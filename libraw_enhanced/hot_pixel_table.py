@@ -24,6 +24,7 @@ and exposure time; make it at settings at least as demanding as the photos.
 """
 
 import datetime
+import json
 from collections import Counter
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Sequence
@@ -37,6 +38,7 @@ MIN_FRAMES, MIN_DAYS = 5, 2
 # of the black-to-white range, with the 8 adjacent pixels lifted by less than MAX_ADJACENT of that excess.
 RATIO, MIN_EXCESS, MAX_ADJACENT = 2.0, 0.02, 0.2
 MAX_POSITIONS = 200  # more than this is not a defect list
+IDENTIFY_BATCH = 50  # files per `identify` call
 # A dark frame (fractions of the black-to-white range, per colour).
 DARK_MAX_MEDIAN, DARK_MAX_P99 = 0.005, 0.02
 
@@ -180,6 +182,15 @@ def _make_table(model, serial, serial_source, frame, photos, dark):
     }
 
 
+def _identified(files, identify, progress):
+    """(path, identity) of each file; identified batch by batch so progress and cancel stay live."""
+    for start in range(0, len(files), IDENTIFY_BATCH):
+        batch = files[start:start + IDENTIFY_BATCH]
+        if progress:
+            progress(start, len(files), batch[0])
+        yield from zip(batch, identify(batch) if identify else [None] * len(batch))
+
+
 def build_tables(
     sources,
     *,
@@ -192,14 +203,14 @@ def build_tables(
 
     identify: optional `paths -> [{"model", "serial", "serial_source", "time"}]` replacing
     LibRaw's own reading, so the keys match the caller's metadata reader.
-    progress(done, total, path) is called after each file.  cancel() is polled before each file.
+    progress(done, total, path) is called after each file, and before each batch is identified.
+    cancel() is polled before each file.
     """
     files = find_raw_files(sources)
-    identities = identify(files) if identify else [None] * len(files)
     old = {(t["model"], t["serial"]): t for t in existing}
-    bodies: Dict[tuple, dict] = {}  # (model, serial) -> {"source", "photos": {time: (frame, set)}}
+    bodies: Dict[tuple, dict] = {}  # (model, serial) -> {"source", "photos": {(time, frame): (frame, set)}}
     skipped = []
-    for done, (path, identity) in enumerate(zip(files, identities)):
+    for done, (path, identity) in enumerate(_identified(files, identify, progress)):
         if cancel and cancel():
             raise Cancelled()
         try:
@@ -213,8 +224,10 @@ def build_tables(
             body = bodies.setdefault((identity["model"], identity["serial"]),
                                      {"source": identity["serial_source"], "photos": {}})
             frame = frame_of(metadata)
-            previous = body["photos"].get(identity["time"])
-            body["photos"][identity["time"]] = (frame, found | previous[1] if previous else found)
+            # not by time alone: a converted copy (e.g. a DNG beside a RAF) has other coordinates
+            shot = (identity["time"], json.dumps(frame))
+            previous = body["photos"].get(shot)
+            body["photos"][shot] = (frame, found | previous[1] if previous else found)
         if progress:
             progress(done + 1, len(files), path)
 
@@ -224,7 +237,7 @@ def build_tables(
         frames = [frame for frame, _ in body["photos"].values()]
         frame = table.get("frame") or max(frames, key=frames.count)
         photos = {time: set(map(tuple, found)) for time, found in table.get("photos", {}).items()}
-        for time, (photo_frame, found) in body["photos"].items():
+        for (time, _), (photo_frame, found) in body["photos"].items():
             if photo_frame != frame:
                 skipped.append((key, f"raw frame differs from the table: {time}"))
                 continue

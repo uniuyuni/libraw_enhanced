@@ -45,8 +45,9 @@ struct HotPixelReport {
   // after demosaic and lateral CA (V10L is not applied), so a caller can take
   // statistics of the unrepaired image without decoding twice.  Patch i is
   // kHotPatch x kHotPatch x 3 floats whose top-left output pixel is
-  // patch_origins[i] (row, col); patch_pixels[i] is the repaired pixel in the
-  // same output coordinates.  Empty for half_size and preprocess.
+  // patch_origins[i] (row, col); patch_pixels[i] is the repaired pixel.  Both
+  // are coordinates of the visible frame before user_flip rotation (unlike
+  // `repaired`, without margins).  Empty for half_size and preprocess.
   // Exposed to Python as unrepaired_patches, not as part of signal_metadata.
   std::vector<std::array<int, 2>> patch_origins, patch_pixels;
   std::vector<float> patches;

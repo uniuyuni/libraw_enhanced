@@ -11,8 +11,8 @@ ALWAYS, FOUR = [24, 24], [48, 48]  # [行, 列] (余白なしの DNG なので r
 DAYS = ["2030:01:01", "2030:01:01", "2030:01:01", "2030:01:01", "2030:01:02", "2030:01:02"]
 
 
-def photo(path, time, spikes, level=1000):
-    mosaic = np.random.default_rng(0).integers(BLACK + level - 10, BLACK + level + 10, (H, W))
+def photo(path, time, spikes, level=1000, shape=(H, W)):
+    mosaic = np.random.default_rng(0).integers(BLACK + level - 10, BLACK + level + 10, shape)
     for row, col in spikes:
         mosaic[row, col] = 12000
     tags = [(306, 2, f"{time}\0".encode()), (50735, 2, b"SN-1\0")]
@@ -61,3 +61,31 @@ def test_dark_frame(tmp_path):
     assert positions(merged) == [ALWAYS]
     with pytest.raises(T.NotDarkFrame, match="not a dark frame"):
         T.build_table_from_dark_frame(photo(tmp_path / "bright.dng", "2030:01:01 00:00:01", [ALWAYS]))
+
+
+def test_same_time_but_another_frame_is_not_merged(tmp_path):
+    shot = photo(tmp_path / "a.dng", "2030:01:01 10:00:00", [ALWAYS])
+    photo(tmp_path / "b.dng", "2030:01:01 10:00:00", [FOUR], shape=(H, W + 8))
+    result = T.build_tables(tmp_path)
+    (table,) = result.tables
+    assert table["frame"]["raw_width"] == W and table["photos"] == {"2030:01:01 10:00:00": [ALWAYS]}
+    assert "raw frame differs" in result.skipped[0][1]
+    assert T.build_tables(shot, existing=[table]).tables[0]["photos"] == table["photos"]
+
+
+def test_identify_is_batched_with_progress_and_cancel_between(tmp_path, monkeypatch):
+    monkeypatch.setattr(T, "IDENTIFY_BATCH", 2)
+    for i in range(3):
+        (tmp_path / f"{i}.dng").write_bytes(b"not a raw")
+    batches, seen = [], []
+
+    def identify(paths):
+        batches.append(len(paths))
+        return [None] * len(paths)
+
+    T.build_tables(tmp_path, identify=identify, progress=lambda done, total, path: seen.append(done))
+    assert batches == [2, 1] and seen == [0, 1, 2, 2, 3]
+    batches.clear()
+    with pytest.raises(T.Cancelled):
+        T.build_tables(tmp_path, identify=identify, cancel=lambda: True)
+    assert batches == [2]

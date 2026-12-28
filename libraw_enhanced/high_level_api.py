@@ -241,11 +241,12 @@ class RawImage:
                    axial_ca_epsilon: float = 1e-4,
                    axial_ca_strength: float = 0.3,
 
-                   # Known defect sites, (N, 2) of (row, col) in the raw_image frame
-                   hot_pixels: Optional[np.ndarray] = None,
                    # 末尾に追加（位置引数で呼ぶ既存コードをずらさないため）
                    lateral_ca_highlight_mask: bool = False,
-                   output_tonemap: bool = True) -> np.ndarray:
+                   output_tonemap: bool = True,
+                   *,
+                   # Known defect sites, (N, 2) of (row, col) in the raw_image frame
+                   hot_pixels: Optional[np.ndarray] = None) -> np.ndarray:
         """
         Develop a RAW image using rawpy-compatible parameters plus
         LibRaw Enhanced corrections.
@@ -352,6 +353,9 @@ class RawImage:
             
             # File-based corrections
             bad_pixels_path: Path to bad pixels file
+            hot_pixels: Keyword only. (N, 2) of (row, col) in the full raw_image
+                frame (margins included). A listed site is repaired only when it
+                stands out in this photo. None or empty changes nothing.
             
             # LibRaw Enhanced extensions
             use_gpu_acceleration: Use the Metal pipeline when available.
@@ -902,8 +906,9 @@ class RawImage:
 
         None when nothing was repaired (and for half_size / preprocess). Keys:
         `rgb` (N, 49, 49, 3) camera RGB after demosaic and lateral CA, without
-        V10L; `origins` (row, col) of each patch in the output; `pixels` (row,
-        col) of each repaired pixel in the output.
+        V10L; `origins` (row, col) of each patch and `pixels` (row, col) of
+        each repaired pixel. Coordinates and patches are those of the image
+        before `user_flip` rotation (visible frame, without margins).
         """
         return self._unrepaired_patches
 
