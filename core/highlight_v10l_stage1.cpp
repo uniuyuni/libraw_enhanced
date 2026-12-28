@@ -447,27 +447,8 @@ struct GpuFail { std::string why; };
 
 // 分散の重み（5.6 の 4）の中央値 v0：a>0 の画素の log var（lvar、他は 0）を a を重みにヒストグラム（600 区間）に入れ、重みの中央値の区間の右端の exp。CPU 版・GPU 版で共通
 float variance_v0(const float* a, const float* lvar, size_t N) {
-  RawVec<float> lx; RawVec<double> lw;   // 下で全要素を書く
-  {   // a>0 の画素を元の順に詰める（ブロックごとに数えて前置和）
-    const int64_t BL = 1 << 16, nb = (int64_t(N) + BL - 1) / BL;
-    std::vector<int64_t> off(nb + 1, 0);
-#pragma omp parallel for schedule(static)
-    for (int64_t b = 0; b < nb; b++) {
-      int64_t c = 0;
-      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++) c += a[i] > 0.f;
-      off[b + 1] = c;
-    }
-    for (int64_t b = 0; b < nb; b++) off[b + 1] += off[b];
-    lx.resize(off[nb]); lw.resize(off[nb]);
-#pragma omp parallel for schedule(static)
-    for (int64_t b = 0; b < nb; b++) {
-      int64_t o = off[b];
-      for (int64_t i = b * BL; i < std::min<int64_t>(int64_t(N), (b + 1) * BL); i++)
-        if (a[i] > 0.f) { lx[o] = lvar[i]; lw[o] = double(a[i]); o++; }
-    }
-  }
   std::vector<double> hh; std::vector<float> ed;
-  np_histogram_f32(lx.data(), lw.data(), int64_t(lx.size()), 600, hh, ed);
+  np_histogram_f32_positive(lvar, a, int64_t(N), 600, hh, ed);
   const double total = np_sum(hh.data(), 600), target = 0.5 * total;
   double cum = 0; int k = 0;
   for (; k < 600; k++) { cum += hh[k]; if (cum >= target) break; }  // cumsum と searchsorted(left)

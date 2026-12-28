@@ -58,6 +58,8 @@ double np_sum(const double* a, int64_t n);
 
 // np.histogram(x(f32), 600, weights=w(f64)) の 重み和 hh（f64[600]）と bin_edges（f32[601]）。n=0 なら範囲 (0,1)。
 void np_histogram_f32(const float* x, const double* w, int64_t n, int nbins, std::vector<double>& hh, std::vector<float>& edges);
+// w>0 の要素を元の順に詰めた列 (x と w) の np_histogram_f32 と同じ結果を、詰めた列を作らずに (x・w は長さ N)。
+void np_histogram_f32_positive(const float* x, const float* w, int64_t N, int nbins, std::vector<double>& hh, std::vector<float>& edges);
 
 }  // namespace v10l
 }  // namespace libraw_enhanced
