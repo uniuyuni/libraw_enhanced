@@ -744,29 +744,23 @@ void pcopy(void* dst, const void* src, size_t bytes) {
 }
 
 // ops.cpp の sep_sym_t と同じ判定。f[y*ntile+t]：bit0＝出力する行（64 列のタイルの中に cell がある行）、bit1＝その行の中間が要る（出力行の ±ry と、反射で写る行）
-void tile_flags(const uint8_t* cell, int H, int W, int mode, int ny, uint8_t* f) {
+// flag_finish は bit0 が入った f に bit1 を足す
+void flag_finish(uint8_t* f, int H, int W, int mode, int ny) {
   const int ntile = (W + 63) / 64, ry = ny / 2;
   const bool tiny = mode && H < 2 * ry + 2;
 #pragma omp parallel
   {
-    std::vector<uint8_t> rf(H);
     std::vector<int> diff(H + 2);
 #pragma omp for schedule(dynamic, 1)
     for (int t = 0; t < ntile; t++) {
-      const int xs = t * 64, xe = std::min(W, xs + 64);
       bool any = false;
-      for (int y = 0; y < H; y++) {
-        const uint8_t* q = cell + size_t(y) * W;
-        uint8_t a = 0;
-        for (int x = xs; x < xe; x++) a |= q[x];
-        rf[y] = a != 0; any |= a != 0;
-      }
-      if (!any) { for (int y = 0; y < H; y++) f[size_t(y) * ntile + t] = 0; continue; }
+      for (int y = 0; y < H; y++) any |= (f[size_t(y) * ntile + t] & 1) != 0;
+      if (!any) continue;
       std::fill(diff.begin(), diff.end(), 0);
       auto mark = [&](int lo, int hi) { lo = std::max(lo, 0); hi = std::min(hi, H - 1); if (lo <= hi) { diff[lo]++; diff[hi + 1]--; } };
       if (!tiny)
         for (int y = 0; y < H; y++) {
-          if (!rf[y]) continue;
+          if (!(f[size_t(y) * ntile + t] & 1)) continue;
           mark(y - ry, y + ry);
           if (mode) {
             if (y - ry < 0) { if (mode == 2) mark(1, ry - y); else mark(0, ry - y - 1); }
@@ -774,9 +768,33 @@ void tile_flags(const uint8_t* cell, int H, int W, int mode, int ny, uint8_t* f)
           }
         }
       int c = 0;
-      for (int y = 0; y < H; y++) { c += diff[y]; f[size_t(y) * ntile + t] = uint8_t(rf[y] | ((tiny || c > 0) ? 2 : 0)); }
+      for (int y = 0; y < H; y++) { c += diff[y]; if (tiny || c > 0) f[size_t(y) * ntile + t] |= 2; }
     }
   }
+}
+// 面の非 0 の画素があるタイルの行に bit0 を足す
+void flag_dense(const uint8_t* cell, int H, int W, uint8_t* f) {
+  const int ntile = (W + 63) / 64;
+#pragma omp parallel for schedule(static)
+  for (int y = 0; y < H; y++) {
+    const uint8_t* q = cell + size_t(y) * W;
+    for (int t = 0; t < ntile; t++) {
+      uint8_t a = 0;
+      for (int x = t * 64; x < std::min(W, t * 64 + 64); x++) a |= q[x];
+      if (a) f[size_t(y) * ntile + t] |= 1;
+    }
+  }
+}
+// 画素の一覧のタイルの行に bit0 を足す
+template <class I>
+void flag_points(const I* pos, size_t n, int W, uint8_t* f) {
+  const size_t ntile = (size_t(W) + 63) / 64;
+  for (size_t i = 0; i < n; i++) f[size_t(pos[i]) / W * ntile + size_t(pos[i]) % W / 64] |= 1;
+}
+void tile_flags(const uint8_t* cell, int H, int W, int mode, int ny, uint8_t* f) {
+  std::memset(f, 0, size_t((W + 63) / 64) * H);
+  flag_dense(cell, H, W, f);
+  flag_finish(f, H, W, mode, ny);
 }
 
 }  // namespace
@@ -1612,7 +1630,7 @@ bool psync_sync_metal(int H, int W, int P, bool bycol, const uint8_t* label, con
       if (!pool[slot] || pool[slot].length < bytes) pool[slot] = [g.dev newBufferWithLength:bytes options:MTLResourceStorageModeShared];
       return pool[slot];
     };
-    enum { S_INVF, S_BINV, S_AF, S_W0, S_T, S_X1, S_X3, S_NUM, S_M, S_FL, S_RN, S_IDX, S_SITES, S_VA, S_VW, S_WB, S_RES, S_PHL };
+    enum { S_INVF, S_BINV, S_AF, S_W0, S_T, S_X1, S_X3, S_NUM, S_M, S_FL, S_RN, S_IDX, S_SITES, S_VA, S_VW, S_WB, S_RES, S_PHL, S_FLF };
     const size_t PB = N * 4;
     id<MTLBuffer> invf = buf(S_INVF, PB), binv = buf(S_BINV, PB), Af = buf(S_AF, PB), w0 = buf(S_W0, PB), T = buf(S_T, PB), X1 = buf(S_X1, PB), X3 = buf(S_X3, PB);
     id<MTLBuffer> NUM = buf(S_NUM, size_t(nph) * 3 * nl * 4), M = buf(S_M, 4 * nl * 4);
@@ -1622,7 +1640,10 @@ bool psync_sync_metal(int H, int W, int P, bool bycol, const uint8_t* label, con
     id<MTLBuffer> WB = buf(S_WB, N * std::max<size_t>(nbyte_jobs, 1)), RES = buf(S_RES, nsites * 4 * njobs);
     size_t phl_n = 0; for (auto& l : lists) phl_n += l.size();
     id<MTLBuffer> PHL = buf(S_PHL, phl_n * 4);
-    if (!invf || !binv || !Af || !w0 || !T || !X1 || !X3 || !NUM || !M || !FL || !RN || !IDX || !SITES || !VA || !VW || !WB || !RES || !PHL) { why = "Metal buffer allocation failed"; return false; }
+    // 等倍のぼかしを読むのは invf＝1 か w0≠0 の画素だけ（ほかでは hh・w が 0）。そのタイルの行だけをぼかす
+    const int ntf = (W + 63) / 64;
+    id<MTLBuffer> FLF = buf(S_FLF, size_t(ntf) * H);
+    if (!invf || !binv || !Af || !w0 || !T || !X1 || !X3 || !NUM || !M || !FL || !RN || !IDX || !SITES || !VA || !VW || !WB || !RES || !PHL || !FLF) { why = "Metal buffer allocation failed"; return false; }
     {
       to_u32(IDX, idx2);
       to_u32(SITES, sites);
@@ -1632,6 +1653,11 @@ bool psync_sync_metal(int H, int W, int P, bool bycol, const uint8_t* label, con
         if (jobs[k].w_vals) pcopy(static_cast<float*>(VW.contents) + size_t(k) * n2, jobs[k].w_vals, n2 * 4);
         else { pcopy(static_cast<uint8_t*>(WB.contents) + wbi * N, jobs[k].w_bytes, N); wbi++; }
       }
+      uint8_t* ff = static_cast<uint8_t*>(FLF.contents);
+      std::memset(ff, 0, size_t(ntf) * H);
+      flag_points(idx2.data(), n2, W, ff);
+      for (auto& j : jobs) if (!j.w_vals) flag_dense(j.w_bytes, H, W, ff);
+      flag_finish(ff, H, W, 1, int(g17.size()));
       int* pl = static_cast<int*>(PHL.contents); size_t o = 0;
       for (auto& l : lists) for (int v : l) pl[o++] = v;
       if (cell) {
@@ -1649,20 +1675,22 @@ bool psync_sync_metal(int H, int W, int P, bool bycol, const uint8_t* label, con
     };
     // 分離型ぼかし（sep_sym と同じ核）。planes 面（面の間隔 stride）。cell 有りなら FL を使う
     auto blur = [&](id<MTLBuffer> src, id<MTLBuffer> tmp, id<MTLBuffer> dst, int w, int h, int mode, const std::vector<float>& bx, const std::vector<float>& by,
-                    int planes, size_t stride, bool uf, int nt) {
+                    int planes, size_t stride, bool uf, int nt, id<MTLBuffer> fl) {
       P8 a{w, h, mode, int(bx.size()), uf ? 1 : 0, nt, int(stride), 0}, b{w, h, mode, int(by.size()), uf ? 1 : 0, nt, int(stride), 0};
       [e setComputePipelineState:g.pso[K_SS_ROW]]; [e setBuffer:src offset:0 atIndex:0]; [e setBuffer:tmp offset:0 atIndex:1];
-      [e setBytes:&a length:sizeof a atIndex:2]; [e setBytes:bx.data() length:bx.size() * 4 atIndex:3]; [e setBuffer:FL offset:0 atIndex:4];
+      [e setBytes:&a length:sizeof a atIndex:2]; [e setBytes:bx.data() length:bx.size() * 4 atIndex:3]; [e setBuffer:fl offset:0 atIndex:4];
       [e dispatchThreads:MTLSizeMake((w + 3) / 4, h, planes) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
       [e setComputePipelineState:g.pso[K_SS_COL]]; [e setBuffer:tmp offset:0 atIndex:0]; [e setBuffer:dst offset:0 atIndex:1];
-      [e setBytes:&b length:sizeof b atIndex:2]; [e setBytes:by.data() length:by.size() * 4 atIndex:3]; [e setBuffer:FL offset:0 atIndex:4];
+      [e setBytes:&b length:sizeof b atIndex:2]; [e setBytes:by.data() length:by.size() * 4 atIndex:3]; [e setBuffer:fl offset:0 atIndex:4];
       [e dispatchThreads:MTLSizeMake((w + 3) / 4, h, planes) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
     };
+    // 等倍のぼかし：flag の無いタイルは書かれないので、先に 0 にする
+    auto blur_full = [&](id<MTLBuffer> src, id<MTLBuffer> dst) { zero(dst, N); blur(src, T, dst, W, H, 1, g17, g17, 1, 0, true, ntf, FLF); };
     const uint32_t un = uint32_t(N), u2 = uint32_t(n2), us = uint32_t(nsites);
     // invf（idx2 の指示面）と binv＝blur_s2(invf)（全画素、cell なし、境界 REFLECT）
     zero(invf, N);
     d1(K_P_SCATTER1, 0); [e setBuffer:invf offset:0 atIndex:0]; [e setBuffer:IDX offset:0 atIndex:1]; [e setBytes:&u2 length:4 atIndex:2]; run1(n2);
-    blur(invf, T, binv, W, H, 1, g17, g17, 1, 0, false, 0);
+    blur_full(invf, binv);
     for (int k = 0; k < njobs; k++) {
       // Af・w0 を作る
       zero(Af, N);
@@ -1676,12 +1704,12 @@ bool psync_sync_metal(int H, int W, int P, bool bycol, const uint8_t* label, con
       }
       // nblur と hh：X1 = Af·invf → blur_s2 → X3、hh = (Af − X3/max(binv,1e-8))·invf → X1
       d1(K_P_MUL, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:invf offset:0 atIndex:1]; [e setBuffer:X1 offset:0 atIndex:2]; [e setBytes:&un length:4 atIndex:3]; run1(N);
-      blur(X1, T, X3, W, H, 1, g17, g17, 1, 0, false, 0);
+      blur_full(X1, X3);
       d1(K_P_HH, 0); [e setBuffer:Af offset:0 atIndex:0]; [e setBuffer:X3 offset:0 atIndex:1]; [e setBuffer:binv offset:0 atIndex:2]; [e setBuffer:invf offset:0 atIndex:3];
       [e setBuffer:X1 offset:0 atIndex:4]; [e setBytes:&un length:4 atIndex:5]; run1(N);
       // psync：w = w0 / max(blur_s2(h²), 1e-12)
       d1(K_P_SQ, 0); [e setBuffer:X1 offset:0 atIndex:0]; [e setBuffer:X3 offset:0 atIndex:1]; [e setBytes:&un length:4 atIndex:2]; run1(N);
-      blur(X3, T, Af, W, H, 1, g17, g17, 1, 0, false, 0);
+      blur_full(X3, Af);
       d1(K_P_WDIV, 0); [e setBuffer:w0 offset:0 atIndex:0]; [e setBuffer:Af offset:0 atIndex:1]; [e setBuffer:X3 offset:0 atIndex:2]; [e setBytes:&un length:4 atIndex:3]; run1(N);
       // 位相ごとに 3 面を抜き出して cell 付きでぼかす（gaussian_blur_r101、境界 REFLECT_101）。抜き出し先は Af、中間は T（どちらも 3·nl ≤ N）
       zero(NUM, size_t(nph) * 3 * nl);
