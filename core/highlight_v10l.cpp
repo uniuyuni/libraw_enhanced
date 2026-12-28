@@ -96,41 +96,50 @@ void plateau_visible(const T* raw, const uint8_t* label, int H, int W, double bl
   const int th = (H + TILE - 1) / TILE, tw = (W + TILE - 1) / TILE;
   const int64_t top = int64_t(white);
   const int span = std::max(int(TOP_RANGE * (white - black)), 1);
-  std::fill(clipped, clipped + size_t(H) * W, uint8_t(0));
+  const size_t n = size_t(H) * W;
+  std::fill(clipped, clipped + n, uint8_t(0));
+  // 3 色の走査は 1 回にまとめる（色ごとの集計は独立）
+  const size_t nv = size_t(span) + 6;
+  std::vector<int64_t> cnt(3 * nv, 0);
+  int64_t* cp = cnt.data();
+#pragma omp parallel for schedule(static) reduction(+ : cp[:3 * nv])
+  for (size_t i = 0; i < n; i++) {
+    const int c = label[i];
+    if (c > 2) continue;
+    int64_t k = std::min<int64_t>(std::max<int64_t>(top - int64_t(raw[i]), 0), span + 5);
+    cp[size_t(c) * nv + k]++;
+  }
+  std::vector<int64_t> peaks[3], tcnt[3], lv3[3];
+  std::vector<int> pidx[3];   // 山 index（top−値）→ 山の番号
   for (int c = 0; c < 3; c++) {
-    std::vector<int64_t> cnt(span + 6, 0);
-    int64_t* cp = cnt.data();
-    const size_t n = size_t(H) * W;
-#pragma omp parallel for schedule(static) reduction(+ : cp[:span + 6])
-    for (size_t i = 0; i < n; i++) {
-      if (label[i] != c) continue;
-      int64_t k = std::min<int64_t>(std::max<int64_t>(top - int64_t(raw[i]), 0), span + 5);
-      cp[k]++;
-    }
     std::vector<uint8_t> is_peak;
-    std::vector<int64_t> peaks = find_peaks(cnt, span, top, is_peak);
-    if (diag) diag->peaks[c] = peaks;
-    if (peaks.empty()) continue;
-    // 山 index（top−値）→ 山の番号
-    std::vector<int> pidx(span + 1, -1);
-    for (size_t j = 0; j < peaks.size(); j++) pidx[top - peaks[j]] = int(j);
-    const size_t np = peaks.size();
-    std::vector<int64_t> tcnt(size_t(th) * tw * np, 0);
+    peaks[c] = find_peaks(std::vector<int64_t>(cnt.begin() + c * nv, cnt.begin() + (c + 1) * nv), span, top, is_peak);
+    if (diag) diag->peaks[c] = peaks[c];
+    if (peaks[c].empty()) continue;
+    pidx[c].assign(span + 1, -1);
+    for (size_t j = 0; j < peaks[c].size(); j++) pidx[c][top - peaks[c][j]] = int(j);
+    tcnt[c].assign(size_t(th) * tw * peaks[c].size(), 0);
+  }
+  if (peaks[0].empty() && peaks[1].empty() && peaks[2].empty()) return;
 #pragma omp parallel for schedule(dynamic, 1)   // 区画の行ごと：tcnt の書き込みは重ならない
-    for (int ty = 0; ty < th; ty++)
-      for (int y = ty * TILE; y < std::min((ty + 1) * TILE, H); y++)
-        for (int x = 0; x < W; x++) {
-          size_t i = size_t(y) * W + x;
-          if (label[i] != c) continue;
-          int64_t k = top - int64_t(raw[i]);
-          if (k < 0 || k > span || pidx[k] < 0) continue;
-          tcnt[(size_t(ty) * tw + x / TILE) * np + pidx[k]]++;
-        }
+  for (int ty = 0; ty < th; ty++)
+    for (int y = ty * TILE; y < std::min((ty + 1) * TILE, H); y++)
+      for (int x = 0; x < W; x++) {
+        size_t i = size_t(y) * W + x;
+        const int c = label[i];
+        if (c > 2 || peaks[c].empty()) continue;
+        int64_t k = top - int64_t(raw[i]);
+        if (k < 0 || k > span || pidx[c][k] < 0) continue;
+        tcnt[c][(size_t(ty) * tw + x / TILE) * peaks[c].size() + pidx[c][k]]++;
+      }
+  for (int c = 0; c < 3; c++) {
+    const size_t np = peaks[c].size();
+    if (!np) continue;
     std::vector<int64_t> lv(size_t(th) * tw, kInf);  // 区画の一番低い山
     for (size_t t = 0; t < lv.size(); t++)
       for (size_t j = 0; j < np; j++)
-        if (tcnt[t * np + j] >= MIN_TILE) lv[t] = (lv[t] == kInf) ? peaks[j] : std::min(lv[t], peaks[j]);
-    std::vector<int64_t> lv3(lv.size(), kInf);  // 3×3 の最小（外は「なし」）
+        if (tcnt[c][t * np + j] >= MIN_TILE) lv[t] = (lv[t] == kInf) ? peaks[c][j] : std::min(lv[t], peaks[c][j]);
+    lv3[c].assign(lv.size(), kInf);  // 3×3 の最小（外は「なし」）
     for (int ty = 0; ty < th; ty++)
       for (int tx = 0; tx < tw; tx++) {
         int64_t mn = kInf;
@@ -140,18 +149,19 @@ void plateau_visible(const T* raw, const uint8_t* label, int H, int W, double bl
             if (yy < 0 || yy >= th || xx < 0 || xx >= tw) continue;
             mn = std::min(mn, lv[size_t(yy) * tw + xx]);
           }
-        lv3[size_t(ty) * tw + tx] = mn;
-      }
-#pragma omp parallel for schedule(static)
-    for (int y = 0; y < H; y++)
-      for (int x = 0; x < W; x++) {
-        size_t i = size_t(y) * W + x;
-        if (label[i] != c) continue;
-        int64_t v = int64_t(raw[i]), full = lv3[size_t(y / TILE) * tw + x / TILE], k = top - v;
-        bool exact = (k >= 0 && k <= span && pidx[k] >= 0);
-        if ((full != kInf && v >= full) || exact) clipped[i] = 1;
+        lv3[c][size_t(ty) * tw + tx] = mn;
       }
   }
+#pragma omp parallel for schedule(static)
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      size_t i = size_t(y) * W + x;
+      const int c = label[i];
+      if (c > 2 || peaks[c].empty()) continue;
+      int64_t v = int64_t(raw[i]), full = lv3[c][size_t(y / TILE) * tw + x / TILE], k = top - v;
+      bool exact = (k >= 0 && k <= span && pidx[c][k] >= 0);
+      if ((full != kInf && v >= full) || exact) clipped[i] = 1;
+    }
 }
 template void plateau_visible<uint16_t>(const uint16_t*, const uint8_t*, int, int, double, double, uint8_t*, PlateauDiag*);
 template void plateau_visible<int32_t>(const int32_t*, const uint8_t*, int, int, double, double, uint8_t*, PlateauDiag*);
@@ -159,16 +169,17 @@ template void plateau_visible<int32_t>(const int32_t*, const uint8_t*, int, int,
 // ---------------------------------------------------------------- s_k
 SatLevels sat_levels(const float* m, const uint8_t* label, const uint8_t* clipped, size_t n) {
   SatLevels out;
-  for (int k = 0; k < 3; k++) {
-    // 区間ごとに集めて順に連結（直列の走査と同じ並び）
-    constexpr int NPART = 64;
-    std::vector<std::vector<float>> part(NPART);
+  // 区間ごとに集めて順に連結（直列の走査と同じ並び）。3 色を 1 回の走査で集める
+  constexpr int NPART = 64;
+  std::vector<std::vector<float>> part[3];
+  for (auto& q : part) q.resize(NPART);
 #pragma omp parallel for schedule(dynamic, 1)
-    for (int p = 0; p < NPART; p++)
-      for (size_t i = n * p / NPART, e = n * (p + 1) / NPART; i < e; i++)
-        if (label[i] == k && clipped[i]) part[p].push_back(m[i]);
+  for (int p = 0; p < NPART; p++)
+    for (size_t i = n * p / NPART, e = n * (p + 1) / NPART; i < e; i++)
+      if (clipped[i] && label[i] < 3) part[label[i]][p].push_back(m[i]);
+  for (int k = 0; k < 3; k++) {
     std::vector<float> v;
-    for (const auto& q : part) v.insert(v.end(), q.begin(), q.end());
+    for (auto& q : part[k]) { v.insert(v.end(), q.begin(), q.end()); std::vector<float>().swap(q); }
     if (v.empty()) continue;
     size_t h = v.size() / 2;
     std::nth_element(v.begin(), v.begin() + h, v.end());
@@ -209,38 +220,43 @@ void missed_plateau_counts(const uint16_t* raw, const uint8_t* label, const uint
 // ---------------------------------------------------------------- site_sat
 SiteSatResult site_sat(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, uint8_t* sat0) {
   const size_t n = size_t(H) * W;
-  std::fill(sat0, sat0 + n, uint8_t(0));
   SiteSatResult r;
   const double top = 1.0 - TOP_EPS;
   const int nb = int(std::nearbyint((top - BASE0) / BIN));
   const int h0start = int(std::nearbyint((top - BASE1) / BIN));
+  // 3 色のヒストグラムは 1 回の走査で
+  std::vector<int64_t> h(3 * size_t(nb), 0);
+  int64_t* hp = h.data();
+  int any[3] = {0, 0, 0};
+  double s[3];
+  for (int k = 0; k < 3; k++) s[k] = double(lv.s[k]);
+#pragma omp parallel for schedule(static) reduction(| : any[:3]) reduction(+ : hp[:3 * nb])
+  for (size_t i = 0; i < n; i++) {
+    const int k = label[i];
+    if (k > 2 || !lv.has[k]) continue;
+    double t = double(m[i]) / s[k];
+    if (t >= top) any[k] = 1;
+    int64_t j = int64_t(std::floor((top - t) / BIN));
+    if (j >= 0 && j < nb) hp[size_t(k) * nb + j]++;
+  }
+  float thr[3] = {0.f, 0.f, 0.f};
   for (int k = 0; k < 3; k++) {
-    if (!lv.has[k]) continue;
-    const double s = double(lv.s[k]);
-    std::vector<int64_t> h(nb, 0);
-    bool any = false;
-    int64_t* hp = h.data();
-#pragma omp parallel for schedule(static) reduction(|| : any) reduction(+ : hp[:nb])
-    for (size_t i = 0; i < n; i++) {
-      if (label[i] != k) continue;
-      double t = double(m[i]) / s;
-      if (t >= top) any = true;
-      int64_t j = int64_t(std::floor((top - t) / BIN));
-      if (j >= 0 && j < nb) hp[j]++;
-    }
-    if (!any) continue;
-    std::vector<int64_t> tail(h.begin() + h0start, h.end());
+    if (!lv.has[k] || !any[k]) continue;
+    const int64_t* hk = h.data() + size_t(k) * nb;
+    std::vector<int64_t> tail(hk + h0start, hk + nb);
     std::sort(tail.begin(), tail.end());
     size_t L = tail.size();
     double h0 = (L % 2) ? double(tail[L / 2]) : double(tail[L / 2 - 1] + tail[L / 2]) / 2.0;
     int nn = 0;
-    while (nn < nb && double(h[nn]) > std::max(HILL_MULT * h0, HILL_MIN)) nn++;
+    while (nn < nb && double(hk[nn]) > std::max(HILL_MULT * h0, HILL_MIN)) nn++;
     r.tau[k] = top - nn * BIN;
     r.has_tau[k] = true;
-    const float thr = float(r.tau[k] * s);
+    thr[k] = float(r.tau[k] * s[k]);
+  }
 #pragma omp parallel for schedule(static)
-    for (size_t i = 0; i < n; i++)
-      if (label[i] == k && m[i] >= thr) sat0[i] = 1;
+  for (size_t i = 0; i < n; i++) {
+    const int k = label[i];
+    sat0[i] = k < 3 && r.has_tau[k] && m[i] >= thr[k];
   }
   return r;
 }
@@ -249,38 +265,50 @@ SiteSatResult site_sat(const float* m, const uint8_t* label, int H, int W, const
 void near_clip(const float* m, const uint8_t* label, int H, int W, const SatLevels& lv, const uint8_t* sat0,
                const SiteSatResult& ss, double k, uint8_t* sat, NearClipInfo info[3]) {
   const size_t n = size_t(H) * W;
-  std::vector<uint8_t> n9(n, 0);
-#pragma omp parallel for schedule(static)
-  for (int y = 0; y < H; y++)
-    for (int x = 0; x < W; x++) {
-      bool any = false;
-      for (int dy = -1; dy <= 1 && !any; dy++)
-        for (int dx = -1; dx <= 1; dx++) {
-          int yy = y + dy, xx = x + dx;
-          if (yy >= 0 && yy < H && xx >= 0 && xx < W && sat0[size_t(yy) * W + xx]) { any = true; break; }
-        }
-      n9[size_t(y) * W + x] = any;
-    }
   std::copy(sat0, sat0 + n, sat);
+  // near-clip を見るのは sat0 の 3×3 の隣で sat0 でないサイトだけ。一覧にして後の走査をそこに限る
+  std::vector<std::vector<size_t>> rows(H);
+#pragma omp parallel
+  {
+    std::vector<uint8_t> col(W);
+#pragma omp for schedule(static)
+    for (int y = 0; y < H; y++) {
+      const uint8_t* c = sat0 + size_t(y) * W;
+      const uint8_t* u = y > 0 ? c - W : c;
+      const uint8_t* d = y + 1 < H ? c + W : c;
+      uint8_t any = 0;
+      for (int x = 0; x < W; x++) { col[x] = uint8_t(u[x] | c[x] | d[x]); any |= col[x]; }
+      if (!any) continue;
+      for (int x = 0; x < W; x++) {
+        if (!(col[x] | (x > 0 ? col[x - 1] : 0) | (x + 1 < W ? col[x + 1] : 0))) continue;
+        const size_t i = size_t(y) * W + x;
+        const int k = label[i];
+        if (!sat0[i] && k < 3 && ss.has_tau[k] && lv.has[k]) rows[y].push_back(i);
+      }
+    }
+  }
   double ed[NC_NBIN + 1], xc[NC_NBIN];
   for (int i = 0; i <= NC_NBIN; i++) ed[i] = 0.0 + i * NC_STEP;
   for (int i = 0; i < NC_NBIN; i++) xc[i] = 0.5 * (ed[i + 1] + ed[i]);
   const float range_f = float(NC_RANGE);
+  int64_t hist[3 * NC_NBIN] = {0};
+#pragma omp parallel for schedule(static) reduction(+ : hist[:3 * NC_NBIN])
+  for (int y = 0; y < H; y++)
+    for (const size_t i : rows[y]) {
+      const int c = label[i];
+      float t = m[i] / lv.s[c], d = float(ss.tau[c]) - t;
+      if (d > 0 && d < range_f) {
+        int b = int(std::upper_bound(ed, ed + NC_NBIN + 1, double(d)) - ed) - 1;
+        if (b >= 0 && b < NC_NBIN) hist[c * NC_NBIN + b]++;
+      }
+    }
+  float bandf[3] = {0.f, 0.f, 0.f};
+  bool mark[3] = {false, false, false};
   for (int c = 0; c < 3; c++) {
     info[c] = NearClipInfo();
     if (!ss.has_tau[c] || !lv.has[c]) continue;
     info[c].present = true;
-    const float sc = lv.s[c], tauf = float(ss.tau[c]);
-    int64_t h[NC_NBIN] = {0};
-#pragma omp parallel for schedule(static) reduction(+ : h[:NC_NBIN])
-    for (size_t i = 0; i < n; i++) {
-      if (label[i] != c || sat0[i] || !n9[i]) continue;
-      float t = m[i] / sc, d = tauf - t;
-      if (d > 0 && d < range_f) {
-        int b = int(std::upper_bound(ed, ed + NC_NBIN + 1, double(d)) - ed) - 1;
-        if (b >= 0 && b < NC_NBIN) h[b]++;
-      }
-    }
+    const int64_t* h = hist + c * NC_NBIN;
     // x_i >= NC_FIT0 の区間に直線（2×2 の正規方程式、倍精度、平均を引いた形）
     double sx = 0, sy = 0; int nf = 0;
     for (int i = 0; i < NC_NBIN; i++) if (xc[i] >= NC_FIT0) { sx += xc[i]; sy += double(h[i]); nf++; }
@@ -303,15 +331,19 @@ void near_clip(const float* m, const uint8_t* label, int H, int W, const SatLeve
     for (int i = 0; i <= last; i++) { ep[i] = std::max(e[i], 0.0); xe[i] = xc[i] * ep[i]; }
     double lam = np_sum(xe, last + 1) / np_sum(ep, last + 1);
     double band = ss.tau[c] - k * lam;
-    const float bandf = float(band);
-    int64_t cnt = 0;
-#pragma omp parallel for schedule(static) reduction(+ : cnt)
-    for (size_t i = 0; i < n; i++) {
-      if (label[i] != c || sat0[i] || !n9[i]) continue;
-      if (m[i] / sc >= bandf) { sat[i] = 1; cnt++; }
-    }
-    info[c].lam = lam; info[c].band = band; info[c].n = cnt;
+    bandf[c] = float(band);
+    mark[c] = true;
+    info[c].lam = lam; info[c].band = band;
   }
+  int64_t cnt[3] = {0, 0, 0};
+#pragma omp parallel for schedule(static) reduction(+ : cnt[:3])
+  for (int y = 0; y < H; y++)
+    for (const size_t i : rows[y]) {
+      const int c = label[i];
+      if (mark[c] && m[i] / lv.s[c] >= bandf[c]) { sat[i] = 1; cnt[c]++; }
+    }
+  for (int c = 0; c < 3; c++)
+    if (mark[c]) info[c].n = cnt[c];
 }
 
 }  // namespace v10l
