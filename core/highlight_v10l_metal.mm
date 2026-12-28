@@ -929,10 +929,10 @@ id<MTLBuffer> enc_pyramid(id<MTLComputeCommandEncoder> e, Ctx& g, const PyrTab& 
       [e setComputePipelineState:g.pso[K_P_ZERO]]; [e setBuffer:S offset:so atIndex:0]; [e setBytes:&nz length:4 atIndex:1]; run_n(e, nz);
       enc_blur(e, g, cur, T, S, w, h, 1, ker, ker, np, size_t(w) * h, nil, (*flags)[l], so);
     } else {
-    [e setComputePipelineState:g.pso[K_BLUR_ROW]]; [e setBuffer:cur offset:0 atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
-    [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:ker.data() length:17 * 4 atIndex:3]; disp(w, h, np);
-    [e setComputePipelineState:g.pso[K_BLUR_COL]]; [e setBuffer:T offset:0 atIndex:0]; [e setBuffer:S offset:so atIndex:1];
-    [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:ker.data() length:17 * 4 atIndex:3]; disp(w, h, np);
+      [e setComputePipelineState:g.pso[K_BLUR_ROW]]; [e setBuffer:cur offset:0 atIndex:0]; [e setBuffer:T offset:0 atIndex:1];
+      [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:ker.data() length:17 * 4 atIndex:3]; disp(w, h, np);
+      [e setComputePipelineState:g.pso[K_BLUR_COL]]; [e setBuffer:T offset:0 atIndex:0]; [e setBuffer:S offset:so atIndex:1];
+      [e setBytes:&d length:sizeof d atIndex:2]; [e setBytes:ker.data() length:17 * 4 atIndex:3]; disp(w, h, np);
     }
     if (l + 1 < N_LEVELS) {
       const PyrLv& v = t.tb[l];
@@ -1751,7 +1751,7 @@ bool psync_sync_metal(int H, int W, int P, bool bycol, const uint8_t* label, con
     auto zero = [&](id<MTLBuffer> b, size_t n) {
       uint32_t nn = uint32_t(n); d1(K_P_ZERO, n); [e setBuffer:b offset:0 atIndex:0]; [e setBytes:&nn length:4 atIndex:1]; run1(n);
     };
-    // 分離型ぼかし（sep_sym と同じ核）。planes 面（面の間隔 stride）。cell 有りなら FL を使う
+    // 分離型ぼかし（sep_sym と同じ核）。planes 面（面の間隔 stride）。uf なら fl の目印のタイルだけ
     auto blur = [&](id<MTLBuffer> src, id<MTLBuffer> tmp, id<MTLBuffer> dst, int w, int h, int mode, const std::vector<float>& bx, const std::vector<float>& by,
                     int planes, size_t stride, bool uf, int nt, id<MTLBuffer> fl) {
       P8 a{w, h, mode, int(bx.size()), uf ? 1 : 0, nt, int(stride), 0}, b{w, h, mode, int(by.size()), uf ? 1 : 0, nt, int(stride), 0};
