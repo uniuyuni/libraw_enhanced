@@ -7,6 +7,8 @@
   - 3×3 区画の最小は、画像の外の区画を +inf として取る。
 定数・手順はそれ以外 plateau_map.py と同じ。
 """
+import math
+
 import numpy as np
 
 TOP_RANGE = 0.02      # 公称の上限 white から、黒からの幅の 2% 以内を探す
@@ -15,6 +17,10 @@ PEAK_RATIO = 6.0
 WIN = 16
 TILE = 128
 MIN_TILE = 4
+HUMP_DIV = 447.0                # ≈√200000（白の電子数の上限）。(white−black)/447 は白の雑音 σ の下限
+HUMP_MIN_D = 4
+HUMP_BETA = 0.6065306597126334  # e^(-1/2)
+HUMP_Z = 5.0
 
 
 def histogram(v, black, white):
@@ -64,7 +70,44 @@ def add_ceiling_peaks(cnts, is_peaks):
     return added
 
 
-def clip_map_visible(raw_vis, cfa_vis, black, white, ncolor=3):
+def curvature_scan(cnts, is_peaks, white, d):
+    """幅のある盛り上がりの走査（設計 10 節 (c)）。戻り：発火した色の
+    {色: {value, z, S, L, U, T, adopted}}。発火した色の i* が全て d 以内のときだけ adopted（T は下側の縁）。"""
+    h = d // 4
+    N = len(cnts[0])
+    res, cs = [], []
+    for cnt, p in zip(cnts, is_peaks):
+        r = cnt.copy()                                   # 山の欄は周りの非山の平均（整数）に置き換える
+        for i in np.nonzero(p)[0]:
+            lo, hi = max(0, i - WIN), min(N, i + WIN + 1)
+            sel = ~p[lo:hi]
+            r[i] = int(cnt[lo:hi][sel].sum()) // int(sel.sum()) if sel.any() else 0
+        res.append(r); cs.append(np.concatenate([[0], np.cumsum(r)]))
+    win = lambda c, i: int(cs[c][min(N, i + h + 1)] - cs[c][max(0, i - h)])
+    E = max([int(i) for c in range(len(cnts)) for i in np.nonzero(is_peaks[c])[0] if cnts[c][i] > win(c, i)] + [0])
+    need = min(4, 2 * h + 1)
+    out, star = {}, {}
+    for c in range(len(cnts)):
+        for i in range(E + 1 + d + h, N - d - h):
+            S, U, L = win(c, i), win(c, i - d), win(c, i + d)
+            lhs = (2.0 * HUMP_BETA) * S - (L + U)
+            var = ((4.0 * HUMP_BETA) * HUMP_BETA) * S + (L + U)
+            if not lhs >= HUMP_Z * math.sqrt(var):
+                continue
+            if int((res[c][i - h:i + h + 1] > 0).sum()) < need or (c in out and S <= out[c]['S']):
+                continue                                 # S 最大、同数は値の高い方
+            out[c] = dict(value=int(white) - i, z=lhs / math.sqrt(var), S=S, L=L, U=U, T=None, adopted=False)
+            star[c] = i
+    if star and max(star.values()) - min(star.values()) <= d:
+        for c, i in star.items():
+            t = i
+            while t + 1 <= i + d and 2 * win(c, t + 1) >= out[c]['S'] + out[c]['L']:
+                t += 1
+            out[c].update(T=int(white) - t, adopted=True)
+    return out
+
+
+def clip_map_visible(raw_vis, cfa_vis, black, white, ncolor=3, diag=None):
     """可視範囲の整数 raw と CFA（0/1/2）から (clipped[bool, 可視範囲], level[ncolor, th, tw], 山の候補 {色: [値]})。"""
     raw = np.asarray(raw_vis).astype(np.int64)
     H, W = raw.shape
@@ -77,10 +120,17 @@ def clip_map_visible(raw_vis, cfa_vis, black, white, ncolor=3):
     cnts = [histogram(raw[cfa_vis == c], black, white) for c in range(ncolor)]
     is_peaks = [find_peaks(cnt) for cnt in cnts]
     add_ceiling_peaks(cnts, is_peaks)
+    humps = curvature_scan(cnts, is_peaks, white, max(int((white - black) / HUMP_DIV), HUMP_MIN_D))
+    if diag is not None:
+        diag.update(humps)
     for c in range(ncolor):
         m = cfa_vis == c
         peaks = [int(white) - i for i in np.nonzero(is_peaks[c])[0]]
         cands[c] = peaks
+        hump = humps.get(c)
+        T = hump['T'] if hump and hump['adopted'] else None      # 区画によらず T 以上は clipped
+        if T is not None:
+            clipped |= m & (raw >= T)
         if not peaks:
             continue
         exact = m & np.isin(raw, peaks)

@@ -7,6 +7,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
@@ -32,11 +33,20 @@ PlateauDiag g_plateau;
 void log_plateau(const PlateauDiag& d) {
   std::string rule;
   if (d.a_count[0] || d.a_count[1] || d.a_count[2]) rule += "a";
+  if (d.hump[0].adopted || d.hump[1].adopted || d.hump[2].adopted) rule += rule.empty() ? "c" : ",c";
   std::string s = "[v10l] plateau: rule=" + (rule.empty() ? std::string("none") : rule);
   for (int c = 0; c < 3; c++) {
     s += std::string(" ") + "RGB"[c] + ": peaks=";
     for (size_t j = 0; j < d.peaks[c].size(); j++) s += (j ? "," : "") + std::to_string(d.peaks[c][j]);
     if (d.a_count[c]) s += " a=" + std::to_string(d.a_value[c]) + "x" + std::to_string(d.a_count[c]);
+    const PlateauDiag::Hump& h = d.hump[c];
+    if (h.fired) {
+      char buf[160];
+      std::snprintf(buf, sizeof buf, " hump=%lld z=%.1f S/L/U=%lld/%lld/%lld %s", (long long)h.value, h.z,
+                    (long long)h.S, (long long)h.L, (long long)h.U,
+                    h.adopted ? ("T=" + std::to_string(h.T)).c_str() : "rejected");
+      s += buf;
+    }
     s += " near_white=" + std::to_string(d.near_white_adjacent[c]);
   }
   std::cout << s << std::endl;

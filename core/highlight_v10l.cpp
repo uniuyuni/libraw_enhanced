@@ -17,6 +17,10 @@ namespace {
 constexpr double TOP_RANGE = 0.02;
 constexpr int MIN_PEAK = kMinPeak, PEAK_RATIO_WIN = 16, TILE = 128, MIN_TILE = 4;
 constexpr double PEAK_RATIO = 6.0;
+constexpr double HUMP_DIV = 447.0;                  // ≈√200000（白の電子数の上限）。(white−black)/447 は白の雑音 σ の下限
+constexpr int HUMP_MIN_D = 4;
+constexpr double HUMP_BETA = 0.6065306597126334;    // e^(-1/2)
+constexpr double HUMP_Z = 5.0;
 constexpr double BIN = 0.002, TOP_EPS = 2e-5, BASE0 = 0.90, BASE1 = 0.96, HILL_MULT = 2.0, HILL_MIN = 16;
 constexpr double NC_STEP = 0.0005, NC_RANGE = 0.03, NC_FIT0 = 0.015, NC_Z = 3.0;
 constexpr int NC_NBIN = 60;
@@ -86,6 +90,58 @@ void add_ceiling_peaks(const std::vector<int64_t> (&cnt)[3], int N, int64_t top,
   }
 }
 
+// 幅のある盛り上がりの走査（設計 10 節 (c)）。雑音 σ≥d の場面の度数は f(v−d)+f(v+d) ≥ 2β·f(v) を満たすので、
+// これを Z 以上の有意さで破る盛り上がりは張り付き。発火した色の i* が全て d 以内なら、各色の下側の縁 T を採る。
+void curvature_scan(const std::vector<int64_t> (&cnt)[3], int N, int64_t top, int d,
+                    const std::vector<uint8_t> (&is_peak)[3], PlateauDiag::Hump (&hump)[3]) {
+  const int h = d / 4;
+  std::vector<int64_t> res[3], cs[3];   // res：山の欄を周りの非山の平均に置き換えた度数。cs：その累積和
+  for (int c = 0; c < 3; c++) {
+    res[c].assign(cnt[c].begin(), cnt[c].begin() + N);
+    for (int i = 0; i < N; i++) {
+      if (!is_peak[c][i]) continue;
+      int64_t sum = 0, n = 0;
+      for (int j = std::max(0, i - PEAK_RATIO_WIN), hi = std::min(N, i + PEAK_RATIO_WIN + 1); j < hi; j++)
+        if (!is_peak[c][j]) { sum += cnt[c][j]; n++; }
+      res[c][i] = n ? sum / n : 0;
+    }
+    cs[c].assign(N + 1, 0);
+    for (int i = 0; i < N; i++) cs[c][i + 1] = cs[c][i] + res[c][i];
+  }
+  auto win = [&](int c, int i) { return cs[c][std::min(N, i + h + 1)] - cs[c][std::max(0, i - h)]; };
+  int E = 0;  // 支配的な山（度数がその窓を超える）の index の最大
+  for (int c = 0; c < 3; c++)
+    for (int i = 0; i < N; i++)
+      if (is_peak[c][i] && cnt[c][i] > win(c, i)) E = std::max(E, i);
+  const int need = std::min(4, 2 * h + 1);
+  int star[3] = {0, 0, 0};
+  for (int c = 0; c < 3; c++) {
+    PlateauDiag::Hump& r = hump[c];
+    for (int i = E + 1 + d + h; i <= N - 1 - d - h; i++) {
+      const int64_t S = win(c, i), U = win(c, i - d), L = win(c, i + d);
+      const double lhs = (2.0 * HUMP_BETA) * double(S) - double(L + U);
+      const double var = ((4.0 * HUMP_BETA) * HUMP_BETA) * double(S) + double(L + U);
+      if (!(lhs >= HUMP_Z * std::sqrt(var))) continue;
+      int pop = 0;
+      for (int j = i - h; j <= i + h; j++) pop += res[c][j] > 0;
+      if (pop < need || (r.fired && S <= r.S)) continue;   // S 最大、同数は値の高い方（index の小さい方）
+      r.fired = true; r.S = S; r.L = L; r.U = U; r.value = top - i; r.z = lhs / std::sqrt(var);
+      star[c] = i;
+    }
+  }
+  int lo = N, hi = -1;
+  for (int c = 0; c < 3; c++)
+    if (hump[c].fired) { lo = std::min(lo, star[c]); hi = std::max(hi, star[c]); }
+  if (hi < 0 || hi - lo > d) return;
+  for (int c = 0; c < 3; c++) {
+    PlateauDiag::Hump& r = hump[c];
+    if (!r.fired) continue;
+    int t = star[c];
+    while (t + 1 <= star[c] + d && 2 * win(c, t + 1) >= r.S + r.L) t++;
+    r.T = top - t;
+    r.adopted = true;
+  }
+}
 }  // namespace
 
 // ---------------------------------------------------------------- ラベル
@@ -140,12 +196,17 @@ void plateau_visible(const T* raw, const uint8_t* label, int H, int W, double bl
   }
   // 段 2：山を足す
   add_ceiling_peaks(counts, N, top, is_peaks, diag);
+  const int hd = std::max(int((white - black) / HUMP_DIV), HUMP_MIN_D);
+  PlateauDiag::Hump hump[3];
+  curvature_scan(counts, N, top, hd, is_peaks, hump);
+  if (diag) { diag->hump_d = hd; for (int c = 0; c < 3; c++) diag->hump[c] = hump[c]; }
   // 段 3：色ごとの区画の処理と clipped
   for (int c = 0; c < 3; c++) {
     std::vector<int64_t> peaks;
     for (int i = 0; i < N; i++) if (is_peaks[c][i]) peaks.push_back(top - i);
     if (diag) diag->peaks[c] = peaks;
-    if (peaks.empty()) continue;
+    const int64_t edge = hump[c].adopted ? hump[c].T : kInf;   // 区画によらず、T 以上は clipped
+    if (peaks.empty() && edge == kInf) continue;
     // 山 index（top−値）→ 山の番号
     std::vector<int> pidx(span + 1, -1);
     for (size_t j = 0; j < peaks.size(); j++) pidx[top - peaks[j]] = int(j);
@@ -184,7 +245,7 @@ void plateau_visible(const T* raw, const uint8_t* label, int H, int W, double bl
         if (label[i] != c) continue;
         int64_t v = int64_t(raw[i]), full = lv3[size_t(y / TILE) * tw + x / TILE], k = top - v;
         bool exact = (k >= 0 && k <= span && pidx[k] >= 0);
-        if ((full != kInf && v >= full) || exact) clipped[i] = 1;
+        if ((full != kInf && v >= full) || exact || v >= edge) clipped[i] = 1;
       }
   }
 }

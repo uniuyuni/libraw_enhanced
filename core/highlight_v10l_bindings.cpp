@@ -33,13 +33,22 @@ SatLevels levels_from(const F64& s) {
     if (std::isfinite(s.at(k))) { lv.s[k] = float(s.at(k)); lv.has[k] = true; }
   return lv;
 }
-// {色: {peaks, a_added: (値, 数) か None, near_white_adjacent}}
+// {色: {peaks, a_added: (値, 数) か None, hump: {value, z, S, L, U, T, adopted} か None, near_white_adjacent}}
 py::dict plateau_diag_dict(const PlateauDiag& d) {
   py::dict out;
   for (int c = 0; c < 3; c++) {
     py::dict e;
     e["peaks"] = py::cast(d.peaks[c]);
     e["a_added"] = d.a_count[c] ? py::object(py::make_tuple(d.a_value[c], d.a_count[c])) : py::object(py::none());
+    const PlateauDiag::Hump& h = d.hump[c];
+    py::object hump = py::none();
+    if (h.fired) {
+      py::dict o;
+      o["value"] = h.value; o["z"] = h.z; o["S"] = h.S; o["L"] = h.L; o["U"] = h.U; o["adopted"] = h.adopted;
+      o["T"] = h.adopted ? py::object(py::int_(h.T)) : py::object(py::none());
+      hump = o;
+    }
+    e["hump"] = hump;
     e["near_white_adjacent"] = d.near_white_adjacent[c];
     out[py::int_(c)] = e;
   }

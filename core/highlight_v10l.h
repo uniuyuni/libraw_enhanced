@@ -26,6 +26,14 @@ struct PlateauDiag {
   std::vector<int64_t> peaks[3];  // 色ごとの山の値（高い順）
   int64_t a_value[3] = {0, 0, 0}, a_count[3] = {0, 0, 0};  // (a) で足した天井の山の値と数（count==0 なら足していない）
   int64_t near_white_adjacent[3] = {0, 0, 0};             // missed_plateau_counts の数（prepare が入れる。記録用）
+  // (c) の走査で発火した幅のある盛り上がり。value は i* の値、S・L・U は i*・下（値 −d）・上（値 +d）の窓の度数、
+  // T は clipped の下限（採用したときだけ使う）。
+  struct Hump {
+    bool fired = false, adopted = false;
+    int64_t value = 0, S = 0, L = 0, U = 0, T = 0;
+    double z = 0;
+  } hump[3];
+  int64_t hump_d = 0;  // 走査の幅 d
 };
 // raw：可視範囲の整数値（黒込み）、label：同じ形。clipped（uint8 0/1）を H*W に書く。
 template <typename T>

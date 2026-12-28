@@ -27,7 +27,10 @@ def scene(kind):
 def run(raw, lab):
     """C++ と Python 参照を流して一致を確かめ、(clipped, {色: 山}, C++ の記録) を返す。"""
     clipped, peaks, diag = core.v10l_plateau_visible(raw, lab, BLACK, WHITE, with_diag=True)
-    cp, _, pp = clip_map_visible(raw, lab, BLACK, WHITE)
+    humps = {}
+    cp, _, pp = clip_map_visible(raw, lab, BLACK, WHITE, diag=humps)
+    for c in range(3):
+        assert diag[c]['hump'] == humps.get(c)
     assert np.array_equal(clipped.astype(bool), cp)
     for c in range(3):
         assert list(peaks[c]) == [int(v) for v in pp[c]]
@@ -64,3 +67,61 @@ def test_smooth_colour_below_other_ceiling_is_left(kind):
         put(raw, lab, 0, 3, v, rng)
     _, peaks, diag = run(raw, lab)
     assert peaks[0] == [] and diag[0]['a_added'] is None
+
+
+# ---- (c) 幅のある盛り上がり ----
+def fill(raw, lab, c, values, rng):
+    """色 c の背景サイトに values を撒く。"""
+    idx = np.flatnonzero((lab == c).ravel() & (raw.ravel() == 2000))
+    raw.ravel()[rng.choice(idx, len(values), replace=False)] = values
+
+
+def normal(rng, mean, sigma, n):
+    return np.rint(rng.normal(mean, sigma, n)).astype(np.int32)
+
+
+def hump_scene(kind, centres, sigma=4.0, n=2500):
+    """色ごとに centres[c] を中心とする幅のある盛り上がり（None は無し）と、なめらかな背景。"""
+    raw, lab, rng = scene(kind)
+    for c in range(3):
+        fill(raw, lab, c, rng.integers(15000, WHITE + 1, 1500), rng)
+        if centres[c] is not None:
+            fill(raw, lab, c, normal(rng, centres[c], sigma, n), rng)
+    return raw, lab
+
+
+@pytest.mark.parametrize('kind', KINDS)
+def test_sharp_peaks_only_do_not_fire(kind):
+    raw, lab, rng = scene(kind)
+    for c in range(3):
+        put(raw, lab, c, 3000, 16243, rng)
+    clipped, _, diag = run(raw, lab)
+    assert all(diag[c]['hump'] is None for c in range(3))
+    assert np.array_equal(clipped, raw == 16243)        # 山の値の画素だけ（走査の前と同じ）
+
+
+@pytest.mark.parametrize('kind', KINDS)
+def test_wide_hump_is_taken_from_its_lower_edge(kind):
+    raw, lab = hump_scene(kind, [16250, 16255, 16245])
+    clipped, _, diag = run(raw, lab)
+    for c, centre in enumerate([16250, 16255, 16245]):
+        h = diag[c]['hump']
+        assert h['adopted'] and centre - 14 <= h['T'] <= centre - 4
+        assert clipped[(lab == c) & (raw >= h['T'])].all() and not clipped[(lab == c) & (raw < h['T'] - 40)].any()
+
+
+@pytest.mark.parametrize('kind', KINDS)
+@pytest.mark.parametrize('shape', ['gradient', 'uniform', 'comb8'])
+def test_scene_shapes_do_not_fire(kind, shape):
+    raw, lab, rng = scene(kind)
+    for c in range(3):
+        n = 9000
+        if shape == 'gradient':       # 白の手前で終わる勾配に σ=d の雑音
+            v = normal(rng, rng.uniform(15900, 16200, n), 35, n)
+        elif shape == 'uniform':      # 一様な明るい面（1 点＋σ=d）
+            v = normal(rng, 16200, 35, n)
+        else:                         # 8 段おきの値しか出ない盛り上がり
+            v = normal(rng, 16250, 12, n) // 8 * 8
+        fill(raw, lab, c, np.minimum(v, WHITE), rng)
+    _, _, diag = run(raw, lab)
+    assert all(diag[c]['hump'] is None for c in range(3))
