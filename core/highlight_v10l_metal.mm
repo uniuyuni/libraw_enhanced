@@ -929,10 +929,26 @@ double g_front_gpu[5] = {}, g_front_wall[5] = {}; int g_front_calls[5] = {};
 size_t g_front_bad[4] = {};   // bad として CPU の libm で作り直した要素数（pow4・own_m・源・分散）の累計
 size_t g_front_listed = 0;    // 直近の share の一覧の長さ（0＝全面）
 
-// 分離型ぼかし（sep_sym と同じ核、cell なし）。src→tmp→dst、planes 面（面の間隔 stride）
+// 画素の一覧の位置だけを読むぼかし（境界 mode、核長 ny）の、タイルの行の目印。失敗したら nil
+template <class I>
+id<MTLBuffer> point_flags(Ctx& g, const I* pos, size_t n, int H, int W, int mode, int ny) {
+  const size_t bytes = size_t((W + 63) / 64) * H;
+  id<MTLBuffer> b = [g.dev newBufferWithLength:std::max<size_t>(bytes, 16) options:MTLResourceStorageModeShared];
+  if (!b) return nil;
+  uint8_t* f = static_cast<uint8_t*>(b.contents);
+  std::memset(f, 0, bytes);
+  flag_points(pos, n, W, f);
+  flag_finish(f, H, W, mode, ny);
+  return b;
+}
+
+// 分離型ぼかし（sep_sym と同じ核）。src→tmp→dst、planes 面（面の間隔 stride）。flags 非 nil なら目印の無いタイルは書かない
 void enc_blur(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> src, id<MTLBuffer> tmp, id<MTLBuffer> dst, int w, int h, int mode,
-              const std::vector<float>& bx, const std::vector<float>& by, int planes, size_t stride, id<MTLBuffer> dummy) {
-  P8 a{w, h, mode, int(bx.size()), 0, 0, int(stride), 0}, b{w, h, mode, int(by.size()), 0, 0, int(stride), 0};
+              const std::vector<float>& bx, const std::vector<float>& by, int planes, size_t stride, id<MTLBuffer> dummy,
+              id<MTLBuffer> flags = nil) {
+  const int uf = flags ? 1 : 0, nt = flags ? (w + 63) / 64 : 0;
+  if (flags) dummy = flags;
+  P8 a{w, h, mode, int(bx.size()), uf, nt, int(stride), 0}, b{w, h, mode, int(by.size()), uf, nt, int(stride), 0};
   [e setComputePipelineState:g.pso[K_SS_ROW]]; [e setBuffer:src offset:0 atIndex:0]; [e setBuffer:tmp offset:0 atIndex:1];
   [e setBytes:&a length:sizeof a atIndex:2]; [e setBytes:bx.data() length:bx.size() * 4 atIndex:3]; [e setBuffer:dummy offset:0 atIndex:4];
   [e dispatchThreads:MTLSizeMake((w + 3) / 4, h, planes) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)];
@@ -1027,9 +1043,11 @@ void enc_gather(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> Q, id<MTLB
   [e setBytes:&d length:sizeof d atIndex:3];
   [e dispatchThreads:MTLSizeMake(n2, np, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
 }
-// 疎な sepE：面ごとに、作業面 X（全面 0）の pos に vals（面ごとに count[k] 個、続けて並ぶ）を置いてぼかし、GI の位置を out[k*n2+r] に集める。面は独立なので X・T は 1 面で足りる
+// 疎な sepE：面ごとに、作業面 X（全面 0）の pos に vals（面ごとに count[k] 個、続けて並ぶ）を置いてぼかし、GI の位置を out[k*n2+r] に集める。面は独立なので X・T は 1 面で足りる。
+// FL＝GI の位置の point_flags（ぼかしはそのタイルだけ）
 void enc_sepe_sparse(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> X, id<MTLBuffer> T, id<MTLBuffer> pos, id<MTLBuffer> vals,
-                     const size_t* count, int nplanes, bool shared_pos, id<MTLBuffer> GI, size_t n2, id<MTLBuffer> out, int W, int H, id<MTLBuffer> DM) {
+                     const size_t* count, int nplanes, bool shared_pos, id<MTLBuffer> GI, size_t n2, id<MTLBuffer> out, int W, int H, id<MTLBuffer> DM,
+                     id<MTLBuffer> FL) {
   const std::vector<float>& ge = sep_e_kernel();
   const size_t N = size_t(H) * W;
   const uint32_t nz = uint32_t(N);
@@ -1042,7 +1060,7 @@ void enc_sepe_sparse(id<MTLComputeCommandEncoder> e, Ctx& g, id<MTLBuffer> X, id
       [e setBuffer:vals offset:off * 4 atIndex:2]; [e setBytes:&nn length:4 atIndex:3]; run_n(e, nn);
     }
     off += nn;
-    enc_blur(e, g, X, T, X, W, H, 0, ge, ge, 1, N, DM);
+    enc_blur(e, g, X, T, X, W, H, 0, ge, ge, 1, N, DM, FL);   // 読むのは GI の位置だけ
     if (n2) enc_gather(e, g, X, GI, out, N, n2, 1, size_t(k) * n2 * 4);
   }
 }
@@ -1417,7 +1435,8 @@ bool sepe_sparse_metal(int nplanes, int H, int W, const std::vector<int64_t>& ga
     };
     id<MTLBuffer> X = buf(20, N * 4), T = buf(21, N * 4), GI = buf(22, n2 * 4), SI = buf(23, ns * 4), SV = buf(24, ns * 4),
                   OUT = buf(25, size_t(nplanes) * n2 * 4), DM = buf(26, 16);
-    if (!X || !T || !GI || !SI || !SV || !OUT || !DM) { why = "Metal buffer allocation failed"; return false; }
+    id<MTLBuffer> FL = point_flags(g, gather.data(), n2, H, W, 0, int(sep_e_kernel().size()));
+    if (!X || !T || !GI || !SI || !SV || !OUT || !DM || !FL) { why = "Metal buffer allocation failed"; return false; }
     to_u32(GI, gather);
     {
       uint32_t* ip = static_cast<uint32_t*>(SI.contents); float* vp = static_cast<float*>(SV.contents);
@@ -1432,7 +1451,7 @@ bool sepe_sparse_metal(int nplanes, int H, int W, const std::vector<int64_t>& ga
     id<MTLComputeCommandEncoder> e = [cb computeCommandEncoder];
     std::vector<size_t> count(nplanes);
     for (int k = 0; k < nplanes; k++) count[k] = in[k].pos.size();
-    enc_sepe_sparse(e, g, X, T, SI, SV, count.data(), nplanes, false, GI, n2, OUT, W, H, DM);
+    enc_sepe_sparse(e, g, X, T, SI, SV, count.data(), nplanes, false, GI, n2, OUT, W, H, DM, FL);
     [e endEncoding];
     if (!finish_cb(cb, why, 1)) return false;
     pcopy(out, OUT.contents, size_t(nplanes) * n2 * 4);
@@ -1472,7 +1491,8 @@ bool post_f32_metal(const PostF32In& in, float* P, float* V1, std::string& why) 
                   DK = up(in.dk, n3 * 4), FV = up(in.Fv, n3), NUM = make(n3 * 4), RS = make(n3 * 4), OV = make(n3 * 8), PRE = make(n3 * 8),
                   QV = make(n3 * 8), RM = make(n3 * 8), R0 = make(n3 * 8), R1 = make(n3 * 8), LL = make(n3 * 8), PRV = make(n3 * 4),
                   VV = make(n3 * 4), RR = make(n3 * 4), P0 = make(n3 * 4), PO = make(n3 * 4), VO = make(n3 * 4);
-    if (!X || !T || !DM || !alloc_ok) { why = "Metal buffer allocation failed"; return false; }
+    id<MTLBuffer> FL = point_flags(g, in.idx2->data(), n2, in.H, in.W, 0, int(sep_e_kernel().size()));
+    if (!X || !T || !DM || !FL || !alloc_ok) { why = "Metal buffer allocation failed"; return false; }
     to_u32(IDX, *in.idx2);
     {
       uint32_t* ip = static_cast<uint32_t*>(SI.contents); float* vp = static_cast<float*>(SV.contents);
@@ -1503,15 +1523,15 @@ bool post_f32_metal(const PostF32In& in, float* P, float* V1, std::string& why) 
     const size_t dcount[3] = {in.delta[0].pos.size(), in.delta[1].pos.size(), in.delta[2].pos.size()}, all[3] = {n2, n2, n2};
     auto spread = [&](id<MTLBuffer> x) {   // x（自色 sat の値）を sepE で広げて c をかけ RR に
       run(K_Q_RS, {x, LB, ST, RS}, n3);
-      enc_sepe_sparse(e, g, X, T, IDX, RS, all, 3, true, IDX, n2, NUM, in.W, in.H, DM);
+      enc_sepe_sparse(e, g, X, T, IDX, RS, all, 3, true, IDX, n2, NUM, in.W, in.H, DM, FL);
       run(K_Q_R, {NUM, DEN, DK, RR}, n3);
     };
     if (n2) {
-      enc_sepe_sparse(e, g, X, T, SI, SV, dcount, 3, false, IDX, n2, NUM, in.W, in.H, DM);   // delta_bar
+      enc_sepe_sparse(e, g, X, T, SI, SV, dcount, 3, false, IDX, n2, NUM, in.W, in.H, DM, FL);   // delta_bar
       run(K_Q_MODEL, {V6, LB, ST, PI, L_, SYN, DEN, NUM, OV, PRV}, n2);
       if (blend) {
         run(K_Q_LAT_IN, {OV, M, LB, ST, RS}, n3);
-        enc_sepe_sparse(e, g, X, T, IDX, RS, all, 3, true, IDX, n2, NUM, in.W, in.H, DM);
+        enc_sepe_sparse(e, g, X, T, IDX, RS, all, 3, true, IDX, n2, NUM, in.W, in.H, DM, FL);
         run(K_Q_P0, {OV, PRV, NUM, DEN, DK, M, LB, ST, V6, P0}, n3);
       }
       run(K_Q_INIT, {OV, PRV, V6, QV, PO}, n3);
