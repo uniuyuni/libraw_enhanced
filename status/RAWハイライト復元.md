@@ -1935,3 +1935,11 @@
   - 私の目視（mode3 同士）: 3 列はほぼ同じ。差が最大の 5630（115/255）も 4 倍で見て差は分からない。前回「良くなった」とした所（1858・1855 の霞、6101 の暈、6748 の浮き彫り、太陽、雪など）は経路（方式5 と PV3）の違いで、復元の改善ではなかった → 取り消し。
   - 5366 の弧の帯: 承認条件の PD にもある（R の飽和の境目で R を 1.87→2.49 へ約 90 画素で持ち上げて一定）。後の変更由来ではない。案: 境目で傾きをつなぐ（承認済みの芯の見え方が変わるので要確認）。4124 の花芯: mode3 の PD・main とも −4 EV で階調あり（差最大 5/255）、前回の平たさは PV1/PV3 の違いと推定（アプリ経路での確認と commit 特定は未）。
   - 未: 目視は全 24 枚のモンタージュ（縮小）と 5630 の 4 倍のみ、5 か所の切り抜き位置は近似。
+
+### 12/29 統合版 integ2 を普段の ShadeWave に入れた（ユーザーのカード「入れる」）
+- 印 before-integ2-20261229（両リポジトリ）、控え ~/Prototype/highlight-daily-20261202/adopted/so_backup/20261229_before_integ2/（.so 0.18.1、python.plist）。
+- マージ（--no-ff、push なし）: libraw_enhanced main 7ecf593（0.19.0）、ShadeWave main f028436。.so は v164_integ2/lre のビルドを rm→cp→add_rpath→codesign、0.19.0 で import 確認。
+- 確認（Sonnet、site/v168_installed/log.md）: 24 枚 float・デバッグ配列（GPU 有/無 各 612 項目）とアプリ経路 float32/8/16bit 120 項目が integ2 と一致。テスト libraw 649 passed / 32 skipped / 1 xfailed、ShadeWave failures 7・errors 21（記録より +2 は負荷中の時間テスト、再実行で通過）。台本で起動・切替・編集・JPEG/TIFF 書き出し・Hot Px で偽ホームに表作成・再起動後の適用まで OK、python.plist 不変。effect_backends 26 個 import OK。
+- 戻し方: v164_integ2/install.md の「戻し方」（reset --keep before-integ2-20261229 または revert -m 1、.so を控えから戻す）。
+- 未: 実ホームでの起動と手操作、Dark frame からの表作成、速度・メモリの再測定。ホットピクセルの表はユーザーが「Hot Px」で作るまで空。
+- 残課題: 5366 の弧の帯（承認時の PD から、案は境目のつなぎ）、統合レビューの Nice to have 5 件、白飛びの多い写真の 2% 判定は静かな時に。
