@@ -151,6 +151,10 @@ struct ProcessingParams {
   // Highlight shoulder for 8/16-bit output of Rebuild (output_tonemap.h)
   bool output_tonemap = true;
 
+  // Brighten a clipped sun after the V10L recovery (sun_glow.h).  No effect
+  // unless V10L ran and a sun is found.
+  bool sun_glow = true;
+
   // Exposure correction (new rawpy-compatible parameters)
   float exp_shift = 1.0f; // Linear exposure shift (0.25-8.0 range)
   float exp_preserve_highlights = 0.0f; // Highlight preservation (0.0-1.0)

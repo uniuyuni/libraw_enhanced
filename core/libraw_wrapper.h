@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "lateral_ca_info.h"
+#include "sun_glow.h"
 
 namespace py = pybind11;
 
@@ -94,6 +95,9 @@ struct ProcessedImageData {
   // Per-channel (R, G, B) levels the old highlight recovery tests against.
   std::array<float, 3> decode_saturation_levels{{0.f, 0.f, 0.f}};
   HotPixelReport hot_pixels;
+  // The pixels sun_glow replaced (camera RGB after lateral CA); null when it did
+  // nothing, and for half_size.
+  std::shared_ptr<sun_glow::Before> pre_sun_glow;
 
   ProcessedImageData() {
     color_matrix.fill(0.0f);

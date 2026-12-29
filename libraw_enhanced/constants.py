@@ -236,6 +236,7 @@ def get_default_params():
         'auto_bright_thr': 0.01,
         'adjust_maximum_thr': 0.75,
         'highlight_mode': HighlightMode.Clip,
+        'sun_glow': True,
         'exp_shift': 1.0,
         'exp_preserve_highlights': 0.0,
         'gamma_power': 0.0,

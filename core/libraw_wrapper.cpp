@@ -161,6 +161,7 @@ public:
   float last_normalization_maximum = 0.f;
   HotPixelReport last_hot_pixels;
   std::vector<std::array<int, 3>> last_hot_visible;  // for the V10L raw copy
+  std::shared_ptr<sun_glow::Before> last_pre_sun_glow;  // null = nothing was brightened
   struct HotOriginal { int row, col, channel, value; };  // black-subtracted
   std::vector<HotOriginal> last_hot_originals;
 #endif
@@ -1978,6 +1979,39 @@ public:
   }
 
   //===============================================================
+  // Sun glow (sun_glow.h): right after the V10L recovery, before lateral CA
+  //===============================================================
+  void capture_for_sun_glow(sun_glow::SunGlow &sun, const float *before, int H, int W) {
+    const auto &imgdata = processor.imgdata;
+    const auto &lens = imgdata.lens;
+    const float focal = lens.FocalLengthIn35mmFormat > 0 ? float(lens.FocalLengthIn35mmFormat)
+                                                         : lens.makernotes.FocalLengthIn35mmFormat;
+    const auto &green = imgdata.color.rgb_cam[1];  // camera RGB -> linear sRGB G
+    sun.capture(before, {green[0], green[1], green[2]}, sun_glow::sun_radius_px(focal, H, W));
+  }
+
+  // keep_before: keep the pixels as they were, for statistics of the plain image
+  void apply_sun_glow(sun_glow::SunGlow &sun, ImageBufferFloat &image, bool keep_before) {
+    auto before = std::make_shared<sun_glow::Before>();
+    // the margin covers the reach of the lateral CA shift
+    const sun_glow::Report report =
+        sun.apply(&image.image[0][0], sun_glow::kStrengthEv, 16, keep_before ? before.get() : nullptr);
+    std::cout << "[sun_glow] lifted " << report.lifted.size() << " (" << report.white_reason << ")" << std::endl;
+    if (!before->rgb.empty()) last_pre_sun_glow = std::move(before);
+  }
+
+  // The same lateral CA shift as the full image got.
+  void apply_lateral_ca_to_pre_sun_glow(const LateralCaField &field) {
+    if (!last_pre_sun_glow) return;
+    sun_glow::Before &b = *last_pre_sun_glow;
+    ImageBufferFloat patch = {reinterpret_cast<float(*)[3]>(b.rgb.data()), size_t(b.w), size_t(b.h), 3};
+    LateralCaField at = field;
+    at.origin_y = size_t(b.y0);
+    at.origin_x = size_t(b.x0);
+    accelerator->ca_apply_lateral(patch, patch, at);
+  }
+
+  //===============================================================
   // V10L second demosaic restricted to where its input changed
   //===============================================================
   // AMaZE and the X-Trans 3-pass work tile by tile on a fixed grid, and a
@@ -2429,12 +2463,15 @@ public:
     // V10L (highlight_mode 3..6): decide before the demosaic.  The
     // preparation (labels, plateau, site saturation) only needs rgb_buffer2.
     v10l::Pipeline v10l_pipe;
+    sun_glow::SunGlow sun;
+    last_pre_sun_glow.reset();
     bool use_v10l = false;
     if (params.highlight_mode > 2 && v10l_gate_open()) {
       std::string why = v10l_ineligible_reason(params);
       if (why.empty()) {
         v10l::PipelineConfig cfg = v10l_make_config(
             rgb_buffer2, v10l_white_incl_black, maximum_result, effective_wb);
+        if (params.sun_glow) cfg.sun = &sun;
         use_v10l = v10l_pipe.prepare(cfg, &rgb_buffer2.image[0][0], why);
       }
       if (use_v10l) {
@@ -2675,18 +2712,21 @@ public:
           AlignedFloatVec().swap(highlight_mask_data);
           highlight_mask = nullptr;
         }
+        capture_for_sun_glow(sun, &bn.image[0][0], int(bn.height), int(bn.width));
       };
       const bool v10l_ok = !v10l_force_finish_fail() &&
           v10l_pipe.finish(&rgb_buffer2.image[0][0], &bn.image[0][0], demosaic2, demosaic2_sparse,
                            before_write);
       lca_join();  // finish may fail or return before reaching it
+      const bool sun_applied = v10l_ok && sun.active();
+      if (sun_applied) apply_sun_glow(sun, bn, !half_xtrans);
       if (half_xtrans) average_2x2(full, rgb_buffer);
       if (v10l_ok) {
         for (const auto &kv : v10l::last_timings())
           std::cout << "[T] v10l_" << kv.first << " " << std::fixed
                     << std::setprecision(1) << kv.second * 1000.0 << " ms"
                     << std::defaultfloat << std::setprecision(6) << std::endl;
-        _stage("highlight_recovery_v10l");
+        _stage(sun_applied ? "highlight_recovery_v10l+sun_glow" : "highlight_recovery_v10l");
       } else {
         std::cout << "[v10l] falling back to recover_highlights: V10L finish failed" << std::endl;
         recover_highlights(rgb_buffer, sat_levels.data());
@@ -2717,6 +2757,7 @@ public:
         if (lca_field.info.status == "ok") {
           accelerator->ca_apply_lateral(rgb_buffer, rgb_buffer, lca_field);
           apply_lateral_ca_to_patches(lca_field);
+          apply_lateral_ca_to_pre_sun_glow(lca_field);
         }
         last_lateral_ca_field = std::move(lca_field);
       }
@@ -3463,6 +3504,7 @@ public:
     last_normalization_maximum = 0.f;
     last_hot_pixels = HotPixelReport{};
     last_hot_visible.clear();
+    last_pre_sun_glow.reset();
   }
 #endif
 
@@ -3644,6 +3686,7 @@ public:
       result.applied_black_levels = last_applied_black_levels;
       result.black_levels_available = last_black_levels_available;
       result.hot_pixels = last_hot_pixels;
+      result.pre_sun_glow = std::move(last_pre_sun_glow);
       result.spatial_black_levels = last_spatial_black_levels;
       result.normalization_maximum = last_normalization_maximum;
       result.decode_saturation_threshold = last_decode_threshold;
@@ -4067,6 +4110,8 @@ ProcessedImageData LibRawWrapper::process_with_dict(
       params.preprocess = p.second;
     else if (p.first == "output_tonemap")
       params.output_tonemap = p.second;
+    else if (p.first == "sun_glow")
+      params.sun_glow = p.second;
     else if (p.first == "defringe")
       params.defringe = p.second;
     else if (p.first == "defringe_green")

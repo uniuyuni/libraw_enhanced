@@ -35,6 +35,8 @@ void sep_e(const float* src, int H, int W, float* dst);
 void blur_s2(const float* src, int H, int W, float* dst);
 // cv2.GaussianBlur(a, (0,0), sigma)（f32、BORDER_REFLECT_101、核長 round(sigma*8+1)|1）。
 void gaussian_blur_r101(const float* src, int H, int W, double sigma, float* dst, const uint8_t* cell = nullptr);   // cell（H×W）非 null：1 の画素を含む列タイルのその行だけ出力（他の dst は触らない）
+// 核を指定するガウスぼかし（縦横とも同じ核）。zero_border：外側を 0 とみなす。false なら BORDER_REFLECT（scipy の既定）。
+void gaussian_blur(const float* src, int H, int W, const std::vector<float>& kernel, bool zero_border, float* dst);
 // 5.13d：CFA の周期 P（Bayer＝2×2 の繰り返しなら 2、それ以外は 6）。
 int phase_period(const uint8_t* label, int H, int W);
 // 5.13d：高域 h の位相に同期した成分（ref.psync）。w0＝重み、bycol＝同じ色の位相だけの平均を引く。out は [H*W]。

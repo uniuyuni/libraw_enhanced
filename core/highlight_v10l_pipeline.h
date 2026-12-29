@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "highlight_v10l.h"
+#include "sun_glow.h"
 
 namespace libraw_enhanced {
 namespace v10l {
@@ -26,6 +27,7 @@ struct PipelineConfig {
   float maximum = 0;               // 正規化の maximum（adjust_maximum 後）
   bool use_metal = false;          // 段 1 のピラミッドを Metal で（Accelerator::should_use_gpu() かつ LIBRAW_ENHANCED_V10L_METAL!=0）
   bool g_split = false;            // Bayer で G1/G2 の WB が違う（G の飽和の水準が 2 つ）
+  sun_glow::SunGlow* sun = nullptr;  // 非 null なら、prepare が飽和サイトから太陽の候補を選ばせる
   bool pd = true;                  // 5.13d PD（既定）。false で従来（案A＋β=0.3 の明るさ合わせ）
 };
 

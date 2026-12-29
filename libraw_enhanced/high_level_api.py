@@ -72,6 +72,7 @@ class RawImage:
         self._chroma_reference_level: Optional[float] = None
         self._signal_metadata: Optional[Dict[str, Any]] = None
         self._unrepaired_patches: Optional[Dict[str, Any]] = None
+        self._pre_sun_glow: Optional[Dict[str, Any]] = None
         self._last_params = get_default_params()
         
         if filepath is not None:
@@ -90,6 +91,7 @@ class RawImage:
         self._chroma_reference_level = None
         self._signal_metadata = None
         self._unrepaired_patches = None
+        self._pre_sun_glow = None
     
     def load_file(self, filepath: str):
         """
@@ -246,7 +248,8 @@ class RawImage:
                    output_tonemap: bool = True,
                    *,
                    # Known defect sites, (N, 2) of (row, col) in the raw_image frame
-                   hot_pixels: Optional[np.ndarray] = None) -> np.ndarray:
+                   hot_pixels: Optional[np.ndarray] = None,
+                   sun_glow: bool = True) -> np.ndarray:
         """
         Develop a RAW image using rawpy-compatible parameters plus
         LibRaw Enhanced corrections.
@@ -303,6 +306,10 @@ class RawImage:
                 unchanged, a flat white becomes 0.95 and nothing exceeds 1.
                 output_bps=32 is never changed. False disables it (integer
                 output then clips at 1).
+            sun_glow: Keyword only. Brighten a clipped sun by up to 3 EV and add
+                its glare, after the recovery of highlight_mode >= Rebuild. Photos
+                without a sun are unchanged; a warm lamp may count as one. The
+                replaced pixels are available as `pre_sun_glow`.
             
             # Exposure correction
             exp_shift: Exposure shift in linear scale (0.25-8.0), applied like
@@ -428,6 +435,7 @@ class RawImage:
             
             # Highlight processing
             'highlight_mode': int(highlight_mode),
+            'sun_glow': bool(sun_glow),
             'output_tonemap': bool(output_tonemap),
             
             # Exposure correction parameters
@@ -499,6 +507,7 @@ class RawImage:
         # Execute processing with categorized parameters
         self._signal_metadata = None
         self._unrepaired_patches = None
+        self._pre_sun_glow = None
         result_image = self._wrapper.process_with_dict(
             float_params, int_params, bool_params, string_params,
             [] if hot_pixels is None else
@@ -511,6 +520,7 @@ class RawImage:
         self._chroma_reference_level = None
         self._signal_metadata = None
         self._unrepaired_patches = None
+        self._pre_sun_glow = None
         
         # Save timing information for profiling
 
@@ -532,6 +542,7 @@ class RawImage:
         if hasattr(result_image, 'signal_metadata') and result_image.signal_metadata is not None:
             self._signal_metadata = dict(result_image.signal_metadata)
         self._unrepaired_patches = getattr(result_image, 'unrepaired_patches', None)
+        self._pre_sun_glow = getattr(result_image, 'pre_sun_glow', None)
         
         # Convert to NumPy array and return
         # (defringe is applied inside the C++ pipeline before quantization)
@@ -911,6 +922,18 @@ class RawImage:
         before `user_flip` rotation (visible frame, without margins).
         """
         return self._unrepaired_patches
+
+    @property
+    def pre_sun_glow(self) -> Optional[Dict[str, Any]]:
+        """The pixels that `sun_glow` replaced in the last decode, as they were before.
+
+        None when no sun was brightened (and for half_size). Keys: `rgb`
+        (h, w, 3) camera RGB after lateral CA (approximate in the outermost few
+        pixels), `origin` (row, col) of its top-left pixel in the image before
+        `user_flip` rotation. Lets a caller
+        take statistics (auto exposure) of the plain image without decoding twice.
+        """
+        return self._pre_sun_glow
 
     @property
     def chroma_reference_level(self) -> Optional[float]:

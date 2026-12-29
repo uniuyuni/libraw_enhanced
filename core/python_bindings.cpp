@@ -130,6 +130,7 @@ PYBIND11_MODULE(_core, m) {
       // Highlight processing
       .def_readwrite("highlight_mode", &ProcessingParams::highlight_mode)
       .def_readwrite("output_tonemap", &ProcessingParams::output_tonemap)
+      .def_readwrite("sun_glow", &ProcessingParams::sun_glow)
 
       // Exposure correction parameters
       .def_readwrite("exp_shift", &ProcessingParams::exp_shift)
@@ -400,6 +401,18 @@ PYBIND11_MODULE(_core, m) {
             out["rgb"] = py::array_t<float>(
                 std::vector<py::ssize_t>{py::ssize_t(hot.patch_origins.size()), kHotPatch, kHotPatch, 3},
                 hot.patches.data());  // copies
+            return std::move(out);
+          })
+      .def_property_readonly(
+          "pre_sun_glow",
+          [](ProcessedImageData &self) -> py::object {
+            if (!self.pre_sun_glow) return py::none();
+            auto *held = new std::shared_ptr<sun_glow::Before>(self.pre_sun_glow);
+            py::capsule owner(held, [](void *p) { delete static_cast<std::shared_ptr<sun_glow::Before> *>(p); });
+            sun_glow::Before &b = **held;
+            py::dict out;
+            out["origin"] = py::make_tuple(b.y0, b.x0);
+            out["rgb"] = py::array_t<float>({b.h, b.w, 3}, b.rgb.data(), owner);  // no copy
             return std::move(out);
           })
       .def_property_readonly(

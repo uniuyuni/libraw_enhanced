@@ -3,6 +3,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
+#include <array>
 #include <cmath>
 #include <stdexcept>
 
@@ -11,6 +12,7 @@
 #include "highlight_v10l_ops.h"
 #include "highlight_v10l_pipeline.h"
 #include "highlight_v10l_stage1.h"
+#include "sun_glow.h"
 
 namespace py = pybind11;
 using namespace libraw_enhanced::v10l;
@@ -376,5 +378,29 @@ void bind_v10l(py::module_& m) {
     if (!run(work.data(), V1.mutable_data())) return py::make_tuple(false, std::string("demosaic callback failed"), py::none());
     if (!pipe.finish(work.data(), V1.mutable_data(), run)) return py::make_tuple(false, std::string("finish failed"), py::none());
     return py::make_tuple(true, std::string(), V1); });
+  // 太陽を明るくする処理だけを、デバッグ出口の bn・V1・label・sat0 に掛ける（テスト用）。image を書き換える。
+  m.def("sun_glow_apply", [](py::array_t<float, py::array::c_style> before, py::array_t<float, py::array::c_style> image,
+                             py::array_t<uint8_t, py::array::c_style> label, py::array_t<uint8_t, py::array::c_style> sat0,
+                             std::array<float, 3> green, float focal_35mm, float strength_ev, int margin) {
+    const int H = int(label.shape(0)), W = int(label.shape(1));
+    for (const auto* a : {&before, &image})
+      if (a->ndim() != 3 || a->shape(0) != H || a->shape(1) != W || a->shape(2) != 3) throw std::invalid_argument("before/image must be (H, W, 3)");
+    if (sat0.ndim() != 2 || sat0.shape(0) != H || sat0.shape(1) != W) throw std::invalid_argument("sat0 must be (H, W)");
+    libraw_enhanced::sun_glow::SunGlow glow;
+    libraw_enhanced::sun_glow::Before undo;
+    glow.find(label.data(), sat0.data(), H, W);
+    glow.capture(before.data(), green, libraw_enhanced::sun_glow::sun_radius_px(focal_35mm, H, W));
+    const libraw_enhanced::sun_glow::Report r = glow.apply(image.mutable_data(), strength_ev, margin, &undo);
+    py::list lifted;
+    for (const auto& l : r.lifted) {
+      py::dict d;
+      d["white"] = l.white; d["box"] = py::make_tuple(l.y0, l.x0, l.y1, l.x1); d["r_in"] = l.r_in; d["gate"] = l.gate;
+      lifted.append(d);
+    }
+    py::dict o;
+    o["lifted"] = lifted; o["white_reason"] = r.white_reason; o["undo_box"] = py::make_tuple(undo.y0, undo.x0, undo.h, undo.w);
+    return o;
+  }, py::arg("before"), py::arg("image").noconvert(), py::arg("label"), py::arg("sat0"), py::arg("green"), py::arg("focal_35mm"),
+     py::arg("strength_ev") = libraw_enhanced::sun_glow::kStrengthEv, py::arg("margin") = 0);
   m.def("v10l_clear_debug", []() { last_debug() = DebugStore(); });
 }

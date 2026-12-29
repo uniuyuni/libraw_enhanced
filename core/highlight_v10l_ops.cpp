@@ -184,6 +184,10 @@ void gaussian_blur_r101(const float* src, int H, int W, double sigma, float* dst
   sep_sym(src, H, W, dst, W == 1 ? id : g, H == 1 ? id : g, 2, cell);
 }
 
+void gaussian_blur(const float* src, int H, int W, const std::vector<float>& kernel, bool zero_border, float* dst) {
+  sep_sym(src, H, W, dst, kernel, kernel, zero_border ? 0 : 1);
+}
+
 // ---------------------------------------------------------------- 5.13d 位相に同期した成分
 int phase_period(const uint8_t* label, int H, int W) {
   if (H < 6 || W < 6) return 6;

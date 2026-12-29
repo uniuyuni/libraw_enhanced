@@ -184,6 +184,10 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
     for (size_t i = 0; i < N; i++) if (label_[i] == 1 && sat_[i] && m_[i] > lv_.s[1]) m_[i] = lv_.s[1];
   }
   timings_.emplace_back("site_sat_near_clip", since(t));
+  if (cfg.sun && !no_sat_) {
+    cfg.sun->find(label_.data(), sat0.data(), H, W);
+    timings_.emplace_back("sun_find", since(t));
+  }
   g_timings = timings_;
   if (debug_enabled()) {
     DebugStore& d = g_debug;

@@ -4,7 +4,7 @@
 
 ## 現在の状態
 
-- バージョンは 0.19.0（正本は `libraw_enhanced/_version.py`）。
+- バージョンは 0.20.0（正本は `libraw_enhanced/_version.py`）。
 - `highlight_mode` 3 の復元は V10L が既定（`LIBRAW_ENHANCED_V10L=0` で旧復元。対象外の写真と失敗時は自動で旧復元）。
 - 2026-12-29 に統合版を main に入れた。
 
@@ -27,6 +27,15 @@
 - 白飛びの多い写真の速度の判定（2% 以内）は負荷の低い時に測り直す。
 - 値が天井に張り付いた欠陥を直す写真では、自動露出の明るさがわずかにずれる。
 - 実際のホームでのアプリの起動と手操作、ダークフレームからのホットピクセル表の作成は未確認。
+
+## 太陽を明るくする処理（sun glow、0.20.0）
+
+- `highlight_mode` 3 の復元の直後に、飽和した太陽の芯を最大 3 EV 持ち上げてにじみを足す（`core/sun_glow.cpp`、CPU）。`postprocess(sun_glow=True)` が既定で、`False` なら 0.19.0 と同じ出力。
+- `raw.pre_sun_glow` は光らせる前の画素。自動露出などの統計を、処理の有無によらず同じにするために使う。
+- 数式の参照は `tools/highlight_recovery/prototypes/sun-glow-20261229/`、テストは `tests/v10l/test_sun_glow.py`。
+- 確認：参照実装との差は最大 1.1e-4。検査用の写真で、対象外の写真は全画素で不変。test-full 相当は 611 件合格（`tests/test_signal_metadata.py` は変更前から収集できないので除外）。
+- 現像時間の増加は、芯が大きい写真で約 3 秒、それ以外は 1 秒以内（Apple M1、GPU あり）。
+- 未実施：留保の写真での最終確認。
 
 ## 次の行動
 
