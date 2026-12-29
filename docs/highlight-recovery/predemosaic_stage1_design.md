@@ -6,9 +6,9 @@
 - 方向の承認：2026-12-13、ユーザー（`status/RAWハイライト復元.md` の 12/13 の項、案 2）。
 - 前提の資料：
   - `status/RAWハイライト復元.md`（12/11〜12/13）
-  - `~/Prototype/highlight-daily-20261202/adopted/field/report.md`（F2〜F15）
-  - `~/Prototype/highlight-daily-20261202/adopted/rootcause/report.md`（立ち戻り調査、P1・P2）
-  - `~/Prototype/highlight-daily-20261202/adopted/hl_field.py`（F8 のピラミッド、`site_clip`）
+  - `<prototype-dir>/highlight-daily-20261202/adopted/field/report.md`（F2〜F15）
+  - `<prototype-dir>/highlight-daily-20261202/adopted/rootcause/report.md`（立ち戻り調査、P1・P2）
+  - `<prototype-dir>/highlight-daily-20261202/adopted/hl_field.py`（F8 のピラミッド、`site_clip`）
   - `docs/highlight-recovery/sun_option_design.md`（段 2・3 の承認済み設計）
 - 書き分け：**事実**＝測定や記録、コードで確かめたもの。**案**＝この設計で決めたいこと。**仮説**・**未検証**＝まだ確かめていないこと。
 
@@ -334,7 +334,7 @@ E0 で等倍 1 枚の時間と最大メモリを測る（未実測）。
 
 ## 12. 試作の計画
 
-段 1 だけ、CPU だけ。実装は Sonnet、レビューは Opus、設計判断と目視は Fable。`~/Prototype` を使う前に `workspace-data` スキルに従う。出力は差分だけで 1 GB 未満。
+段 1 だけ、CPU だけ。実装は Sonnet、レビューは Opus、設計判断と目視は Fable。`<prototype-dir>` を使う前に `workspace-data` スキルに従う。出力は差分だけで 1 GB 未満。
 
 ### 12.1 試作の API とファイル
 ```

@@ -8,7 +8,7 @@
 | 項目 | 内容 |
 |---|---|
 | リンクしている LibRaw | `_core.cpython-311-darwin.so` は `@rpath/libraw.26.dylib` を参照。LibRaw 0.22（master スナップショット、`LIBRAW_SHLIB_CURRENT 26`） |
-| 参照した LibRaw ソース | このリポジトリには `external/LibRaw-master` も `.pixi/libraw-install` も無い。同じ版のソースが `~/PythonProjects/ShadeWave/external/libraw_enhanced/external/LibRaw-master` にあり、それを読んだ（以下 `LibRaw:` はこのツリーの相対パス） |
+| 参照した LibRaw ソース | このリポジトリには `external/LibRaw-master` も `.pixi/libraw-install` も無い。同じ版のソースが `<shadewave-dir>/external/libraw_enhanced/external/LibRaw-master` にあり、それを読んだ（以下 `LibRaw:` はこのツリーの相対パス） |
 | 実行確認 | このリポジトリの `.so`（2026-06-14 ビルド）を、`DYLD_LIBRARY_PATH` で上記 ShadeWave 側の `libraw.26.dylib` に向けて CPU のみで実行。**そのままでは import できない**（`libraw.26.dylib` が見つからない）。`use_gpu_acceleration=False`、デモザイクは Linear |
 | 使った画像 | `tests/fixtures/X-T4 Sakura.RAF`、`tests/fixtures/temp/` の A6000 ARW、D3 NEF、IQ4 IIQ、M11 DNG、GR IIIx DNG、A1 DNG、GFX 50S RAF、OM-3 ORF、5DS CR2、Z5II NEF、X2D 3FR |
 | やっていないこと | ビルド、Metal 経路の実行、rawpy との出力の突き合わせ（数値比較）、縦位置画像での回転確認、`test-fast` / `test-full` |

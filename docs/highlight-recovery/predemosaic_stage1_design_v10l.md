@@ -3,7 +3,7 @@
 - 状態：**ユーザー承認済み（2026-12-18、16 節の回答を反映）**。EGM の 3 観点（design、zoom-out、implementation-readiness）を反映（17 節）。C++ は未実装。この文書のために計算・実行はしていない（数値は既存の報告から）。
 - 日付：2026-12-16　作成：Opus（Fable の設計 V4〜V12、Sonnet の実行結果を統合）
 - 置き換える文書：[predemosaic_stage1_design.md](predemosaic_stage1_design.md)（12/13、V0〜V3）。
-- 正本のコード（**式と定数はコードが正**）：`~/Prototype/highlight-daily-20261202/adopted/site/hl_site.py`（`site_sat`、`near_clip_sat`、`own_place`、`share`、`_pyramid`、`_fill3`、`stage1_v4(v6=True, v7=True, v9='L', near_clip=3)`、`smooth_fill(edge=True)`、`post_p(v7=True)`、`post_luma`）、`site/v10/run_v10.py`（V10L＝`--fill smoothL --post p7yown --nc 3`）、`site/sitelib.py`、`rootcause/hlmos.py`、`inputs/ShadeWave_proto/highlight/raw/plateau_map.py`。
+- 正本のコード（**式と定数はコードが正**）：`<prototype-dir>/highlight-daily-20261202/adopted/site/hl_site.py`（`site_sat`、`near_clip_sat`、`own_place`、`share`、`_pyramid`、`_fill3`、`stage1_v4(v6=True, v7=True, v9='L', near_clip=3)`、`smooth_fill(edge=True)`、`post_p(v7=True)`、`post_luma`）、`site/v10/run_v10.py`（V10L＝`--fill smoothL --post p7yown --nc 3`）、`site/sitelib.py`、`rootcause/hlmos.py`、`inputs/ShadeWave_proto/highlight/raw/plateau_map.py`。
 - 決定の記録：`status/RAWハイライト復元.md`（12/12〜12/16）。
 - 書き分け：**事実**＝測定・記録・コードで確かめたもの。**案**＝この設計で決めたいこと。**仮説**・**未検証**＝まだ確かめていないこと。
 
@@ -288,7 +288,7 @@ idx2 の画素（自色 c）、a_k＝V6s_k：
 - 事実：DCB は IMGP1792 の線 p90 が PD 0.51／OLD 0.0008、IMGP1299 の格子が PD 0.0385／OLD 0.0002 で、洋紅の塊が出る。デモザイクに maximum の 8 倍の余裕を渡しても直らなかった。デモザイクは変更しない（ユーザーの規則）ので退避のまま。
 
 ## 9.2c 残る課題（退避のまま、12/23）
-- **Fuji SuperCCD**（構造的な理由あり）。デモザイクに渡るモザイクは LibRaw が 45°にずらした並び（`copy_bayer_image_mosaic`）で、`rawdata.raw_image` の並びと違う。V10L は `cfg.raw` を raw_image の可視範囲として読むので、plateau・clipped・ラベルの位相が全部ずれる。ずらした並びは有効サイトが約 48%（空き隅は値 0）。要る作り：(1) 同じ写像で黒込みの raw をずらした並びに組み直す、(2) 光電変換のあるサイトの valid マスクを `PipelineConfig` に持たせ、空き隅を clipped・サンプル・統計から外す。試作の差分と結果は ~/Prototype/highlight-daily-20261202/adopted/site/v68_eligibility/superccd/。
+- **Fuji SuperCCD**（構造的な理由あり）。デモザイクに渡るモザイクは LibRaw が 45°にずらした並び（`copy_bayer_image_mosaic`）で、`rawdata.raw_image` の並びと違う。V10L は `cfg.raw` を raw_image の可視範囲として読むので、plateau・clipped・ラベルの位相が全部ずれる。ずらした並びは有効サイトが約 48%（空き隅は値 0）。要る作り：(1) 同じ写像で黒込みの raw をずらした並びに組み直す、(2) 光電変換のあるサイトの valid マスクを `PipelineConfig` に持たせ、空き隅を clipped・サンプル・統計から外す。試作の差分と結果は <prototype-dir>/highlight-daily-20261202/adopted/site/v68_eligibility/superccd/。
   - S5Pro 1 枚（S5PRO Town.RAF）だけの結果：LibRaw は S の面だけを読む（raw_image 4352×1444、ファイルの約半分で R の面は捨てられる）。飽和は G だけ（G1 3545・G2 3561 サイトが plateau 15872）、B は 18 サイトしか白に届かず山が立たないため「山の見落とし」（805 サイト）でも退避する。この退避を試験用に外して試作を走らせると、不変条件は全て 0 件、空き隅の sat・変化は 0、復元なしの紫が旧復元と同様に中立になった。他の SuperCCD 機・実運用では未確認。
 - **X-Trans の Linear**（1 パス）：構造的な理由は無いが、_DSF6748 の J の門で PD 0.390／OLD 0.353 と OLD より悪い。必要なら使う運用があるか決めてから。
 - **Bayer の half_size**（構造的な理由あり）：`bin_bayer_half` が半分の寸法の rgb_buffer を作り、finish は H×W の V1 を bn に書く。X-Trans の half と同じ「全寸でデモザイク→`average_2x2`」にすればできるが、ビニングと違う絵になるので設計判断が要る。
@@ -312,7 +312,7 @@ idx2 の画素（自色 c）、a_k＝V6s_k：
 | half_size：X-Trans | 全サイズで V10L、その後 `average_2x2` |
 | sat0 が空 | V1＝bn |
 - この表は highlight_mode 3〜6 のときだけ使う（0・1 は V10L を通らない）。
-- 旧「山の見落とし」の基準の根拠（12/18。12/28 からこの数は記録だけで退避に使わない。`~/Prototype/highlight-daily-20261202/adopted/site/v18_fallback/report.md`）：24 枚で山の無いチャンネルは 7 枚・14 個。(1) 飽和していない（最大が white の 26〜85% 下）、(2) 白に届くのは周りに飽和の無い 1〜5 個の孤立画素（熱画素・欠陥画素と推測。Sankeien・3249・4161 の G、0890 の B）、(3) 本当に飽和しているが山にならない小さな塊（3258 の R 3 サイト・B 2 サイト、3279 の B 8 サイト、white の 2.005% 下）。写真全体の data_maximum で判定すると (2) で誤って退避する（仮実装で 3 枚）ので使わない。他色の飽和との隣接で (3) だけを拾い、数が 20 未満の塊は「飽和なし」のまま（数画素で目に見えない見込み、確認ページで確認）。この安全策は、他社のカメラで山の探し方が根本的に効かない場合のためのもの。24 枚では退避なし。山が 1 つも無く見落としも無い写真は sat0 が空なので V1＝bn。
+- 旧「山の見落とし」の基準の根拠（12/18。12/28 からこの数は記録だけで退避に使わない。`<prototype-dir>/highlight-daily-20261202/adopted/site/v18_fallback/report.md`）：24 枚で山の無いチャンネルは 7 枚・14 個。(1) 飽和していない（最大が white の 26〜85% 下）、(2) 白に届くのは周りに飽和の無い 1〜5 個の孤立画素（熱画素・欠陥画素と推測。Sankeien・3249・4161 の G、0890 の B）、(3) 本当に飽和しているが山にならない小さな塊（3258 の R 3 サイト・B 2 サイト、3279 の B 8 サイト、white の 2.005% 下）。写真全体の data_maximum で判定すると (2) で誤って退避する（仮実装で 3 枚）ので使わない。他色の飽和との隣接で (3) だけを拾い、数が 20 未満の塊は「飽和なし」のまま（数画素で目に見えない見込み、確認ページで確認）。この安全策は、他社のカメラで山の探し方が根本的に効かない場合のためのもの。24 枚では退避なし。山が 1 つも無く見落としも無い写真は sat0 が空なので V1＝bn。
 - Kodak・Foveon の個別の行は置かない（モザイクでない形式は「filters＝0・colors≠3・raw_image 無し」で外れる）。green matching on は 12/18 に Pentax 6 枚で検証済み（飽和サイトは補正されないので s_k・sat は ON/OFF で同一）。退避の行は置かない。
 - 決定（12/18）：従来の `recover_highlights` は、Canon・Nikon・Sony、圧縮 RAW、DNG で V10L を確かめるまで、この逃げ道として残す（今の検証は Fuji と Pentax だけ）。確かめた後は消してよい。
 
@@ -350,7 +350,7 @@ idx2 の画素（自色 c）、a_k＝V6s_k：
 ## 14. テスト計画
 - 事実：pixi のタスクは今は `test` だけ。`test-fast`・`test-full` の追加はユーザーが了承（12/18 Q4）。
 - test-fast（数分）：合成データで site_sat、near-clip（すそを作る生成器で λ と帯を既知に）、_fill3、post_p（φ と δ̄ を外から注入して比べる）、P7Yown のビット一致。不変条件。端の場合：画像の縁、源が無い（C＝0）、s が全部なし（素通し）、有限な s が 1 つ（s_max/s_min＝1）、奇数幅と 1 画素のピラミッド段、NaN を入れない確認。5×5 の窓の規則と cv2 の距離変換の一致（1 回だけの合成試験、付録 A.6）。デモザイクの契約テスト（11.2）。plateau：飽和が画像の縁に接する合成データ（いちばん外の画素だけ飽和、縁に接する飽和の塊、端の半端な区画に山がある場合）で、s_k と clipped の内側が縁の画素の有無で変わらないこと（5.1）。highlight_mode の分岐：3〜6 で V10L、対象外では復元だけ従来、0・1 は従来と同じ出力（3.2）。
-- test-full：実写の切り出し（256〜512 px）をそれ自体を入力に、デバッグ出口経由で Python と C++ を比べる（6748 窓 6・枝先、1792 x2200、6694 x4365、Room の窓、1299 の花びら）。24 枚の V1 を 12 節の約束で。結果は入力とコードのハッシュでキャッシュ。`~/Pictures` は使わず、留保の 8 枚は入れない。
+- test-full：実写の切り出し（256〜512 px）をそれ自体を入力に、デバッグ出口経由で Python と C++ を比べる（6748 窓 6・枝先、1792 x2200、6694 x4365、Room の窓、1299 の花びら）。24 枚の V1 を 12 節の約束で。結果は入力とコードのハッシュでキャッシュ。`<photo-dir>` は使わず、留保の 8 枚は入れない。
 
 ## 15. 作業の順番
 1. この設計書の承認（済、12/18）。

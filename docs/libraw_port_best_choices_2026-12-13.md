@@ -19,7 +19,7 @@
 ## 0. 測定の方法
 
 - 実行環境: ShadeWave の pixi 環境の Python と、ShadeWave 側の `libraw_enhanced` 0.14.6（CPU のみ、Raw 出力、ハイライトモード 0）。このリポジトリの `.so` ではない。行列の式は両方のソースで同じ。
-- 測定スクリプトは Sonnet が書いて実行し、Fable が式と結果を確認した。場所は `/private/tmp/claude-501/s/034515038537/scratchpad/audit2/scripts/`、結果は `/private/tmp/claude-501/s/034515038537/scratchpad/audit2/out/`（再起動で消えうる）。
+- 測定スクリプトは Sonnet が書いて実行し、Fable が式と結果を確認した。場所は `<scratch-dir>/audit2/scripts/`、結果は `<scratch-dir>/audit2/out/`（再起動で消えうる）。
 - 比べた行列（いずれも WB 済みカメラ RGB → 線形 sRGB）:
 
 | 記号 | 内容 |
@@ -30,7 +30,7 @@
 | D | DNG 仕様の ColorMatrix 方式。Adobe Standard DCP の 2 光源の行列を、撮影時 WB の白点で補間する |
 | F | DNG 仕様の ForwardMatrix 方式（DCP の ForwardMatrix だけ。HueSatMap と LookTable は使わない） |
 
-- 参照: 同じ RAW の埋め込みカメラ JPEG（18 枚）、PhotoLab の TIFF（`_DSF3204`）、Lightroom の TIFF（`_DSF3204-2.tif`）。カラーチェッカーの実写は見つからなかった（`tests/fixtures`、`~/ResearchData`、Spotlight 検索）。
+- 参照: 同じ RAW の埋め込みカメラ JPEG（18 枚）、PhotoLab の TIFF（`_DSF3204`）、Lightroom の TIFF（`_DSF3204-2.tif`）。カラーチェッカーの実写は見つからなかった（`tests/fixtures`、`<research-data-dir>`、Spotlight 検索）。
 - 画像の比較: 中央 86% を 48×32 のセルに平均し、平坦なセル（輝度の変動係数 0.12 以下）のうち中間調で非飽和のものだけを使った。候補ごとに輝度の単調な曲線を参照に合わせ、色比は保った。指標は ΔE2000。
 - 限界:
   - カメラ JPEG と現像ソフトの出力は絵作りを含む。「正確さ」ではなく「近さ」の比較になる。
@@ -175,7 +175,7 @@ LibRaw の `gamma_curve(1/p, s)` は、直線部 `y = s·x` とべき乗部 `y =
 
 ## 5. ユーザーの目で見てほしいもの
 
-- **色行列**: O / R / L / F / カメラ JPEG を並べた画像が 6 枚ある。`/private/tmp/claude-501/s/034515038537/scratchpad/audit2/out/side/` の `X-T4_Sakura_matrix.jpg`、`X-T5_Room_matrix.jpg`、`_DSF4164_matrix.jpg`、`IMGP1858_matrix.jpg`、`IMGP1503_matrix.jpg`、`A6000_Baby_matrix.jpg`。確認したのは `IMGP1503` と `X-T5_Room` の 2 枚で、O は空が藤色、R と L は中立に見える。
+- **色行列**: O / R / L / F / カメラ JPEG を並べた画像が 6 枚ある。`<scratch-dir>/audit2/out/side/` の `X-T4_Sakura_matrix.jpg`、`X-T5_Room_matrix.jpg`、`_DSF4164_matrix.jpg`、`IMGP1858_matrix.jpg`、`IMGP1503_matrix.jpg`、`A6000_Baby_matrix.jpg`。確認したのは `IMGP1503` と `X-T5_Room` の 2 枚で、O は空が藤色、R と L は中立に見える。
 - **未作成（修正案を作る段階で要る）**:
   - ShadeWave の画面で、行列修正の前後を同じ写真で並べたもの。色温度段の影響を見る。
   - Clip の前後（白飛びが桃色から白になる）を、X-T4 Sakura と K-70 の 1 枚で。

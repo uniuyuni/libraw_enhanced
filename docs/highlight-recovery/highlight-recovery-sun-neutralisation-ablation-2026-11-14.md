@@ -35,5 +35,5 @@ G推定だけでも、この太陽中心の強いマゼンタは大きく減る�
 - 原本RAW・入力NPZ・従来③配列・関連実装の処理前後ハッシュ一致。新規PNG48枚は全て読込成功。
 - 新規テスト2件成功。R/Bを変更しないG段階、混合段階の色差変化、対象外保持、入力不変、有限値、HDR、従来bridgeとの一致を確認。主担当も再実行・コードレビュー済み。
 - ブラウザでカラー400%、輝度800%の表示と画像ロードを確認。
-- 完成品は `tests/results/sun-neutralisation-ablation/`。線形NPZ、結果JSON、診断C++ソース／dylib、PNG48枚、HTMLを保持。一時出力は `/private/tmp/shadewave-sun-neutralisation-ablation/`。
+- 完成品は `tests/results/sun-neutralisation-ablation/`。線形NPZ、結果JSON、診断C++ソース／dylib、PNG48枚、HTMLを保持。一時出力は `<tmp-dir>/shadewave-sun-neutralisation-ablation/`。
 - 実装：`scripts/evaluate_sun_neutralisation_ablation.py`、`tests/test_sun_neutralisation_ablation.py`。CPU専用`prepare_cpu()`を使用し、PV1のGPUを明示的に無効化。アプリ版は変更していない。

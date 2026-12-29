@@ -7,7 +7,7 @@ LibRaw Enhanced：LibRaw の Python ラッパー（rawpy 互換 API）。Apple S
 - パッケージ管理と実行は pixi（`pixi.toml`、osx-arm64、Python 3.11）。
 - LibRaw のビルドは `pixi run build-libraw`（`external/LibRaw-master` から `.pixi/libraw-install` へ）。
 - 拡張のインストールは `pixi run install-libraw-enhanced`、テストは `pixi run test`。
-- ハイライト復元の試作は、環境 `-e highlight` を使い、`~/Prototype/highlight-daily-20261202/` で行う。
+- ハイライト復元の試作は、環境 `-e highlight` を使い、repo の外の試作フォルダで行う。
 
 ## バージョン
 - 正本は `libraw_enhanced/_version.py`。現在 0.19.0（ブランチ hotpixel: `postprocess(hot_pixels=)` を追加。渡さなければ出力は 0.18.1 とビット一致）。0.18.1（0.18.1 はレビュー指摘の修正、出力は 0.18.0 と同じ。0.18.0: 現像中の最大メモリ削減: V10L の作業面の早期解放と共有の面を飽和の周りだけに、デフリンジの GPU 作業領域削減、`defringe(color_matrix=)` で出力の色行列を同じ呼び出しで掛ける。出力は 0.17.0 とビット一致）。0.17.0 は mode 3 の 8・16bit 出力に出力の肩 B（`output_tonemap=False` で切る）。
@@ -20,7 +20,7 @@ LibRaw Enhanced：LibRaw の Python ラッパー（rawpy 互換 API）。Apple S
 - `highlight_mode` 3 の 8/16bit 出力は、ガンマの前に局所ハイライト肩を掛ける（`output_tonemap=True` が既定。k=0.6・α=0.7・上限 0.95・W=+2EV、参照実装 `tools/highlight_recovery/prototypes/v116_output_tonemap/otm.py`）。float32 出力は変えない（12/26、比較ページの B をユーザーが選択。ブランチ `output-tonemap`、main へは未マージ）。
 - ライセンスは GPL-3.0-or-later（RawTherapee 由来のコードを含む）。
 - push はユーザーの指示があるまで行わない。作業ブランチは `claude/project-thread-88mmiy`。
-- Pictures フォルダの中は変更しない。使うファイルはコピーして使う。
+- 写真の原本フォルダの中は変更しない。使うファイルはコピーして使う。
 - Metal の負荷をかける作業は、事前に確認する。
 
 ## 個別の作業

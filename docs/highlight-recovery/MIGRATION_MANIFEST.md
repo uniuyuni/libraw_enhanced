@@ -1,148 +1,148 @@
 # MIGRATION_MANIFEST（ShadeWave → libraw_enhanced 移管の対応表）
 
-移管日：2026-12-02。元ファイルはすべてコピーで移し、ShadeWave 側の元は削除・移動していない（例外：ShadeWave の `status/RAWハイライト復元.md` は原本を `~/ResearchData/libraw_enhanced/highlight-recovery/archive/` に保存した後、移管先を示すスタブに置き換えた）。データは [DATA_MANIFEST](DATA_MANIFEST.md)。
+移管日：2026-12-02。元ファイルはすべてコピーで移し、ShadeWave 側の元は削除・移動していない（例外：ShadeWave の `status/RAWハイライト復元.md` は原本を `<data-dir>/archive/` に保存した後、移管先を示すスタブに置き換えた）。データは [DATA_MANIFEST](DATA_MANIFEST.md)。
 
 ## 移管の方針
 
-- 文書は日本語名のままコピーし、Markdown のリンクを新しい配置で解決するよう書き換えた。移管しないファイルへのリンクは ShadeWave 側の絶対パスにした。外部の絶対パス（`~/Prototype` など）はそのまま（試作のコードを指すものは `tools/highlight_recovery/prototypes/` 内へ書き換え）。リンク切れは `python tools/highlight_recovery/check_doc_links.py` で確認する。
+- 文書は日本語名のままコピーし、Markdown のリンクを新しい配置で解決するよう書き換えた。移管しないファイルへのリンクは ShadeWave 側の絶対パスにした。外部の絶対パス（`<prototype-dir>` など）はそのまま（試作のコードを指すものは `tools/highlight_recovery/prototypes/` 内へ書き換え）。リンク切れは `python tools/highlight_recovery/check_doc_links.py` で確認する。
 - ステータスは `status/RAWハイライト復元.md`（更新日・引き継ぎ・目的と合意・研究方針・次にやること・正本・注意・保留・再開確認・フレア追補）と [経過記録_2026-11](経過記録_2026-11.md)（「現在の到達点」節）に分けた。文言は削っていない（再開確認の作業場所と検証コマンドは libraw_enhanced 用に書き換え、移管前の文言を括弧書きで残した）。
 - コードはアルゴリズムを変えず、import と場所の解決だけを最小限に直した：
   - スクリプトの `Path(__file__).resolve().parents[1]`（= ShadeWave のルート）→ `_paths.SHADEWAVE`（`SHADEWAVE_ROOT` を使われた時点で要求する遅延パス）。
   - `sys.path` に ShadeWave のルートと `scripts/` を足す行 → `sys.path[:0] = [str(_paths.TOOLS_DIR), *_paths.shadewave_sys_paths()]`（`SHADEWAVE_ROOT` がある時だけ ShadeWave のルートと `tests/` を足す）。
   - `from scripts.X import` → `from X import`、作業ディレクトリ相対の `Path('tests/results/…')` → `_paths.SHADEWAVE / 'tests/results/…'`。
   - テストの `parents[1] / 'scripts'` → `parents[2] / 'tools' / 'highlight_recovery'`。`cores` が要る 2 本はモジュール先頭で skip、ShadeWave のデータが要るテストは `ShadeWaveRequired` を conftest で skip に変える。
-  - ハードコードされた `~/Documents/Codex/…`・`~/Pictures/…`・`ShadeWave_proto` などの絶対パスは変えていない（実行には元のデータが要る）。
-- 試作（`~/Prototype`）は、コード（.py .sh .cpp .c .h .md .toml .txt、512KB 以下）と 64KB 以下の JSON（仕様・manifest・score）だけを `tools/highlight_recovery/prototypes/<元フォルダ名>/` にそのままコピーした（import は未修正。元の配置を前提にした記録として残す）。画像・npy/npz・HTML・大きな出力はコピーしていない。
+  - ハードコードされた `<work-dir>/…`・`<photo-dir>/…`・`ShadeWave_proto` などの絶対パスは変えていない（実行には元のデータが要る）。
+- 試作（`<prototype-dir>`）は、コード（.py .sh .cpp .c .h .md .toml .txt、512KB 以下）と 64KB 以下の JSON（仕様・manifest・score）だけを `tools/highlight_recovery/prototypes/<元フォルダ名>/` にそのままコピーした（import は未修正。元の配置を前提にした記録として残す）。画像・npy/npz・HTML・大きな出力はコピーしていない。
 
 ## ステータス
 
 | 新しい場所 | 元の場所 |
 |---|---|
-| `status/RAWハイライト復元.md` | `~/PythonProjects/ShadeWave/status/RAWハイライト復元.md`（「現在の到達点」以外） |
+| `status/RAWハイライト復元.md` | `<shadewave-dir>/status/RAWハイライト復元.md`（「現在の到達点」以外） |
 | `docs/highlight-recovery/経過記録_2026-11.md` | 同上の「現在の到達点」節 |
 
 ## 文書（118 件）
 
 | 新しい場所 | 元の場所 |
 |---|---|
-| `docs/highlight-recovery/RAWハイライト復元_Bayer通常CPU入力の照合2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_Bayer通常CPU入力の照合2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_CFA残差制約付きRGB補完2026-11-28.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_CFA残差制約付きRGB補完2026-11-28.md` |
-| `docs/highlight-recovery/RAWハイライト復元_Diaからの提案.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_Diaからの提案.md` |
-| `docs/highlight-recovery/RAWハイライト復元_Dia提案の検証2026-11-23.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_Dia提案の検証2026-11-23.md` |
-| `docs/highlight-recovery/RAWハイライト復元_IMGP1299赤飽和の追加2026-11-28.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_IMGP1299赤飽和の追加2026-11-28.md` |
-| `docs/highlight-recovery/RAWハイライト復元_LibRaw比較と策定計画2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_LibRaw比較と策定計画2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_RAW差分加算の反証2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_RAW差分加算の反証2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_カーテンの制約境界2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_カーテンの制約境界2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_カーテンの実測G制約2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_カーテンの実測G制約2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_カーテンの明暗細部2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_カーテンの明暗細部2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_カーテン最大飽和部の旧方式照合2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_カーテン最大飽和部の旧方式照合2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_ケース別最善案と相互影響.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_ケース別最善案と相互影響.md` |
-| `docs/highlight-recovery/RAWハイライト復元_マゼンタの飽和境界支点2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_マゼンタの飽和境界支点2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_マゼンタ補完境界の切り分け2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_マゼンタ補完境界の切り分け2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_同色倍率の実写現像回帰2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_同色倍率の実写現像回帰2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_境界接続と到達限界2026-11-28.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_境界接続と到達限界2026-11-28.md` |
-| `docs/highlight-recovery/RAWハイライト復元_外部調査2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_外部調査2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_外部調査追補2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_外部調査追補2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_太陽の外周RAWと同時撮影JPEG2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_太陽の外周RAWと同時撮影JPEG2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_実測留保と段階比較2026-11-28.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_実測留保と段階比較2026-11-28.md` |
-| `docs/highlight-recovery/RAWハイライト復元_屋根のRAW差分と最終境界2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_屋根のRAW差分と最終境界2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_後段フィルター回帰2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_後段フィルター回帰2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_旧方式を外した再検証2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_旧方式を外した再検証2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_最終差分の適用範囲2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_最終差分の適用範囲2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_残存Bとマゼンタの細部2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_残存Bとマゼンタの細部2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_残存Bの実写現像回帰2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_残存Bの実写現像回帰2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_紫陽花の既存自動補正再現2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_紫陽花の既存自動補正再現2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_紫陽花の色と明暗再照合2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_紫陽花の色と明暗再照合2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_緑補償と実色2026-11-28.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_緑補償と実色2026-11-28.md` |
-| `docs/highlight-recovery/RAWハイライト復元_緑補償の全画面照合2026-11-28.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_緑補償の全画面照合2026-11-28.md` |
-| `docs/highlight-recovery/RAWハイライト復元_花びらの色斑境界2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_花びらの色斑境界2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_赤推定と輪郭の段階照合2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_赤推定と輪郭の段階照合2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_赤補完の全画面CFA注入2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_赤補完の全画面CFA注入2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_赤飽和のRGB再処理2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_赤飽和のRGB再処理2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_赤飽和の全画面現像回帰2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_赤飽和の全画面現像回帰2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_赤飽和の独立対照2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_赤飽和の独立対照2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_青の細部転写の区画留保2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_青の細部転写の区画留保2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元_飽和下限の照合2026-11-29.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元_飽和下限の照合2026-11-29.md` |
-| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元評議会記録2026-11-15.md` |
-| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-17.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元評議会記録2026-11-17.md` |
-| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-21.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元評議会記録2026-11-21.md` |
-| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-21_検証計画.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元評議会記録2026-11-21_検証計画.md` |
-| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-23_反証重視.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元評議会記録2026-11-23_反証重視.md` |
-| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-23_完成へ向けた再検討.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元評議会記録2026-11-23_完成へ向けた再検討.md` |
-| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-23_小検証.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元評議会記録2026-11-23_小検証.md` |
-| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-23_描写目標再設定.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元評議会記録2026-11-23_描写目標再設定.md` |
-| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-24_実写の飽和差分とCPU照合.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元評議会記録2026-11-24_実写の飽和差分とCPU照合.md` |
-| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-28_補完境界の反証.md` | `~/PythonProjects/ShadeWave/docs/RAWハイライト復元評議会記録2026-11-28_補完境界の反証.md` |
-| `docs/highlight-recovery/highlight-bruteforce-delegation-review-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-bruteforce-delegation-review-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-completion-council-2026-11-17.md` | `~/PythonProjects/ShadeWave/docs/highlight-completion-council-2026-11-17.md` |
-| `docs/highlight-recovery/highlight-council-loca-support-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-council-loca-support-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-fill-combination-astra-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-fill-combination-astra-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-fixed-grid-results-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-fixed-grid-results-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-flare-2d-coverage-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-flare-2d-coverage-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-flare-luminance-feasibility-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-flare-luminance-feasibility-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-joint-assumption-audit-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-joint-assumption-audit-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-joint-boundary-evaluation-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-joint-boundary-evaluation-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-joint-boundary-prototype-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-joint-boundary-prototype-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-joint-boundary-v2.md` | `~/PythonProjects/ShadeWave/docs/highlight-joint-boundary-v2.md` |
-| `docs/highlight-recovery/highlight-joint-corrected-evaluation-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-joint-corrected-evaluation-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-loca-factorial-real-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-loca-factorial-real-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-loca-forward-2026-11-17.md` | `~/PythonProjects/ShadeWave/docs/highlight-loca-forward-2026-11-17.md` |
-| `docs/highlight-recovery/highlight-loca-identifiability-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-loca-identifiability-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-loca-statistics-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-loca-statistics-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-local-fill-controls-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-local-fill-controls-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-local-fill-gallery-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-local-fill-gallery-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-local-fill-trial-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-local-fill-trial-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-matched-fill-analysis-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-matched-fill-analysis-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-rb-blend-support-audit-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-rb-blend-support-audit-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-rb-boundary-causes-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-rb-boundary-causes-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-rb-factorial-2026-11-15.md` | `~/PythonProjects/ShadeWave/docs/highlight-rb-factorial-2026-11-15.md` |
-| `docs/highlight-recovery/highlight-recovery-a-problem-analysis-2026-11-12.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-a-problem-analysis-2026-11-12.md` |
-| `docs/highlight-recovery/highlight-recovery-added-samples-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-added-samples-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-affine-luminance-trial-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-affine-luminance-trial-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-astra-combination-review-2026-11-13.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-astra-combination-review-2026-11-13.md` |
-| `docs/highlight-recovery/highlight-recovery-astra-gate-review-2026-11-12.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-astra-gate-review-2026-11-12.md` |
-| `docs/highlight-recovery/highlight-recovery-astra-literature-audit-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-astra-literature-audit-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-astra-prototypes-2026-11-12.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-astra-prototypes-2026-11-12.md` |
-| `docs/highlight-recovery/highlight-recovery-astra-review-2026-11-12.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-astra-review-2026-11-12.md` |
-| `docs/highlight-recovery/highlight-recovery-boundary-research-2026-11-13.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-boundary-research-2026-11-13.md` |
-| `docs/highlight-recovery/highlight-recovery-cfa-restore-diagnostic-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-cfa-restore-diagnostic-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-cfa-y-feasibility-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-cfa-y-feasibility-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-cfa-y-oracle-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-cfa-y-oracle-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-combination-trials-2026-11-13.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-combination-trials-2026-11-13.md` |
-| `docs/highlight-recovery/highlight-recovery-confidence-foundation-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-confidence-foundation-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-continuous-field.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-continuous-field.md` |
-| `docs/highlight-recovery/highlight-recovery-detail-application-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-detail-application-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-green-fullframe-2026-11-13.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-green-fullframe-2026-11-13.md` |
-| `docs/highlight-recovery/highlight-recovery-green-regression-2026-11-13.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-green-regression-2026-11-13.md` |
-| `docs/highlight-recovery/highlight-recovery-hydrangea-analysis.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-hydrangea-analysis.md` |
-| `docs/highlight-recovery/highlight-recovery-integrated-boundary-design-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-integrated-boundary-design-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-next-trials-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-next-trials-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-raw-band-check-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-raw-band-check-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-raw-luminance-pilot-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-raw-luminance-pilot-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-raw-luminance-review-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-raw-luminance-review-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-research-2026-11-11.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-research-2026-11-11.md` |
-| `docs/highlight-recovery/highlight-recovery-shared-cfa-extrapolation-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-shared-cfa-extrapolation-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-shared-cfa-gate-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-shared-cfa-gate-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-shared-cfa-plane-pilot-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-shared-cfa-plane-pilot-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-simple-design.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-simple-design.md` |
-| `docs/highlight-recovery/highlight-recovery-simple-trial-01.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-simple-trial-01.md` |
-| `docs/highlight-recovery/highlight-recovery-sky-highlight-display-2026-11-13.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-sky-highlight-display-2026-11-13.md` |
-| `docs/highlight-recovery/highlight-recovery-sky-measurement-fidelity-2026-11-13.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-sky-measurement-fidelity-2026-11-13.md` |
-| `docs/highlight-recovery/highlight-recovery-sky-stage-analysis-2026-11-13.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-sky-stage-analysis-2026-11-13.md` |
-| `docs/highlight-recovery/highlight-recovery-sky-tone-rendering-2026-11-13.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-sky-tone-rendering-2026-11-13.md` |
-| `docs/highlight-recovery/highlight-recovery-software-source-notes-2026-11-13.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-software-source-notes-2026-11-13.md` |
-| `docs/highlight-recovery/highlight-recovery-sun-boundary-design-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-sun-boundary-design-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-sun-colour-gain-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-sun-colour-gain-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-sun-core-connection-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-sun-core-connection-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-sun-halo-analysis-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-sun-halo-analysis-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-sun-neutralisation-ablation-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-sun-neutralisation-ablation-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-sun-no-rb-comparison-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-sun-no-rb-comparison-2026-11-14.md` |
-| `docs/highlight-recovery/highlight-recovery-three-gate-trials-2026-11-12.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-three-gate-trials-2026-11-12.md` |
-| `docs/highlight-recovery/highlight-recovery-v2-design.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-v2-design.md` |
-| `docs/highlight-recovery/highlight-recovery-validity-and-naturalness-audit-2026-11-13.md` | `~/PythonProjects/ShadeWave/docs/highlight-recovery-validity-and-naturalness-audit-2026-11-13.md` |
-| `docs/highlight-recovery/raw-sensor-evidence-acquisition-2026-11-14.md` | `~/PythonProjects/ShadeWave/docs/raw-sensor-evidence-acquisition-2026-11-14.md` |
-| `docs/highlight-recovery/raw-sensor-evidence-acquisition-design.md` | `~/PythonProjects/ShadeWave/docs/raw-sensor-evidence-acquisition-design.md` |
-| `docs/highlight-recovery/sensor-map-consumer-bridge.md` | `~/PythonProjects/ShadeWave/docs/sensor-map-consumer-bridge.md` |
+| `docs/highlight-recovery/RAWハイライト復元_Bayer通常CPU入力の照合2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_Bayer通常CPU入力の照合2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_CFA残差制約付きRGB補完2026-11-28.md` | `<shadewave-dir>/docs/RAWハイライト復元_CFA残差制約付きRGB補完2026-11-28.md` |
+| `docs/highlight-recovery/RAWハイライト復元_Diaからの提案.md` | `<shadewave-dir>/docs/RAWハイライト復元_Diaからの提案.md` |
+| `docs/highlight-recovery/RAWハイライト復元_Dia提案の検証2026-11-23.md` | `<shadewave-dir>/docs/RAWハイライト復元_Dia提案の検証2026-11-23.md` |
+| `docs/highlight-recovery/RAWハイライト復元_IMGP1299赤飽和の追加2026-11-28.md` | `<shadewave-dir>/docs/RAWハイライト復元_IMGP1299赤飽和の追加2026-11-28.md` |
+| `docs/highlight-recovery/RAWハイライト復元_LibRaw比較と策定計画2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_LibRaw比較と策定計画2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_RAW差分加算の反証2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_RAW差分加算の反証2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_カーテンの制約境界2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_カーテンの制約境界2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_カーテンの実測G制約2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_カーテンの実測G制約2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_カーテンの明暗細部2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_カーテンの明暗細部2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_カーテン最大飽和部の旧方式照合2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_カーテン最大飽和部の旧方式照合2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_ケース別最善案と相互影響.md` | `<shadewave-dir>/docs/RAWハイライト復元_ケース別最善案と相互影響.md` |
+| `docs/highlight-recovery/RAWハイライト復元_マゼンタの飽和境界支点2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_マゼンタの飽和境界支点2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_マゼンタ補完境界の切り分け2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_マゼンタ補完境界の切り分け2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_同色倍率の実写現像回帰2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_同色倍率の実写現像回帰2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_境界接続と到達限界2026-11-28.md` | `<shadewave-dir>/docs/RAWハイライト復元_境界接続と到達限界2026-11-28.md` |
+| `docs/highlight-recovery/RAWハイライト復元_外部調査2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_外部調査2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_外部調査追補2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_外部調査追補2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_太陽の外周RAWと同時撮影JPEG2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_太陽の外周RAWと同時撮影JPEG2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_実測留保と段階比較2026-11-28.md` | `<shadewave-dir>/docs/RAWハイライト復元_実測留保と段階比較2026-11-28.md` |
+| `docs/highlight-recovery/RAWハイライト復元_屋根のRAW差分と最終境界2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_屋根のRAW差分と最終境界2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_後段フィルター回帰2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_後段フィルター回帰2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_旧方式を外した再検証2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_旧方式を外した再検証2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_最終差分の適用範囲2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_最終差分の適用範囲2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_残存Bとマゼンタの細部2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_残存Bとマゼンタの細部2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_残存Bの実写現像回帰2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_残存Bの実写現像回帰2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_紫陽花の既存自動補正再現2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_紫陽花の既存自動補正再現2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_紫陽花の色と明暗再照合2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_紫陽花の色と明暗再照合2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_緑補償と実色2026-11-28.md` | `<shadewave-dir>/docs/RAWハイライト復元_緑補償と実色2026-11-28.md` |
+| `docs/highlight-recovery/RAWハイライト復元_緑補償の全画面照合2026-11-28.md` | `<shadewave-dir>/docs/RAWハイライト復元_緑補償の全画面照合2026-11-28.md` |
+| `docs/highlight-recovery/RAWハイライト復元_花びらの色斑境界2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_花びらの色斑境界2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_赤推定と輪郭の段階照合2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_赤推定と輪郭の段階照合2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_赤補完の全画面CFA注入2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_赤補完の全画面CFA注入2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_赤飽和のRGB再処理2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_赤飽和のRGB再処理2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_赤飽和の全画面現像回帰2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_赤飽和の全画面現像回帰2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_赤飽和の独立対照2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_赤飽和の独立対照2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_青の細部転写の区画留保2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_青の細部転写の区画留保2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元_飽和下限の照合2026-11-29.md` | `<shadewave-dir>/docs/RAWハイライト復元_飽和下限の照合2026-11-29.md` |
+| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-15.md` | `<shadewave-dir>/docs/RAWハイライト復元評議会記録2026-11-15.md` |
+| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-17.md` | `<shadewave-dir>/docs/RAWハイライト復元評議会記録2026-11-17.md` |
+| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-21.md` | `<shadewave-dir>/docs/RAWハイライト復元評議会記録2026-11-21.md` |
+| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-21_検証計画.md` | `<shadewave-dir>/docs/RAWハイライト復元評議会記録2026-11-21_検証計画.md` |
+| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-23_反証重視.md` | `<shadewave-dir>/docs/RAWハイライト復元評議会記録2026-11-23_反証重視.md` |
+| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-23_完成へ向けた再検討.md` | `<shadewave-dir>/docs/RAWハイライト復元評議会記録2026-11-23_完成へ向けた再検討.md` |
+| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-23_小検証.md` | `<shadewave-dir>/docs/RAWハイライト復元評議会記録2026-11-23_小検証.md` |
+| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-23_描写目標再設定.md` | `<shadewave-dir>/docs/RAWハイライト復元評議会記録2026-11-23_描写目標再設定.md` |
+| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-24_実写の飽和差分とCPU照合.md` | `<shadewave-dir>/docs/RAWハイライト復元評議会記録2026-11-24_実写の飽和差分とCPU照合.md` |
+| `docs/highlight-recovery/RAWハイライト復元評議会記録2026-11-28_補完境界の反証.md` | `<shadewave-dir>/docs/RAWハイライト復元評議会記録2026-11-28_補完境界の反証.md` |
+| `docs/highlight-recovery/highlight-bruteforce-delegation-review-2026-11-15.md` | `<shadewave-dir>/docs/highlight-bruteforce-delegation-review-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-completion-council-2026-11-17.md` | `<shadewave-dir>/docs/highlight-completion-council-2026-11-17.md` |
+| `docs/highlight-recovery/highlight-council-loca-support-2026-11-15.md` | `<shadewave-dir>/docs/highlight-council-loca-support-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-fill-combination-astra-2026-11-15.md` | `<shadewave-dir>/docs/highlight-fill-combination-astra-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-fixed-grid-results-2026-11-15.md` | `<shadewave-dir>/docs/highlight-fixed-grid-results-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-flare-2d-coverage-2026-11-15.md` | `<shadewave-dir>/docs/highlight-flare-2d-coverage-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-flare-luminance-feasibility-2026-11-15.md` | `<shadewave-dir>/docs/highlight-flare-luminance-feasibility-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-joint-assumption-audit-2026-11-14.md` | `<shadewave-dir>/docs/highlight-joint-assumption-audit-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-joint-boundary-evaluation-2026-11-14.md` | `<shadewave-dir>/docs/highlight-joint-boundary-evaluation-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-joint-boundary-prototype-2026-11-14.md` | `<shadewave-dir>/docs/highlight-joint-boundary-prototype-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-joint-boundary-v2.md` | `<shadewave-dir>/docs/highlight-joint-boundary-v2.md` |
+| `docs/highlight-recovery/highlight-joint-corrected-evaluation-2026-11-15.md` | `<shadewave-dir>/docs/highlight-joint-corrected-evaluation-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-loca-factorial-real-2026-11-15.md` | `<shadewave-dir>/docs/highlight-loca-factorial-real-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-loca-forward-2026-11-17.md` | `<shadewave-dir>/docs/highlight-loca-forward-2026-11-17.md` |
+| `docs/highlight-recovery/highlight-loca-identifiability-2026-11-15.md` | `<shadewave-dir>/docs/highlight-loca-identifiability-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-loca-statistics-2026-11-15.md` | `<shadewave-dir>/docs/highlight-loca-statistics-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-local-fill-controls-2026-11-15.md` | `<shadewave-dir>/docs/highlight-local-fill-controls-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-local-fill-gallery-2026-11-15.md` | `<shadewave-dir>/docs/highlight-local-fill-gallery-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-local-fill-trial-2026-11-15.md` | `<shadewave-dir>/docs/highlight-local-fill-trial-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-matched-fill-analysis-2026-11-15.md` | `<shadewave-dir>/docs/highlight-matched-fill-analysis-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-rb-blend-support-audit-2026-11-15.md` | `<shadewave-dir>/docs/highlight-rb-blend-support-audit-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-rb-boundary-causes-2026-11-15.md` | `<shadewave-dir>/docs/highlight-rb-boundary-causes-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-rb-factorial-2026-11-15.md` | `<shadewave-dir>/docs/highlight-rb-factorial-2026-11-15.md` |
+| `docs/highlight-recovery/highlight-recovery-a-problem-analysis-2026-11-12.md` | `<shadewave-dir>/docs/highlight-recovery-a-problem-analysis-2026-11-12.md` |
+| `docs/highlight-recovery/highlight-recovery-added-samples-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-added-samples-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-affine-luminance-trial-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-affine-luminance-trial-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-astra-combination-review-2026-11-13.md` | `<shadewave-dir>/docs/highlight-recovery-astra-combination-review-2026-11-13.md` |
+| `docs/highlight-recovery/highlight-recovery-astra-gate-review-2026-11-12.md` | `<shadewave-dir>/docs/highlight-recovery-astra-gate-review-2026-11-12.md` |
+| `docs/highlight-recovery/highlight-recovery-astra-literature-audit-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-astra-literature-audit-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-astra-prototypes-2026-11-12.md` | `<shadewave-dir>/docs/highlight-recovery-astra-prototypes-2026-11-12.md` |
+| `docs/highlight-recovery/highlight-recovery-astra-review-2026-11-12.md` | `<shadewave-dir>/docs/highlight-recovery-astra-review-2026-11-12.md` |
+| `docs/highlight-recovery/highlight-recovery-boundary-research-2026-11-13.md` | `<shadewave-dir>/docs/highlight-recovery-boundary-research-2026-11-13.md` |
+| `docs/highlight-recovery/highlight-recovery-cfa-restore-diagnostic-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-cfa-restore-diagnostic-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-cfa-y-feasibility-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-cfa-y-feasibility-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-cfa-y-oracle-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-cfa-y-oracle-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-combination-trials-2026-11-13.md` | `<shadewave-dir>/docs/highlight-recovery-combination-trials-2026-11-13.md` |
+| `docs/highlight-recovery/highlight-recovery-confidence-foundation-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-confidence-foundation-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-continuous-field.md` | `<shadewave-dir>/docs/highlight-recovery-continuous-field.md` |
+| `docs/highlight-recovery/highlight-recovery-detail-application-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-detail-application-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-green-fullframe-2026-11-13.md` | `<shadewave-dir>/docs/highlight-recovery-green-fullframe-2026-11-13.md` |
+| `docs/highlight-recovery/highlight-recovery-green-regression-2026-11-13.md` | `<shadewave-dir>/docs/highlight-recovery-green-regression-2026-11-13.md` |
+| `docs/highlight-recovery/highlight-recovery-hydrangea-analysis.md` | `<shadewave-dir>/docs/highlight-recovery-hydrangea-analysis.md` |
+| `docs/highlight-recovery/highlight-recovery-integrated-boundary-design-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-integrated-boundary-design-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-next-trials-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-next-trials-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-raw-band-check-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-raw-band-check-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-raw-luminance-pilot-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-raw-luminance-pilot-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-raw-luminance-review-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-raw-luminance-review-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-research-2026-11-11.md` | `<shadewave-dir>/docs/highlight-recovery-research-2026-11-11.md` |
+| `docs/highlight-recovery/highlight-recovery-shared-cfa-extrapolation-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-shared-cfa-extrapolation-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-shared-cfa-gate-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-shared-cfa-gate-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-shared-cfa-plane-pilot-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-shared-cfa-plane-pilot-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-simple-design.md` | `<shadewave-dir>/docs/highlight-recovery-simple-design.md` |
+| `docs/highlight-recovery/highlight-recovery-simple-trial-01.md` | `<shadewave-dir>/docs/highlight-recovery-simple-trial-01.md` |
+| `docs/highlight-recovery/highlight-recovery-sky-highlight-display-2026-11-13.md` | `<shadewave-dir>/docs/highlight-recovery-sky-highlight-display-2026-11-13.md` |
+| `docs/highlight-recovery/highlight-recovery-sky-measurement-fidelity-2026-11-13.md` | `<shadewave-dir>/docs/highlight-recovery-sky-measurement-fidelity-2026-11-13.md` |
+| `docs/highlight-recovery/highlight-recovery-sky-stage-analysis-2026-11-13.md` | `<shadewave-dir>/docs/highlight-recovery-sky-stage-analysis-2026-11-13.md` |
+| `docs/highlight-recovery/highlight-recovery-sky-tone-rendering-2026-11-13.md` | `<shadewave-dir>/docs/highlight-recovery-sky-tone-rendering-2026-11-13.md` |
+| `docs/highlight-recovery/highlight-recovery-software-source-notes-2026-11-13.md` | `<shadewave-dir>/docs/highlight-recovery-software-source-notes-2026-11-13.md` |
+| `docs/highlight-recovery/highlight-recovery-sun-boundary-design-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-sun-boundary-design-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-sun-colour-gain-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-sun-colour-gain-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-sun-core-connection-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-sun-core-connection-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-sun-halo-analysis-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-sun-halo-analysis-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-sun-neutralisation-ablation-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-sun-neutralisation-ablation-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-sun-no-rb-comparison-2026-11-14.md` | `<shadewave-dir>/docs/highlight-recovery-sun-no-rb-comparison-2026-11-14.md` |
+| `docs/highlight-recovery/highlight-recovery-three-gate-trials-2026-11-12.md` | `<shadewave-dir>/docs/highlight-recovery-three-gate-trials-2026-11-12.md` |
+| `docs/highlight-recovery/highlight-recovery-v2-design.md` | `<shadewave-dir>/docs/highlight-recovery-v2-design.md` |
+| `docs/highlight-recovery/highlight-recovery-validity-and-naturalness-audit-2026-11-13.md` | `<shadewave-dir>/docs/highlight-recovery-validity-and-naturalness-audit-2026-11-13.md` |
+| `docs/highlight-recovery/raw-sensor-evidence-acquisition-2026-11-14.md` | `<shadewave-dir>/docs/raw-sensor-evidence-acquisition-2026-11-14.md` |
+| `docs/highlight-recovery/raw-sensor-evidence-acquisition-design.md` | `<shadewave-dir>/docs/raw-sensor-evidence-acquisition-design.md` |
+| `docs/highlight-recovery/sensor-map-consumer-bridge.md` | `<shadewave-dir>/docs/sensor-map-consumer-bridge.md` |
 
 ## 研究コード（scripts → tools/highlight_recovery）（134 件）
 
@@ -331,7 +331,7 @@
 - `tests/highlight_recovery/conftest.py`：import 先の設定、marker `highlight_research`、ShadeWave が無い時の skip。
 - `pixi.toml` の `highlight` 環境（scipy・opencv・matplotlib・tifffile。default 環境には入れない）。
 
-## 試作（~/Prototype → tools/highlight_recovery/prototypes/）
+## 試作（<prototype-dir> → tools/highlight_recovery/prototypes/）
 
 | フォルダ | コード・文書 | 小さな JSON |
 |---|---:|---:|

@@ -3,7 +3,7 @@
 状態：実装中（7 節）。ユーザー決定（12/22）：GPU 化まで進め（10:39）、その後に近似も試す（12:13）。目標は 1233 で 4〜5 秒、Room で 7〜9 秒（1 秒未満は届かない）。方針（12/22 夜）：見た目が最適なことが最重要で、GPU 版のビット一致は不要。**12/23 に段 1 の GPU 版をビット一致へ戻した（7 節の末尾、v62_cr）。**CPU 版（GPU を使わない時）の出力は変えない。
 
 ## 1. 現状（実測、HEAD 66b80b4、load 5〜12 の背景負荷あり）
-出典：~/Prototype/highlight-daily-20261202/adopted/site/v51_gpu/notes51.md・bench51.json。
+出典：<prototype-dir>/highlight-daily-20261202/adopted/site/v51_gpu/notes51.md・bench51.json。
 
 | 段 | 1233（Bayer 24MP） | Room（X-Trans 40MP） |
 |---|---|---|
@@ -41,7 +41,7 @@ imread（CPU）→ 準備・WB（GPU）→ prepare：ヒストグラムの数え
 - シェーダーを cwd 相対で探している（インストール先で見つからない恐れ）。
 - リポジトリの約束「カラーデモザイクは変更しない」（CLAUDE.md）。デモザイク（1 回目・demosaic2）を Metal 版に替えると出力が変わりうるので、デモザイクの GPU 化はユーザーの明示の承認を得てから。承認が無ければデモザイクは CPU のまま（1233 で計約 1.1 秒、Room で約 2.4 秒が残る）。
 
-## 6. 試作：stage1 の pyramid F/K/M（~/Prototype/highlight-daily-20261202/adopted/site/v52_metal_pyr/）
+## 6. 試作：stage1 の pyramid F/K/M（<prototype-dir>/highlight-daily-20261202/adopted/site/v52_metal_pyr/）
 - Metal 7 カーネル（fastMathEnabled=NO、fp contract off、fma 明示）。CPU 版と 1233・Room の F/K/M 全 16 面で**ビット一致**。
 - 時間（秒、壁時計／GPU）：1233 1.58→0.43／0.35、Room 2.99→0.64／0.58。初回コンパイル 0.07〜0.2 秒。
 - 見込み（推定）：全面 GPU 化で現像全体 1233 約 4〜5 秒、Room 約 7〜9 秒。**1 秒未満には届かない**。残るのは pyramid 以外の stage1、psync_model、デモザイク 2 回、imread、LCA、defringe。
@@ -96,12 +96,12 @@ imread（CPU）→ 準備・WB（GPU）→ prepare：ヒストグラムの数え
 - post の模型の同期除去（psync_model）は、既定で位相の格子を 1/4 にして解く（4×4 の箱の平均 → σ/4 のぼかし → 平均と引き算 → 双一次で戻す）。`LIBRAW_ENHANCED_V10L_PSYNC_FAST=0` で厳密な経路に戻る（未設定と "0" 以外は 1/4）。CPU 版と Metal 版はビット一致（24 枚の V10L デバッグ配列の sha256。最終出力の sha256 は厳密な経路と同じく use_gpu の有無で異なる。v99_psync_default/sha/pre）。
 - 厳密との差は 24 枚の最終出力で最大 0.231（_DSF6748、同じ写真で 1e-2 超 216 画素）。自色が実測のサイトの V1 は不変。
 - 時間（静かな機械、v95_remeasure の実測）：IMGP1233 は psync 0.61→0.29 秒、現像全体 5.08→4.77 秒。Room は 0.75→0.53 秒、7.60→7.38 秒。
-- 現行の基準の sha は `~/Prototype/highlight-daily-20261202/adopted/site/v99_psync_default/sha/sha24_gpu1.json`・`sha24_gpu0.json`（24 枚、v81_new_ref/sha と同じキー構成）。v81 と違うキーは P・V1・out だけ（20 枚。残り 4 枚は全キー一致）。`=0` では 24 枚の全キーが GPU・CPU とも v81 と一致する。GPU/CPU の合格条件は V10L のデバッグ配列（out 以外の全キー）の一致で、最終出力（out）は後段の GPU と CPU の違いで経路ごとに別の値になるため、基準を経路ごとに持つ。
+- 現行の基準の sha は `<prototype-dir>/highlight-daily-20261202/adopted/site/v99_psync_default/sha/sha24_gpu1.json`・`sha24_gpu0.json`（24 枚、v81_new_ref/sha と同じキー構成）。v81 と違うキーは P・V1・out だけ（20 枚。残り 4 枚は全キー一致）。`=0` では 24 枚の全キーが GPU・CPU とも v81 と一致する。GPU/CPU の合格条件は V10L のデバッグ配列（out 以外の全キー）の一致で、最終出力（out）は後段の GPU と CPU の違いで経路ごとに別の値になるため、基準を経路ごとに持つ。
 
 ### 2 回目のデモザイクと高速化（12/25、0.15.0、v96_speedreview・v98_dirinterp・v102_integrate）
 - 厳密な経路は入力が変わったタイルだけをやり直す（Bayer は Metal、X-Trans は CPU。全面の実行とビット一致）。
 - X-Trans 3 パスの 2 回目は、既定で 1-pass の差分に自色の細部を足す近似（CPU）。`LIBRAW_ENHANCED_V10L_DEMOSAIC2_FAST=0` で厳密、`=1` で近似 1（値は前後の空白を除いた完全一致。定義は predemosaic_stage1_design_v10l.md 5.12）。
-- 現行の基準の sha は `~/Prototype/highlight-daily-20261202/adopted/site/v102_integrate/sha/sha24_gpu1.json`・`sha24_gpu0.json`（v99_psync_default と同じキー構成）。`=0` では 24 枚の全キーが v99 と一致し、Bayer は未設定でも v99 と一致する。post-f32 以降、この基準は `LIBRAW_ENHANCED_V10L_POST_F32=0` の時のもの（gpu0 は変わらない）。
+- 現行の基準の sha は `<prototype-dir>/highlight-daily-20261202/adopted/site/v102_integrate/sha/sha24_gpu1.json`・`sha24_gpu0.json`（v99_psync_default と同じキー構成）。`=0` では 24 枚の全キーが v99 と一致し、Bayer は未設定でも v99 と一致する。post-f32 以降、この基準は `LIBRAW_ENHANCED_V10L_POST_F32=0` の時のもの（gpu0 は変わらない）。
 
 ### post の点の計算を GPU に（v103_post_f32）
 - GPU 設定では案 A の経路（delta_bar の sepE・模型・lattice の P0・案 A の L1 と持ち上げ・明るさ合わせ・下限）を 1 つのコマンドバッファで回す。CPU との同期は psync と合わせて 2 回（以前は sepE ごとに 5 回と psync）。psync は先に済ませる（delta_bar と互いに読まない）。

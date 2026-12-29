@@ -11,7 +11,7 @@ libraw_enhanced 0.15.1（main 7c5b9c8）時点。行番号はこの時点のも�
   - PV2：mode 3、カメラ RGB、ShadeWave 側でハイライト段（トーンマップ＋微小コントラスト）→ 軸上色収差 → defringe → 行列。
 - 本現像と書き出しだけが通る（`imageset.py:384` `_load_raw_process`、`export.py` も同じ）。サムネイル・最初のプレビューは埋め込み JPEG、予備のサムネイルは mode 0 なので影響なし。
 - `.pmck` に処理方式は保存されない。`auto_exposure` も保存されず毎回計算（`imageset.py:468-481`）。→ 既定を変えると既存の全編集の見た目が変わる。
-- `config.set_config` は設定を丸ごと保存するので、一度設定を変えた利用者の config.json には `"pv1"` が書かれ、既定を変えても効かない（現在の `~/Pictures/Shade Wave/config.json` には `decode_process` は無い）。
+- `config.set_config` は設定を丸ごと保存するので、一度設定を変えた利用者の config.json には `"pv1"` が書かれ、既定を変えても効かない（現在の `<photo-dir>/Shade Wave/config.json` には `decode_process` は無い）。
 - `imageset.py:424` の `raw.recover_highlights(...)`：`RawImage` にこのメソッドは無い（`_wrapper.recover_highlights` はある）。AI デモザイク（設定 `ai_demosaic`、既定 False）の時だけ通り、AttributeError → 読み込み失敗（推測、コードから）。直しても旧復元で、AI 経路は `preprocess=True` なので V10L は通らない。
 
 ## 2. 門の外し方（12/25 夜に改訂）

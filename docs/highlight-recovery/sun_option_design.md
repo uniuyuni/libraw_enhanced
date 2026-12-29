@@ -3,7 +3,7 @@
 - 状態：草案。EGM の review を反映した（resolve 済み、16 節）。ユーザーの承認前。**実装はしていない。**
 - 日付：2026-12-11　作成：Fable
 - 対象：RAW ハイライト復元の段 2（W4g、芯の持ち上げ）と段 3（W4k、グレア）。段 1（UDX6）は変えない。
-- 前提の資料（`~/Prototype/highlight-daily-20261202/adopted/` 以下）：
+- 前提の資料（`<prototype-dir>/highlight-daily-20261202/adopted/` 以下）：
   - `rho/sun/design_memo.md`（相談メモ）、`rho/report.md` 追補 15〜17
   - `hl_core.py`（現行の段 2・3、CORE_MODE='G'）、`rho/sun/hl_sun.py`（試作 GLOW_SCALE・DISC）
   - 下調べ：`rho/sun/ray/`（付録 A）
@@ -59,7 +59,7 @@
 - 戻り値は変えない。診断（見つけたか、位置、見送った理由）はログに出す。
 
 ### 4.2 ファイルと関数（試作）
-場所は `~/Prototype/highlight-daily-20261202/adopted/sunopt/`（新規）。
+場所は `<prototype-dir>/highlight-daily-20261202/adopted/sunopt/`（新規）。
 
 | ファイル | 関数 | 内容 |
 |---|---|---|
@@ -366,7 +366,7 @@ if info が空（暖色が 1 つも開かない）:
 
 ## 付録 A：下調べ（2026-12-11）
 
-- 場所：`~/Prototype/highlight-daily-20261202/adopted/rho/sun/ray/`（`ray_prep.py`、`ray_probe.py`＝成分ごと、`ray_global.py`＝全体、`result/*.json`、図 `<tag>_ray.jpg`・`<tag>_global.jpg`）。計算は合計で約 20 分。留保の写真は開いていない。
+- 場所：`<prototype-dir>/highlight-daily-20261202/adopted/rho/sun/ray/`（`ray_prep.py`、`ray_probe.py`＝成分ごと、`ray_global.py`＝全体、`result/*.json`、図 `<tag>_ray.jpg`・`<tag>_global.jpg`）。計算は合計で約 20 分。留保の写真は開いていない。
 - 正解の位置は白飛びの中なので測れない。6101 は光条の根元の目視、ほかは芯の内接円の中心を代わりにした。
 - r_sun：6101 15、1233 12、1503 52、3204 35、3426 54 px。5366 は 35 mm と仮定、太陽の無い写真は 35 px と仮に置いた。
 

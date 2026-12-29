@@ -255,3 +255,6 @@ external/
 
 # ICC profiles (download from Google Drive: https://drive.google.com/drive/folders/1dWrL7ciw5DWlk9zFEBf63Gz9uKsWjJ_W)
 icc/
+
+# Private working records (not published)
+status/*.local.md
