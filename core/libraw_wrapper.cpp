@@ -19,6 +19,7 @@
 #include <limits>
 #include <memory>
 #include <random>
+#include <set>
 #include <sstream>
 #include <vector>
 
@@ -158,6 +159,10 @@ public:
   bool last_black_levels_available = false;
   bool last_spatial_black_levels = false;
   float last_normalization_maximum = 0.f;
+  HotPixelReport last_hot_pixels;
+  std::vector<std::array<int, 3>> last_hot_visible;  // for the V10L raw copy
+  struct HotOriginal { int row, col, channel, value; };  // black-subtracted
+  std::vector<HotOriginal> last_hot_originals;
 #endif
 
   //===============================================================
@@ -545,6 +550,171 @@ public:
 
     std::cout << "✅ Black level subtraction completed for " << total_pixels
               << " pixels" << std::endl;
+  }
+
+  //===============================================================
+  // Repair of listed hot pixels (on the black-subtracted 4-channel mosaic)
+  //===============================================================
+  // A listed site is replaced by the median of its 8 nearest same-colour sites
+  // only if it exceeds all of them by more than the noise threshold and its 8
+  // direct neighbours are not lifted with it (real light spreads to them).
+  void repair_hot_pixels(ImageBuffer &raw_buffer,
+                         const std::vector<std::array<int, 2>> &list) {
+    auto &imgdata = processor.imgdata;
+    last_hot_pixels = HotPixelReport{};
+    last_hot_visible.clear();
+    last_hot_originals.clear();
+    if (list.empty()) return;
+    last_hot_pixels.requested = int(list.size());
+    // raw_image positions map 1:1 to the mosaic only for plain Bayer / X-Trans
+    if (!imgdata.rawdata.raw_image || !imgdata.idata.filters ||
+        imgdata.rawdata.ioparams.fuji_width || !last_black_levels_available) {
+      std::cout << "📋 hot_pixels: not supported for this raw, skipped" << std::endl;
+      return;
+    }
+    const auto &sz = imgdata.sizes;
+    const bool xtrans_cfa = imgdata.idata.filters == FILTERS_XTRANS;
+    const int shrink = imgdata.rawdata.ioparams.shrink;
+    const int H = std::min<int>(sz.height, sz.raw_height - sz.top_margin);
+    const int W = std::min<int>(sz.width, sz.raw_width - sz.left_margin);
+    const size_t stride = xtrans_cfa ? size_t(sz.raw_width) : size_t(sz.raw_pitch) / 2;
+    const auto channel = [&](int r, int c) -> int {
+      return xtrans_cfa ? fcol_xtrans(r, c, imgdata.idata.xtrans)
+                        : fcol_bayer_native(r, c, imgdata.idata.filters);
+    };
+    const auto colour = [&](int r, int c) {  // G2 counts as G
+      const int k = channel(r, c);
+      return k == 3 ? 1 : k;
+    };
+    const auto site = [&](int r, int c) -> unsigned short & {
+      return raw_buffer.image[size_t(r >> shrink) * raw_buffer.width + (c >> shrink)]
+                             [channel(r, c)];
+    };
+    const auto median = [](std::vector<int> &v) {
+      std::sort(v.begin(), v.end());
+      return (v[(v.size() - 1) / 2] + v[v.size() / 2]) / 2.0;
+    };
+
+    std::set<std::pair<int, int>> listed;
+    for (const auto &p : list) {
+      const int r = p[0] - sz.top_margin, c = p[1] - sz.left_margin;
+      if (r >= 0 && r < H && c >= 0 && c < W) listed.insert({r, c});
+    }
+    last_hot_pixels.in_frame = int(listed.size());
+
+    const double black = std::min({last_applied_black_levels[0], last_applied_black_levels[1],
+                                   last_applied_black_levels[2]});
+    const double range = double(imgdata.color.maximum) - black;  // nominal white - black
+    const double iso = imgdata.other.iso_speed > 0 ? imgdata.other.iso_speed : 3200.0;
+
+    std::vector<std::array<int, 3>> fixes;  // (row, col, new value); applied after all are judged
+    for (const auto &[r, c] : listed) {
+      const int k = colour(r, c);
+      const int r0 = std::max(r - 6, 0), r1 = std::min(r + 7, H);
+      const int c0 = std::max(c - 6, 0), c1 = std::min(c + 7, W);
+      std::vector<std::pair<int, int>> same;  // (squared distance, value)
+      std::vector<int> ring[3];               // window without the central 5x5
+      for (int y = r0; y < r1; ++y)
+        for (int x = c0; x < c1; ++x) {
+          const int q = colour(y, x);
+          if (std::abs(y - r) > 2 || std::abs(x - c) > 2) ring[q].push_back(site(y, x));
+          if (q == k && (y != r || x != c) && !listed.count({y, x}))
+            same.push_back({(y - r) * (y - r) + (x - c) * (x - c), site(y, x)});
+        }
+      if (same.size() < 4) continue;
+      std::stable_sort(same.begin(), same.end(),
+                       [](const auto &a, const auto &b) { return a.first < b.first; });
+      same.resize(std::min<size_t>(same.size(), 8));
+      std::vector<int> values;
+      for (const auto &s : same) values.push_back(s.second);
+      const double med = median(values);
+      const double excess = double(site(r, c)) - values.back();  // sorted by median()
+      const double signal = std::max(med, 0.0) / range;
+      const double limit = range * std::max(3.0 * std::sqrt(signal * iso / 2.5e6 + 1e-6), 0.002);
+      if (!(excess > limit)) continue;
+
+      double bg[3];
+      for (int q = 0; q < 3; ++q) bg[q] = ring[q].empty() ? 0.0 : median(ring[q]);
+      double lifted = -1e30;
+      for (int y = std::max(r - 1, 0); y < std::min(r + 2, H); ++y)
+        for (int x = std::max(c - 1, 0); x < std::min(c + 2, W); ++x)
+          if (y != r || x != c)
+            lifted = std::max(lifted, double(site(y, x)) - bg[colour(y, x)]);
+      if (lifted > 0.2 * excess + limit) {
+        ++last_hot_pixels.skipped_adjacent;
+        continue;
+      }
+      fixes.push_back({r, c, int(std::lround(med))});
+    }
+
+    for (const auto &f : fixes) {
+      unsigned short &v = site(f[0], f[1]);
+      const int old_raw = imgdata.rawdata.raw_image[size_t(f[0] + sz.top_margin) * stride +
+                                                    f[1] + sz.left_margin];
+      const int new_raw = old_raw - (int(v) - f[2]);
+      last_hot_originals.push_back({f[0], f[1], channel(f[0], f[1]), int(v)});
+      v = static_cast<unsigned short>(f[2]);
+      last_hot_pixels.repaired.push_back(
+          {f[0] + sz.top_margin, f[1] + sz.left_margin, old_raw, new_raw});
+      last_hot_visible.push_back({f[0], f[1], new_raw});
+    }
+    std::cout << "📋 hot_pixels: repaired " << fixes.size() << " of "
+              << last_hot_pixels.in_frame << " listed" << std::endl;
+  }
+
+  // Demosaics a small crop around each repaired pixel with the original values
+  // put back, into last_hot_pixels.patches.  `mosaic` is the white-balanced
+  // input of the first demosaic; `run` is that demosaic.  A crop aligned to the
+  // CFA period gives nearly the full-frame values away from its border (not bit
+  // exact: the demosaics work in tiles laid out from the image origin).  A crop always keeps at least crop / 2 pixels around the
+  // defect, or reaches the image edge (which it then treats like the full frame).
+  bool build_unrepaired_patches(
+      const ImageBufferFloat &mosaic, const float *wb,
+      const std::function<bool(const ImageBufferFloat &, ImageBufferFloat &)> &run) {
+    constexpr int crop = 96, period = 24;  // multiple of X-Trans (6) and Bayer (2 or 8) rows
+    const int H = int(mosaic.height), W = int(mosaic.width);
+    if (H < crop || W < crop) return true;
+    const auto aligned = [&](int centre, int size) {
+      return std::clamp(centre - crop / 2, 0, size - crop) / period * period;
+    };
+    for (const auto &h : last_hot_originals) {
+      const int y0 = aligned(h.row, H), x0 = aligned(h.col, W);
+      // longer than crop by the alignment, so that the last crops reach the edge
+      const int rows = std::min(crop + period, H - y0), cols = std::min(crop + period, W - x0);
+      AlignedFloatVec in(size_t(rows) * cols * 3), out(in.size(), 0.f);
+      ImageBufferFloat src = {reinterpret_cast<float(*)[3]>(in.data()), size_t(cols), size_t(rows), 3};
+      ImageBufferFloat dst = {reinterpret_cast<float(*)[3]>(out.data()), size_t(cols), size_t(rows), 3};
+      for (int y = 0; y < rows; ++y)
+        std::memcpy(&in[size_t(y) * cols * 3], mosaic.image[size_t(y0 + y) * W + x0],
+                    size_t(cols) * 3 * sizeof(float));
+      for (const auto &o : last_hot_originals)
+        if (o.row >= y0 && o.row < y0 + rows && o.col >= x0 && o.col < x0 + cols)
+          src.image[size_t(o.row - y0) * cols + o.col - x0][o.channel == 3 ? 1 : o.channel] =
+              float(o.value) * wb[o.channel];
+      if (!run(src, dst)) return false;
+      const int py = std::clamp(h.row - kHotPatch / 2, y0, y0 + rows - kHotPatch);
+      const int px = std::clamp(h.col - kHotPatch / 2, x0, x0 + cols - kHotPatch);
+      last_hot_pixels.patch_origins.push_back({py, px});
+      last_hot_pixels.patch_pixels.push_back({h.row, h.col});
+      for (int y = py; y < py + kHotPatch; ++y) {
+        const float *row = dst.image[size_t(y - y0) * cols + px - x0];
+        last_hot_pixels.patches.insert(last_hot_pixels.patches.end(), row, row + kHotPatch * 3);
+      }
+    }
+    return true;
+  }
+
+  // The same lateral CA shift as the full image got, applied to the patches.
+  void apply_lateral_ca_to_patches(const LateralCaField &field) {
+    for (size_t i = 0; i < last_hot_pixels.patch_origins.size(); ++i) {
+      ImageBufferFloat patch = {
+          reinterpret_cast<float(*)[3]>(&last_hot_pixels.patches[i * kHotPatch * kHotPatch * 3]),
+          kHotPatch, kHotPatch, 3};
+      LateralCaField at = field;
+      at.origin_y = size_t(last_hot_pixels.patch_origins[i][0]);
+      at.origin_x = size_t(last_hot_pixels.patch_origins[i][1]);
+      accelerator->ca_apply_lateral(patch, patch, at);
+    }
   }
 
   //===============================================================
@@ -1788,6 +1958,7 @@ public:
     const size_t stride = cfg.is_xtrans ? size_t(sz.raw_width) : size_t(sz.raw_pitch) / 2;
     cfg.raw = imgdata.rawdata.raw_image + size_t(sz.top_margin) * stride + sz.left_margin;
     cfg.raw_stride = stride;
+    cfg.hot_pixels = last_hot_visible;  // raw_image itself stays as recorded
     // Bayer G1/G2 with different white-balance multipliers have two saturation levels (design doc 7)
     cfg.g_split = !cfg.is_xtrans && effective_wb[3] != effective_wb[1];
     cfg.black = double(std::min({last_applied_black_levels[0], last_applied_black_levels[1], last_applied_black_levels[2]}));
@@ -2075,6 +2246,10 @@ public:
       apply_black_level_correction(raw_buffer);
     }
 
+    // Before adjust_maximum, keeping the data_maximum measured above: the
+    // normalisation (and so the brightness) stays that of the unrepaired frame.
+    repair_hot_pixels(raw_buffer, params.hot_pixels);
+
     // maximum was recorded with the black level included; from here on all
     // values are black-subtracted (LibRaw does this in subtract_black_internal)
     // LibRaw's color.maximum with the black level still included (V10L plateau white)
@@ -2237,6 +2412,18 @@ public:
         rgb_buffer.image[i][2] = rgb_buffer2.image[i][2] / max_val;
       }
       return true;
+    }
+
+    if (!last_hot_originals.empty() && !half_size_output(params) &&
+        !build_unrepaired_patches(
+            rgb_buffer2, effective_wb,
+            [&](const ImageBufferFloat &src, ImageBufferFloat &dst) {
+              return accelerator->demosaic_compute(
+                  src, dst, params.demosaic_algorithm, filters, xtrans,
+                  camera_matrix.transform, imgdata.color.cam_mul, maximum_result.maximum);
+            })) {
+      std::cerr << "❌ Demosaic processing failed" << std::endl;
+      return false;
     }
 
     // V10L (highlight_mode 3..6): decide before the demosaic.  The
@@ -2529,6 +2716,7 @@ public:
       if (lca_estimated) {
         if (lca_field.info.status == "ok") {
           accelerator->ca_apply_lateral(rgb_buffer, rgb_buffer, lca_field);
+          apply_lateral_ca_to_patches(lca_field);
         }
         last_lateral_ca_field = std::move(lca_field);
       }
@@ -3273,6 +3461,8 @@ public:
     last_black_levels_available = false;
     last_spatial_black_levels = false;
     last_normalization_maximum = 0.f;
+    last_hot_pixels = HotPixelReport{};
+    last_hot_visible.clear();
   }
 #endif
 
@@ -3453,6 +3643,7 @@ public:
       result.effective_white_balance = last_effective_white_balance;
       result.applied_black_levels = last_applied_black_levels;
       result.black_levels_available = last_black_levels_available;
+      result.hot_pixels = last_hot_pixels;
       result.spatial_black_levels = last_spatial_black_levels;
       result.normalization_maximum = last_normalization_maximum;
       result.decode_saturation_threshold = last_decode_threshold;
@@ -3812,6 +4003,9 @@ py::dict LibRawWrapper::capture_sensor_metadata() {
   colour["dng_analog_balance_4"] = py::cast(std::vector<float>(c.dng_levels.analogbalance,c.dng_levels.analogbalance+4));
   py::list camxyz; for(int i=0;i<4;++i) {py::list row; for(int j=0;j<3;++j) row.append(c.cam_xyz[i][j]); camxyz.append(row);} colour["cam_xyz_4x3"] = camxyz;
   py::list rgbcam; for(int i=0;i<3;++i) {py::list row; for(int j=0;j<4;++j) row.append(c.rgb_cam[i][j]); rgbcam.append(row);} colour["rgb_cam_3x4"] = rgbcam;
+  capture["timestamp"] = static_cast<long long>(other.timestamp);  // EXIF capture time as local time, 0 = unknown
+  capture["body_serial"] = std::string(data.shootinginfo.BodySerial);
+  capture["internal_body_serial"] = std::string(data.shootinginfo.InternalBodySerial);
   capture["iso_speed"] = other.iso_speed > 0 ? py::cast(other.iso_speed) : py::none();
   capture["exposure_seconds"] = other.shutter > 0 ? py::cast(other.shutter) : py::none();
   capture["aperture_f_number"] = other.aperture > 0 ? py::cast(other.aperture) : py::none();
@@ -3842,10 +4036,12 @@ ProcessedImageData LibRawWrapper::process_with_dict(
     const std::map<std::string, float> &float_params,
     const std::map<std::string, int> &int_params,
     const std::map<std::string, bool> &bool_params,
-    const std::map<std::string, std::string> &string_params) {
+    const std::map<std::string, std::string> &string_params,
+    const std::vector<std::array<int, 2>> &hot_pixels) {
 
   // Convert parameters to ProcessingParams
   ProcessingParams params;
+  params.hot_pixels = hot_pixels;
 
   // Extract parameters from maps
   for (const auto &p : bool_params) {

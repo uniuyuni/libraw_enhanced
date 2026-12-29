@@ -1,4 +1,4 @@
-"""設計 10 節「山の見落とし」の数え方（missed_plateau_counts）。小さい合成 Bayer（RGGB）モザイクだけを使う。CPU のみ。"""
+"""設計 10 節の「白の近くで他色の飽和に隣接するサイト数」の数え方（missed_plateau_counts。記録だけ）。小さい合成 Bayer（RGGB）モザイクだけを使う。CPU のみ。"""
 import numpy as np
 import pytest
 
@@ -28,7 +28,7 @@ def scene(n, value=1000, with_clipped=True):
 
 
 def test_threshold_count_20_vs_19():
-    assert counts(*scene(20)) == [20, 0, 0]  # 20 以上で退避（kMinPeak）
+    assert counts(*scene(20)) == [20, 0, 0]
     assert counts(*scene(19)) == [19, 0, 0]
 
 

@@ -33,6 +33,27 @@ SatLevels levels_from(const F64& s) {
     if (std::isfinite(s.at(k))) { lv.s[k] = float(s.at(k)); lv.has[k] = true; }
   return lv;
 }
+// {色: {peaks, a_added: (値, 数) か None, hump: {value, z, S, L, U, T, adopted} か None, near_white_adjacent}}
+py::dict plateau_diag_dict(const PlateauDiag& d) {
+  py::dict out;
+  for (int c = 0; c < 3; c++) {
+    py::dict e;
+    e["peaks"] = py::cast(d.peaks[c]);
+    e["a_added"] = d.a_count[c] ? py::object(py::make_tuple(d.a_value[c], d.a_count[c])) : py::object(py::none());
+    const PlateauDiag::Hump& h = d.hump[c];
+    py::object hump = py::none();
+    if (h.fired) {
+      py::dict o;
+      o["value"] = h.value; o["z"] = h.z; o["S"] = h.S; o["L"] = h.L; o["U"] = h.U; o["adopted"] = h.adopted;
+      o["T"] = h.adopted ? py::object(py::int_(h.T)) : py::object(py::none());
+      hump = o;
+    }
+    e["hump"] = hump;
+    e["near_white_adjacent"] = d.near_white_adjacent[c];
+    out[py::int_(c)] = e;
+  }
+  return out;
+}
 }  // namespace
 
 void bind_v10l(py::module_& m) {
@@ -50,7 +71,8 @@ void bind_v10l(py::module_& m) {
     return out;
   }, py::arg("filters"), py::arg("xtrans"), py::arg("H"), py::arg("W"), py::arg("row0") = 0, py::arg("col0") = 0);
 
-  m.def("v10l_plateau_visible", [](py::array raw, U8 label, double black, double white) {
+  // 戻り値：(clipped, 色ごとの山)。with_diag=True なら 3 番目に判定の記録（v10l_last_plateau_diag と同じ形）
+  m.def("v10l_plateau_visible", [](py::array raw, U8 label, double black, double white, bool with_diag) -> py::tuple {
     auto lb = label.request(); check2d(lb, "label");
     py::array_t<uint8_t> clipped({lb.shape[0], lb.shape[1]});
     PlateauDiag diag; int H = int(lb.shape[0]), W = int(lb.shape[1]);
@@ -64,8 +86,9 @@ void bind_v10l(py::module_& m) {
     }
     py::dict peaks;
     for (int c = 0; c < 3; c++) peaks[py::int_(c)] = py::cast(diag.peaks[c]);
+    if (with_diag) return py::make_tuple(clipped, peaks, plateau_diag_dict(diag));
     return py::make_tuple(clipped, peaks);
-  }, py::arg("raw"), py::arg("label"), py::arg("black"), py::arg("white"));
+  }, py::arg("raw"), py::arg("label"), py::arg("black"), py::arg("white"), py::arg("with_diag") = false);
 
   // 戻り値：float64[3]（値は f32 の s_k、無いチャンネルは NaN）
   m.def("v10l_sat_levels", [](F32 mm, U8 label, U8 clipped) {
@@ -130,7 +153,7 @@ void bind_v10l(py::module_& m) {
   // テスト・計測用：psync_sync_batch（use_metal で Metal を試す）。jobs＝[(a_vals, w_vals か None, w_bytes か None)]。戻り＝([res...], Metal で作ったか)
   m.def("v10l_psync_sync", [](py::array_t<uint8_t, py::array::c_style | py::array::forcecast> label, bool bycol,
                               py::array_t<int64_t, py::array::c_style | py::array::forcecast> idx2, py::array_t<int64_t, py::array::c_style | py::array::forcecast> sites,
-                              py::object need, std::vector<py::tuple> jobs, bool use_metal, int ds) {
+                              py::object need, std::vector<py::tuple> jobs, bool use_metal, int ds, bool sparse) {
     auto lb = label.request(); check2d(lb, "label");
     const int H = int(lb.shape[0]), W = int(lb.shape[1]);
     std::vector<int64_t> i2(idx2.data(), idx2.data() + idx2.size()), st(sites.data(), sites.data() + sites.size());
@@ -149,12 +172,12 @@ void bind_v10l(py::module_& m) {
       js.push_back({av[k].data(), wvp, wbp, outs.back().mutable_data()});
     }
     bool used;
-    { py::gil_scoped_release rel; used = psync_sync_batch(label.data(), H, W, bycol, i2, st, np_, js, nullptr, use_metal, ds); }
+    { py::gil_scoped_release rel; used = psync_sync_batch(label.data(), H, W, bycol, i2, st, np_, js, nullptr, use_metal, ds, sparse); }
 #ifdef __APPLE__
     metal_release_buffers();   // テスト用なので残さない
 #endif
     py::list o; for (auto& a : outs) o.append(a);
-    return py::make_tuple(o, used); }, py::arg("label"), py::arg("bycol"), py::arg("idx2"), py::arg("sites"), py::arg("need"), py::arg("jobs"), py::arg("use_metal"), py::arg("ds") = 1);
+    return py::make_tuple(o, used); }, py::arg("label"), py::arg("bycol"), py::arg("idx2"), py::arg("sites"), py::arg("need"), py::arg("jobs"), py::arg("use_metal"), py::arg("ds") = 1, py::arg("sparse") = false);
 #ifdef __APPLE__
   m.def("v10l_metal_psync_stats", [](bool reset) { double g, w; int c; psync_metal_stats(g, w, c, reset); return py::make_tuple(g, w, c); }, py::arg("reset") = true);
 #else
@@ -301,6 +324,7 @@ void bind_v10l(py::module_& m) {
     py::dict t; for (auto& kv : last_timings()) t[py::str(kv.first)] = kv.second;
     return t; });
   m.def("v10l_last_missed", []() { const int64_t* p = last_missed(); return py::make_tuple(p[0], p[1], p[2]); });
+  m.def("v10l_last_plateau_diag", []() { return plateau_diag_dict(last_plateau_diag()); });
   m.def("v10l_last_debug", []() -> py::object {
     const DebugStore& d = last_debug();
     if (!d.valid) return py::none();

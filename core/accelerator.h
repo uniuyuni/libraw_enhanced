@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -90,6 +91,9 @@ struct LateralCaField {
   float  clamp_shift = 0.f;
   std::vector<float> dx_r, dy_r, dx_b, dy_b;
   LateralCaInfo info;             // status and diagnostics of the estimate
+  // Where the image handed to ca_apply_lateral sits inside width x height
+  // (non-zero only for a crop of the estimated image).
+  size_t origin_x = 0, origin_y = 0;
   bool valid() const {
     return width > 0 && map_w >= 2 && map_h >= 2 && dx_r.size() == map_w * map_h;
   }
@@ -166,6 +170,10 @@ struct ProcessingParams {
 
   // File-based corrections
   std::string bad_pixels_path;
+  // Known defect sites as (row, col) of the full raw frame (margins included,
+  // unrotated).  A listed site is replaced only when it stands out from its
+  // same-colour neighbourhood in this frame.  Empty: nothing changes.
+  std::vector<std::array<int, 2>> hot_pixels;
 
   // Acceleration settings
   bool use_gpu_acceleration = false; // Use GPU Metal acceleration

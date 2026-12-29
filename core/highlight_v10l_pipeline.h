@@ -21,6 +21,7 @@ struct PipelineConfig {
   char xtrans[6][6] = {};          // X-Trans のとき
   const uint16_t* raw = nullptr;   // 可視範囲の左上（黒込みの raw 整数）
   size_t raw_stride = 0;           // raw の 1 行の要素数
+  std::vector<std::array<int, 3>> hot_pixels;  // 修復したサイト（可視の行・列・黒込みの新しい値）。raw の写しにだけ書く
   double black = 0, white = 0;     // plateau 用：black＝min(適用した黒[:3])、white＝color.maximum（黒込み）
   float maximum = 0;               // 正規化の maximum（adjust_maximum 後）
   bool use_metal = false;          // 段 1 のピラミッドを Metal で（Accelerator::should_use_gpu() かつ LIBRAW_ENHANCED_V10L_METAL!=0）
@@ -50,6 +51,8 @@ bool debug_enabled();  // getenv(LIBRAW_ENHANCED_V10L_DEBUG)==1
 const std::vector<std::pair<std::string, double>>& last_timings();
 // 直近の prepare の山の見落としの数（退避したときも残る。デバッグ無効でも保持）
 const int64_t* last_missed();
+// 直近の prepare の plateau の判定（同上）
+const PlateauDiag& last_plateau_diag();
 
 class Pipeline {
  public:

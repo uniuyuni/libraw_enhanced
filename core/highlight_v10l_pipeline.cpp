@@ -5,11 +5,14 @@
 #endif
 #include "highlight_v10l_pipeline.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <unistd.h>
 
@@ -27,6 +30,31 @@ namespace {
 DebugStore g_debug;
 std::vector<std::pair<std::string, double>> g_timings;
 int64_t g_missed[3] = {0, 0, 0};
+PlateauDiag g_plateau;
+// 「[v10l] plateau: rule=a R: peaks=… a=値x数 near_white=数 G: … B: …」
+void log_plateau(const PlateauDiag& d) {
+  std::string rule;
+  if (d.a_count[0] || d.a_count[1] || d.a_count[2]) rule += "a";
+  if (d.hump[0].adopted || d.hump[1].adopted || d.hump[2].adopted) rule += rule.empty() ? "c" : ",c";
+  if ((d.hump[0].fired && !d.hump[0].adopted) || (d.hump[1].fired && !d.hump[1].adopted) || (d.hump[2].fired && !d.hump[2].adopted))
+    rule += rule.empty() ? "b" : ",b";
+  std::string s = "[v10l] plateau: rule=" + (rule.empty() ? std::string("none") : rule);
+  for (int c = 0; c < 3; c++) {
+    s += std::string(" ") + "RGB"[c] + ": peaks=";
+    for (size_t j = 0; j < d.peaks[c].size(); j++) s += (j ? "," : "") + std::to_string(d.peaks[c][j]);
+    if (d.a_count[c]) s += " a=" + std::to_string(d.a_value[c]) + "x" + std::to_string(d.a_count[c]);
+    const PlateauDiag::Hump& h = d.hump[c];
+    if (h.fired) {
+      char buf[160];
+      std::snprintf(buf, sizeof buf, " hump=%lld z=%.1f S/L/U=%lld/%lld/%lld %s", (long long)h.value, h.z,
+                    (long long)h.S, (long long)h.L, (long long)h.U,
+                    h.adopted ? ("T=" + std::to_string(h.T)).c_str() : "rejected");
+      s += buf;
+    }
+    s += " near_white=" + std::to_string(d.near_white_adjacent[c]);
+  }
+  std::cout << s << std::endl;
+}
 using clk = std::chrono::steady_clock;
 double since(clk::time_point& t) {
   auto n = clk::now();
@@ -49,6 +77,7 @@ bool debug_enabled() {
 }
 const std::vector<std::pair<std::string, double>>& last_timings() { return g_timings; }
 const int64_t* last_missed() { return g_missed; }
+const PlateauDiag& last_plateau_diag() { return g_plateau; }
 
 bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string& reason) {
   cfg_ = cfg;
@@ -56,6 +85,7 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
   g_timings.clear();
   g_debug = DebugStore();
   for (int k = 0; k < 3; k++) g_missed[k] = 0;
+  g_plateau = PlateauDiag();
   auto t = clk::now();
   const int H = cfg.H, W = cfg.W;
   const size_t N = size_t(H) * W;
@@ -66,24 +96,44 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
   m_.assign(N, 0.f);
   size_t off_label = 0;
   bool bad_label = false;
-#pragma omp parallel for schedule(static) reduction(+ : off_label) reduction(|| : bad_label)
-  for (size_t p = 0; p < N; p++) {
-    const uint8_t c = label_[p];
-    if (c > 2) { bad_label = true; continue; }
-    m_[p] = rgb2[p * 3 + c] / cfg.maximum;
-    for (int k = 0; k < 3; k++)
-      if (k != c && rgb2[p * 3 + k] != 0.f) off_label++;
-  }
+  // 区画ごと・色ごとの m の最大も取る (site_sat が届かない区画を飛ばすのに使う)
+  const int tw = (W + kBlock - 1) / kBlock, th = (H + kBlock - 1) / kBlock;
+  std::vector<float> mmax(size_t(th) * tw * 3, -std::numeric_limits<float>::infinity());
+#pragma omp parallel for schedule(dynamic, 1) reduction(+ : off_label) reduction(|| : bad_label)
+  for (int ty = 0; ty < th; ty++)
+    for (int y = ty * kBlock; y < std::min((ty + 1) * kBlock, H); y++)
+      for (int tx = 0; tx < tw; tx++) {
+        float mx[3];
+        std::copy_n(&mmax[(size_t(ty) * tw + tx) * 3], 3, mx);
+        for (size_t p = size_t(y) * W + tx * kBlock, e = size_t(y) * W + std::min((tx + 1) * kBlock, W); p < e; p++) {
+          const uint8_t c = label_[p];
+          if (c > 2) { bad_label = true; continue; }
+          m_[p] = rgb2[p * 3 + c] / cfg.maximum;
+          mx[c] = std::max(mx[c], m_[p]);
+          for (int k = 0; k < 3; k++)
+            if (k != c && rgb2[p * 3 + k] != 0.f) off_label++;
+        }
+        std::copy_n(mx, 3, &mmax[(size_t(ty) * tw + tx) * 3]);
+      }
   if (bad_label) { reason = "label 255 (not a colour site)"; return false; }
   if (off_label) { reason = "label phase mismatch (" + std::to_string(off_label) + " off-label non-zero values)"; return false; }
   timings_.emplace_back("setup", since(t));
   // plateau（可視範囲）→ s_k → site_sat → near-clip
-  std::vector<uint16_t> raw(N);
+  std::vector<uint8_t> clipped(N, 0), sat0(N, 0), hot;
+  // 修復したサイトがある時だけ raw を写して書き換える。無ければ raw をそのまま読む
+  const uint16_t* raw = cfg.raw;
+  size_t stride = cfg.raw_stride;
+  std::vector<uint16_t> raw_fixed;
+  if (!cfg.hot_pixels.empty()) {
+    raw_fixed.resize(N);
 #pragma omp parallel for schedule(static)
-  for (int y = 0; y < H; y++) std::memcpy(&raw[size_t(y) * W], cfg.raw + size_t(y) * cfg.raw_stride, size_t(W) * sizeof(uint16_t));
-  std::vector<uint8_t> clipped(N, 0), sat0(N, 0);
-  plateau_visible<uint16_t>(raw.data(), label_.data(), H, W, cfg.black, cfg.white, clipped.data(), nullptr);
-  lv_ = sat_levels(m_.data(), label_.data(), clipped.data(), N);
+    for (int y = 0; y < H; y++) std::memcpy(&raw_fixed[size_t(y) * W], cfg.raw + size_t(y) * cfg.raw_stride, size_t(W) * sizeof(uint16_t));
+    for (const auto& h : cfg.hot_pixels) raw_fixed[size_t(h[0]) * W + h[1]] = uint16_t(h[2]);
+    raw = raw_fixed.data();
+    stride = size_t(W);
+  }
+  plateau_visible<uint16_t>(raw, label_.data(), H, W, cfg.black, cfg.white, clipped.data(), &g_plateau, stride, &hot);
+  lv_ = sat_levels(m_.data(), label_.data(), clipped.data(), N, W, hot.data());
   if (cfg.g_split && !cfg.is_xtrans) {
     // G1/G2 の WB が違う Bayer（設計 7 節）：G の飽和の水準が 2 つある。s_G は 2 つの水準の低い方にし、
     // G で m が s_G 以上のサイトは全部 clipped として扱う（高い方の G の s_G 以上の実測も sat になるが、sat は自色 ≥ m に保たれ、実測を下げない）。
@@ -105,19 +155,25 @@ bool Pipeline::prepare(const PipelineConfig& cfg, const float* rgb2, std::string
   }
   timings_.emplace_back("plateau", since(t));
   const bool any_level = lv_.has[0] || lv_.has[1] || lv_.has[2];
-  // 山の見落とし（設計 10 節）：山の無いチャンネルに、他色の飽和の隣で白に届くサイトが kMinPeak 以上
-  missed_plateau_counts(raw.data(), label_.data(), clipped.data(), H, W, cfg.black, cfg.white, lv_, g_missed);
-  for (int k = 0; k < 3; k++)
-    if (g_missed[k] >= kMinPeak) {
-      static const char* names = "RGB";
-      reason = std::string("plateau missed a peak in channel ") + names[k] + " (" + std::to_string(g_missed[k]) +
-               " sites at the white level next to other-colour clipped sites)";
-      return false;
-    }
-  if (any_level) ss_ = site_sat(m_.data(), label_.data(), H, W, lv_, sat0.data());
-  sat_ = sat0;
+  // 山の無いチャンネルで、他色の飽和の隣で白に届くサイトの数（記録だけ。退避には使わない）
+  missed_plateau_counts(raw, label_.data(), clipped.data(), H, W, cfg.black, cfg.white, lv_, g_missed, stride);
+  for (int k = 0; k < 3; k++) g_plateau.near_white_adjacent[k] = g_missed[k];
+  log_plateau(g_plateau);
+  // 退避（設計 10 節 (b)）：幅のある盛り上がりがあるのに、張り付き値として採れなかった色がある
+  std::string rejected;
+  for (int k = 0; k < 3; k++) {
+    const PlateauDiag::Hump& h = g_plateau.hump[k];
+    if (!h.fired || h.adopted) continue;
+    char buf[64];
+    std::snprintf(buf, sizeof buf, " %c value=%lld z=%.1f", "RGB"[k], (long long)h.value, h.z);
+    rejected += buf;
+  }
+  if (!rejected.empty()) { reason = "plateau humps disagree:" + rejected; return false; }
+  if (any_level) ss_ = site_sat(m_.data(), label_.data(), H, W, lv_, sat0.data(), mmax.data());
   no_sat_ = true;
   for (size_t i = 0; i < N; i++) if (sat0[i]) { no_sat_ = false; break; }
+  if (no_sat_) sat_ = sat0;
+  else sat_.resize(N);   // near_clip が sat0 を写してから広げる
   if (!no_sat_) near_clip(m_.data(), label_.data(), H, W, lv_, sat0.data(), ss_, 3.0, sat_.data(), nc_);
   m_real_.clear();
   if (cfg.g_split && !cfg.is_xtrans && lv_.has[1] && !no_sat_) {

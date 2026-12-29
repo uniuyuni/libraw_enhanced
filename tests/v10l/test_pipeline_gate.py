@@ -68,8 +68,9 @@ def test_gate_on_ineligible_falls_back_to_recover_highlights(capfd):
 @pytest.mark.skipif(not SAT_RAW.exists(), reason=f'saturated Bayer RAW missing: {SAT_RAW}')
 def test_gate_on_mode3_goes_through_v10l_and_off_does_not(capfd):
     on, log = _decode(SAT_RAW, 3, True, capfd)
-    assert log[0] == '[v10l] V10L highlight recovery enabled' and len(log) == 2, log
-    assert log[1].startswith('[v10l] demosaic2: ') and log[1].endswith(' tiles changed'), log
+    assert log[0].startswith('[v10l] plateau: rule=') and len(log) == 3, log
+    assert log[1] == '[v10l] V10L highlight recovery enabled', log
+    assert log[2].startswith('[v10l] demosaic2: ') and log[2].endswith(' tiles changed'), log
     off, log0 = _decode(SAT_RAW, 3, False, capfd)
     assert log0 == []
     assert _sha(on) != _sha(off) and np.isfinite(on).all()
